@@ -1,6 +1,6 @@
 // The simulation. Pure TypeScript, no Phaser: the scene only draws what's here.
 import {
-  DEFS, BUILDABLE, RESEARCH, ECON, SPECIALS, POWER_MODES, DIFFICULTY, MAPDATA, WORLD,
+  DEFS, BUILDABLE, RESEARCH, ECON, SPECIALS, POWER_MODES, DIFFICULTY, MAPDATA, WORLD, FOG,
   type Side, type UnitDef, type PowerMode, type Difficulty,
 } from './data';
 
@@ -39,11 +39,14 @@ export class Unit {
   name: string;
   anchorX: number; anchorY: number;
   retreating = false;
+  energy: number; torps: number; buoys: number;
+  supplyTimer = 0; buoyTimer = 0; warnedDry = false;
   constructor(id: number, def: UnitDef, side: Side, x: number, y: number, angle: number, name: string) {
     this.id = id; this.def = def; this.side = side; this.x = x; this.y = y; this.angle = angle;
     this.hull = def.hull; this.shield = def.shield; this.crew = def.crew; this.name = name;
     this.wcd = def.weapons.map(() => Math.random() * 0.8);
     this.anchorX = x; this.anchorY = y;
+    this.energy = def.energy ?? 0; this.torps = def.torps ?? 0; this.buoys = def.buoys ?? 0;
   }
   get alive() { return !this.dead; }
   get disabled() { return this.crew <= 0.5 && this.def.role !== 'station'; }
@@ -106,6 +109,12 @@ export class World {
   private lastAlert = -99;
   private seenEnemy = false;
   private seenKinds = new Set<string>();
+  // ---- fog of war (player side only): explored cells + live sensor circles
+  exW = Math.ceil(WORLD.w / FOG.cell); exH = Math.ceil(WORLD.h / FOG.cell);
+  explored = new Uint8Array(this.exW * this.exH);
+  exploredVersion = 0;
+  liveCircles: { x: number; y: number; r: number }[] = [];
+  knownSide = new Map<number, Side>();   // last side seen for each station
 
   constructor(opts: WorldOpts) {
     this.opts = opts;
@@ -129,6 +138,8 @@ export class World {
     for (const u of this.units) if (u.def.cargo) u.order = { t: 'mine' };
     this.units.filter(u => u.def.cargo && u.side === 0)[1].mineKind = 'lumen';
     this.units.filter(u => u.def.cargo && u.side === 1)[1].mineKind = 'lumen';
+    this.explore(b0.x, b0.y, FOG.startRadius);
+    this.computeVis();
     this.log('Captain\'s log: the Kharr Dominion has entered the Vesta system. Hold the line.', 'info');
     this.log('Tip: capture the Quillari trading post at the centre for extra income.', 'info');
   }
@@ -156,8 +167,65 @@ export class World {
   isFrozen(u: Unit) { return u.frozenUntil > this.time; }
   enemyOf(a: Side, b: Side) { return a !== b && a !== 2 && b !== 2; }
   visibleTo(side: Side, u: Unit) {
-    if (u.side === side || u.def.role === 'station') return true;
+    if (u.side === side) return true;
+    if (u.def.role === 'station') return side === 1 || this.isExplored(u.x, u.y);
     return this.visCache[side].has(u.id);
+  }
+  /** live = inside the current sensor range of a player ship, station, buoy or colony */
+  isLive(x: number, y: number) {
+    for (const c of this.liveCircles) { const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy <= c.r * c.r) return true; }
+    return false;
+  }
+  isExplored(x: number, y: number) {
+    const cx = Math.floor(x / FOG.cell), cy = Math.floor(y / FOG.cell);
+    if (cx < 0 || cy < 0 || cx >= this.exW || cy >= this.exH) return false;
+    return this.explored[cy * this.exW + cx] === 1;
+  }
+  explore(x: number, y: number, r: number) {
+    const c = FOG.cell, x0 = Math.max(0, Math.floor((x - r) / c)), x1 = Math.min(this.exW - 1, Math.floor((x + r) / c));
+    const y0 = Math.max(0, Math.floor((y - r) / c)), y1 = Math.min(this.exH - 1, Math.floor((y + r) / c));
+    let changed = false;
+    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+      const dx = (cx + 0.5) * c - x, dy = (cy + 0.5) * c - y;
+      if (dx * dx + dy * dy <= r * r) { const i = cy * this.exW + cx; if (!this.explored[i]) { this.explored[i] = 1; changed = true; } }
+    }
+    if (changed) this.exploredVersion++;
+  }
+  /** nearest place this ship can recharge energy, reload torpedoes and restock buoys */
+  supplyPoints(side: Side) {
+    const pts: { x: number; y: number; r: number; kind: 'station' | 'carrier'; id: number }[] = [];
+    for (const s of this.units) {
+      if (s.dead || s.side !== side) continue;
+      if (s.def.key.endsWith('starbase')) pts.push({ x: s.x, y: s.y, r: ECON.supply.station, kind: 'station', id: s.id });
+      else if (s.def.key === 'n_post') pts.push({ x: s.x, y: s.y, r: ECON.supply.post, kind: 'station', id: s.id });
+      else if (s.def.fighters) pts.push({ x: s.x, y: s.y, r: ECON.supply.carrier, kind: 'carrier', id: s.id });
+    }
+    return pts;
+  }
+  needsSupply(u: Unit) {
+    return (!!u.def.torps && u.torps < u.def.torps) || (!!u.def.energy && u.energy < u.def.energy * 0.99) || (!!u.def.buoys && u.buoys < u.def.buoys);
+  }
+  isDry(u: Unit) {
+    if (!u.def.energy) return false;
+    const torpOut = !!u.def.torps && u.torps === 0;
+    return u.energy < u.def.energy * 0.15 && (torpOut || !u.def.torps);
+  }
+  resupply(ids: number[]) {
+    for (const id of ids) {
+      const u = this.get(id); if (!u || u.def.role === 'station') continue;
+      let best: { x: number; y: number; r: number } | undefined, bd = Infinity;
+      for (const p of this.supplyPoints(u.side)) { if (p.id === u.id) continue; const d = dist(u.x, u.y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
+      if (best) { const a = Math.atan2(u.y - best.y, u.x - best.x); u.order = { t: 'move', x: best.x + Math.cos(a) * best.r * 0.45, y: best.y + Math.sin(a) * best.r * 0.45 }; }
+    }
+  }
+  activeBuoys(side: Side) { return this.units.filter(u => !u.dead && u.side === side && u.def.role === 'buoy').length; }
+  dropBuoy(u: Unit) {
+    if (u.buoys <= 0) { if (u.side === 0) this.log(`${u.name} has no buoys left. Restock at the starbase or trading post.`, 'bad'); return false; }
+    if (this.activeBuoys(u.side) >= SPECIALS.buoy.maxActive) { if (u.side === 0) this.log(`Buoy limit reached (${SPECIALS.buoy.maxActive}).`, 'bad'); return false; }
+    u.buoys--;
+    this.spawn('c_buoy', u.side, u.x - Math.cos(u.angle) * 10, u.y - Math.sin(u.angle) * 10, 0);
+    if (u.side === 0) this.log(`Sensor buoy deployed. ${u.buoys} left aboard ${u.name}.`, 'good');
+    return true;
   }
   owned(side: Side) { return this.units.filter(u => u.side === side && !u.dead); }
 
@@ -177,7 +245,7 @@ export class World {
 
   // ------------------------------------------------------------ commands (player + bot)
   issue(ids: number[], order: Order, marker = true) {
-    const us = ids.map(i => this.get(i)).filter((u): u is Unit => !!u && u.def.role !== 'station' && u.def.role !== 'fighter');
+    const us = ids.map(i => this.get(i)).filter((u): u is Unit => !!u && u.def.role !== 'station' && u.def.role !== 'fighter' && u.def.role !== 'buoy');
     if (!us.length) return;
     if (order.t === 'move' || order.t === 'amove') {
       // spread into a loose formation around the point, big ships in the middle
@@ -306,6 +374,10 @@ export class World {
       const eyes: { x: number; y: number; r: number }[] = [];
       for (const u of this.units) if (!u.dead && u.side === side) eyes.push({ x: u.x, y: u.y, r: u.def.sensor });
       for (const p of this.planets) if (p.owner === side) eyes.push({ x: p.x, y: p.y, r: 170 });
+      if (side === 0) {
+        this.liveCircles = eyes;
+        for (const e of eyes) this.explore(e.x, e.y, e.r);
+      }
       const set = new Set<number>();
       for (const u of this.units) {
         if (u.dead || u.side === side) continue;
@@ -313,6 +385,7 @@ export class World {
       }
       this.visCache[side] = set;
     }
+    for (const u of this.units) if (!u.dead && u.def.role === 'station' && this.isLive(u.x, u.y)) this.knownSide.set(u.id, u.side);
     if (!this.seenEnemy) {
       for (const id of this.visCache[0]) {
         const u = this.byId.get(id);
@@ -337,18 +410,22 @@ export class World {
       for (const u of this.units) if (!u.dead && u.side === side && u.def.key === 'n_post') { p.alloy += ECON.postIncome.alloy * dt * m; p.lumen += ECON.postIncome.lumen * dt * m; }
       if (p.snareCd > 0) p.snareCd -= dt;
       if (p.warcryCd > 0) p.warcryCd -= dt;
-      // build queue (pay as you go, like Command & Conquer)
-      const q = p.queue[0];
-      if (q && sb) {
-        const d = DEFS[q.key];
-        if (q.prog < 1) {
+      // build queue (pay as you go, like Command & Conquer). The first item that can afford its next slice
+      // progresses, so a ship waiting on Lumen doesn't block cheaper ships behind it.
+      if (sb && p.queue.length) {
+        for (const q of p.queue) {
+          if (q.prog >= 1 - 1e-6) continue;
+          const d = DEFS[q.key];
           const r = Math.min(dt / d.build, 1 - q.prog);
           const ca = d.cost.alloy * r, cl = d.cost.lumen * r, cc = d.cost.crew * r;
-          if (p.alloy >= ca && p.lumen >= cl && p.crew >= cc) { p.alloy -= ca; p.lumen -= cl; p.crew -= cc; q.prog += r; }
+          if (p.alloy >= ca && p.lumen >= cl && p.crew >= cc) { p.alloy -= ca; p.lumen -= cl; p.crew -= cc; q.prog += r; break; }
         }
-        if (q.prog >= 1 - 1e-6) {
+        const idx = p.queue.findIndex(q => q.prog >= 1 - 1e-6);
+        const q = idx >= 0 ? p.queue[idx] : undefined;
+        if (q) {
+          const d = DEFS[q.key];
           if (this.cmdUsed(side) + d.cmd <= this.cmdCap(side)) {
-            p.queue.shift();
+            p.queue.splice(idx, 1);
             const toward = side === 0 ? 1 : -1;
             const a = (Math.random() - 0.5) * 1.4;
             const u = this.spawn(q.key, side, sb.x + toward * 52 * Math.cos(a), sb.y + 52 * Math.sin(a), side === 0 ? 0 : Math.PI);
@@ -392,6 +469,7 @@ export class World {
       // prefer threats: armed ships first, stations last, fighters only for escorts/fighters
       if (e.def.role === 'fighter' && u.def.role !== 'fighter' && u.def.key !== 'c_escort' && u.def.key !== 'k_raider') d += 60;
       if (e.def.role === 'station') d += 80;
+      if (e.def.role === 'buoy') d += 50;
       if (e.disabled) d += 120;
       if (d < bd) { bd = d; best = e; }
     }
@@ -420,7 +498,9 @@ export class World {
   }
 
   private think(u: Unit, dt: number) {
+    if (u.def.role === 'buoy') return;
     if (u.specialCd > 0) u.specialCd -= dt;
+    if (u.def.role !== 'station' && u.side !== 2 && u.def.role !== 'fighter') this.supply(u, dt);
     for (let i = 0; i < u.wcd.length; i++) if (u.wcd[i] > 0) u.wcd[i] -= dt;
     const frozen = this.isFrozen(u);
     // shields & repairs
@@ -503,6 +583,29 @@ export class World {
     this.autoSpecials(u, target);
   }
 
+  private supply(u: Unit, dt: number) {
+    let near: 'station' | 'carrier' | null = null;
+    for (const p of this.supplyPoints(u.side)) {
+      if (p.id === u.id) continue;
+      if (dist(u.x, u.y, p.x, p.y) < p.r) { near = p.kind; if (p.kind === 'station') break; }
+    }
+    const maxE = u.def.energy ?? 0;
+    if (maxE) {
+      const regen = near ? ECON.supply.energy : (u.def.eRegen ?? 0) * (u.power === 'attack' ? 1.4 : 1);
+      u.energy = Math.min(maxE, u.energy + regen * dt);
+    }
+    if (near) {
+      u.supplyTimer += dt;
+      if (u.supplyTimer >= ECON.supply.torpEvery) { u.supplyTimer = 0; if (u.def.torps && u.torps < u.def.torps) u.torps++; }
+      if (near === 'station' && u.def.buoys && u.buoys < u.def.buoys) { u.buoyTimer += dt; if (u.buoyTimer >= ECON.supply.buoyEvery) { u.buoyTimer = 0; u.buoys++; } }
+      if (u.warnedDry && !this.isDry(u)) u.warnedDry = false;
+    }
+    if (u.side === 0 && !u.warnedDry && u.def.role === 'warship' && this.isDry(u)) {
+      u.warnedDry = true;
+      this.log(`${u.name} is out of ${u.def.torps ? 'torpedoes and ' : ''}weapon energy. Send it to a starbase, trading post or carrier to rearm.`, 'alert');
+    }
+  }
+
   private engage(u: Unit, t: Unit, dt: number) {
     const d = dist(u.x, u.y, t.x, t.y) - t.def.radius;
     const want = u.def.weapons.reduce((a, w) => Math.min(a, w.range), 9999) * 0.85;
@@ -513,8 +616,13 @@ export class World {
   private fireAt(u: Unit, t: Unit | undefined) {
     if (!t || u.disabled) return;
     const d = dist(u.x, u.y, t.x, t.y) - t.def.radius;
+    const unlimited = u.def.role === 'station';
     u.def.weapons.forEach((w, i) => {
       if (u.wcd[i] > 0 || d > w.range) return;
+      if (!unlimited) {
+        if (w.kind === 'torp') { if (u.torps <= 0) return; u.torps--; }
+        else { if (u.energy < w.cost) return; u.energy -= w.cost; }
+      }
       u.wcd[i] = w.cd / this.rateMult(u) * (0.9 + Math.random() * 0.2);
       const dmg = w.dmg * this.weaponMult(u);
       if (w.kind === 'beam') {
@@ -568,6 +676,12 @@ export class World {
         const d = dist(c.x, c.y, e.x, e.y);
         if (d < bd) { bd = d; t = e; }
       }
+    }
+    if (carrier && u.energy < 2) {
+      // out of energy: fly home to rearm
+      if (this.steer(u, carrier.x, carrier.y, dt, 8) || dist(u.x, u.y, carrier.x, carrier.y) < 26) u.energy = u.def.energy ?? 24;
+      u.target = -1;
+      return;
     }
     u.target = t ? t.id : -1;
     if (t) {
@@ -635,7 +749,7 @@ export class World {
   }
 
   private separate(dt: number) {
-    const us = this.units.filter(u => !u.dead && u.def.role !== 'station' && u.def.role !== 'fighter');
+    const us = this.units.filter(u => !u.dead && u.def.role !== 'station' && u.def.role !== 'fighter' && u.def.role !== 'buoy');
     for (let i = 0; i < us.length; i++) {
       const a = us[i];
       for (let j = i + 1; j < us.length; j++) {
@@ -708,6 +822,7 @@ export class World {
     this.fx.booms.push({ x: u.x, y: u.y, size: u.def.radius, t: this.time });
     if (u.def.radius > 12) for (let i = 0; i < Math.floor(u.def.radius / 5); i++)
       this.fx.booms.push({ x: u.x + (Math.random() - 0.5) * u.def.radius * 1.6, y: u.y + (Math.random() - 0.5) * u.def.radius * 1.6, size: 6, t: this.time + Math.random() * 0.6 });
+    if (u.def.role === 'buoy') { if (u.side === 0) this.log('A sensor buoy has gone dark.', 'bad'); return; }
     if (u.side !== 2 && u.def.role !== 'fighter') this.players[u.side].stats.lost++;
     if (src && src.side !== 2 && u.def.role !== 'fighter') { this.players[src.side].stats.destroyed++; src.kills++; }
     if (u.side === 0 && u.def.role !== 'fighter') this.log(`${u.name} destroyed.`, 'bad');

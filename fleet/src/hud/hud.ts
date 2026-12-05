@@ -6,7 +6,7 @@ import { ASSETS } from '../assets';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const fmt = (n: number) => n >= 10000 ? (n / 1000).toFixed(1) + 'k' : Math.floor(n).toLocaleString('en-GB');
-const SHORT: Record<string, string> = { c_escort: 'Escort', c_cruiser: 'Cruiser', c_carrier: 'Carrier', c_hospital: 'Hospital', c_colony: 'Colony', c_freighter: 'Freighter' };
+const SHORT: Record<string, string> = { c_escort: 'Escort', c_cruiser: 'Cruiser', c_carrier: 'Carrier', c_hospital: 'Hospital', c_colony: 'Colony', c_freighter: 'Freighter', c_science: 'Science' };
 
 export interface StartOpts { difficulty: Difficulty; pulse: boolean; autoPause: boolean }
 
@@ -83,6 +83,7 @@ export class Hud {
     $('#pulseBtn').onclick = () => s.togglePulse();
     $('#helpBtn').onclick = () => this.showHelp();
     $('#resume').onclick = () => s.setPaused(false);
+    $('#pulseStop').onclick = () => { if (s.pulse) s.togglePulse(); };
     // side
     document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { this.tab = b.dataset.tab as 'ships' | 'research'; this.buildTiles(); });
     $('#snare').onclick = () => { if (s.world.players[0].snareCd <= 0) s.setMode('snare'); };
@@ -176,7 +177,8 @@ export class Hud {
     $('#spdPause').classList.toggle('on', w.paused);
     document.querySelectorAll<HTMLButtonElement>('[data-spd]').forEach(b => b.classList.toggle('on', !w.paused && +b.dataset.spd! === s.speed));
     $('#pulseBtn').classList.toggle('on', s.pulse);
-    $('#pulseBtn').textContent = s.pulse ? `Pulse ${Math.max(0, Math.ceil(10 - w.pulseAcc))}` : 'Pulse';
+    $('#pulseBtn').textContent = s.pulse ? `Pulse on · ${Math.max(0, Math.ceil(10 - w.pulseAcc))}s` : 'Pulse off';
+    $('#pulseStop').style.display = s.pulseWaiting ? '' : 'none';
     // pause box
     const pb = $('#pausebox');
     const showPause = w.paused && w.winner === null && !$('#helpScreen').classList.contains('show');
@@ -195,9 +197,9 @@ export class Hud {
       const key = t.dataset.key!, d = DEFS[key];
       const n = q.filter(x => x.key === key).length;
       t.querySelector('.badge')!.textContent = n ? `x${n}` : '';
-      const first = q[0]?.key === key;
-      t.classList.toggle('busy', first);
-      if (first) (t.querySelector('.prog b') as HTMLElement).style.width = `${Math.round(q[0].prog * 100)}%`;
+      const prog = q.filter(x => x.key === key).reduce((m, x) => Math.max(m, x.prog), 0);
+      t.classList.toggle('busy', prog > 0);
+      if (prog > 0) (t.querySelector('.prog b') as HTMLElement).style.width = `${Math.round(prog * 100)}%`;
       t.classList.toggle('poor', p.alloy < d.cost.alloy * 0.25 || p.lumen < d.cost.lumen * 0.25);
       t.classList.toggle('blocked', !!w.canQueue(0, key) && n === 0);
     });
@@ -239,15 +241,19 @@ export class Hud {
       else if (own && u.def.cargo) extra = `<div class="col"><span class="lab">Mining</span><div class="row"><button class="pill tan" data-mine="alloy">Alloy</button><button class="pill blue" data-mine="lumen">Lumen</button></div><span class="note" data-k="cargo"></span></div>`;
       else if (own && u.def.colonist) extra = `<div class="note">Tap or right-click a free planet (Vesta or Kora) to settle it.</div>`;
       else if (own && u.def.fighters) extra = `<div class="note" data-k="fighters"></div>`;
+      else if (own && u.def.buoys) extra = `<div class="col"><span class="lab">Sensor buoys</span><div class="row"><button class="pill blue" data-act="buoy" data-k="buoyBtn" title="Drop a sensor buoy here (B)">Drop buoy</button></div><span class="note">Buoys give a live view of charted space. Restock at the starbase or trading post.</span></div>`;
       else if (own && u.def.heal) extra = `<div class="note">Restores crew and patches hulls of ships within close range.</div>`;
       else if (u.def.role === 'station') extra = `<div class="note">${u.def.blurb}${u.def.key === 'n_post' ? ' Park warships beside it (with its shields low) to take it.' : ''}</div>`;
       else if (!own) extra = `<div class="note">${u.def.blurb}</div>`;
-      const showPower = own && u.def.role !== 'station' && u.def.role !== 'fighter';
+      const showPower = own && u.def.role !== 'station' && u.def.role !== 'fighter' && u.def.role !== 'buoy';
+      if (own && (u.def.energy || u.def.torps) && u.def.role === 'warship') extra += `<div class="col"><span class="lab">Supply</span><div class="row"><button class="pill tan" data-act="rearm" title="Go to the nearest starbase, trading post or carrier (R)">Rearm</button></div></div>`;
       box.innerHTML = `<div class="port"><img src="${ASSETS[u.def.icon]}" alt=""></div>
         <div class="info"><span class="nm">${u.name}</span><span class="cls" data-k="cls"></span>
         <div class="br"><span>Shields</span><span class="bar"><b data-k="sh" style="background:var(--blue)"></b></span><span class="v" data-k="shv"></span></div>
         <div class="br"><span>Hull</span><span class="bar"><b data-k="hu" style="background:var(--peach)"></b></span><span class="v" data-k="huv"></span></div>
-        ${u.def.role !== 'station' ? `<div class="br"><span>Crew</span><span class="bar"><b data-k="cr" style="background:var(--lilac)"></b></span><span class="v" data-k="crv"></span></div>` : ''}
+        ${u.def.role !== 'station' && u.def.role !== 'buoy' ? `<div class="br"><span>Crew</span><span class="bar"><b data-k="cr" style="background:var(--lilac)"></b></span><span class="v" data-k="crv"></span></div>` : ''}
+        ${u.def.energy ? `<div class="br"><span>Energy</span><span class="bar"><b data-k="en" style="background:#ffdd55"></b></span><span class="v" data-k="env"></span></div>` : ''}
+        ${u.def.torps ? `<div class="br"><span>Torps</span><span class="pips" data-k="tp"></span></div>` : ''}
         </div>${showPower ? power(u.power) : ''}${extra}`;
     } else {
       const groups = new Map<string, Unit[]>();
@@ -256,7 +262,8 @@ export class Hud {
       const pm = us.every(u => u.power === us[0].power) ? us[0].power : null;
       const hasStasis = us.some(u => u.def.special === 'stasis');
       box.innerHTML = `<div class="col"><span class="lab">${us.length} ships selected</span><div class="chips">${chips}</div></div>${power(pm)}
-        <div class="col"><span class="lab">Orders</span><div class="row"><button class="pill peach" data-act="amove">Attack-move</button><button class="pill" data-act="stop">Stop</button>
+        <div class="col"><span class="lab">Orders</span><div class="row"><button class="pill peach" data-act="amove">Attack-move</button><button class="pill" data-act="stop">Stop</button><button class="pill tan" data-act="rearm">Rearm</button>
+        ${us.some(u => u.def.buoys) ? `<button class="pill blue" data-act="buoy">Buoy</button>` : ''}
         ${hasStasis ? `<button class="pill blue" data-act="stasis" data-k="stasisBtn">Stasis</button>` : ''}</div></div>`;
     }
     box.querySelectorAll<HTMLButtonElement>('[data-pow]').forEach(b => b.onclick = () => { s.setPower(b.dataset.pow as PowerMode); this.selKey = ''; this.refresh(); });
@@ -267,6 +274,8 @@ export class Hud {
       if (a === 'stasis') s.setMode('stasis');
       if (a === 'amove') s.setMode('amove');
       if (a === 'stop') s.stop();
+      if (a === 'rearm') s.rearm();
+      if (a === 'buoy') s.dropBuoys();
       if (a === 'auto') { for (const u of s.ownSelected()) u.autoSpecial = !u.autoSpecial; this.update(); }
     });
     void w;
@@ -287,12 +296,19 @@ export class Hud {
       set('sh', 'shv', vis ? u.shield / Math.max(1, ms) : 0, vis ? `${Math.round(u.shield)}` : '?');
       set('hu', 'huv', vis ? u.hull / u.def.hull : 0, vis ? `${Math.round(u.hull)}` : '?');
       set('cr', 'crv', vis ? u.crew / u.def.crew : 0, vis ? `${Math.round(u.crew)}/${u.def.crew}` : '?');
+      if (u.def.energy) set('en', 'env', vis ? u.energy / u.def.energy : 0, vis ? `${Math.round(u.energy)}` : '?');
+      const tp = k('tp');
+      if (tp && u.def.torps) tp.innerHTML = vis ? Array.from({ length: u.def.torps }, (_, i) => `<i class="${i < u.torps ? 'on' : ''}"></i>`).join('') : '?';
+      const bb = k('buoyBtn') as HTMLButtonElement | null;
+      if (bb) { bb.textContent = `Drop buoy (${u.buoys} left)`; bb.disabled = u.buoys <= 0; }
       const cls = k('cls');
       if (cls) {
         let st = u.def.name;
         if (w.isFrozen(u)) st += ' · FROZEN';
         else if (u.disabled) st += ' · NO CREW';
         else if (w.inIon(u.x, u.y)) st += ' · ion storm: shields down';
+        else if (u.side === 0 && w.isDry(u)) st += ' · OUT OF AMMO: rearm';
+        else if (u.side === 0 && u.def.energy && u.energy < u.def.energy * 0.25) st += ' · low energy';
         else if (u.side === 0) st += ' · ' + orderText(u);
         if (u.def.role === 'station') st = u.def.name + (u.side === 2 ? ' · neutral' : u.side === 0 ? ' · ours' : ' · Kharr');
         cls.textContent = st;
@@ -315,17 +331,24 @@ export class Hud {
     const g = c.getContext('2d')!;
     const W = c.width, H = c.height, sx = W / WORLD.w, sy = H / WORLD.h;
     g.clearRect(0, 0, W, H);
-    if (this.miniBase) g.drawImage(this.miniBase, 0, 0);
+    if (s.fogCanvas) { g.imageSmoothingEnabled = true; g.drawImage(s.fogCanvas, 0, 0, W, H); }
+    else if (this.miniBase) g.drawImage(this.miniBase, 0, 0);
     for (const p of w.planets) {
+      if (!w.isExplored(p.x, p.y)) continue;
       g.strokeStyle = p.owner === 0 ? '#9db6ff' : p.owner === 1 ? '#7dff7a' : '#555';
       g.lineWidth = 1.5; g.beginPath(); g.arc(p.x * sx, p.y * sy, p.r * sx + 3, 0, Math.PI * 2); g.stroke();
     }
     for (const u of w.units) {
-      if (!w.visibleTo(0, u) || u.def.role === 'fighter') continue;
+      if (u.def.role === 'fighter') continue;
+      const live = u.side === 0 || (u.def.role === 'station' ? w.isLive(u.x, u.y) : w.visibleTo(0, u));
+      const ghost = !live && u.def.role === 'station' && w.isExplored(u.x, u.y);
+      if (!live && !ghost) continue;
+      g.globalAlpha = ghost ? 0.55 : 1;
       g.fillStyle = u.side === 0 ? '#9db6ff' : u.side === 1 ? '#ff6a5a' : '#f5c77e';
       const sz = u.def.role === 'station' ? 5 : u.def.radius > 14 ? 3 : 2;
       g.fillRect(Math.round(u.x * sx - sz / 2), Math.round(u.y * sy - sz / 2), sz, sz);
     }
+    g.globalAlpha = 1;
     const v = s.view;
     g.strokeStyle = '#ffcc66'; g.lineWidth = 1;
     g.strokeRect(Math.round(v.x * sx) + 0.5, Math.round(v.y * sy) + 0.5, Math.round(v.w * sx), Math.round(v.h * sy));
@@ -357,7 +380,7 @@ const TEMPLATE = `
     <button class="pill" data-spd="1" aria-label="Normal speed">1x</button>
     <button class="pill hideN" data-spd="2" aria-label="Double speed">2x</button>
     <button class="pill hideN" data-spd="4" aria-label="Quadruple speed">4x</button>
-    <button class="pill tan" id="pulseBtn" title="Pulse mode: plays 10 seconds, then pauses for your orders (P)">Pulse</button>
+    <button class="pill tan" id="pulseBtn" title="Pulse mode: plays 10 seconds, then pauses for your orders (P). Click again to switch it off.">Pulse off</button>
     <button class="pill blue" id="helpBtn" aria-label="Help">?</button>
   </div>
 </header>
@@ -375,7 +398,7 @@ const TEMPLATE = `
       <button class="pill blue" id="tZout" aria-label="Zoom out">-</button>
       <button class="pill ghost" id="tHome" title="Centre on starbase (H)">Base</button>
     </div>
-    <div id="pausebox"><span class="big" id="pauseTitle">Paused</span><span class="sm">Orders and builds still work</span><button class="pill peach" id="resume">Resume</button></div>
+    <div id="pausebox"><span class="big" id="pauseTitle">Paused</span><span class="sm">Orders and builds still work</span><button class="pill peach" id="resume">Resume</button><button class="pill tan" id="pulseStop" style="display:none">Pulse off</button></div>
     <div id="sel"></div>
   </div>
   <aside id="side">
@@ -397,7 +420,7 @@ const TEMPLATE = `
     <div class="optrow"><span class="k">Pace</span><button class="pill" data-pace="real">Real time</button><button class="pill" data-pace="pulse">Pulse (10s turns)</button></div>
     <div class="optrow"><span class="k">Auto-pause</span><button class="pill" data-ap="on">When attacked</button><button class="pill" data-ap="off">Never</button></div>
     <div class="help">
-      <div><h4>Laptop</h4><ul><li>Click or drag a box to select ships</li><li>Right-click to move, attack or settle a planet</li><li>Space pauses · 1 2 3 set speed · P Pulse</li><li>A attack-move · S stop · Q army · T Snare · L Stasis</li><li>Wheel zooms · right-drag or arrow keys pan</li></ul></div>
+      <div><h4>Laptop</h4><ul><li>Click or drag a box to select ships</li><li>Right-click to move, attack or settle a planet</li><li>Space pauses · 1 2 3 set speed · P Pulse</li><li>A attack-move · S stop · Q army · T Snare · L Stasis · R rearm · B buoy</li><li>Wheel zooms · right-drag or arrow keys pan</li></ul></div>
       <div><h4>Phone</h4><ul><li>Tap a ship to select it, then tap where to go or what to attack</li><li>Long-press then drag to box-select</li><li>Drag to pan · pinch to zoom</li><li>Build from the tray at the bottom; long-press a tile to cancel</li></ul></div>
     </div>
     <button class="pill peach launch" id="launch">Launch</button>
@@ -415,9 +438,10 @@ const TEMPLATE = `
     <div class="subtitle">How to play</div>
     <div class="help">
       <div><h4>Economy</h4><ul><li>Freighters mine Alloy (asteroids) and Lumen (crystal moons) on their own</li><li>Settle Vesta and Kora with a colony ship for extra income</li><li>Capture the trading post: park warships next to it</li><li>Command limits fleet size; research Officer academy for more</li></ul></div>
-      <div><h4>Combat</h4><ul><li>Shields soak damage first, then hull and crew</li><li>Low crew means slower guns; a ship with no crew drifts</li><li>Hospital ships restore crew; your starbase repairs nearby ships</li><li>Blue ion storms knock shields out</li><li>Power: Weapons, Shields or Engines changes how a ship fights</li></ul></div>
+      <div><h4>Combat</h4><ul><li>Shields soak damage first, then hull and crew</li><li>Low crew means slower guns; a ship with no crew drifts</li><li>Hospital ships restore crew; your starbase repairs nearby ships</li><li>Blue ion storms knock shields out</li><li>Beams use energy and torpedoes run out: rearm at your starbase, a captured trading post or a carrier (R)</li><li>Power: Weapons, Shields or Engines changes how a ship fights</li></ul></div>
       <div><h4>Specials</h4><ul><li>Cruisers fire a Stasis Lance on their own (or press L)</li><li>Carriers launch fighters automatically</li><li>Temporal Snare (T) freezes everything in an area</li><li>The Kharr hit harder as they're damaged. Finish them!</li></ul></div>
-      <div><h4>Time</h4><ul><li>Pause any time; orders still work</li><li>Pulse mode plays 10 seconds, then pauses for orders</li></ul></div>
+      <div><h4>Sensors</h4><ul><li>Real space: what your ships, stations, colonies and buoys can see right now</li><li>Sensor grid: charted space you can't currently see. Enemy bases show as last-known outlines</li><li>Black: uncharted. Explore it!</li><li>Science vessels drop sensor buoys (B) for a live view</li></ul></div>
+      <div><h4>Time</h4><ul><li>Pause any time; orders still work</li><li>Pulse mode plays 10 seconds, then pauses for orders. Click Pulse again to switch it off</li></ul></div>
     </div>
     <button class="pill peach launch" id="helpClose">Back to the bridge</button>
   </div>

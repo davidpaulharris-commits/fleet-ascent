@@ -69,7 +69,7 @@ export class BotAI {
     // ---------------- military
     // retreat badly damaged ships
     for (const u of war) {
-      if (!u.retreating && u.hull < u.def.hull * 0.25 && dist(u, home) > 220) {
+      if (!u.retreating && (u.hull < u.def.hull * 0.25 || w.isDry(u)) && dist(u, home) > 220) {
         u.retreating = true;
         w.issue([u.id], { t: 'move', x: home.x + (side === 0 ? 60 : -60), y: home.y + (Math.random() - 0.5) * 80 }, false);
       }

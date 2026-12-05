@@ -26,7 +26,13 @@ Netlify: build command `npm run build`, publish directory `dist`.
 - Concord: Stasis Lance cruisers, Haven carriers with fighters, Mercy hospital ships, Temporal Snare superweapon
 - Kharr: Blood Oath (hit harder when damaged), boarding raiders, Dreadwing carriers, war cries
 - Bot with Cadet / Captain / Admiral difficulty: economy, research, post grabs, defence, attack waves, retreats
-- Fog of war, minimap, captain's log, laptop (mouse/keyboard) and phone (touch) layouts
+- Three-layer fog of war: live sensor range shows real space; charted-but-unwatched space shows as a sensor grid
+  with last-known enemy bases; uncharted space is dark. Pathfinder science vessels drop sensor buoys (B) for live views
+- Weapon energy and torpedo magazines for every species; rearm (R) at a starbase, captured trading post or carrier;
+  fighters fly home to their carrier to rearm
+- Each species has its own station design (Concord ring starbase, Kharr talon fortress, Quillari trading post)
+- Clear progress bars on planets and the trading post while they're being settled, invaded or seized
+- Minimap, captain's log, laptop (mouse/keyboard) and phone (touch) layouts
 
 ## Controls
 
@@ -35,7 +41,7 @@ Netlify: build command `npm run build`, publish directory `dist`.
 | Click / drag box to select | Tap a ship to select |
 | Right-click to move, attack, settle | Tap where to go or what to attack |
 | Space pause · 1 2 3 speed · P Pulse | Pause / speed / Pulse buttons in the top bar |
-| A attack-move · S stop · Q army · T Snare · L Stasis · H home | Tool buttons on the right |
+| A attack-move · S stop · Q army · T Snare · L Stasis · R rearm · B buoy · H home | Tool buttons on the right |
 | Wheel zoom · right-drag or arrows pan | Pinch zoom · drag to pan · long-press-drag to box-select |
 
 ## Project layout

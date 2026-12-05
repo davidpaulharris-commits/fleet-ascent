@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Session } from '../game/Session';
 import type { Unit } from '../game/World';
-import { WORLD, SPECIALS, MAPDATA } from '../game/data';
+import { WORLD, SPECIALS, MAPDATA, FOG } from '../game/data';
 import { ASSETS, META } from '../assets';
 
 const ZOOMS = [1, 1.5, 2, 3, 4];
@@ -30,12 +30,22 @@ export class BattleScene extends Phaser.Scene {
   lastTap = { t: 0, id: -1 };
   hover = { x: 0, y: 0 };
   keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  // fog of war compositing
+  fogCanvas!: HTMLCanvasElement;
+  fogCtx!: CanvasRenderingContext2D;
+  shroud!: HTMLCanvasElement;
+  shroudVersion = -1;
+  fogTimer = 0;
+  fogTex!: Phaser.Textures.CanvasTexture;
+  labels: { obj: Phaser.GameObjects.Text; x: number; y: number }[] = [];
+  status: Phaser.GameObjects.Text[] = [];
 
   constructor() { super('battle'); }
-  init(data: { session: Session }) { this.s = data.session; this.sprites.clear(); this.domes = []; this.floaterTexts = []; }
+  init(data: { session: Session }) { this.s = data.session; this.sprites.clear(); this.domes = []; this.floaterTexts = []; this.labels = []; this.status = []; this.shroudVersion = -1; this.fogTimer = 0; }
 
   preload() {
     this.load.image('world', ASSETS.world);
+    this.load.image('world_sensor', ASSETS.world_sensor);
     for (const [k, m] of Object.entries(META.ships)) this.load.spritesheet(k, ASSETS[k], { frameWidth: m.frame, frameHeight: m.frame });
     for (const k of Object.keys(META.static)) this.load.image(k, ASSETS[k]);
     this.load.spritesheet('boom', ASSETS.boom, { frameWidth: 26, frameHeight: 26 });
@@ -45,20 +55,38 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create() {
-    this.add.image(0, 0, 'world').setOrigin(0, 0).setDepth(0);
+    // The map is composited on a canvas: sensor-grid look everywhere charted, the real view inside live sensor
+    // range, and black where nothing has been charted yet.
+    this.fogCanvas = document.createElement('canvas');
+    this.fogCanvas.width = WORLD.w; this.fogCanvas.height = WORLD.h;
+    this.fogCtx = this.fogCanvas.getContext('2d')!;
+    this.fogCtx.imageSmoothingEnabled = false;
+    this.shroud = document.createElement('canvas');
+    this.shroud.width = this.s.world.exW; this.shroud.height = this.s.world.exH;
+    if (this.textures.exists('fogworld')) this.textures.remove('fogworld');
+    this.fogTex = this.textures.addCanvas('fogworld', this.fogCanvas)!;
+    this.add.image(0, 0, 'fogworld').setOrigin(0, 0).setDepth(0);
+    this.s.fogCanvas = this.fogCanvas;
+    this.refreshFog();
     this.g = this.add.graphics().setDepth(5);
     this.fxg = this.add.graphics().setDepth(20);
     if (!this.anims.exists('boom')) {
       this.anims.create({ key: 'boom', frames: this.anims.generateFrameNumbers('boom', { start: 0, end: 6 }), frameRate: 12 });
       this.anims.create({ key: 'spark', frames: this.anims.generateFrameNumbers('spark', { start: 0, end: 4 }), frameRate: 16 });
     }
-    const label = (x: number, y: number, txt: string, color = '#9db6ff') =>
-      this.add.text(Math.round(x), Math.round(y), txt, { fontFamily: '"Jersey 10"', fontSize: '10px', color, resolution: 4 }).setOrigin(0.5, 0).setDepth(4).setAlpha(0.85);
+    const label = (x: number, y: number, txt: string, color = '#9db6ff') => {
+      const obj = this.add.text(Math.round(x), Math.round(y), txt, { fontFamily: '"Jersey 10"', fontSize: '10px', color, resolution: 4 }).setOrigin(0.5, 0).setDepth(4).setAlpha(0.85);
+      this.labels.push({ obj, x, y });
+      return obj;
+    };
+    const statusText = (x: number, y: number) => this.add.text(Math.round(x), Math.round(y), '', { fontFamily: '"Jersey 10"', fontSize: '10px', color: '#ffcc66', resolution: 4, backgroundColor: '#000000' }).setOrigin(0.5, 0).setDepth(31).setPadding(2, 1, 2, 0).setVisible(false);
     for (const p of this.s.world.planets) {
       const d = this.add.image(Math.round(p.x), Math.round(p.y - p.r - 4), 'dome_c').setDepth(6).setVisible(false);
       this.domes.push(d);
       label(p.x, p.y + p.r + 8, p.name.toUpperCase());
+      this.status.push(statusText(p.x, p.y + p.r + 25));
     }
+    this.status.push(statusText(MAPDATA.post.x, MAPDATA.post.y + 52));
     label(MAPDATA.post.x, MAPDATA.post.y + 32, 'TRADING POST', '#f5c77e');
     for (const c of MAPDATA.ion) label(c.x, c.y + c.r * 0.55, 'ION STORM · NO SHIELDS', '#6f8cd8');
     const cam = this.cameras.main;
@@ -249,6 +277,8 @@ export class BattleScene extends Phaser.Scene {
       case 'KeyT': if (s.world.players[0].snareCd <= 0) s.setMode('snare'); break;
       case 'KeyL': s.setMode('stasis'); break;
       case 'KeyH': this.home(); break;
+      case 'KeyB': s.dropBuoys(); break;
+      case 'KeyR': if (s.ownSelected().length) s.rearm(); break;
       case 'Escape': s.mode !== 'none' ? s.setMode('none') : s.clearSelection(); break;
       case 'Equal': case 'NumpadAdd': this.zoomStep(1); break;
       case 'Minus': case 'NumpadSubtract': this.zoomStep(-1); break;
@@ -270,15 +300,89 @@ export class BattleScene extends Phaser.Scene {
     if (this.keys.DOWN.isDown) cam.scrollY += pan;
     const wv = cam.worldView;
     s.view = { x: wv.x, y: wv.y, w: wv.width, h: wv.height, zoom: cam.zoom };
+    this.fogTimer -= delta / 1000;
+    if (this.fogTimer <= 0) { this.fogTimer = 0.15; this.refreshFog(); }
     this.draw();
+  }
+
+  /** Composite the map: sensor grid where charted, real space where live, black where uncharted. */
+  private refreshFog() {
+    const w = this.s.world, ctx = this.fogCtx;
+    const real = this.textures.get('world').getSourceImage() as HTMLImageElement;
+    const grid = this.textures.get('world_sensor').getSourceImage() as HTMLImageElement;
+    ctx.drawImage(grid, 0, 0);
+    const cs = w.liveCircles;
+    if (cs.length) {
+      ctx.save();
+      ctx.beginPath();
+      for (const c of cs) { ctx.moveTo(c.x + c.r, c.y); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); }
+      ctx.clip();
+      ctx.drawImage(real, 0, 0);
+      ctx.restore();
+      // dotted sensor perimeter: only the outer edge of the combined sensor bubble
+      ctx.fillStyle = 'rgba(120, 220, 255, 0.6)';
+      for (const c of cs) {
+        const n = Math.ceil((Math.PI * 2 * c.r) / 3);
+        for (let i = 0; i < n; i += 2) {
+          const a = (i / n) * Math.PI * 2, px = c.x + Math.cos(a) * c.r, py = c.y + Math.sin(a) * c.r;
+          let inside = false;
+          for (const o of cs) { if (o === c) continue; const dx = px - o.x, dy = py - o.y; if (dx * dx + dy * dy < (o.r - 1) * (o.r - 1)) { inside = true; break; } }
+          if (!inside) ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+        }
+      }
+    }
+    if (w.exploredVersion !== this.shroudVersion) {
+      this.shroudVersion = w.exploredVersion;
+      const sc = this.shroud.getContext('2d')!, W = w.exW, H = w.exH, ex = w.explored;
+      const img = sc.createImageData(W, H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        let a = 0;
+        if (!ex[i]) a = 255;
+        else {
+          const edge = (x > 0 && !ex[i - 1]) || (x < W - 1 && !ex[i + 1]) || (y > 0 && !ex[i - W]) || (y < H - 1 && !ex[i + W]);
+          if (edge) a = (x + y) & 1 ? 255 : 120;
+        }
+        // uncharted space: near-black with a faint static texture so it never reads as empty real space
+        const fleck = !ex[i] && (x * 7 + y * 13) % 29 === 0;
+        img.data[i * 4] = fleck ? 22 : 5; img.data[i * 4 + 1] = fleck ? 24 : 6; img.data[i * 4 + 2] = fleck ? 34 : 10; img.data[i * 4 + 3] = a;
+      }
+      sc.putImageData(img, 0, 0);
+    }
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.shroud, 0, 0, w.exW * FOG.cell, w.exH * FOG.cell);
+    this.fogTex.refresh();
+  }
+
+  private statusBar(t: Phaser.GameObjects.Text, x: number, y: number, label: string, frac: number, col: number) {
+    if (!label) { t.setVisible(false); return; }
+    const f = this.fxg, w = 54;
+    const blink = Math.floor(this.s.world.time * 4) % 2 === 0;
+    f.fillStyle(0x000000, 0.9); f.fillRect(Math.round(x - w / 2) - 2, Math.round(y) - 2, w + 4, 8);
+    f.lineStyle(1, col, blink ? 1 : 0.6); f.strokeRect(Math.round(x - w / 2) - 1.5, Math.round(y) - 1.5, w + 3, 7);
+    f.fillStyle(col, 1); f.fillRect(Math.round(x - w / 2), Math.round(y), Math.round(w * Math.min(1, frac)), 4);
+    t.setText(`${label} ${Math.round(Math.min(1, frac) * 100)}%`).setColor('#' + col.toString(16).padStart(6, '0')).setPosition(Math.round(x), Math.round(y + 7)).setVisible(true);
   }
 
   private draw() {
     const s = this.s, w = s.world, g = this.g, f = this.fxg, t = w.time;
     g.clear(); f.clear();
     // planets: ownership ring + capture meter
+    for (const l of this.labels) l.obj.setVisible(w.isExplored(l.x, l.y - 12));
     w.planets.forEach((p, i) => {
       const dome = this.domes[i];
+      if (!w.isExplored(p.x, p.y)) { dome.setVisible(false); this.status[i].setVisible(false); return; }
+      // takeover / settling progress, drawn on the planet itself
+      let lab = '', frac = 0, col = COL.concord;
+      if (p.capture) {
+        frac = p.capture.t / 20; col = p.capture.side === 0 ? COL.concord : COL.kharr;
+        lab = p.capture.side === 0 ? (p.owner === 1 ? 'LIBERATING' : 'CAPTURING') : 'KHARR INVASION';
+        g.lineStyle(2, col, Math.floor(t * 4) % 2 ? 0.9 : 0.35); g.strokeCircle(p.x, p.y, p.r + 2);
+      } else {
+        const c = w.units.find(u => u.order.t === 'colonize' && u.order.planet === i && u.colonizeTimer > 0);
+        if (c && (c.side === 0 || w.visibleTo(0, c))) { frac = c.colonizeTimer / 4; col = c.side === 0 ? COL.concord : COL.kharr; lab = c.side === 0 ? 'SETTLING' : 'KHARR SETTLING'; }
+      }
+      this.statusBar(this.status[i], p.x, p.y + p.r + 20, lab, frac, col);
       if (p.owner !== 2) {
         dome.setTexture(p.owner === 0 ? 'dome_c' : 'dome_k').setVisible(true);
         g.lineStyle(1, p.owner === 0 ? COL.concord : COL.kharr, 0.6);
@@ -311,10 +415,28 @@ export class BattleScene extends Phaser.Scene {
         const key = u.side === 0 ? 'n_post' : 'n_post';
         spr.setTexture(key);
       }
-      const vis = w.visibleTo(0, u);
-      spr.setVisible(vis);
-      if (!vis) continue;
+      const live = u.side === 0 || (u.def.role === 'station' ? w.isLive(u.x, u.y) : w.visibleTo(0, u));
+      const ghost = !live && u.def.role === 'station' && w.isExplored(u.x, u.y);
+      spr.setVisible(live || ghost);
+      if (u.def.key === 'n_post') {
+        const ps = this.status[this.status.length - 1];
+        if (u.capture && (live || ghost)) this.statusBar(ps, u.x, u.y + 40, u.capture.side === 0 ? 'SEIZING POST' : 'KHARR SEIZING POST', u.capture.t / 12, u.capture.side === 0 ? COL.concord : COL.kharr);
+        else ps.setVisible(false);
+      }
+      if (!live && !ghost) continue;
       spr.setPosition(Math.round(u.x), Math.round(u.y));
+      spr.setAlpha(ghost ? 0.5 : 1);
+      if (ghost) {
+        const ks = w.knownSide.get(u.id) ?? u.side;
+        spr.setTint(ks === 1 ? 0xffb040 : ks === 0 ? 0x9db6ff : 0xf5c77e);
+        continue;   // last-known position only: no bars, no detail
+      }
+      if (u.def.role === 'buoy') {
+        spr.clearTint();
+        if (Math.floor(t * 2 + u.id) % 2 === 0) { f.fillStyle(0x8ce0ff, 1); f.fillRect(Math.round(u.x) - 1, Math.round(u.y) - 9, 3, 1); f.fillRect(Math.round(u.x), Math.round(u.y) - 10, 1, 3); }
+        if (s.selected.has(u.id)) { f.lineStyle(1, 0x8ce0ff, 0.4); dashedCircle(f, u.x, u.y, u.def.sensor, 40, t * 0.2); }
+        continue;
+      }
       if (spr instanceof Phaser.GameObjects.Sprite) {
         const fr = ((Math.round(u.angle / (Math.PI * 2 / 16)) % 16) + 16) % 16;
         spr.setFrame(fr);
@@ -396,24 +518,20 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private visPoint(x: number, y: number) {
-    const w = this.s.world;
-    for (const u of w.units) if (u.side === 0 && Math.hypot(u.x - x, u.y - y) < u.def.sensor) return true;
-    for (const p of w.planets) if (p.owner === 0 && Math.hypot(p.x - x, p.y - y) < 170) return true;
-    return false;
-  }
+  private visPoint(x: number, y: number) { return this.s.world.isLive(x, y); }
 
   private bars(u: Unit, selected: boolean) {
     const f = this.fxg, w = this.s.world;
     const bw = Math.max(10, Math.min(30, u.def.radius * 1.6));
     const x = Math.round(u.x - bw / 2), y = Math.round(u.y - u.def.radius - 6);
-    const rows = selected && u.def.role !== 'station' ? 3 : 2;
+    const rows = selected && u.def.role !== 'station' ? (u.def.energy ? 4 : 3) : 2;
     f.fillStyle(0x000000, 0.85); f.fillRect(x - 1, y - 1, bw + 2, rows + 1);
     const ms = w.maxShield(u);
     if (ms > 0) { f.fillStyle(COL.shield, 1); f.fillRect(x, y, Math.max(0, Math.round(bw * u.shield / ms)), 1); }
     const hp = u.hull / u.def.hull;
     f.fillStyle(hp < 0.35 ? COL.hullLow : COL.hull, 1); f.fillRect(x, y + 1, Math.max(1, Math.round(bw * hp)), 1);
-    if (rows === 3) { f.fillStyle(COL.crew, 1); f.fillRect(x, y + 2, Math.max(0, Math.round(bw * u.crew / u.def.crew)), 1); }
+    if (rows >= 3) { f.fillStyle(COL.crew, 1); f.fillRect(x, y + 2, Math.max(0, Math.round(bw * u.crew / u.def.crew)), 1); }
+    if (rows === 4) { f.fillStyle(0xffdd55, 1); f.fillRect(x, y + 3, Math.max(0, Math.round(bw * u.energy / u.def.energy!)), 1); }
   }
 }
 

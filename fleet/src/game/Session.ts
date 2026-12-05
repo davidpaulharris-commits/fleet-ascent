@@ -17,6 +17,7 @@ export class Session {
   view = { x: 0, y: 0, w: 1, h: 1, zoom: 2 };  // camera rect in world px (written by the scene)
   requestCamera: { x: number; y: number } | null = null;
   requestZoom: number | null = null;
+  fogCanvas: HTMLCanvasElement | null = null;   // composited map (live / charted / uncharted), shared with the minimap
   pulseWaiting = false;
   private listeners: (() => void)[] = [];
 
@@ -43,7 +44,15 @@ export class Session {
   setPaused(p: boolean) { this.world.paused = p; if (!p) this.pulseWaiting = false; this.emit(); }
   togglePause() { this.setPaused(!this.world.paused); }
   setSpeed(s: number) { this.speed = s; this.setPaused(false); }
-  togglePulse() { this.pulse = !this.pulse; this.world.opts.pulse = this.pulse; this.world.pulseAcc = 0; this.emit(); }
+  togglePulse() {
+    this.pulse = !this.pulse;
+    this.world.opts.pulse = this.pulse;
+    this.world.pulseAcc = 0;
+    // switching Pulse off while waiting at the end of a pulse resumes normal play
+    if (!this.pulse && this.pulseWaiting) { this.pulseWaiting = false; this.world.paused = false; }
+    this.world.log(this.pulse ? 'Pulse mode on: the battle pauses every 10 seconds for orders.' : 'Pulse mode off: back to real time.', 'info');
+    this.emit();
+  }
 
   select(ids: number[], add = false) {
     if (!add) this.selected.clear();
@@ -64,5 +73,7 @@ export class Session {
     this.select(this.world.units.filter(u => u.side === 0 && u.def.role === 'warship').map(u => u.id));
   }
   stop() { for (const u of this.ownSelected()) { if (u.def.role === 'station') continue; u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; } }
+  dropBuoys() { let n = 0; for (const u of this.ownSelected()) if (u.def.buoys && this.world.dropBuoy(u)) n++; this.emit(); return n; }
+  rearm() { this.world.resupply(this.ownSelected().map(u => u.id)); this.world.log('Heading to the nearest supply point to recharge and rearm.', 'info'); }
   setMode(m: Mode) { this.mode = this.mode === m ? 'none' : m; this.emit(); }
 }

@@ -20,6 +20,56 @@ DIRS = 16
 # extra hull variants
 R.DEFS["kcarrier"] = R.DEFS["warbird"]
 
+def _rot(pts, a, cx, cy):
+    ca, sa = math.cos(a), math.sin(a)
+    return [(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in pts]
+
+# Kharr fortress: a core gripped by three hooked talons
+_kparts = [("ring", "hull", (31, 31, 16, 11.5), 1.0, ("ring", 1.4))]
+_kdec = []
+for k in range(3):
+    a = k * 2 * math.pi / 3 - math.pi / 2
+    talon = [(8, -6), (20, -10), (29, -7), (32, -1), (27, 2), (19, 0), (9, 6)]
+    _kparts.append(("poly", "hull", _rot(talon, a, 31, 31), 1.2, ("bevel", 0.9)))
+    _kparts.append(("line", "accent", _rot([(12, -3), (25, -6)], a, 31, 31), 2.1, ("flat", 0)))
+    tx, ty = _rot([(30, -5)], a, 31, 31)[0]
+    _kdec.append((tx, ty, "glowB"))
+    for q in (0.6, 1.6):
+        wx, wy = 31 + 13.5 * math.cos(a + q), 31 + 13.5 * math.sin(a + q)
+        _kdec.append((wx, wy, "win"))
+_kparts += [("ell", "hull", (31, 31, 10, 10), 1.6, ("dome", 2.2)), ("ell", "accent", (31, 31, 4.5, 4.5), 3.4, ("dome", 0.6)), ("ell", "dark", (31, 31, 2, 2), 3.8, ("dome", 0.3))]
+_kdec += [(31, 31, "glowA"), (30, 31, "glowA"), (32, 31, "glowA")]
+R.DEFS["kfortress"] = dict(size=(62, 62), parts=_kparts, decor=_kdec)
+
+# Quillari trading post: a gold-trimmed sphere with six cargo pods
+_tparts, _tdec = [], []
+for k in range(6):
+    a = k * math.pi / 3 + 0.26
+    px_, py_ = 20 + 13 * math.cos(a), 20 + 13 * math.sin(a)
+    _tparts.append(("line", "dark", [(20, 20), (px_, py_)], 0.8, ("flat", 0)))
+    _tparts.append(("ell", "accent", (px_, py_, 4, 4), 1.2, ("dome", 1.0)))
+    _tdec.append((20 + 15.5 * math.cos(a), 20 + 15.5 * math.sin(a), "glowB"))
+_tparts += [("ell", "hull", (20, 20, 8, 8), 1.4, ("dome", 2.2)), ("ell", "dark", (20, 20, 2.6, 2.6), 3.3, ("dome", 0.3))]
+_tdec += [(20, 20, "glowA")] + [(20 + 6 * math.cos(a), 20 + 6 * math.sin(a), "win") for a in (0.5, 2.0, 3.6, 5.1)]
+R.DEFS["tradepost"] = dict(size=(40, 40), parts=_tparts, decor=_tdec)
+
+# Concord Pathfinder science vessel: big forward sensor dish
+R.DEFS["science"] = dict(size=(27, 16), parts=[
+    ("ell", "hull", (6, 2.6, 5, 1.2), 1.0, ("dome", 0.8)), ("ell", "hull", (6, 12.4, 5, 1.2), 1.0, ("dome", 0.8)),
+    ("rect", "hull", (6, 3, 7, 5), 0.6, ("bevel", 0.3)), ("rect", "hull", (6, 10, 7, 12), 0.6, ("bevel", 0.3)),
+    ("ell", "hull", (12, 7.5, 9, 3.2), 1.2, ("dome", 1.4)),
+    ("line", "accent", [(6, 7), (16, 7)], 2.4, ("flat", 0)),
+    ("ell", "dark", (22, 7.5, 3.4, 5.6), 1.6, ("dome", 1.4)),
+    ("ell", "hull", (22.5, 7.5, 1.3, 1.3), 3.0, ("dome", 0.4)),
+], decor=[(x, y, "glowA") for x in range(3, 9) for y in (3, 12)] + [(23, 7, "glowA"), (23, 8, "glowA"), (2, 7, "glowC"), (2, 8, "glowC"), (14, 6, "win"), (14, 9, "win"), (10, 6, "win"), (10, 9, "win")])
+
+# sensor buoy
+R.DEFS["buoy"] = dict(size=(11, 11), parts=[
+    ("line", "dark", [(5, 5), (5, 0)], 0.8, ("flat", 0)),
+    ("ell", "hull", (5, 6, 3.2, 3.2), 1.2, ("dome", 1.4)),
+    ("rect", "accentT", (2, 6, 8, 6), 2.6, ("flat", 0)),
+], decor=[(5, 0, "glowB")])
+
 
 def pip(px, py, poly):
     """vectorised point-in-polygon (ray casting)"""
@@ -139,6 +189,7 @@ SHIPS = {
     "c_hospital": ("medical", "concord", 1.0),
     "c_colony": ("colony", "concord", 1.0),
     "c_freighter": ("freighter", "concord", 0.9),
+    "c_science": ("science", "concord", 1.0),
     "k_fighter": ("kfighter", "kharr", 1.0),
     "k_raider": ("raider", "kharr", 1.0),
     "k_warbird": ("warbird", "kharr", 1.0),
@@ -148,8 +199,9 @@ SHIPS = {
 }
 STATIC = {
     "c_starbase": ("starbase", "concord", 1.25),
-    "k_starbase": ("starbase", "kharr", 1.25),
-    "n_post": ("starbase", "neutral", 0.7),
+    "k_starbase": ("kfortress", "kharr", 1.15),
+    "n_post": ("tradepost", "neutral", 1.0),
+    "c_buoy": ("buoy", "concord", 1.0),
 }
 
 meta = {"ships": {}, "static": {}}
@@ -252,8 +304,10 @@ for k, (dn, sc) in {"raider": ("raider", 1.1), "warbird": ("warbird", 0.7), "kca
 icon("fighter", "concord", 2.5).save(f"{OUT}/icon_fighter.png")
 icon("kfighter", "kharr", 2.5).save(f"{OUT}/icon_kfighter.png")
 icon("starbase", "concord", 0.55).save(f"{OUT}/icon_starbase.png")
-icon("starbase", "kharr", 0.55).save(f"{OUT}/icon_kstarbase.png")
-icon("starbase", "neutral", 0.55).save(f"{OUT}/icon_post.png")
+icon("kfortress", "kharr", 0.38).save(f"{OUT}/icon_kstarbase.png")
+icon("tradepost", "neutral", 0.6).save(f"{OUT}/icon_post.png")
+icon("science", "concord", 1.25).save(f"{OUT}/icon_science.png")
+icon("buoy", "concord", 2.0).save(f"{OUT}/icon_buoy.png")
 
 # ---- world background 1400 x 900
 WW, WH = 1400, 900
@@ -291,7 +345,7 @@ def world_bg():
         c = rnd.choice(MAP["ion"])
         a = rnd.random() * 6.28; rr = rnd.random() * c["r"] * 0.9
         d.point((c["x"] + rr * math.cos(a), c["y"] + rr * math.sin(a)), fill=(180, 220, 255))
-    return img
+    return img, neb, ion
 def planet(img, cx, cy, r, ocean, land, seed):
     arr = np.array(img)
     W, H = img.size
@@ -345,6 +399,7 @@ def rocks(img, cx, cy, spread, n, seed):
         a = rnd.random() * 6.28; q = rnd.random() ** 0.7 * spread
         x, y = cx + q * math.cos(a), cy + q * math.sin(a) * 0.75
         r = rnd.choice([1.5, 2, 2.5, 3, 3.5, 4.5])
+        ROCKS.append((x, y, r))
         arr = np.array(img); H, W = arr.shape[:2]
         x0, x1, y0, y1 = int(x - r - 2), int(x + r + 3), int(y - r - 2), int(y + r + 3)
         yy, xx = np.mgrid[y0:y1, x0:x1]
@@ -364,7 +419,8 @@ def rocks(img, cx, cy, spread, n, seed):
         img = Image.fromarray(arr, "RGBA")
     return img
 
-img = world_bg()
+img, NEB, ION = world_bg()
+ROCKS = []
 for p in MAP["planets"]:
     oc = ST["ocean"] if p["kind"] == "ocean" else [(40, 18, 14), (90, 40, 26), (150, 74, 40), (205, 120, 70)]
     ld = ST["land"] if p["kind"] == "ocean" else [(60, 40, 30), (110, 80, 50), (165, 125, 80), (215, 180, 130)]
@@ -378,5 +434,42 @@ for n in MAP["nodes"]:
 img = rocks(img, 700, 75, 50, 14, 5)
 img = rocks(img, 700, 830, 50, 14, 6)
 img.convert("RGB").save(f"{OUT}/world.png", optimize=True)
+
+# ---- charted-but-not-live map: the Sensor Grid look
+def sensor_world():
+    yy, xx = np.mgrid[0:WH, 0:WW]
+    a = np.zeros((WH, WW, 3), np.uint8); a[:] = (2, 12, 14)
+    a[(xx % 16 == 0) | (yy % 16 == 0)] = (8, 34, 38)
+    a[(xx % 64 == 0) | (yy % 64 == 0)] = (14, 56, 60)
+    def hatch(field, thr, mod, fill, edge):
+        m = field > thr
+        p = np.pad(m, 1)
+        e = m & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
+        a[m & mod] = fill; a[e] = edge
+    hatch(NEB, 0.22, (xx + yy) % 5 == 0, (54, 38, 84), (96, 70, 140))
+    hatch(ION, 0.25, (xx - yy) % 4 == 0, (34, 60, 120), (90, 130, 220))
+    im = Image.fromarray(a, "RGB"); d = ImageDraw.Draw(im)
+    rnd = random.Random(4)
+    for i in range(260):
+        d.point((rnd.randrange(WW), rnd.randrange(WH)), fill=(28, 70, 74))
+    for p in MAP["planets"]:
+        cx, cy, r = p["x"], p["y"], p["r"]
+        for yy_ in range(-r, r + 1, 3):
+            for xx_ in range(-r, r + 1, 3):
+                if xx_ * xx_ + yy_ * yy_ < r * r: d.point((cx + xx_, cy + yy_), fill=(14, 48, 24))
+        for k in (-0.6, -0.2, 0.2, 0.6):
+            w = r * math.sqrt(1 - k * k); d.line([(cx - w, cy + k * r), (cx + w, cy + k * r)], fill=(50, 120, 66))
+        for k in (-0.55, 0, 0.55):
+            d.ellipse([cx - r * abs(k) - 0.5, cy - r, cx + r * abs(k) + 0.5, cy + r], outline=(50, 120, 66))
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(160, 255, 170))
+    for n in MAP["nodes"]:
+        if n["kind"] == "lumen":
+            d.ellipse([n["x"] - 10, n["y"] - 10, n["x"] + 10, n["y"] + 10], outline=(70, 160, 90))
+            d.line([(n["x"] - 3, n["y"]), (n["x"] + 3, n["y"])], fill=(140, 240, 255)); d.line([(n["x"], n["y"] - 3), (n["x"], n["y"] + 3)], fill=(140, 240, 255))
+    for x, y, r in ROCKS:
+        if r >= 3: d.ellipse([x - r, y - r, x + r, y + r], outline=(130, 118, 74))
+        else: d.point((x, y), fill=(150, 136, 84))
+    return im
+sensor_world().save(f"{OUT}/world_sensor.png", optimize=True)
 json.dump(meta, open(f"{OUT}/meta.json", "w"))
 print(json.dumps(meta))
