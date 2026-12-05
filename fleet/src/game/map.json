@@ -1,0 +1,7 @@
+{"world":{"w":1400,"h":900},
+ "bases":{"concord":{"x":150,"y":450},"kharr":{"x":1250,"y":450}},
+ "post":{"x":700,"y":450},
+ "planets":[{"name":"Vesta","x":700,"y":170,"r":34,"kind":"ocean","seed":21},{"name":"Kora","x":700,"y":735,"r":30,"kind":"desert","seed":33}],
+ "nodes":[{"kind":"lumen","x":300,"y":660},{"kind":"lumen","x":1100,"y":240},{"kind":"lumen","x":590,"y":470},{"kind":"lumen","x":810,"y":430},
+          {"kind":"alloy","x":250,"y":230},{"kind":"alloy","x":1150,"y":670},{"kind":"alloy","x":470,"y":770},{"kind":"alloy","x":930,"y":130}],
+ "ion":[{"x":520,"y":260,"r":95},{"x":880,"y":640,"r":95}]}

@@ -1,0 +1,426 @@
+// HTML overlay in the Bridge Console style: top bar, build sidebar, selected-ship panel, minimap, log, menus.
+import type { Session } from '../game/Session';
+import type { Unit } from '../game/World';
+import { DEFS, BUILDABLE, RESEARCH, POWER_MODES, SPECIALS, WORLD, DIFFICULTY, type Difficulty, type PowerMode } from '../game/data';
+import { ASSETS } from '../assets';
+
+const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
+const fmt = (n: number) => n >= 10000 ? (n / 1000).toFixed(1) + 'k' : Math.floor(n).toLocaleString('en-GB');
+const SHORT: Record<string, string> = { c_escort: 'Escort', c_cruiser: 'Cruiser', c_carrier: 'Carrier', c_hospital: 'Hospital', c_colony: 'Colony', c_freighter: 'Freighter' };
+
+export interface StartOpts { difficulty: Difficulty; pulse: boolean; autoPause: boolean }
+
+export class Hud {
+  s: Session | null = null;
+  tab: 'ships' | 'research' = 'ships';
+  selKey = '';
+  timer = 0;
+  miniBase: HTMLCanvasElement | null = null;
+  onStart: (o: StartOpts) => void;
+  onHome: () => void = () => {};
+  private start: StartOpts = { difficulty: 'captain', pulse: false, autoPause: true };
+
+  constructor(root: HTMLElement, onStart: (o: StartOpts) => void) {
+    this.onStart = onStart;
+    root.innerHTML = TEMPLATE;
+    this.wireStart();
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 266; c.height = 171;
+      const g = c.getContext('2d')!; g.imageSmoothingEnabled = true; g.drawImage(img, 0, 0, 266, 171);
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, 266, 171);
+      this.miniBase = c;
+    };
+    img.src = ASSETS.world;
+  }
+
+  // ---------------------------------------------------------------- start / end
+  private wireStart() {
+    const sync = () => {
+      document.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach(b => b.classList.toggle('on', b.dataset.diff === this.start.difficulty));
+      document.querySelectorAll<HTMLButtonElement>('[data-pace]').forEach(b => b.classList.toggle('on', (b.dataset.pace === 'pulse') === this.start.pulse));
+      document.querySelectorAll<HTMLButtonElement>('[data-ap]').forEach(b => b.classList.toggle('on', (b.dataset.ap === 'on') === this.start.autoPause));
+    };
+    document.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach(b => b.onclick = () => { this.start.difficulty = b.dataset.diff as Difficulty; sync(); });
+    document.querySelectorAll<HTMLButtonElement>('[data-pace]').forEach(b => b.onclick = () => { this.start.pulse = b.dataset.pace === 'pulse'; sync(); });
+    document.querySelectorAll<HTMLButtonElement>('[data-ap]').forEach(b => b.onclick = () => { this.start.autoPause = b.dataset.ap === 'on'; sync(); });
+    sync();
+    $('#launch').onclick = () => { $('#start').classList.remove('show'); this.onStart({ ...this.start }); };
+    $('#again').onclick = () => { $('#end').classList.remove('show'); $('#start').classList.add('show'); };
+    $('#helpClose').onclick = () => { $('#helpScreen').classList.remove('show'); if (this.s) this.s.setPaused(this.wasPaused); };
+  }
+  private wasPaused = false;
+  showHelp() {
+    this.wasPaused = this.s?.world.paused ?? false;
+    this.s?.setPaused(true);
+    $('#helpScreen').classList.add('show');
+  }
+
+  showEnd(win: boolean) {
+    const w = this.s!.world, p = w.players[0];
+    $('#endTitle').textContent = win ? 'Victory' : 'Defeat';
+    $('#endTitle').style.color = win ? 'var(--green)' : 'var(--red)';
+    $('#endSub').textContent = win ? 'The Kharr fortress has fallen. Vesta is safe.' : 'Our starbase is lost. The Kharr hold Vesta.';
+    const mins = Math.floor(w.time / 60), secs = Math.floor(w.time % 60);
+    $('#endStats').innerHTML = `<div><span>Battle time</span> ${mins}m ${secs.toString().padStart(2, '0')}s</div><div><span>Starcycle</span> ${w.starcycle()}</div>
+      <div><span>Ships built</span> ${p.stats.built}</div><div><span>Ships lost</span> ${p.stats.lost}</div>
+      <div><span>Enemies destroyed</span> ${p.stats.destroyed}</div><div><span>Resources mined</span> ${fmt(p.stats.mined)}</div>
+      <div><span>Planets held</span> ${w.planets.filter(x => x.owner === 0).length}</div><div><span>Difficulty</span> ${DIFFICULTY[this.s!.difficulty].label}</div>`;
+    setTimeout(() => $('#end').classList.add('show'), 1600);
+  }
+
+  // ---------------------------------------------------------------- attach a running game
+  attach(s: Session) {
+    this.s = s;
+    this.selKey = '';
+    $('#log').innerHTML = '';
+    s.world.onLog = (e) => this.addLog(e.text, e.kind);
+    for (const e of s.world.logs.slice(-3)) this.addLog(e.text, e.kind);
+    s.on(() => this.refresh());
+    // top bar
+    $('#spdPause').onclick = () => s.togglePause();
+    document.querySelectorAll<HTMLButtonElement>('[data-spd]').forEach(b => b.onclick = () => s.setSpeed(+b.dataset.spd!));
+    $('#pulseBtn').onclick = () => s.togglePulse();
+    $('#helpBtn').onclick = () => this.showHelp();
+    $('#resume').onclick = () => s.setPaused(false);
+    // side
+    document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { this.tab = b.dataset.tab as 'ships' | 'research'; this.buildTiles(); });
+    $('#snare').onclick = () => { if (s.world.players[0].snareCd <= 0) s.setMode('snare'); };
+    // tools
+    $('#tArmy').onclick = () => s.selectArmy();
+    $('#tAmove').onclick = () => { if (s.ownSelected().length) s.setMode('amove'); };
+    $('#tStop').onclick = () => s.stop();
+    $('#tNone').onclick = () => s.clearSelection();
+    $('#tZin').onclick = () => { s.requestZoom = 1; };
+    $('#tZout').onclick = () => { s.requestZoom = -1; };
+    $('#tHome').onclick = () => this.onHome();
+    // minimap
+    const mini = $('#mini') as HTMLCanvasElement;
+    const go = (ev: PointerEvent) => {
+      const r = mini.getBoundingClientRect();
+      s.requestCamera = { x: (ev.clientX - r.left) / r.width * WORLD.w, y: (ev.clientY - r.top) / r.height * WORLD.h };
+    };
+    let dragging = false;
+    mini.onpointerdown = (ev) => { dragging = true; mini.setPointerCapture(ev.pointerId); go(ev); };
+    mini.onpointermove = (ev) => { if (dragging) go(ev); };
+    mini.onpointerup = () => { dragging = false; };
+    this.buildTiles();
+    this.refresh();
+    clearInterval(this.timer);
+    this.timer = window.setInterval(() => this.update(), 100);
+  }
+
+  addLog(text: string, kind: string) {
+    const box = $('#log');
+    const d = document.createElement('div');
+    d.className = kind; d.textContent = text;
+    box.appendChild(d);
+    while (box.children.length > 4) box.removeChild(box.firstChild!);
+    setTimeout(() => d.classList.add('old'), kind === 'alert' ? 9000 : 6500);
+    setTimeout(() => d.remove(), 10000);
+  }
+
+  // ---------------------------------------------------------------- build tiles
+  buildTiles() {
+    const s = this.s!; const box = $('#tiles');
+    document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
+    box.innerHTML = '';
+    if (this.tab === 'ships') {
+      for (const key of BUILDABLE[0]) {
+        const d = DEFS[key];
+        const b = document.createElement('button');
+        b.className = 'tile'; b.dataset.key = key;
+        b.title = `${d.name}\n${d.blurb}\nRight-click (or long-press) to cancel one.`;
+        b.innerHTML = `<img src="${ASSETS[d.icon]}" alt=""><span class="nm">${SHORT[key]}</span>
+          <span class="cost">${d.cost.alloy}${d.cost.lumen ? ` · <span class="l">${d.cost.lumen}</span>` : ''}</span>
+          <span class="badge"></span><span class="prog"><b></b></span>`;
+        b.setAttribute('aria-label', `Build ${d.name}`);
+        b.onclick = () => { s.world.queueBuild(0, key); this.update(); };
+        b.oncontextmenu = (e) => { e.preventDefault(); s.world.cancelBuild(0, key); this.update(); };
+        let lp = 0;
+        b.onpointerdown = (e) => { if (e.pointerType === 'touch') lp = window.setTimeout(() => { s.world.cancelBuild(0, key); lp = -1; this.update(); }, 550); };
+        b.onpointerup = (e) => { if (lp > 0) clearTimeout(lp); if (lp === -1) { e.preventDefault(); } };
+        b.onpointerleave = () => { if (lp > 0) clearTimeout(lp); };
+        box.appendChild(b);
+      }
+    } else {
+      for (const r of RESEARCH) {
+        const b = document.createElement('button');
+        b.className = 'tile rs'; b.dataset.rs = r.key;
+        b.innerHTML = `<span class="nm">${r.name}</span><span class="cost">${r.alloy ? r.alloy + ' · ' : ''}<span class="l">${r.lumen}</span> · ${r.time}s</span><span class="bl">${r.blurb}</span><span class="prog" style="top:auto;bottom:4px"><b></b></span>`;
+        b.onclick = () => { s.world.startResearch(0, r.key); this.update(); };
+        box.appendChild(b);
+      }
+    }
+    this.update();
+  }
+
+  // ---------------------------------------------------------------- refresh on events, update on a timer
+  refresh() {
+    const s = this.s; if (!s) return;
+    const key = [...s.selected].join(',') + '|' + s.mode;
+    if (key !== this.selKey) { this.selKey = key; this.renderSel(); }
+    this.update();
+  }
+
+  update() {
+    const s = this.s; if (!s) return;
+    const w = s.world, p = w.players[0];
+    const setRes = (id: string, v: string, low = false) => { const e = $('#' + id); e.querySelector('.val')!.textContent = v; e.classList.toggle('low', low); };
+    setRes('rAlloy', fmt(p.alloy), p.alloy < 100);
+    setRes('rLumen', fmt(p.lumen), p.lumen < 30);
+    setRes('rCrew', fmt(p.crew), p.crew < 40);
+    const used = w.cmdUsed(0), cap = w.cmdCap(0);
+    setRes('rCmd', `${used}/${cap}`, used >= cap);
+    $('#clock').innerHTML = `Starcycle <b>${w.starcycle()}</b>`;
+    $('#spdPause').classList.toggle('on', w.paused);
+    document.querySelectorAll<HTMLButtonElement>('[data-spd]').forEach(b => b.classList.toggle('on', !w.paused && +b.dataset.spd! === s.speed));
+    $('#pulseBtn').classList.toggle('on', s.pulse);
+    $('#pulseBtn').textContent = s.pulse ? `Pulse ${Math.max(0, Math.ceil(10 - w.pulseAcc))}` : 'Pulse';
+    // pause box
+    const pb = $('#pausebox');
+    const showPause = w.paused && w.winner === null && !$('#helpScreen').classList.contains('show');
+    pb.style.display = showPause ? 'flex' : 'none';
+    if (showPause) {
+      $('#pauseTitle').textContent = s.pulseWaiting ? 'Pulse complete' : 'Paused';
+      $('#resume').textContent = s.pulseWaiting ? 'Next pulse' : 'Resume';
+    }
+    // mode banner
+    const bn = $('#banner');
+    const msg = s.mode === 'snare' ? 'Temporal Snare: choose a spot to freeze enemy ships' : s.mode === 'stasis' ? 'Stasis Lance: choose an enemy ship' : s.mode === 'amove' ? 'Attack-move: choose a destination' : '';
+    bn.style.display = msg ? 'block' : 'none'; bn.textContent = msg + (msg ? '  ·  Esc cancels' : '');
+    // tiles
+    const q = p.queue;
+    document.querySelectorAll<HTMLElement>('.tile[data-key]').forEach(t => {
+      const key = t.dataset.key!, d = DEFS[key];
+      const n = q.filter(x => x.key === key).length;
+      t.querySelector('.badge')!.textContent = n ? `x${n}` : '';
+      const first = q[0]?.key === key;
+      t.classList.toggle('busy', first);
+      if (first) (t.querySelector('.prog b') as HTMLElement).style.width = `${Math.round(q[0].prog * 100)}%`;
+      t.classList.toggle('poor', p.alloy < d.cost.alloy * 0.25 || p.lumen < d.cost.lumen * 0.25);
+      t.classList.toggle('blocked', !!w.canQueue(0, key) && n === 0);
+    });
+    document.querySelectorAll<HTMLElement>('.tile[data-rs]').forEach(t => {
+      const k = t.dataset.rs!;
+      const done = p.research.has(k), cur = p.rq?.key === k;
+      t.classList.toggle('done', done);
+      t.classList.toggle('busy', cur);
+      t.classList.toggle('blocked', !done && !cur && !!p.rq);
+      if (cur) (t.querySelector('.prog b') as HTMLElement).style.width = `${Math.round(p.rq!.prog * 100)}%`;
+      if (done) t.querySelector('.cost')!.textContent = 'Complete';
+    });
+    const sn = $('#snare') as HTMLButtonElement;
+    sn.disabled = p.snareCd > 0;
+    sn.classList.toggle('on', s.mode === 'snare');
+    sn.textContent = p.snareCd > 0 ? `Temporal Snare ${Math.ceil(p.snareCd)}s` : 'Temporal Snare  (T)';
+    ($('#cmdBar') as HTMLElement).style.width = `${Math.min(100, used / cap * 100)}%`;
+    $('#cmdTxt').textContent = `${used}/${cap}`;
+    this.updateSel();
+    this.drawMini();
+    if (w.winner !== null && !(this as any)._ended) { (this as any)._ended = true; this.showEnd(w.winner === 0); }
+    if (w.winner === null) (this as any)._ended = false;
+  }
+
+  // ---------------------------------------------------------------- selection panel
+  private renderSel() {
+    const s = this.s!, w = s.world;
+    const box = $('#sel');
+    const us = s.selectedUnits();
+    if (!us.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
+    box.classList.add('show');
+    const power = (cur: PowerMode | null) => `<div class="col"><span class="lab">Power</span><div class="row">${(Object.keys(POWER_MODES) as PowerMode[]).map(m =>
+      `<button class="pill ${m === cur ? 'on' : m === 'attack' ? 'peach' : m === 'defend' ? 'blue' : m === 'speed' ? 'tan' : ''}" data-pow="${m}" title="${POWER_MODES[m].label}"><span class="lg">${POWER_MODES[m].label}</span><span class="sh">${({ balanced: 'Bal', attack: 'Wpn', defend: 'Shd', speed: 'Eng' } as Record<string, string>)[m]}</span></button>`).join('')}</div></div>`;
+    if (us.length === 1) {
+      const u = us[0];
+      const own = u.side === 0;
+      let extra = '';
+      if (own && u.def.special === 'stasis') extra = `<div class="col"><span class="lab">Stasis Lance</span><div class="row"><button class="pill blue" data-act="stasis" data-k="stasisBtn" title="Stasis Lance (L)">Fire</button><button class="pill ghost" data-act="auto" data-k="autoBtn"></button></div></div>`;
+      else if (own && u.def.cargo) extra = `<div class="col"><span class="lab">Mining</span><div class="row"><button class="pill tan" data-mine="alloy">Alloy</button><button class="pill blue" data-mine="lumen">Lumen</button></div><span class="note" data-k="cargo"></span></div>`;
+      else if (own && u.def.colonist) extra = `<div class="note">Tap or right-click a free planet (Vesta or Kora) to settle it.</div>`;
+      else if (own && u.def.fighters) extra = `<div class="note" data-k="fighters"></div>`;
+      else if (own && u.def.heal) extra = `<div class="note">Restores crew and patches hulls of ships within close range.</div>`;
+      else if (u.def.role === 'station') extra = `<div class="note">${u.def.blurb}${u.def.key === 'n_post' ? ' Park warships beside it (with its shields low) to take it.' : ''}</div>`;
+      else if (!own) extra = `<div class="note">${u.def.blurb}</div>`;
+      const showPower = own && u.def.role !== 'station' && u.def.role !== 'fighter';
+      box.innerHTML = `<div class="port"><img src="${ASSETS[u.def.icon]}" alt=""></div>
+        <div class="info"><span class="nm">${u.name}</span><span class="cls" data-k="cls"></span>
+        <div class="br"><span>Shields</span><span class="bar"><b data-k="sh" style="background:var(--blue)"></b></span><span class="v" data-k="shv"></span></div>
+        <div class="br"><span>Hull</span><span class="bar"><b data-k="hu" style="background:var(--peach)"></b></span><span class="v" data-k="huv"></span></div>
+        ${u.def.role !== 'station' ? `<div class="br"><span>Crew</span><span class="bar"><b data-k="cr" style="background:var(--lilac)"></b></span><span class="v" data-k="crv"></span></div>` : ''}
+        </div>${showPower ? power(u.power) : ''}${extra}`;
+    } else {
+      const groups = new Map<string, Unit[]>();
+      for (const u of us) { const a = groups.get(u.def.key) ?? []; a.push(u); groups.set(u.def.key, a); }
+      const chips = [...groups.entries()].map(([k, a]) => `<button class="chip pill ghost" data-only="${k}" title="Select only these"><img src="${ASSETS[DEFS[k].icon]}" alt="">x${a.length}</button>`).join('');
+      const pm = us.every(u => u.power === us[0].power) ? us[0].power : null;
+      const hasStasis = us.some(u => u.def.special === 'stasis');
+      box.innerHTML = `<div class="col"><span class="lab">${us.length} ships selected</span><div class="chips">${chips}</div></div>${power(pm)}
+        <div class="col"><span class="lab">Orders</span><div class="row"><button class="pill peach" data-act="amove">Attack-move</button><button class="pill" data-act="stop">Stop</button>
+        ${hasStasis ? `<button class="pill blue" data-act="stasis" data-k="stasisBtn">Stasis</button>` : ''}</div></div>`;
+    }
+    box.querySelectorAll<HTMLButtonElement>('[data-pow]').forEach(b => b.onclick = () => { s.setPower(b.dataset.pow as PowerMode); this.selKey = ''; this.refresh(); });
+    box.querySelectorAll<HTMLButtonElement>('[data-only]').forEach(b => b.onclick = () => s.select(s.selectedUnits().filter(u => u.def.key === b.dataset.only).map(u => u.id)));
+    box.querySelectorAll<HTMLButtonElement>('[data-mine]').forEach(b => b.onclick = () => { for (const u of s.ownSelected()) if (u.def.cargo) { u.mineKind = b.dataset.mine as 'alloy' | 'lumen'; u.cargo = null; u.order = { t: 'mine' }; } });
+    box.querySelectorAll<HTMLButtonElement>('[data-act]').forEach(b => b.onclick = () => {
+      const a = b.dataset.act;
+      if (a === 'stasis') s.setMode('stasis');
+      if (a === 'amove') s.setMode('amove');
+      if (a === 'stop') s.stop();
+      if (a === 'auto') { for (const u of s.ownSelected()) u.autoSpecial = !u.autoSpecial; this.update(); }
+    });
+    void w;
+  }
+
+  private updateSel() {
+    const s = this.s!, w = s.world;
+    const box = $('#sel');
+    const us = s.selectedUnits();
+    if (!us.length) { if (box.classList.contains('show')) { this.selKey = ''; this.refresh(); } return; }
+    const k = (n: string) => box.querySelector<HTMLElement>(`[data-k="${n}"]`);
+    if (us.length === 1) {
+      const u = us[0];
+      if (u.dead) return;
+      const vis = w.visibleTo(0, u);
+      const ms = w.maxShield(u);
+      const set = (bar: string, val: string, frac: number, txt: string) => { const b = k(bar); if (b) b.style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`; const v = k(val); if (v) v.textContent = txt; };
+      set('sh', 'shv', vis ? u.shield / Math.max(1, ms) : 0, vis ? `${Math.round(u.shield)}` : '?');
+      set('hu', 'huv', vis ? u.hull / u.def.hull : 0, vis ? `${Math.round(u.hull)}` : '?');
+      set('cr', 'crv', vis ? u.crew / u.def.crew : 0, vis ? `${Math.round(u.crew)}/${u.def.crew}` : '?');
+      const cls = k('cls');
+      if (cls) {
+        let st = u.def.name;
+        if (w.isFrozen(u)) st += ' · FROZEN';
+        else if (u.disabled) st += ' · NO CREW';
+        else if (w.inIon(u.x, u.y)) st += ' · ion storm: shields down';
+        else if (u.side === 0) st += ' · ' + orderText(u);
+        if (u.def.role === 'station') st = u.def.name + (u.side === 2 ? ' · neutral' : u.side === 0 ? ' · ours' : ' · Kharr');
+        cls.textContent = st;
+      }
+      const sb = k('stasisBtn') as HTMLButtonElement | null;
+      if (sb) { sb.disabled = u.specialCd > 0; sb.textContent = u.specialCd > 0 ? `${Math.ceil(u.specialCd)}s` : 'Fire'; sb.classList.toggle('on', s.mode === 'stasis'); }
+      const ab = k('autoBtn'); if (ab) ab.textContent = u.autoSpecial ? 'Auto on' : 'Auto off';
+      const cg = k('cargo'); if (cg) cg.textContent = u.cargo ? `Carrying ${Math.round(u.cargo.amt)} ${u.cargo.kind}` : `Heading out for ${u.mineKind}`;
+      const fi = k('fighters'); if (fi) fi.textContent = `Fighters: ${w.units.filter(x => x.parent === u.id).length}/${u.def.fighters!.max}. They launch and attack on their own.`;
+    } else {
+      const sb = k('stasisBtn') as HTMLButtonElement | null;
+      if (sb) { const ready = us.filter(u => u.def.special === 'stasis' && u.specialCd <= 0).length; sb.disabled = !ready; sb.textContent = `Stasis (${ready})`; }
+    }
+  }
+
+  // ---------------------------------------------------------------- minimap
+  private drawMini() {
+    const s = this.s!, w = s.world;
+    const c = $('#mini') as HTMLCanvasElement;
+    const g = c.getContext('2d')!;
+    const W = c.width, H = c.height, sx = W / WORLD.w, sy = H / WORLD.h;
+    g.clearRect(0, 0, W, H);
+    if (this.miniBase) g.drawImage(this.miniBase, 0, 0);
+    for (const p of w.planets) {
+      g.strokeStyle = p.owner === 0 ? '#9db6ff' : p.owner === 1 ? '#7dff7a' : '#555';
+      g.lineWidth = 1.5; g.beginPath(); g.arc(p.x * sx, p.y * sy, p.r * sx + 3, 0, Math.PI * 2); g.stroke();
+    }
+    for (const u of w.units) {
+      if (!w.visibleTo(0, u) || u.def.role === 'fighter') continue;
+      g.fillStyle = u.side === 0 ? '#9db6ff' : u.side === 1 ? '#ff6a5a' : '#f5c77e';
+      const sz = u.def.role === 'station' ? 5 : u.def.radius > 14 ? 3 : 2;
+      g.fillRect(Math.round(u.x * sx - sz / 2), Math.round(u.y * sy - sz / 2), sz, sz);
+    }
+    const v = s.view;
+    g.strokeStyle = '#ffcc66'; g.lineWidth = 1;
+    g.strokeRect(Math.round(v.x * sx) + 0.5, Math.round(v.y * sy) + 0.5, Math.round(v.w * sx), Math.round(v.h * sy));
+  }
+}
+
+function orderText(u: Unit) {
+  switch (u.order.t) {
+    case 'idle': return u.target >= 0 ? 'engaging' : 'holding';
+    case 'move': return u.retreating ? 'retreating' : 'moving';
+    case 'amove': return 'attack-moving';
+    case 'attack': return 'attacking';
+    case 'colonize': return 'colonising';
+    case 'mine': return u.cargo ? 'returning cargo' : 'mining';
+  }
+}
+
+const TEMPLATE = `
+<header id="top">
+  <div class="cap">FA</div>
+  <div class="res" id="rAlloy" title="Alloy: hulls and stations"><i style="background:#f5c77e"></i><span class="lab">Alloy</span><span class="val">0</span></div>
+  <div class="res" id="rLumen" title="Lumen crystal: big ships and research"><i style="background:#8ce0ff"></i><span class="lab">Lumen</span><span class="val">0</span></div>
+  <div class="res" id="rCrew" title="Crew: needed to man new ships"><i style="background:#c99cf2"></i><span class="lab">Crew</span><span class="val">0</span></div>
+  <div class="res" id="rCmd" title="Command: fleet size limit"><i style="background:#ff9e5e"></i><span class="lab">Command</span><span class="val">0</span></div>
+  <div class="spacer"></div>
+  <span class="clock" id="clock"></span>
+  <div class="grp">
+    <button class="pill peach" id="spdPause" aria-label="Pause">II</button>
+    <button class="pill" data-spd="1" aria-label="Normal speed">1x</button>
+    <button class="pill hideN" data-spd="2" aria-label="Double speed">2x</button>
+    <button class="pill hideN" data-spd="4" aria-label="Quadruple speed">4x</button>
+    <button class="pill tan" id="pulseBtn" title="Pulse mode: plays 10 seconds, then pauses for your orders (P)">Pulse</button>
+    <button class="pill blue" id="helpBtn" aria-label="Help">?</button>
+  </div>
+</header>
+<div id="body">
+  <div id="view">
+    <div id="game"></div>
+    <div id="log"></div>
+    <div id="banner"></div>
+    <div id="tools">
+      <button class="pill peach" id="tArmy" title="Select all warships (Q)">Army</button>
+      <button class="pill" id="tAmove" title="Attack-move (A)">A-move</button>
+      <button class="pill tan" id="tStop" title="Stop (S)">Stop</button>
+      <button class="pill ghost" id="tNone" title="Deselect (Esc)">Clear</button>
+      <button class="pill blue" id="tZin" aria-label="Zoom in">+</button>
+      <button class="pill blue" id="tZout" aria-label="Zoom out">-</button>
+      <button class="pill ghost" id="tHome" title="Centre on starbase (H)">Base</button>
+    </div>
+    <div id="pausebox"><span class="big" id="pauseTitle">Paused</span><span class="sm">Orders and builds still work</span><button class="pill peach" id="resume">Resume</button></div>
+    <div id="sel"></div>
+  </div>
+  <aside id="side">
+    <canvas id="mini" width="266" height="171"></canvas>
+    <div class="tabs"><button class="pill" data-tab="ships">Ships</button><button class="pill" data-tab="research">Research</button></div>
+    <div id="tiles"></div>
+    <div class="sidefoot">
+      <button class="pill blue" id="snare" title="Starbase superweapon: freezes enemy ships in an area for 8 seconds">Temporal Snare</button>
+      <div class="meter"><span style="color:var(--dim)">Command</span><span class="bar"><b id="cmdBar"></b></span><span id="cmdTxt"></span></div>
+    </div>
+  </aside>
+</div>
+
+<div class="screen show" id="start">
+  <div class="panel">
+    <div><div class="title">FLEET ASCENT</div><div class="subtitle">The Lumen Wars · prototype</div></div>
+    <div class="hero"><img src="${ASSETS.icon_carrier}" alt="Concord carrier"><div class="vs">You command the <span style="color:var(--blue)">Terran Concord</span>.<br>The <span style="color:var(--green)">Kharr Dominion</span> has entered the Vesta system.<br>Destroy their fortress before they destroy your starbase.</div></div>
+    <div class="optrow"><span class="k">Opponent</span><button class="pill" data-diff="cadet">Cadet</button><button class="pill" data-diff="captain">Captain</button><button class="pill" data-diff="admiral">Admiral</button></div>
+    <div class="optrow"><span class="k">Pace</span><button class="pill" data-pace="real">Real time</button><button class="pill" data-pace="pulse">Pulse (10s turns)</button></div>
+    <div class="optrow"><span class="k">Auto-pause</span><button class="pill" data-ap="on">When attacked</button><button class="pill" data-ap="off">Never</button></div>
+    <div class="help">
+      <div><h4>Laptop</h4><ul><li>Click or drag a box to select ships</li><li>Right-click to move, attack or settle a planet</li><li>Space pauses · 1 2 3 set speed · P Pulse</li><li>A attack-move · S stop · Q army · T Snare · L Stasis</li><li>Wheel zooms · right-drag or arrow keys pan</li></ul></div>
+      <div><h4>Phone</h4><ul><li>Tap a ship to select it, then tap where to go or what to attack</li><li>Long-press then drag to box-select</li><li>Drag to pan · pinch to zoom</li><li>Build from the tray at the bottom; long-press a tile to cancel</li></ul></div>
+    </div>
+    <button class="pill peach launch" id="launch">Launch</button>
+  </div>
+</div>
+<div class="screen" id="end">
+  <div class="panel">
+    <div class="title" id="endTitle">Victory</div><div class="subtitle" id="endSub"></div>
+    <div class="stats" id="endStats"></div>
+    <button class="pill peach launch" id="again">Play again</button>
+  </div>
+</div>
+<div class="screen" id="helpScreen">
+  <div class="panel">
+    <div class="subtitle">How to play</div>
+    <div class="help">
+      <div><h4>Economy</h4><ul><li>Freighters mine Alloy (asteroids) and Lumen (crystal moons) on their own</li><li>Settle Vesta and Kora with a colony ship for extra income</li><li>Capture the trading post: park warships next to it</li><li>Command limits fleet size; research Officer academy for more</li></ul></div>
+      <div><h4>Combat</h4><ul><li>Shields soak damage first, then hull and crew</li><li>Low crew means slower guns; a ship with no crew drifts</li><li>Hospital ships restore crew; your starbase repairs nearby ships</li><li>Blue ion storms knock shields out</li><li>Power: Weapons, Shields or Engines changes how a ship fights</li></ul></div>
+      <div><h4>Specials</h4><ul><li>Cruisers fire a Stasis Lance on their own (or press L)</li><li>Carriers launch fighters automatically</li><li>Temporal Snare (T) freezes everything in an area</li><li>The Kharr hit harder as they're damaged. Finish them!</li></ul></div>
+      <div><h4>Time</h4><ul><li>Pause any time; orders still work</li><li>Pulse mode plays 10 seconds, then pauses for orders</li></ul></div>
+    </div>
+    <button class="pill peach launch" id="helpClose">Back to the bridge</button>
+  </div>
+</div>`;
+
+void SPECIALS;

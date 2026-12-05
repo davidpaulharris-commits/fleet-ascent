@@ -1,0 +1,774 @@
+// The simulation. Pure TypeScript, no Phaser: the scene only draws what's here.
+import {
+  DEFS, BUILDABLE, RESEARCH, ECON, SPECIALS, POWER_MODES, DIFFICULTY, MAPDATA, WORLD,
+  type Side, type UnitDef, type PowerMode, type Difficulty,
+} from './data';
+
+export type Order =
+  | { t: 'idle' }
+  | { t: 'move'; x: number; y: number }
+  | { t: 'amove'; x: number; y: number }
+  | { t: 'attack'; id: number }
+  | { t: 'colonize'; planet: number }
+  | { t: 'mine' };
+
+export class Unit {
+  id: number;
+  def: UnitDef;
+  side: Side;
+  x: number; y: number; angle: number;
+  hull: number; shield: number; crew: number;
+  order: Order = { t: 'idle' };
+  wcd: number[];
+  lastHit = -99;
+  frozenUntil = -1;
+  power: PowerMode = 'balanced';
+  specialCd = 0;
+  autoSpecial = true;
+  parent = -1;            // fighters: carrier id
+  launchTimer = 0;
+  cargo: { kind: 'alloy' | 'lumen'; amt: number } | null = null;
+  mineKind: 'alloy' | 'lumen' = 'alloy';
+  mineTimer = 0;
+  colonizeTimer = 0;
+  dead = false;
+  moving = false;
+  target = -1;           // current fire target (for drawing/HUD)
+  capture: { side: Side; t: number } | null = null; // stations being captured
+  kills = 0;
+  name: string;
+  anchorX: number; anchorY: number;
+  retreating = false;
+  constructor(id: number, def: UnitDef, side: Side, x: number, y: number, angle: number, name: string) {
+    this.id = id; this.def = def; this.side = side; this.x = x; this.y = y; this.angle = angle;
+    this.hull = def.hull; this.shield = def.shield; this.crew = def.crew; this.name = name;
+    this.wcd = def.weapons.map(() => Math.random() * 0.8);
+    this.anchorX = x; this.anchorY = y;
+  }
+  get alive() { return !this.dead; }
+  get disabled() { return this.crew <= 0.5 && this.def.role !== 'station'; }
+}
+
+export interface Planet { name: string; x: number; y: number; r: number; owner: Side; capture: { side: Side; t: number } | null }
+export interface Node { kind: 'alloy' | 'lumen'; x: number; y: number }
+export interface Projectile { kind: 'torp' | 'bolt'; side: Side; x: number; y: number; target: number; dmg: number; speed: number; from: number; life: number }
+export interface Player {
+  side: Side; alloy: number; lumen: number; crew: number;
+  queue: { key: string; prog: number }[];
+  research: Set<string>;
+  rq: { key: string; prog: number } | null;
+  snareCd: number; warcryUntil: number; warcryCd: number;
+  stats: { built: number; lost: number; destroyed: number; mined: number };
+  incomeMult: number;
+}
+export interface LogEntry { t: number; text: string; kind: 'info' | 'good' | 'bad' | 'alert' }
+
+export interface FX {
+  beams: { x1: number; y1: number; x2: number; y2: number; side: Side; t: number }[];
+  shieldHits: { id: number; ang: number; t: number }[];
+  booms: { x: number; y: number; size: number; t: number }[];
+  sparks: { x: number; y: number; t: number }[];
+  markers: { x: number; y: number; t: number; kind: 'move' | 'attack' | 'snare' }[];
+  floaters: { x: number; y: number; t: number; text: string; color: string }[];
+}
+
+const CONCORD_NAMES = ['Meridian', 'Vesper', 'Halcyon', 'Aurora', 'Resolute', 'Lantern', 'Wayfarer', 'Solace', 'Tamsin', 'Corvid', 'Endeavour', 'Kepler', 'Harbinger', 'Juno', 'Calloway', 'Brightwater'];
+const KHARR_NAMES = ["Gor'vash", "Krell'ak", "T'ruuk", "Vor'kel", "Drak'tar", "Mog'hai", "Zhar'ok", "Kuul'ra", "Bresh'na", "Tor'gal"];
+
+const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
+const angDiff = (a: number, b: number) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+
+export interface WorldOpts { difficulty: Difficulty; pulse: boolean; autoPauseOnAttack: boolean }
+
+export class World {
+  time = 0;
+  units: Unit[] = [];
+  byId = new Map<number, Unit>();
+  planets: Planet[];
+  nodes: Node[];
+  ion = MAPDATA.ion;
+  projectiles: Projectile[] = [];
+  players: Player[];
+  fx: FX = { beams: [], shieldHits: [], booms: [], sparks: [], markers: [], floaters: [] };
+  logs: LogEntry[] = [];
+  winner: Side | null = null;
+  paused = false;
+  opts: WorldOpts;
+  pulseAcc = 0;
+  pulseSnap = { lost: 0, destroyed: 0, alloy: 0, lumen: 0 };
+  onLog: ((e: LogEntry) => void) | null = null;
+  onPulse: (() => void) | null = null;
+  onAlert: ((text: string) => void) | null = null;
+  private nextId = 1;
+  private nameIdx = [0, 0];
+  private visCache: Set<number>[] = [new Set(), new Set()];
+  private visTimer = 0;
+  private lastAlert = -99;
+  private seenEnemy = false;
+  private seenKinds = new Set<string>();
+
+  constructor(opts: WorldOpts) {
+    this.opts = opts;
+    this.planets = MAPDATA.planets.map(p => ({ name: p.name, x: p.x, y: p.y, r: p.r, owner: 2 as Side, capture: null }));
+    this.nodes = MAPDATA.nodes.map(n => ({ kind: n.kind as 'alloy' | 'lumen', x: n.x, y: n.y }));
+    const mk = (side: Side): Player => ({
+      side, alloy: ECON.start.alloy, lumen: ECON.start.lumen, crew: ECON.start.crew, queue: [], research: new Set(), rq: null,
+      snareCd: SPECIALS.snare.firstCd, warcryUntil: -1, warcryCd: 60, stats: { built: 0, lost: 0, destroyed: 0, mined: 0 },
+      incomeMult: side === 1 ? DIFFICULTY[opts.difficulty].income : 1,
+    });
+    this.players = [mk(0), mk(1)];
+    const b0 = MAPDATA.bases.concord, b1 = MAPDATA.bases.kharr;
+    this.spawn('c_starbase', 0, b0.x, b0.y, 0);
+    this.spawn('k_starbase', 1, b1.x, b1.y, Math.PI);
+    this.spawn('n_post', 2, MAPDATA.post.x, MAPDATA.post.y, 0);
+    // starting fleets
+    const start: [string, number, number][] = [['c_freighter', 50, -40], ['c_freighter', 50, 40], ['c_cruiser', 75, 0], ['c_escort', 60, -70], ['c_escort', 60, 70]];
+    for (const [k, dx, dy] of start) this.spawn(k, 0, b0.x + dx, b0.y + dy, 0);
+    const kstart: [string, number, number][] = [['k_freighter', -50, -40], ['k_freighter', -50, 40], ['k_warbird', -75, 0], ['k_raider', -60, -70], ['k_raider', -60, 70]];
+    for (const [k, dx, dy] of kstart) this.spawn(k, 1, b1.x + dx, b1.y + dy, Math.PI);
+    for (const u of this.units) if (u.def.cargo) u.order = { t: 'mine' };
+    this.units.filter(u => u.def.cargo && u.side === 0)[1].mineKind = 'lumen';
+    this.units.filter(u => u.def.cargo && u.side === 1)[1].mineKind = 'lumen';
+    this.log('Captain\'s log: the Kharr Dominion has entered the Vesta system. Hold the line.', 'info');
+    this.log('Tip: capture the Quillari trading post at the centre for extra income.', 'info');
+  }
+
+  // ------------------------------------------------------------ helpers
+  log(text: string, kind: LogEntry['kind'] = 'info') {
+    const e = { t: this.time, text, kind };
+    this.logs.push(e); if (this.logs.length > 80) this.logs.shift();
+    this.onLog?.(e);
+  }
+  starbase(side: Side) { return this.units.find(u => u.side === side && u.def.key.endsWith('starbase') && !u.dead); }
+  get(id: number) { const u = this.byId.get(id); return u && !u.dead ? u : undefined; }
+  cmdUsed(side: Side) {
+    let c = 0;
+    for (const u of this.units) if (!u.dead && u.side === side) c += u.def.cmd;
+    return c;
+  }
+  cmdQueued(side: Side) { return this.players[side].queue.reduce((a, q) => a + DEFS[q.key].cmd, 0); }
+  cmdCap(side: Side) { return ECON.cmdCap + (this.players[side].research.has('academy') ? 10 : 0); }
+  maxShield(u: Unit) {
+    if (u.side === 2) return u.def.shield;
+    return u.def.shield * (this.players[u.side].research.has('shields') ? 1.25 : 1);
+  }
+  inIon(x: number, y: number) { return this.ion.some(c => dist(x, y, c.x, c.y) < c.r * 0.85); }
+  isFrozen(u: Unit) { return u.frozenUntil > this.time; }
+  enemyOf(a: Side, b: Side) { return a !== b && a !== 2 && b !== 2; }
+  visibleTo(side: Side, u: Unit) {
+    if (u.side === side || u.def.role === 'station') return true;
+    return this.visCache[side].has(u.id);
+  }
+  owned(side: Side) { return this.units.filter(u => u.side === side && !u.dead); }
+
+  spawn(key: string, side: Side, x: number, y: number, angle: number) {
+    const def = DEFS[key];
+    let name = def.name;
+    if (def.role === 'warship' || def.role === 'support') {
+      const pool = side === 0 ? CONCORD_NAMES : KHARR_NAMES;
+      const i = this.nameIdx[side]++;
+      name = (side === 0 ? 'CSV ' : 'IKV ') + pool[i % pool.length] + (i >= pool.length ? ' ' + (Math.floor(i / pool.length) + 1) : '');
+    }
+    const u = new Unit(this.nextId++, def, side, x, y, angle, name);
+    if (side !== 2) u.shield = this.maxShield(u);
+    this.units.push(u); this.byId.set(u.id, u);
+    return u;
+  }
+
+  // ------------------------------------------------------------ commands (player + bot)
+  issue(ids: number[], order: Order, marker = true) {
+    const us = ids.map(i => this.get(i)).filter((u): u is Unit => !!u && u.def.role !== 'station' && u.def.role !== 'fighter');
+    if (!us.length) return;
+    if (order.t === 'move' || order.t === 'amove') {
+      // spread into a loose formation around the point, big ships in the middle
+      us.sort((a, b) => b.def.radius - a.def.radius);
+      const cols = Math.ceil(Math.sqrt(us.length));
+      const sp = 26;
+      us.forEach((u, i) => {
+        const r = Math.floor(i / cols), c = i % cols;
+        const ox = (c - (cols - 1) / 2) * sp, oy = (r - (Math.ceil(us.length / cols) - 1) / 2) * sp;
+        const x = Math.max(10, Math.min(WORLD.w - 10, order.x + ox)), y = Math.max(10, Math.min(WORLD.h - 10, order.y + oy));
+        u.order = { t: order.t, x, y } as Order;
+        u.retreating = false;
+      });
+      if (marker) this.fx.markers.push({ x: order.x, y: order.y, t: this.time, kind: order.t === 'amove' ? 'attack' : 'move' });
+    } else if (order.t === 'colonize') {
+      for (const u of us) if (u.def.colonist) u.order = order; else u.order = { t: 'move', x: this.planets[order.planet].x + (Math.random() - 0.5) * 60, y: this.planets[order.planet].y + this.planets[order.planet].r + 30 };
+      if (marker) this.fx.markers.push({ x: this.planets[order.planet].x, y: this.planets[order.planet].y, t: this.time, kind: 'move' });
+    } else {
+      for (const u of us) { u.order = order; u.retreating = false; }
+      if (order.t === 'attack' && marker) { const t = this.get(order.id); if (t) this.fx.markers.push({ x: t.x, y: t.y, t: this.time, kind: 'attack' }); }
+    }
+  }
+
+  canQueue(side: Side, key: string): string | null {
+    const p = this.players[side];
+    if (p.queue.length >= ECON.maxQueue) return 'Queue full';
+    const d = DEFS[key];
+    if (this.cmdUsed(side) + this.cmdQueued(side) + d.cmd > this.cmdCap(side)) return 'Not enough Command';
+    return null;
+  }
+  queueBuild(side: Side, key: string) {
+    const why = this.canQueue(side, key);
+    if (why) { if (side === 0) this.log(why + ' to build ' + DEFS[key].name + '.', 'bad'); return false; }
+    this.players[side].queue.push({ key, prog: 0 });
+    return true;
+  }
+  cancelBuild(side: Side, key: string) {
+    const p = this.players[side];
+    for (let i = p.queue.length - 1; i >= 0; i--) {
+      if (p.queue[i].key === key) {
+        const q = p.queue[i], d = DEFS[key];
+        p.alloy += d.cost.alloy * q.prog; p.lumen += d.cost.lumen * q.prog; p.crew += d.cost.crew * q.prog;
+        p.queue.splice(i, 1); return true;
+      }
+    }
+    return false;
+  }
+  startResearch(side: Side, key: string) {
+    const p = this.players[side];
+    const r = RESEARCH.find(r => r.key === key)!;
+    if (p.rq || p.research.has(key)) return false;
+    if (p.alloy < r.alloy || p.lumen < r.lumen) { if (side === 0) this.log(`Need ${r.alloy ? r.alloy + ' Alloy and ' : ''}${r.lumen} Lumen for ${r.name}.`, 'bad'); return false; }
+    p.alloy -= r.alloy; p.lumen -= r.lumen;
+    p.rq = { key, prog: 0 };
+    return true;
+  }
+  castSnare(side: Side, x: number, y: number) {
+    const p = this.players[side];
+    if (p.snareCd > 0) return false;
+    p.snareCd = SPECIALS.snare.cd;
+    let n = 0;
+    for (const u of this.units) {
+      if (u.dead || !this.enemyOf(side, u.side) || u.def.role === 'station') continue;
+      if (dist(u.x, u.y, x, y) <= SPECIALS.snare.radius) { u.frozenUntil = this.time + SPECIALS.snare.dur; n++; }
+    }
+    this.fx.markers.push({ x, y, t: this.time, kind: 'snare' });
+    if (side === 0) this.log(`Temporal Snare fired: ${n} enemy ship${n === 1 ? '' : 's'} frozen.`, 'good');
+    return true;
+  }
+  castStasis(u: Unit, target: Unit) {
+    if (u.def.special !== 'stasis' || u.specialCd > 0 || this.isFrozen(u) || u.disabled) return false;
+    if (dist(u.x, u.y, target.x, target.y) > SPECIALS.stasis.range + target.def.radius) return false;
+    u.specialCd = SPECIALS.stasis.cd;
+    target.frozenUntil = this.time + SPECIALS.stasis.dur;
+    this.fx.beams.push({ x1: u.x, y1: u.y, x2: target.x, y2: target.y, side: 2, t: this.time });
+    this.fx.floaters.push({ x: target.x, y: target.y - 14, t: this.time, text: 'STASIS', color: '#9db6ff' });
+    return true;
+  }
+  warCry(side: Side) {
+    const p = this.players[side];
+    if (p.warcryCd > 0) return false;
+    p.warcryCd = SPECIALS.warcry.cd; p.warcryUntil = this.time + SPECIALS.warcry.dur;
+    this.log('The Kharr sound a war cry: their weapons burn hotter.', 'alert');
+    return true;
+  }
+
+  // ------------------------------------------------------------ main update
+  update(dt: number) {
+    if (this.winner !== null) return;
+    let left = dt;
+    while (left > 1e-6) {
+      const st = Math.min(0.05, left);
+      this.step(st);
+      left -= st;
+      if (this.winner !== null) break;
+      if (this.paused) break;
+    }
+  }
+
+  private step(dt: number) {
+    this.time += dt;
+    this.visTimer -= dt;
+    if (this.visTimer <= 0) { this.visTimer = 0.25; this.computeVis(); }
+    this.economy(dt);
+    for (const u of this.units) if (!u.dead) this.think(u, dt);
+    this.separate(dt);
+    this.moveProjectiles(dt);
+    this.captures(dt);
+    this.cleanup();
+    if (this.opts.pulse) {
+      this.pulseAcc += dt;
+      if (this.pulseAcc >= 10) { this.pulseAcc = 0; this.pulseSummary(); this.paused = true; this.onPulse?.(); }
+    }
+  }
+
+  private pulseSummary() {
+    const p = this.players[0];
+    const lost = p.stats.lost - this.pulseSnap.lost, killed = p.stats.destroyed - this.pulseSnap.destroyed;
+    const parts = [`Pulse report: ${killed} enemy destroyed, ${lost} lost`];
+    this.log(parts.join(''), 'info');
+    this.pulseSnap = { lost: p.stats.lost, destroyed: p.stats.destroyed, alloy: p.alloy, lumen: p.lumen };
+  }
+
+  private computeVis() {
+    for (const side of [0, 1] as Side[]) {
+      const eyes: { x: number; y: number; r: number }[] = [];
+      for (const u of this.units) if (!u.dead && u.side === side) eyes.push({ x: u.x, y: u.y, r: u.def.sensor });
+      for (const p of this.planets) if (p.owner === side) eyes.push({ x: p.x, y: p.y, r: 170 });
+      const set = new Set<number>();
+      for (const u of this.units) {
+        if (u.dead || u.side === side) continue;
+        for (const e of eyes) if (dist(u.x, u.y, e.x, e.y) <= e.r) { set.add(u.id); break; }
+      }
+      this.visCache[side] = set;
+    }
+    if (!this.seenEnemy) {
+      for (const id of this.visCache[0]) {
+        const u = this.byId.get(id);
+        if (u && u.side === 1 && u.def.role !== 'station') { this.seenEnemy = true; this.log(`Contact: Kharr ${u.def.name} sighted.`, 'alert'); break; }
+      }
+    }
+    for (const id of this.visCache[0]) {
+      const u = this.byId.get(id);
+      if (u && u.side === 1 && !this.seenKinds.has(u.def.key) && (u.def.key === 'k_carrier')) {
+        this.seenKinds.add(u.def.key); this.log('Sensors: a Kharr Dreadwing carrier is in the system!', 'alert');
+      }
+    }
+  }
+
+  private economy(dt: number) {
+    for (const p of this.players) {
+      const side = p.side;
+      const sb = this.starbase(side);
+      const m = p.incomeMult;
+      if (sb) { p.alloy += ECON.baseIncome.alloy * dt * m; p.lumen += ECON.baseIncome.lumen * dt * m; p.crew += ECON.baseIncome.crew * dt * m; }
+      for (const pl of this.planets) if (pl.owner === side) { p.alloy += ECON.colonyIncome.alloy * dt * m; p.lumen += ECON.colonyIncome.lumen * dt * m; p.crew += ECON.colonyIncome.crew * dt * m; }
+      for (const u of this.units) if (!u.dead && u.side === side && u.def.key === 'n_post') { p.alloy += ECON.postIncome.alloy * dt * m; p.lumen += ECON.postIncome.lumen * dt * m; }
+      if (p.snareCd > 0) p.snareCd -= dt;
+      if (p.warcryCd > 0) p.warcryCd -= dt;
+      // build queue (pay as you go, like Command & Conquer)
+      const q = p.queue[0];
+      if (q && sb) {
+        const d = DEFS[q.key];
+        if (q.prog < 1) {
+          const r = Math.min(dt / d.build, 1 - q.prog);
+          const ca = d.cost.alloy * r, cl = d.cost.lumen * r, cc = d.cost.crew * r;
+          if (p.alloy >= ca && p.lumen >= cl && p.crew >= cc) { p.alloy -= ca; p.lumen -= cl; p.crew -= cc; q.prog += r; }
+        }
+        if (q.prog >= 1 - 1e-6) {
+          if (this.cmdUsed(side) + d.cmd <= this.cmdCap(side)) {
+            p.queue.shift();
+            const toward = side === 0 ? 1 : -1;
+            const a = (Math.random() - 0.5) * 1.4;
+            const u = this.spawn(q.key, side, sb.x + toward * 52 * Math.cos(a), sb.y + 52 * Math.sin(a), side === 0 ? 0 : Math.PI);
+            p.stats.built++;
+            if (u.def.cargo) { u.order = { t: 'mine' }; u.mineKind = p.lumen < p.alloy / 4 ? 'lumen' : 'alloy'; }
+            else if (side === 0) { const rp = this.rally[0]; if (rp) u.order = { t: 'move', x: rp.x + (Math.random() - 0.5) * 30, y: rp.y + (Math.random() - 0.5) * 30 }; }
+            if (side === 0) this.log(`${u.def.name} ${u.name.startsWith('CSV') ? u.name + ' ' : ''}ready.`, 'good');
+          }
+        }
+      }
+      if (p.rq) {
+        const r = RESEARCH.find(r => r.key === p.rq!.key)!;
+        p.rq.prog += dt / r.time;
+        if (p.rq.prog >= 1) {
+          p.research.add(r.key);
+          if (r.key === 'shields') for (const u of this.units) if (u.side === side && !u.dead) u.shield = Math.min(u.shield * 1.25, this.maxShield(u));
+          if (side === 0) this.log(`Research complete: ${r.name}. ${r.blurb}`, 'good');
+          p.rq = null;
+        }
+      }
+    }
+  }
+  rally: ({ x: number; y: number } | null)[] = [null, null];
+
+  private weaponMult(u: Unit) {
+    let m = POWER_MODES[u.power].wpn;
+    if (u.side !== 2 && this.players[u.side].research.has('weapons')) m *= 1.2;
+    if (u.def.special === 'bloodoath') m *= 1 + 0.6 * (1 - u.hull / u.def.hull);
+    if (u.side === 1 && this.players[1].warcryUntil > this.time) m *= SPECIALS.warcry.mult;
+    return m;
+  }
+  private rateMult(u: Unit) { return 0.35 + 0.65 * Math.max(0, Math.min(1, u.crew / u.def.crew)); }
+  maxRange(u: Unit) { return u.def.weapons.reduce((a, w) => Math.max(a, w.range), 0); }
+
+  private findTarget(u: Unit, range: number) {
+    let best: Unit | undefined, bd = Infinity;
+    for (const e of this.units) {
+      if (e.dead || !this.enemyOf(u.side, e.side) || !this.visibleTo(u.side, e)) continue;
+      let d = dist(u.x, u.y, e.x, e.y) - e.def.radius;
+      if (d > range) continue;
+      // prefer threats: armed ships first, stations last, fighters only for escorts/fighters
+      if (e.def.role === 'fighter' && u.def.role !== 'fighter' && u.def.key !== 'c_escort' && u.def.key !== 'k_raider') d += 60;
+      if (e.def.role === 'station') d += 80;
+      if (e.disabled) d += 120;
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+
+  private steer(u: Unit, tx: number, ty: number, dt: number, stop: number) {
+    const d = dist(u.x, u.y, tx, ty);
+    if (d <= stop) { u.moving = false; return true; }
+    const want = Math.atan2(ty - u.y, tx - u.x);
+    const diff = angDiff(u.angle, want);
+    const turn = u.def.turn * dt;
+    u.angle += Math.max(-turn, Math.min(turn, diff));
+    const spd = u.def.speed * POWER_MODES[u.power].spd * (u.disabled ? 0.15 : 1);
+    const f = Math.max(0.2, Math.cos(diff));
+    const step = Math.min(spd * f * dt, d);
+    u.x += Math.cos(u.angle) * step; u.y += Math.sin(u.angle) * step;
+    u.x = Math.max(4, Math.min(WORLD.w - 4, u.x)); u.y = Math.max(4, Math.min(WORLD.h - 4, u.y));
+    u.moving = true;
+    return false;
+  }
+  private face(u: Unit, tx: number, ty: number, dt: number) {
+    const diff = angDiff(u.angle, Math.atan2(ty - u.y, tx - u.x));
+    const turn = u.def.turn * dt * 0.6;
+    u.angle += Math.max(-turn, Math.min(turn, diff));
+  }
+
+  private think(u: Unit, dt: number) {
+    if (u.specialCd > 0) u.specialCd -= dt;
+    for (let i = 0; i < u.wcd.length; i++) if (u.wcd[i] > 0) u.wcd[i] -= dt;
+    const frozen = this.isFrozen(u);
+    // shields & repairs
+    const ion = this.inIon(u.x, u.y);
+    const ms = this.maxShield(u);
+    if (ion) u.shield = Math.max(0, u.shield - ms * 0.5 * dt);
+    else if (!frozen && this.time - u.lastHit > 3 && u.shield < ms) u.shield = Math.min(ms, u.shield + ms * 0.06 * POWER_MODES[u.power].shd * dt);
+    if (u.def.role !== 'station' && u.side !== 2) {
+      for (const s of this.units) {
+        if (s.dead || s.side !== u.side || s.def.role !== 'station') continue;
+        if (dist(u.x, u.y, s.x, s.y) < 150) {
+          u.hull = Math.min(u.def.hull, u.hull + u.def.hull * 0.02 * dt);
+          u.crew = Math.min(u.def.crew, u.crew + u.def.crew * 0.04 * dt);
+          break;
+        }
+      }
+    }
+    if (u.def.heal && !frozen && !u.disabled) {
+      for (const a of this.units) {
+        if (a.dead || a.side !== u.side || a === u || a.def.role === 'station') continue;
+        if (dist(u.x, u.y, a.x, a.y) < 95) {
+          if (a.crew < a.def.crew) a.crew = Math.min(a.def.crew, a.crew + 7 * dt);
+          if (a.hull < a.def.hull) a.hull = Math.min(a.def.hull, a.hull + 3.5 * dt);
+        }
+      }
+    }
+    if (u.def.role === 'station') { this.stationThink(u, dt, frozen); return; }
+    if (frozen) { u.moving = false; return; }
+    if (u.def.role === 'fighter') { this.fighterThink(u, dt); return; }
+    if (u.def.fighters) this.launchFighters(u, dt);
+    if (u.def.cargo && u.order.t === 'mine') { this.mineThink(u, dt); this.fireAt(u, this.findTarget(u, this.maxRange(u))); return; }
+
+    const o = u.order;
+    let target: Unit | undefined;
+    const mr = this.maxRange(u);
+    if (o.t === 'attack') {
+      target = this.get(o.id);
+      if (!target || !this.visibleTo(u.side, target)) { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; target = undefined; }
+    }
+    if (!target && mr > 0) {
+      const look = o.t === 'move' ? mr : mr + 70;
+      target = this.findTarget(u, look);
+    }
+    u.target = target ? target.id : -1;
+
+    switch (u.order.t) {
+      case 'idle': {
+        if (target && u.def.role === 'warship' && dist(u.anchorX, u.anchorY, target.x, target.y) < 320) this.engage(u, target, dt);
+        else if (dist(u.x, u.y, u.anchorX, u.anchorY) > 12) this.steer(u, u.anchorX, u.anchorY, dt, 8);
+        else u.moving = false;
+        break;
+      }
+      case 'move': {
+        if (this.steer(u, u.order.x, u.order.y, dt, 6)) { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; u.retreating = false; }
+        break;
+      }
+      case 'amove': {
+        if (target) this.engage(u, target, dt);
+        else if (this.steer(u, u.order.x, u.order.y, dt, 8)) { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; }
+        break;
+      }
+      case 'attack': {
+        if (target) this.engage(u, target, dt);
+        break;
+      }
+      case 'colonize': {
+        const pl = this.planets[u.order.planet];
+        if (pl.owner !== 2) { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; if (u.side === 0) this.log(`${pl.name} is already settled.`, 'bad'); break; }
+        if (this.steer(u, pl.x, pl.y + pl.r + 10, dt, 10) || dist(u.x, u.y, pl.x, pl.y) < pl.r + 22) {
+          u.colonizeTimer += dt;
+          if (u.colonizeTimer > 4) {
+            pl.owner = u.side; u.dead = true;
+            this.log(u.side === 0 ? `${pl.name} colonised! +Alloy, +Lumen and +Crew every cycle.` : `The Kharr have settled ${pl.name}.`, u.side === 0 ? 'good' : 'alert');
+          }
+        }
+        break;
+      }
+    }
+    if (target) this.fireAt(u, target);
+    this.autoSpecials(u, target);
+  }
+
+  private engage(u: Unit, t: Unit, dt: number) {
+    const d = dist(u.x, u.y, t.x, t.y) - t.def.radius;
+    const want = u.def.weapons.reduce((a, w) => Math.min(a, w.range), 9999) * 0.85;
+    if (d > want) this.steer(u, t.x, t.y, dt, 0);
+    else { u.moving = false; this.face(u, t.x, t.y, dt); }
+  }
+
+  private fireAt(u: Unit, t: Unit | undefined) {
+    if (!t || u.disabled) return;
+    const d = dist(u.x, u.y, t.x, t.y) - t.def.radius;
+    u.def.weapons.forEach((w, i) => {
+      if (u.wcd[i] > 0 || d > w.range) return;
+      u.wcd[i] = w.cd / this.rateMult(u) * (0.9 + Math.random() * 0.2);
+      const dmg = w.dmg * this.weaponMult(u);
+      if (w.kind === 'beam') {
+        this.fx.beams.push({ x1: u.x, y1: u.y, x2: t.x + (Math.random() - 0.5) * t.def.radius, y2: t.y + (Math.random() - 0.5) * t.def.radius, side: u.side, t: this.time });
+        this.damage(t, dmg, u);
+      } else {
+        this.projectiles.push({ kind: w.kind, side: u.side, x: u.x, y: u.y, target: t.id, dmg, speed: w.kind === 'torp' ? 150 : 250, from: u.id, life: 4 });
+      }
+    });
+  }
+
+  private autoSpecials(u: Unit, target: Unit | undefined) {
+    if (u.def.special === 'stasis' && u.autoSpecial && u.specialCd <= 0) {
+      let best: Unit | undefined;
+      for (const e of this.units) {
+        if (e.dead || !this.enemyOf(u.side, e.side) || e.def.role !== 'warship' || this.isFrozen(e) || !this.visibleTo(u.side, e)) continue;
+        if (dist(u.x, u.y, e.x, e.y) > SPECIALS.stasis.range + e.def.radius) continue;
+        if (!best || e.def.hull > best.def.hull) best = e;
+      }
+      if (best) this.castStasis(u, best);
+    }
+    if (u.def.special === 'boarding' && u.specialCd <= 0 && target && target.def.role !== 'station') {
+      if (dist(u.x, u.y, target.x, target.y) < SPECIALS.boarding.range + target.def.radius && target.shield < this.maxShield(target) * 0.05) {
+        u.specialCd = SPECIALS.boarding.cd;
+        target.crew = Math.max(0, target.crew - SPECIALS.boarding.crewDmg);
+        this.fx.floaters.push({ x: target.x, y: target.y - 12, t: this.time, text: 'BOARDED', color: '#7dff7a' });
+        if (target.side === 0 && target.disabled) this.log(`${target.name} has lost its crew to Kharr boarders!`, 'bad');
+      }
+    }
+  }
+
+  private stationThink(u: Unit, dt: number, frozen: boolean) {
+    if (u.side === 2 || frozen) return;
+    if (u.hull < u.def.hull) u.hull = Math.min(u.def.hull, u.hull + u.def.hull * 0.004 * dt);
+    const t = this.findTarget(u, this.maxRange(u));
+    u.target = t ? t.id : -1;
+    this.fireAt(u, t);
+  }
+
+  private fighterThink(u: Unit, dt: number) {
+    const carrier = this.get(u.parent);
+    if (!carrier) { u.hull -= 6 * dt; if (u.hull <= 0) this.kill(u, undefined); }
+    let t: Unit | undefined;
+    const ct = carrier ? this.get(carrier.target) : undefined;
+    if (ct && this.visibleTo(u.side, ct)) t = ct;
+    if (!t) {
+      const c = carrier ?? u;
+      let bd = 200;
+      for (const e of this.units) {
+        if (e.dead || !this.enemyOf(u.side, e.side) || !this.visibleTo(u.side, e)) continue;
+        const d = dist(c.x, c.y, e.x, e.y);
+        if (d < bd) { bd = d; t = e; }
+      }
+    }
+    u.target = t ? t.id : -1;
+    if (t) {
+      // strafing run: keep flying, turn toward the target
+      const want = Math.atan2(t.y - u.y, t.x - u.x);
+      const d = dist(u.x, u.y, t.x, t.y);
+      const diff = angDiff(u.angle, want);
+      const turn = u.def.turn * dt * (d < 30 ? 0.35 : 1);
+      u.angle += Math.max(-turn, Math.min(turn, diff));
+      u.x += Math.cos(u.angle) * u.def.speed * dt; u.y += Math.sin(u.angle) * u.def.speed * dt;
+      u.moving = true;
+      this.fireAt(u, t);
+    } else if (carrier) {
+      const a = this.time * 1.4 + u.id;
+      this.steer(u, carrier.x + Math.cos(a) * 34, carrier.y + Math.sin(a) * 34, dt, 2);
+    }
+  }
+
+  private launchFighters(u: Unit, dt: number) {
+    const f = u.def.fighters!;
+    u.launchTimer -= dt;
+    if (u.launchTimer > 0) return;
+    u.launchTimer = f.every;
+    let n = 0;
+    for (const x of this.units) if (!x.dead && x.parent === u.id) n++;
+    if (n >= f.max) return;
+    const fi = this.spawn(f.key, u.side, u.x + Math.cos(u.angle + Math.PI) * 14, u.y + Math.sin(u.angle + Math.PI) * 14, u.angle + Math.PI);
+    fi.parent = u.id;
+  }
+
+  private mineThink(u: Unit, dt: number) {
+    const p = this.players[u.side];
+    if (!u.cargo) {
+      // head to the nearest node of our kind that isn't too dangerous
+      let best: Node | undefined, bd = Infinity;
+      for (const n of this.nodes) {
+        if (n.kind !== u.mineKind) continue;
+        let d = dist(u.x, u.y, n.x, n.y);
+        for (const e of this.units) if (!e.dead && this.enemyOf(u.side, e.side) && e.def.role !== 'support' && dist(n.x, n.y, e.x, e.y) < 160 && this.visibleTo(u.side, e)) d += 700;
+        if (d < bd) { bd = d; best = n; }
+      }
+      if (!best) return;
+      if (this.steer(u, best.x + ((u.id * 7) % 20) - 10, best.y + ((u.id * 13) % 20) - 10, dt, 10)) {
+        u.mineTimer += dt;
+        if (u.mineTimer > ECON.mineTime) {
+          u.mineTimer = 0;
+          const bonus = p.research.has('mining') ? 1.4 : 1;
+          u.cargo = { kind: u.mineKind, amt: ECON.cargo[u.mineKind] * bonus };
+        }
+      }
+    } else {
+      let drop: Unit | undefined, bd = Infinity;
+      for (const s of this.units) if (!s.dead && s.side === u.side && s.def.role === 'station') { const d = dist(u.x, u.y, s.x, s.y); if (d < bd) { bd = d; drop = s; } }
+      if (!drop) return;
+      if (this.steer(u, drop.x, drop.y, dt, drop.def.radius + 8)) {
+        if (u.cargo.kind === 'alloy') p.alloy += u.cargo.amt * p.incomeMult; else p.lumen += u.cargo.amt * p.incomeMult;
+        p.stats.mined += u.cargo.amt;
+        u.cargo = null;
+        // rebalance: keep roughly 1 lumen hauler for every 2 alloy haulers
+        const mine = this.units.filter(x => !x.dead && x.side === u.side && x.def.cargo);
+        const nl = mine.filter(x => x.mineKind === 'lumen').length;
+        u.mineKind = nl < Math.max(1, Math.round(mine.length / 3)) ? 'lumen' : (nl > Math.ceil(mine.length / 2) ? 'alloy' : u.mineKind);
+      }
+    }
+  }
+
+  private separate(dt: number) {
+    const us = this.units.filter(u => !u.dead && u.def.role !== 'station' && u.def.role !== 'fighter');
+    for (let i = 0; i < us.length; i++) {
+      const a = us[i];
+      for (let j = i + 1; j < us.length; j++) {
+        const b = us[j];
+        const min = (a.def.radius + b.def.radius) * 0.85;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > min * min || d2 < 1e-4) continue;
+        const d = Math.sqrt(d2), push = (min - d) * 0.5 * Math.min(1, dt * 6);
+        const nx = dx / d, ny = dy / d;
+        const wa = this.isFrozen(a) ? 0 : (a.def.radius < b.def.radius ? 0.7 : 0.3), wb = this.isFrozen(b) ? 0 : 1 - wa;
+        a.x -= nx * push * wa * 2; a.y -= ny * push * wa * 2;
+        b.x += nx * push * wb * 2; b.y += ny * push * wb * 2;
+      }
+      // keep ships off stations
+      for (const s of this.units) {
+        if (s.dead || s.def.role !== 'station') continue;
+        const min = s.def.radius + a.def.radius * 0.6;
+        const dx = a.x - s.x, dy = a.y - s.y, d = Math.hypot(dx, dy);
+        if (d < min && d > 0.01) { a.x = s.x + dx / d * min; a.y = s.y + dy / d * min; }
+      }
+    }
+  }
+
+  private moveProjectiles(dt: number) {
+    for (const p of this.projectiles) {
+      const t = this.get(p.target);
+      p.life -= dt;
+      if (!t) { p.life = 0; continue; }
+      const d = dist(p.x, p.y, t.x, t.y);
+      const step = p.speed * dt;
+      if (d <= step + t.def.radius * 0.5) {
+        const src = this.byId.get(p.from);
+        this.damage(t, p.dmg, src);
+        this.fx.sparks.push({ x: t.x + (Math.random() - 0.5) * t.def.radius, y: t.y + (Math.random() - 0.5) * t.def.radius, t: this.time });
+        p.life = 0;
+      } else { p.x += (t.x - p.x) / d * step; p.y += (t.y - p.y) / d * step; }
+    }
+    this.projectiles = this.projectiles.filter(p => p.life > 0);
+  }
+
+  damage(t: Unit, amt: number, src?: Unit) {
+    if (t.dead) return;
+    t.lastHit = this.time;
+    let rest = amt;
+    if (!this.inIon(t.x, t.y) && t.shield > 0) {
+      const ab = Math.min(t.shield, rest);
+      t.shield -= ab; rest -= ab;
+      if (src) this.fx.shieldHits.push({ id: t.id, ang: Math.atan2(src.y - t.y, src.x - t.x), t: this.time });
+    }
+    if (rest > 0) {
+      t.hull -= rest;
+      if (t.def.role !== 'station') t.crew = Math.max(0, t.crew - rest * (t.def.crew / t.def.hull) * 0.55);
+    }
+    if (t.side === 0 && (t.def.role === 'station' || t.def.key === 'c_carrier') && this.time - this.lastAlert > 20) {
+      this.lastAlert = this.time;
+      const txt = t.def.role === 'station' ? `Red alert: ${t.def.name} under attack!` : `${t.name} is under fire!`;
+      this.log(txt, 'alert');
+      if (t.def.role === 'station') this.onAlert?.(txt);
+    }
+    if (t.hull <= 0) {
+      if (t.def.key === 'n_post') { t.hull = 1; return; }
+      this.kill(t, src);
+    }
+  }
+
+  private kill(u: Unit, src?: Unit) {
+    if (u.dead) return;
+    u.dead = true;
+    this.fx.booms.push({ x: u.x, y: u.y, size: u.def.radius, t: this.time });
+    if (u.def.radius > 12) for (let i = 0; i < Math.floor(u.def.radius / 5); i++)
+      this.fx.booms.push({ x: u.x + (Math.random() - 0.5) * u.def.radius * 1.6, y: u.y + (Math.random() - 0.5) * u.def.radius * 1.6, size: 6, t: this.time + Math.random() * 0.6 });
+    if (u.side !== 2 && u.def.role !== 'fighter') this.players[u.side].stats.lost++;
+    if (src && src.side !== 2 && u.def.role !== 'fighter') { this.players[src.side].stats.destroyed++; src.kills++; }
+    if (u.side === 0 && u.def.role !== 'fighter') this.log(`${u.name} destroyed.`, 'bad');
+    if (u.side === 1 && u.def.role !== 'fighter' && u.def.role !== 'station') this.log(`Kharr ${u.def.name} destroyed.`, 'good');
+    if (u.def.key.endsWith('starbase')) {
+      this.winner = u.side === 0 ? 1 : 0;
+      this.log(this.winner === 0 ? 'The Kharr fortress is destroyed. Victory!' : 'Our starbase is lost.', this.winner === 0 ? 'good' : 'bad');
+    }
+  }
+
+  private captures(dt: number) {
+    const presence = (x: number, y: number, r: number) => {
+      const s = new Set<Side>();
+      for (const u of this.units) if (!u.dead && u.side !== 2 && u.def.role === 'warship' && !u.disabled && dist(u.x, u.y, x, y) < r) s.add(u.side);
+      return s;
+    };
+    const tick = (obj: { capture: { side: Side; t: number } | null }, owner: Side, sides: Set<Side>, need: number, allowed: boolean, name: string, onCapture: (s: Side) => void) => {
+      if (sides.size !== 1 || !allowed) { if (obj.capture) obj.capture.t = Math.max(0, obj.capture.t - dt * 0.5); if (obj.capture && obj.capture.t <= 0) obj.capture = null; return; }
+      const s = [...sides][0];
+      if (s === owner) { if (obj.capture) { obj.capture.t -= dt; if (obj.capture.t <= 0) obj.capture = null; } return; }
+      if (!obj.capture || obj.capture.side !== s) {
+        if (obj.capture && obj.capture.t > 0) { obj.capture.t -= dt; return; }
+        obj.capture = { side: s, t: 0 };
+        if (owner === 0 && s === 1) this.log(`Kharr ships are seizing ${name}!`, 'alert');
+      }
+      obj.capture.t += dt;
+      if (obj.capture.t >= need) { obj.capture = null; onCapture(s); }
+    };
+    for (const u of this.units) {
+      if (u.dead || u.def.key !== 'n_post') continue;
+      const allowed = u.side === 2 || u.shield < u.def.shield * 0.25;
+      tick(u, u.side, presence(u.x, u.y, 95), 12, allowed, 'the trading post', (s) => {
+        u.side = s; u.shield = u.def.shield * 0.5; u.hull = Math.max(u.hull, u.def.hull * 0.5); u.crew = u.def.crew;
+        this.log(s === 0 ? 'Trading post captured! +Alloy and +Lumen income, and a closer freighter drop-off.' : 'The Kharr have taken the trading post.', s === 0 ? 'good' : 'bad');
+      });
+    }
+    for (const p of this.planets) {
+      if (p.owner === 2) { p.capture = null; continue; }
+      tick(p, p.owner, presence(p.x, p.y, p.r + 70), 20, true, p.name, (s) => {
+        const was = p.owner;
+        p.owner = s;
+        this.log(s === 0 ? `${p.name} liberated from the Kharr! It now flies Concord colours.` : `${p.name} has fallen to a Kharr blockade.`, s === 0 ? 'good' : 'bad');
+        void was;
+      });
+    }
+  }
+
+  private cleanup() {
+    if (this.units.some(u => u.dead)) {
+      for (const u of this.units) if (u.dead) this.byId.delete(u.id);
+      this.units = this.units.filter(u => !u.dead);
+    }
+    const t = this.time;
+    const f = this.fx;
+    f.beams = f.beams.filter(b => t - b.t < 0.18);
+    f.shieldHits = f.shieldHits.filter(b => t - b.t < 0.25);
+    f.booms = f.booms.filter(b => t - b.t < 0.9);
+    f.sparks = f.sparks.filter(b => t - b.t < 0.35);
+    f.markers = f.markers.filter(b => t - b.t < 0.8);
+    f.floaters = f.floaters.filter(b => t - b.t < 1.4);
+  }
+
+  starcycle() { return (2417 + this.time / 100).toFixed(1); }
+}
