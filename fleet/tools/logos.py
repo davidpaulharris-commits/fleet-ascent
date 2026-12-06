@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import render as R
 
-ASSET = os.path.join(HERE, "..", "src", "assets")
+ASSET = os.path.join(HERE, "..", "art_build")   # then run pack_assets.py
 OUT = "/home/claude/logos"
 os.makedirs(OUT, exist_ok=True)
 BAY = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 + 1 / 32

@@ -1,11 +1,6 @@
-// Bot commander. Generic over side so it can also play the UESC (used for autoplay testing).
+// Bot commander. Works for any species and any side, so bots can be enemies or allies (and can play side 0 for autoplay tests).
 import { World, Unit } from './World';
-import { DEFS, DIFFICULTY, MAPDATA, RESEARCH, type Side, type Difficulty } from './data';
-
-const KEYS = {
-  0: { light: 'c_escort', line: 'c_cruiser', carrier: 'c_carrier', colony: 'c_colony', freighter: 'c_freighter', support: 'c_hospital', heavy: '' },
-  1: { light: 'k_raider', line: 'k_warbird', carrier: 'k_carrier', colony: 'k_colony', freighter: 'k_freighter', support: '', heavy: 'k_dread' },
-} as const;
+import { DEFS, DIFFICULTY, NEUTRAL, SPECIALS, WORLD, type Side, type Difficulty } from './data';
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -14,46 +9,62 @@ export class BotAI {
   diff: (typeof DIFFICULTY)[Difficulty];
   timer = 1;
   waves = 0;
-  mission: { kind: 'attack' | 'defend' | 'capture'; x: number; y: number; ids: Set<number> } | null = null;
-  squad: Set<number> = new Set(); // post-capture squad
-  private enemy: Side;
+  mission: { kind: 'attack' | 'defend'; x: number; y: number; ids: Set<number>; enemy: Side } | null = null;
+  squad: Set<number> = new Set(); // trading-post squad
   constructor(side: Side, difficulty: Difficulty) {
-    this.side = side; this.diff = DIFFICULTY[difficulty]; this.enemy = side === 0 ? 1 : 0;
+    this.side = side; this.diff = DIFFICULTY[difficulty];
+    this.timer = 0.5 + side * 0.37;
   }
 
-  private q(w: World, key: string) { if (!w.canQueue(this.side, key)) w.queueBuild(this.side, key); }
+  private q(w: World, key: string) { if (key && !w.canQueue(this.side, key)) w.queueBuild(this.side, key); }
+
+  /** The enemy we fight next: the nearest live hostile starbase. */
+  private enemyBase(w: World, home: Unit) {
+    let best: Unit | undefined;
+    for (const p of w.players) {
+      if (p.defeated || !w.hostile(this.side, p.side)) continue;
+      const b = w.starbase(p.side);
+      if (b && (!best || dist(b, home) < dist(best, home))) best = b;
+    }
+    return best;
+  }
 
   think(w: World, dt: number) {
     this.timer -= dt;
     if (this.timer > 0) return;
-    this.timer = this.diff.think;
-    const side = this.side, K = KEYS[side as 0 | 1];
+    this.timer = this.diff.think * (0.7 + Math.random() * 0.6);
+    const side = this.side;
     const p = w.players[side];
+    if (p.defeated) return;
+    const K = p.sp.keys;
     const home = w.starbase(side);
     if (!home) return;
     const mine = w.owned(side);
-    const war = mine.filter(u => u.def.role === 'warship');
+    const war = mine.filter(u => u.def.role === 'warship' && !u.disabled);
     const queued = (k: string) => p.queue.filter(q => q.key === k).length;
     const count = (k: string) => mine.filter(u => u.def.key === k).length + queued(k);
+    const toMid = Math.atan2(WORLD.h / 2 - home.y, WORLD.w / 2 - home.x);
 
     // ---------------- economy
     const wantFreighters = this.diff.income > 1.2 ? 4 : 3;
     if (count(K.freighter) < wantFreighters && queued(K.freighter) === 0) this.q(w, K.freighter);
     // never let the economy die: an urgent freighter jumps the queue
-    const liveFreighters = mine.filter(u => u.def.key === K.freighter).length;
+    const liveFreighters = mine.filter(u => u.def.cargo && !u.disabled).length;
     const fi = p.queue.findIndex(q => q.key === K.freighter);
     if (liveFreighters < 2 && fi > 0) { const [f] = p.queue.splice(fi, 1); p.queue.unshift(f); }
-    const freePlanets = w.planets.map((pl, i) => ({ pl, i })).filter(o => o.pl.owner === 2);
-    if (freePlanets.length && w.time > 50 && count(K.colony) === 0 && p.alloy > 600) this.q(w, K.colony);
+    const freePlanets = w.planets.map((pl, i) => ({ pl, i })).filter(o => o.pl.owner === NEUTRAL);
+    if (freePlanets.length && w.time > 50 && count(K.colony) === 0 && p.alloy > 600 && w.unlocked(side, K.colony)) this.q(w, K.colony);
     for (const c of mine.filter(u => u.def.colonist && u.order.t !== 'colonize')) {
       const best = freePlanets.sort((a, b) => dist(a.pl, c) - dist(b.pl, c))[0];
       if (best) w.issue([c.id], { t: 'colonize', planet: best.i }, false);
     }
     if (!p.rq) {
-      const order = side === 1 ? ['colony', 'weapons', 'carrier', 'shields', 'mining', 'dread', 'academy1', 'academy2', 'academy3'] : ['colony', 'medical', 'weapons', 'carrier', 'shields', 'mining', 'academy1', 'academy2', 'academy3'];
+      const order = ['colony', 'weapons', 'medical', 'carrier', 'rail', 'shields', 'mining', 'dread', 'academy1', 'academy2', 'academy3'];
       const avail = w.researchFor(side);
       const r = order.map(k => avail.find(x => x.key === k)).find(r => r && !p.research.has(r.key) && (!r.needs || p.research.has(r.needs)));
-      if (r && p.lumen > r.lumen + 150 && p.alloy > r.alloy + 300) w.startResearch(side, r.key);
+      if (r && p.lumen > r.lumen + 150 && (r.alloy === 0 ? p.alloy >= 0 : p.alloy > r.alloy + 300)) w.startResearch(side, r.key);
+      // flush with Lumen but short of Alloy: spend it on an upgrade that needs no Alloy
+      else if (p.lumen > 600 && p.alloy < 200) { const up = avail.find(x => !x.alloy && !p.research.has(x.key) && p.lumen >= x.lumen); if (up) w.startResearch(side, up.key); }
     }
 
     // ---------------- production
@@ -62,10 +73,10 @@ export class BotAI {
       const lights = count(K.light), lines = count(K.line), carriers = count(K.carrier);
       let pick: string = K.light;
       const heavies = K.heavy ? count(K.heavy) : 9;
-      if (K.heavy && w.time > 330 && heavies < 1 + Math.floor(w.time / 900) && lines >= 2 && p.alloy > 500 && p.lumen > 150) pick = K.heavy;
-      else if (w.time > 280 && carriers < 1 + Math.floor(w.time / 900) && p.alloy > 1300 && p.lumen > 280) pick = K.carrier;
+      if (K.heavy && w.unlocked(side, K.heavy) && w.time > 300 && heavies < 1 + Math.floor(w.time / 800) && lines >= 2 && p.alloy > 500 && p.lumen > 150) pick = K.heavy;
+      else if (w.unlocked(side, K.carrier) && w.time > 280 && carriers < 1 + Math.floor(w.time / 900) && p.alloy > 1300 && p.lumen > 280) pick = K.carrier;
       else if (p.lumen >= 100 && lines < lights * 0.8 + 1) pick = K.line;
-      if (K.support && count(K.support) < Math.floor(war.length / 5)) pick = K.support;
+      if (K.support && w.unlocked(side, K.support) && count(K.support) < Math.floor(war.length / 5)) pick = K.support;
       if (!w.unlocked(side, pick)) pick = p.lumen >= 100 && w.unlocked(side, K.line) ? K.line : K.light;
       this.q(w, pick);
     }
@@ -75,7 +86,7 @@ export class BotAI {
     for (const u of war) {
       if (!u.retreating && (u.hull < u.def.hull * 0.25 || w.isDry(u)) && dist(u, home) > 220) {
         u.retreating = true;
-        w.issue([u.id], { t: 'move', x: home.x + (side === 0 ? 60 : -60), y: home.y + (Math.random() - 0.5) * 80 }, false);
+        w.issue([u.id], { t: 'move', x: home.x + Math.cos(toMid) * 60, y: home.y + Math.sin(toMid) * 60 + (Math.random() - 0.5) * 80 }, false);
       }
     }
     const healthy = war.filter(u => !u.retreating);
@@ -83,70 +94,102 @@ export class BotAI {
     const assets: { x: number; y: number }[] = [home, ...w.planets.filter(pl => pl.owner === side), ...mine.filter(u => u.def.key === 'n_post')];
     let threat: Unit | undefined;
     for (const e of w.units) {
-      if (e.side !== this.enemy || e.def.role === 'fighter' || !w.visibleTo(side, e)) continue;
+      if (!w.hostile(side, e.side) || e.def.role !== 'warship' || e.disabled || !w.visibleTo(side, e)) continue;
       if (assets.some(a => dist(a, e) < 300)) { threat = e; break; }
     }
     if (threat && (!this.mission || this.mission.kind !== 'defend')) {
       const near = healthy.filter(u => dist(u, threat!) < 700);
       if (near.length) {
-        this.mission = { kind: 'defend', x: threat.x, y: threat.y, ids: new Set(near.map(u => u.id)) };
+        this.mission = { kind: 'defend', x: threat.x, y: threat.y, ids: new Set(near.map(u => u.id)), enemy: threat.side };
         w.issue(near.map(u => u.id), { t: 'amove', x: threat.x, y: threat.y }, false);
       }
     }
     if (this.mission?.kind === 'defend' && !threat) this.mission = null;
 
-    // early post grab
-    const post = w.units.find(u => u.def.key === 'n_post');
-    if (post && post.side !== side && w.time > 15) {
-      this.squad = new Set([...this.squad].filter(id => w.get(id)));
-      if (this.squad.size < 2 && (!this.mission || this.mission.kind !== 'attack')) {
-        const pool = healthy.filter(u => !this.squad.has(u.id) && u.def.key === K.light && (!this.mission || !this.mission.ids.has(u.id)));
-        for (const u of pool.slice(0, 2 - this.squad.size)) this.squad.add(u.id);
+    // ---------------- superweapon
+    if (w.superReady(side)) {
+      if (!w.superNeedsTarget(side)) {
+        if (healthy.filter(u => u.target >= 0).length >= 4) w.castSuper(side);
+      } else {
+        // the densest visible clump of enemy warships, ideally near our assets or our fleet
+        let best: Unit | undefined, bestN = 0;
+        const R = p.sp.superweapon === 'barrage' ? SPECIALS.barrage.radius : SPECIALS.snare.radius;
+        for (const e of w.units) {
+          if (!w.hostile(side, e.side) || e.def.role !== 'warship' || e.disabled || !w.visibleTo(side, e)) continue;
+          let n = 0;
+          for (const o of w.units) if (w.hostile(side, o.side) && o.def.role === 'warship' && dist(o, e) < R) n += o.def.cmd;
+          // don't shell our own ships
+          if (p.sp.superweapon === 'barrage' && w.units.some(o => w.allied(side, o.side) && o.ship && dist(o, e) < R)) n = 0;
+          if (n > bestN) { bestN = n; best = e; }
+        }
+        if (best && bestN >= 5) w.castSuper(side, best.x, best.y);
       }
-      if (this.squad.size) w.issue([...this.squad], { t: 'amove', x: post.x + (side === 0 ? -30 : 30), y: post.y }, false);
+    }
+
+    // ---------------- crews: rescue our derelicts, board the enemy's
+    for (const d of w.units) {
+      if (!d.disabled || !d.ship || d.def.cmd < 1) continue;
+      const own = w.allied(side, d.side) && d.side === side;
+      const theirs = w.hostile(side, d.side);
+      if (!own && !theirs) continue;
+      if (theirs && d.shield > w.maxShield(d) * 0.1) continue;
+      if (w.units.some(u => u.side === side && u.order.t === 'transfer' && u.order.id === d.id)) continue;
+      const helper = war.filter(u => u.crew > 50 && u.transferCd <= 0 && dist(u, d) < 400 && u.order.t !== 'transfer').sort((a, b) => dist(a, d) - dist(b, d))[0];
+      if (helper) w.issue([helper.id], { t: 'transfer', id: d.id }, false);
+    }
+
+    // ---------------- grab the nearest trading post we don't hold
+    const post = w.units.filter(u => u.def.key === 'n_post' && !w.allied(side, u.side)).sort((a, b) => dist(a, home) - dist(b, home))[0];
+    if (post && w.time > 15 && dist(post, home) < Math.max(WORLD.w, WORLD.h) * 0.75) {
+      this.squad = new Set([...this.squad].filter(id => w.get(id) && !w.get(id)!.disabled));
+      const want = post.side === NEUTRAL ? 2 : 4;
+      if (this.squad.size < want && (!this.mission || this.mission.kind !== 'attack')) {
+        const pool = healthy.filter(u => !this.squad.has(u.id) && (u.def.key === K.light || this.squad.size >= 2) && (!this.mission || !this.mission.ids.has(u.id)));
+        for (const u of pool.slice(0, want - this.squad.size)) this.squad.add(u.id);
+      }
+      const idle = [...this.squad].filter(id => { const u = w.get(id)!; return !(u.order.t === 'seize' && u.order.id === post.id); });
+      if (idle.length) w.issue(idle, { t: 'seize', id: post.id }, false);
     } else this.squad.clear();
 
     // attack waves
     const value = healthy.reduce((a, u) => a + u.def.cost.alloy, 0);
     const threshold = 1100 * Math.pow(this.diff.grow, this.waves);
-    if (!this.mission && w.time > this.diff.firstAttack && value >= threshold) {
-      const ePost = w.units.find(u => u.def.key === 'n_post' && u.side === this.enemy);
-      const ePlanets = w.planets.filter(pl => pl.owner === this.enemy);
-      const eHome = w.starbase(this.enemy)!;
+    const eHome = this.enemyBase(w, home);
+    if (!this.mission && eHome && w.time > this.diff.firstAttack && value >= threshold) {
+      const ePost = w.units.find(u => u.def.key === 'n_post' && u.side === eHome.side);
+      const ePlanets = w.planets.filter(pl => pl.owner === eHome.side);
       let tgt: { x: number; y: number } = eHome;
       if (this.waves < 3) {
         if (ePost) tgt = ePost;
         else if (ePlanets.length) tgt = ePlanets.sort((a, b) => dist(a, home) - dist(b, home))[0];
       }
       const ids = healthy.filter(u => !this.squad.has(u.id)).map(u => u.id);
-      this.mission = { kind: 'attack', x: tgt.x, y: tgt.y, ids: new Set(ids) };
+      this.mission = { kind: 'attack', x: tgt.x, y: tgt.y, ids: new Set(ids), enemy: eHome.side };
       w.issue(ids, { t: 'amove', x: tgt.x, y: tgt.y }, false);
       this.waves++;
-      if (side === 1) w.log(this.waves === 1 ? 'Long-range sensors: a Kharr strike group is moving out!' : 'Another Kharr attack wave is inbound.', 'alert');
+      if (eHome.side === 0) w.log(this.waves === 1 ? `Long-range sensors: a ${p.sp.adj} strike group is moving out!` : `Another ${p.sp.adj} attack wave is inbound.`, 'alert');
+      else if (w.allied(0, side)) w.log(`Our ${p.sp.adj} allies are launching an attack on the ${w.adj(eHome.side)}.`, 'info');
     }
     if (this.mission?.kind === 'attack') {
-      const alive = [...this.mission.ids].map(id => w.get(id)).filter((u): u is Unit => !!u && !u.retreating);
+      const alive = [...this.mission.ids].map(id => w.get(id)).filter((u): u is Unit => !!u && !u.retreating && !u.disabled && u.side === side);
       if (alive.length === 0) this.mission = null;
       else {
-        // keep pushing; once the objective area is clear, go for the next target
+        // keep pushing; once the objective area is clear, go for the enemy starbase (or the next one)
         const idle = alive.filter(u => u.order.t === 'idle');
         if (idle.length === alive.length) {
-          const eHome = w.starbase(this.enemy)!;
-          this.mission.x = eHome.x; this.mission.y = eHome.y;
-          w.issue(alive.map(u => u.id), { t: 'amove', x: eHome.x, y: eHome.y }, false);
+          const next = w.starbase(this.mission.enemy) ?? eHome;
+          if (next) {
+            this.mission.x = next.x; this.mission.y = next.y; this.mission.enemy = next.side;
+            w.issue(alive.map(u => u.id), { t: 'amove', x: next.x, y: next.y }, false);
+          } else this.mission = null;
         }
-        if (side === 1) {
-          const engaged = alive.filter(u => u.target >= 0).length;
-          if (engaged >= 4) w.warCry(side);
-        }
-        if (alive.length <= 1 && this.waves > 0) { w.issue(alive.map(u => u.id), { t: 'move', x: home.x, y: home.y }, false); this.mission = null; }
+        if (this.mission && alive.length <= 1 && this.waves > 0) { w.issue(alive.map(u => u.id), { t: 'move', x: home.x, y: home.y }, false); this.mission = null; }
       }
     }
     // gather idle ships at a rally point in front of the base
-    const rally = { x: home.x + (side === 0 ? 140 : -140), y: home.y };
+    const rally = { x: home.x + Math.cos(toMid) * 140, y: home.y + Math.sin(toMid) * 140 };
     const busy = new Set<number>([...(this.mission?.ids ?? []), ...this.squad]);
     const loiter = healthy.filter(u => !busy.has(u.id) && u.order.t === 'idle' && dist(u, rally) > 90);
     if (loiter.length) w.issue(loiter.map(u => u.id), { t: 'move', x: rally.x, y: rally.y }, false);
-    void MAPDATA;
   }
 }

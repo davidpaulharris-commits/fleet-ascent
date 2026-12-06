@@ -38,6 +38,8 @@ STYLES = {
                  dark=[C(15,18,28),C(35,40,55),C(60,66,84)], glowA=C(110,190,255), glowB=C(255,60,50), glowC=C(255,120,70), win=C(255,235,170)),
     kharr=dict(hull=[C(40,30,25),C(75,58,42),C(115,90,60),C(155,125,85),C(195,165,115),C(230,205,155)], accent=[C(30,90,40),C(50,150,60),C(110,210,100)],
                dark=[C(20,15,10),C(45,32,22),C(70,52,36)], glowA=C(130,255,110), glowB=C(80,255,90), glowC=C(255,140,50), win=C(150,255,120)),
+    mars=dict(hull=[C(40,22,16),C(80,40,26),C(125,62,36),C(170,92,52),C(210,130,80),C(240,175,125)], accent=[C(70,74,84),C(120,126,138),C(185,190,200)],
+               dark=[C(18,12,10),C(40,28,22),C(66,48,36)], glowA=C(255,205,130), glowB=C(255,240,200), glowC=C(255,140,60), win=C(255,220,150)),
     neutral=dict(hull=[C(60,40,50),C(100,70,85),C(145,110,125),C(190,155,170),C(225,200,210),C(250,235,240)], accent=[C(180,140,40),C(230,190,70),C(255,230,140)],
                dark=[C(30,20,25),C(50,35,45),C(80,60,70)], glowA=C(255,220,120), glowB=C(255,200,100), glowC=C(255,200,100), win=C(255,240,200)),
     med=[C(120,126,140),C(170,176,190),C(210,214,224),C(236,238,244),C(252,252,255)], teal=C(60,200,200),
@@ -270,7 +272,7 @@ def build_sprite(name, style, fac, scale=1.0, flip=False):
                 out[y, x] = (*col[0], 255)
         img[1:-1, 1:-1] = out
         return Image.fromarray(img, "RGBA")
-    pal = st[fac] if fac in ("concord", "kharr", "neutral") else st["concord"]
+    pal = st[fac] if isinstance(st.get(fac), dict) and "hull" in st[fac] else st["concord"]
     ramps = {"hull": pal["hull"], "accent": pal["accent"], "dark": pal["dark"], "med": st["med"], "dome": st["dome"],
              "accentT": [tuple(int(c * f) for c in st["teal"]) for f in (0.55, 0.8, 1.0)]}
     hp = np.pad(hgt, 1)

@@ -3,24 +3,25 @@ import '@fontsource/jersey-10/400.css';
 import './style.css';
 import { BattleScene } from './scenes/BattleScene';
 import { Session } from './game/Session';
-import { Hud, type StartOpts } from './hud/hud';
-import type { Difficulty } from './game/data';
+import { Hud } from './hud/hud';
+import { MAPS, type Difficulty, type GameSetup, type SpeciesId } from './game/data';
 
 let game: Phaser.Game | null = null;
 let session: Session | null = null;
 const params = new URLSearchParams(location.search);
 
-const hud = new Hud(document.getElementById('app')!, (o) => launch(o));
+const hud = new Hud(document.getElementById('app')!, (g) => launch(g), () => quit());
 
-function launch(o: StartOpts & { autoplay?: boolean }) {
-  session = new Session(o);
+function launch(g: GameSetup, autoplay = false) {
+  session = new Session(g, autoplay);
   if (params.has('speed')) session.speed = +params.get('speed')!;
+  document.body.classList.add('ingame');
   hud.attach(session);
   (window as any).__fa = { session, hud, get game() { return game; } };
   const go = () => {
     const scene = game!.scene.getScene('battle') as BattleScene;
     hud.onHome = () => scene.home();
-    if (game!.scene.isActive('battle')) scene.scene.restart({ session });
+    if (game!.scene.isActive('battle') || game!.scene.isPaused('battle')) scene.scene.restart({ session });
     else game!.scene.start('battle', { session });
   };
   if (!game) {
@@ -39,8 +40,22 @@ function launch(o: StartOpts & { autoplay?: boolean }) {
   } else go();
 }
 
+function quit() {
+  if (game && game.scene.getScene('battle')) game.scene.stop('battle');
+  hud.detach();
+  session = null;
+  document.body.classList.remove('ingame', 'cond-yellow', 'cond-red');
+}
+
 document.fonts?.load('20px "Jersey 10"').catch(() => {});
+// ?autoplay[&map=trinity&diff=admiral&p=uesc,kharr,mars&ally=1] runs a bot-vs-bot game for testing
 if (params.has('autoplay')) {
-  document.getElementById('start')!.classList.remove('show');
-  launch({ difficulty: (params.get('diff') as Difficulty) || 'captain', pulse: false, autoPause: false, autoplay: true });
+  const map = MAPS.find(m => m.id === params.get('map')) ?? MAPS[0];
+  const sp = (params.get('p') ?? 'uesc,kharr,mars').split(',') as SpeciesId[];
+  const ally = +(params.get('ally') ?? 0);
+  const teams = map.players === 3 ? ({ 0: [0, 1, 2], 1: [0, 0, 1], 2: [0, 1, 0], 3: [0, 1, 1] } as Record<number, number[]>)[ally] : [0, 1];
+  const cols = ['#9db6ff', '#7dff7a', '#ff9e5e'];
+  hud.show(null);
+  launch({ map: map.id, difficulty: (params.get('diff') as Difficulty) || 'captain',
+    players: Array.from({ length: map.players }, (_, i) => ({ species: sp[i] ?? 'kharr', colour: cols[i], team: teams[i], human: i === 0 })) }, true);
 }

@@ -1,35 +1,30 @@
 // Shared state between the Phaser scene and the HTML HUD.
 import { World } from './World';
 import { BotAI } from './ai';
-import type { Difficulty, PowerMode, Stance, PatrolShape } from './data';
+import type { PowerMode, Stance, PatrolShape, GameSetup } from './data';
 
-export type Mode = 'none' | 'snare' | 'stasis' | 'amove' | 'patrol-circle' | 'patrol-square' | 'patrol-eight';
+export type Mode = 'none' | 'super' | 'stasis' | 'amove' | 'transfer' | 'rally' | 'patrol-circle' | 'patrol-square' | 'patrol-eight';
 
 export class Session {
   world: World;
+  setup: GameSetup;
   bots: BotAI[] = [];
   speed = 1;               // 1, 2 or 4 (pause is world.paused)
   selected = new Set<number>();
   mode: Mode = 'none';
-  pulse: boolean;
-  autoPause: boolean;
-  difficulty: Difficulty;
   view = { x: 0, y: 0, w: 1, h: 1, zoom: 2 };  // camera rect in world px (written by the scene)
   requestCamera: { x: number; y: number } | null = null;
   requestZoom: number | null = null;
   fogCanvas: HTMLCanvasElement | null = null;   // composited map (live / charted / uncharted), shared with the minimap
-  pulseWaiting = false;
   groups = new Map<number, number[]>();
   private lastRecall = { n: -1, t: 0 };
   private listeners: (() => void)[] = [];
 
-  constructor(opts: { difficulty: Difficulty; pulse: boolean; autoPause: boolean; autoplay?: boolean }) {
-    this.difficulty = opts.difficulty; this.pulse = opts.pulse; this.autoPause = opts.autoPause;
-    this.world = new World({ difficulty: opts.difficulty, pulse: opts.pulse, autoPauseOnAttack: opts.autoPause });
-    this.bots.push(new BotAI(1, opts.difficulty));
-    if (opts.autoplay) this.bots.push(new BotAI(0, 'captain'));
-    this.world.onPulse = () => { this.pulseWaiting = true; this.emit(); };
-    this.world.onAlert = () => { if (this.autoPause && !this.world.paused) { this.world.paused = true; this.emit(); } };
+  constructor(setup: GameSetup, autoplay = false) {
+    this.setup = setup;
+    this.world = new World(setup);
+    setup.players.forEach((p, side) => { if (!p.human) this.bots.push(new BotAI(side, setup.difficulty)); });
+    if (autoplay) this.bots.push(new BotAI(0, 'captain'));
   }
 
   on(fn: () => void) { this.listeners.push(fn); }
@@ -43,19 +38,9 @@ export class Session {
     for (const b of this.bots) b.think(w, dt);
   }
 
-  setPaused(p: boolean) { this.world.paused = p; if (!p) this.pulseWaiting = false; this.emit(); }
+  setPaused(p: boolean) { this.world.paused = p; this.emit(); }
   togglePause() { this.setPaused(!this.world.paused); }
   setSpeed(s: number) { this.speed = s; this.setPaused(false); }
-  togglePulse() {
-    this.pulse = !this.pulse;
-    this.world.opts.pulse = this.pulse;
-    this.world.pulseAcc = 0;
-    // switching Pulse off while waiting at the end of a pulse resumes normal play
-    if (!this.pulse && this.pulseWaiting) { this.pulseWaiting = false; this.world.paused = false; }
-    this.world.log(this.pulse ? 'Pulse mode on: the battle pauses every 10 seconds for orders.' : 'Pulse mode off: back to real time.', 'note');
-    this.emit();
-  }
-
   select(ids: number[], add = false) {
     if (!add) this.selected.clear();
     for (const id of ids) this.selected.add(id);
@@ -116,4 +101,15 @@ export class Session {
   dropBuoys() { let n = 0; for (const u of this.ownSelected()) if (u.def.buoys && this.world.dropBuoy(u)) n++; this.emit(); return n; }
   rearm() { this.world.resupply(this.ownSelected().map(u => u.id)); this.world.log('Heading to the nearest supply point to recharge and rearm.', 'note'); }
   setMode(m: Mode) { this.mode = this.mode === m ? 'none' : m; this.emit(); }
+  /** Special abilities fire on their own by default; this switches it per ship. */
+  toggleAuto() {
+    const us = this.ownSelected().filter(u => u.def.special === 'stasis' || u.def.special === 'repair');
+    const on = !us.every(u => u.autoSpecial);
+    for (const u of us) u.autoSpecial = on;
+    this.emit();
+  }
+  repair() { for (const u of this.ownSelected()) if (u.def.special === 'repair') this.world.castRepair(u); this.emit(); }
+  /** Selected ship(s) whose crew can be beamed across (any ship with spare crew). */
+  canTransfer() { return this.ownSelected().some(u => u.ship && !u.disabled && u.crew > 30); }
+  stationSelected() { return this.ownSelected().find(u => u.def.role === 'station'); }
 }

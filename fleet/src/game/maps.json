@@ -1,0 +1,83 @@
+{
+  "maps": [
+    {
+      "id": "jovian", "name": "Jovian Reach", "players": 2,
+      "blurb": "The classic duel. Two moons to settle and Helix Station in the middle.",
+      "world": { "w": 1400, "h": 900 },
+      "starts": [ { "x": 150, "y": 450 }, { "x": 1250, "y": 450 } ],
+      "posts": [ { "x": 700, "y": 450, "name": "Helix Station" } ],
+      "planets": [
+        { "name": "Europa", "x": 700, "y": 170, "r": 34, "kind": "ocean", "seed": 21 },
+        { "name": "Callirrhoe", "x": 700, "y": 735, "r": 30, "kind": "desert", "seed": 33 }
+      ],
+      "nodes": [
+        { "kind": "lumen", "x": 300, "y": 660 }, { "kind": "lumen", "x": 1100, "y": 240 },
+        { "kind": "lumen", "x": 590, "y": 470 }, { "kind": "lumen", "x": 810, "y": 430 },
+        { "kind": "alloy", "x": 250, "y": 230 }, { "kind": "alloy", "x": 1150, "y": 670 },
+        { "kind": "alloy", "x": 470, "y": 770 }, { "kind": "alloy", "x": 930, "y": 130 }
+      ],
+      "ion": [ { "x": 520, "y": 260, "r": 95 }, { "x": 880, "y": 640, "r": 95 } ],
+      "deco": [ [700, 75, 50, 14, 5], [700, 830, 50, 14, 6] ]
+    },
+    {
+      "id": "saturn", "name": "Saturn's Veil", "players": 2,
+      "blurb": "Corner to corner across a veil of ion storms. Titan and Enceladus guard the flanks.",
+      "world": { "w": 1400, "h": 900 },
+      "starts": [ { "x": 190, "y": 190 }, { "x": 1210, "y": 710 } ],
+      "posts": [ { "x": 700, "y": 450, "name": "Helix Station" } ],
+      "planets": [
+        { "name": "Titan", "x": 430, "y": 705, "r": 33, "kind": "desert", "seed": 41 },
+        { "name": "Enceladus", "x": 970, "y": 195, "r": 29, "kind": "ocean", "seed": 52 }
+      ],
+      "nodes": [
+        { "kind": "lumen", "x": 420, "y": 330 }, { "kind": "lumen", "x": 980, "y": 570 },
+        { "kind": "lumen", "x": 720, "y": 140 }, { "kind": "lumen", "x": 680, "y": 760 },
+        { "kind": "alloy", "x": 200, "y": 470 }, { "kind": "alloy", "x": 1200, "y": 430 },
+        { "kind": "alloy", "x": 470, "y": 110 }, { "kind": "alloy", "x": 930, "y": 790 },
+        { "kind": "alloy", "x": 300, "y": 590 }, { "kind": "alloy", "x": 1100, "y": 310 }
+      ],
+      "ion": [ { "x": 560, "y": 560, "r": 90 }, { "x": 840, "y": 340, "r": 90 } ],
+      "deco": [ [1260, 120, 55, 16, 7], [140, 780, 55, 16, 8] ]
+    },
+    {
+      "id": "belt", "name": "Belt Run", "players": 2,
+      "blurb": "A long run through the asteroid belt. Rich Alloy fields, and Helix Station sits right in the rocks.",
+      "world": { "w": 1600, "h": 800 },
+      "starts": [ { "x": 150, "y": 400 }, { "x": 1450, "y": 400 } ],
+      "posts": [ { "x": 800, "y": 400, "name": "Helix Station" } ],
+      "planets": [
+        { "name": "Ceres", "x": 800, "y": 105, "r": 27, "kind": "desert", "seed": 61 },
+        { "name": "Thebe", "x": 800, "y": 695, "r": 30, "kind": "ocean", "seed": 72 }
+      ],
+      "nodes": [
+        { "kind": "alloy", "x": 700, "y": 255 }, { "kind": "alloy", "x": 900, "y": 545 },
+        { "kind": "alloy", "x": 690, "y": 555 }, { "kind": "alloy", "x": 910, "y": 245 },
+        { "kind": "lumen", "x": 560, "y": 400 }, { "kind": "lumen", "x": 1040, "y": 400 },
+        { "kind": "alloy", "x": 330, "y": 180 }, { "kind": "alloy", "x": 1270, "y": 620 },
+        { "kind": "lumen", "x": 330, "y": 630 }, { "kind": "lumen", "x": 1270, "y": 170 }
+      ],
+      "ion": [ { "x": 590, "y": 170, "r": 80 }, { "x": 1010, "y": 630, "r": 80 } ],
+      "deco": [ [800, 330, 40, 12, 9], [800, 470, 40, 12, 10], [790, 240, 30, 8, 11], [810, 560, 30, 8, 12] ]
+    },
+    {
+      "id": "trinity", "name": "Trinity Expanse", "players": 3,
+      "blurb": "A wide three-way battleground. Three moons, three ion storms and one prize at the centre.",
+      "world": { "w": 2000, "h": 1400 },
+      "starts": [ { "x": 230, "y": 1170 }, { "x": 1770, "y": 1170 }, { "x": 1000, "y": 170 } ],
+      "posts": [ { "x": 1000, "y": 820, "name": "Helix Station" } ],
+      "planets": [
+        { "name": "Europa", "x": 560, "y": 640, "r": 34, "kind": "ocean", "seed": 21 },
+        { "name": "Callirrhoe", "x": 1440, "y": 640, "r": 30, "kind": "desert", "seed": 33 },
+        { "name": "Thebe", "x": 1000, "y": 1270, "r": 30, "kind": "desert", "seed": 81 }
+      ],
+      "nodes": [
+        { "kind": "alloy", "x": 430, "y": 1290 }, { "kind": "lumen", "x": 130, "y": 960 }, { "kind": "alloy", "x": 470, "y": 1020 },
+        { "kind": "alloy", "x": 1570, "y": 1290 }, { "kind": "lumen", "x": 1870, "y": 960 }, { "kind": "alloy", "x": 1530, "y": 1020 },
+        { "kind": "alloy", "x": 780, "y": 120 }, { "kind": "lumen", "x": 1220, "y": 120 }, { "kind": "alloy", "x": 1000, "y": 390 },
+        { "kind": "lumen", "x": 840, "y": 720 }, { "kind": "lumen", "x": 1160, "y": 720 }, { "kind": "lumen", "x": 1000, "y": 1010 }
+      ],
+      "ion": [ { "x": 700, "y": 960, "r": 110 }, { "x": 1300, "y": 960, "r": 110 }, { "x": 1000, "y": 520, "r": 100 } ],
+      "deco": [ [120, 120, 60, 18, 13], [1880, 120, 60, 18, 14], [1000, 1360, 50, 12, 15], [140, 1340, 40, 10, 16], [1860, 1340, 40, 10, 17] ]
+    }
+  ]
+}

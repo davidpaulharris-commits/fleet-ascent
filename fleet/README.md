@@ -1,9 +1,9 @@
-# Fleet Ascent: The Lumen Wars (prototype)
+# Fleet Ascent: The Lumen Wars (v0.8 alpha)
 
 A slow-paced, top-down 16-bit space strategy game in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
 
-This prototype is one star system (Vesta): the Terran Concord (you) against a Kharr Dominion bot.
+© 2027 Harvak Systems · Created by David Novak
 
 ## Run it
 
@@ -14,69 +14,86 @@ npm run build        # production build in dist/ (upload to Netlify, GitHub Page
 npm run build:single # one self-contained file: dist-single/index.html
 ```
 
-Netlify: build command `npm run build`, publish directory `dist`.
+Netlify: base directory `fleet`, build command `npm run build`, publish directory `fleet/dist`.
 
-## What's in the prototype
+## What's in the alpha
 
-- Real time with pause (Space), 1x/2x/4x speed, and **Pulse mode** (plays 10 s, then pauses for orders)
-- Red Alert-style build sidebar (pay as you build, queue, right-click/long-press to cancel) and a Research tab
-- Resources: Alloy, Lumen crystal, Crew, Command (fleet cap)
-- Freighters mine automatically; colony ships settle Europa and Callirrhoe; seize Helix Station, the Black Fang port
-- Shields, hull and crew (crew sets fire rate), power modes (Weapons/Shields/Engines), ion storms that drop shields
-- UESC (United Earth Space Council): Stasis Lance cruisers, Haven carriers with fighters, Mercy hospital ships, Temporal Snare superweapon
-- Kharr: Blood Oath (hit harder when damaged), boarding raiders, Dreadwing carriers, war cries
-- Bot with Cadet / Captain / Admiral difficulty: economy, research, post grabs, defence, attack waves, retreats
-- Three-layer fog of war: live sensor range shows real space; charted-but-unwatched space shows as a sensor grid
-  with last-known enemy bases; uncharted space is dark. Pathfinder science vessels drop sensor buoys (B) for live views
-- Weapon energy and torpedo magazines for every species; rearm (R) at a starbase, captured Helix Station or carrier;
-  fighters fly home to their carrier to rearm
-- Each species has its own station design (UESC Olympus Station, Kharr talon fortress, Black Fang Helix Station)
-- Clear progress bars on planets and Helix Station while they're being settled, invaded or seized
-- Warden-class minelayers: magnetic proximity mines (M) and laser buoy turrets (K)
-- Patrols (circle, square, figure 8), stances (Attack / Defend / Hold)
-- Age of Empires-style control groups: Shift+1–9 assigns, 1–9 recalls (twice jumps the camera); buttons 1–5 on the side panel
-- Damage you can see: shields flash in their faction colour when hit and burst when they fail; damaged ships smoke and throw sparks; a critical core pulses red and crackles
-- Warp-core breaches: every destroyed ship releases a shockwave that damages everything nearby, friend or foe (chain reactions happen)
-- Faction-unique ships: UESC Warden minelayer; Kharr Vorkhan dreadnought with a slow, splash-damage spinal blast cannon
-- Command: 30 at the start, +15 per Officer academy rank (5 ranks, max 105); freighters use no Command
-- Yellow alert (big enemy fleet movement or enemies near your assets) and red alert (you are engaged): the top bar, side console and status light change colour; red flashes
-- Captain's log sidebar (Log button or C): every event so far, with filters; tap an entry to jump to where it happened
-- Living map: planets turn on their axes with drifting clouds, small moons orbit them (passing behind and in front), stations spin slowly, and stars twinkle irregularly
-- Tech tree: only freighters, interceptors and cruisers at the start; research unlocks colony ships, hospitals, scouts, minelayers and carriers (Kharr: colony ships, Dreadwings, then the dreadnought)
-- Select menu (replaces Army): all warships, whole fleet, everything on screen, idle, damaged, or any single class
-- Title screen uses the Ascent Insignia logo
-- Minimap, captain's log, laptop (mouse/keyboard) and phone (touch) layouts
+**Menus**
+- Opening screen (Press Start) and main menu over an animated Olympus Station traffic scene; taglines in the bottom strip
+- Campaign button shown but greyed out (story mode comes next); Skirmish, Fleet Codex, How to play, Credits
+- Skirmish setup: choose the map, your species and colour, each bot's species and colour, the alliance (3-player maps) and bot difficulty.
+  Black Fang, Solace Armada and The Solancy are shown locked (dark silhouettes) until the campaign unlocks them
+
+**Species (playable now)**
+- UESC: Stasis Lance cruisers, Warden minelayers, Temporal Snare superweapon (yellow beams)
+- Kharr Dominion: Blood Oath, boarding raiders, Vorkhan blast-cannon dreadnought, War Cry superweapon (green bolts)
+- Mars Free States: tough, cheap, quick to build; railguns that punch partly through shields; Emergency Repairs cruisers;
+  Ares siege frigate; Rail Barrage superweapon (orange-white rail slugs)
+
+**Maps**
+- Jovian Reach (2 players), Saturn's Veil (2, corner to corner across ion storms), Belt Run (2, long asteroid run),
+  Trinity Expanse (3 players, large). Allies (3-player games only, one ally max) share sensors; last team with a starbase wins
+
+**Gameplay**
+- Crew Transfer: beam 20 crew (range about 120, with a cooldown) to one of our ships, rescue our derelicts,
+  or board an enemy derelict once its shields are down. Ships with no crew drift as derelicts.
+  A player whose starbase falls is out, and their fleet drifts leaderless, free to board
+- Neutral (Belt Trade Alliance) stations are never attacked or taken by accident: select warships and tap the station to seize it
+- Stations recover slowly (shields only after 8s without being hit), repair only when not under fire, and launch laser buoys when attacked (45s reload)
+- Rally points: select your starbase, then tap or right-click the map (a flag and dashed line); set it on an enemy to attack-move there.
+  Freighters ignore it. New ships launch clear of the station
+- Ship specials fire on their own by default; switch Auto off on the ship card
+- Weapon energy and torpedoes, rearming, power modes, stances, patrols, control groups, ion storms, warp-core shockwaves, three-layer fog of war
+- Yellow / red alert, planet owner tags in each player's colour, twinkling station navigation lights, drifting nebula glow
+
+**HUD**
+- The insignia (top left, or J) pauses and opens the game menu with the captain's log down the side
+- Compact ship card (bottom left on laptop with a More fold for power/stance/patrol; a slim strip on phone)
+- Research tab in collapsible sections with progress (one section open at a time on phone)
+- Log text shows each species in its player's colour
 
 ## Controls
 
 | Laptop | Phone |
 | --- | --- |
-| Click / drag box to select | Tap a ship to select |
-| Right-click to move, attack, settle | Tap where to go or what to attack |
-| Space pause · 1 2 3 speed · P Pulse | Pause / speed / Pulse buttons in the top bar |
-| A attack-move · S stop · Q all warships · T Snare · L Stasis · R rearm · B buoy · H home | Tool buttons on the right |
-| Wheel zoom · right-drag or arrows pan | Pinch zoom · drag to pan · long-press-drag to box-select |
+| Click / drag box to select | Tap a ship to select · long-press then drag to box-select |
+| Right-click to move, attack, seize, settle, board | Tap where to go or what to attack |
+| Space pause · , and . speed · J menu and log | Pause / speed buttons, insignia for the menu |
+| A attack-move · S stop · Q all warships · T superweapon · L Stasis · C beam crew · R rearm · B buoy · M mine · K laser buoy · H home | Ship card buttons and the tool column |
+| Wheel zoom · right-drag or arrows pan | Pinch zoom · drag to pan |
+
+## Uploading to GitHub
+
+The project is under 40 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
+Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebuilt automatically).
 
 ## Project layout
 
 ```
 src/
-  main.ts              boots Phaser + the HUD
-  game/data.ts         every tunable number (ships, costs, research, difficulty)
-  game/World.ts        the simulation (no Phaser in here)
-  game/ai.ts           bot commander (works for either side)
-  game/Session.ts      shared state: speed, selection, targeting mode
-  game/map.json        the Vesta system layout
+  main.ts                boots Phaser + the HUD, autoplay test hook
+  game/data.ts           every tunable number: species, ships, research, stations, specials, difficulty
+  game/maps.json         the skirmish maps
+  game/World.ts          the simulation (no Phaser in here), 2-3 players, teams
+  game/ai.ts             bot commander (any species, any side)
+  game/Session.ts        shared state: speed, selection, targeting mode
   scenes/BattleScene.ts  drawing + mouse/touch input
-  hud/hud.ts           Bridge Console HTML overlay
-  style.css            the Bridge Console look
-  assets/              generated pixel art
+  hud/hud.ts             menus, skirmish setup and the Bridge Console overlay
+  hud/menuScene.ts       animated menu background
+  style.css              the Bridge Console look
+  assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)
 tools/
-  gen_assets.py        regenerates all sprites (16 headings per ship) and the map art
-  playtest.py          headless playtest (bot vs bot): python3 tools/playtest.py auto 60
+  gen_assets.py          regenerates ships (16 headings), stations, every map, icons into art_build/
+  pack_assets.py         packs art_build/*.png into src/assets/art.json
+  render.py, badges.py, logos.py, menu_art.py   art direction modules
+  sim/*.ts               headless tests: bot matches (sim), sieges (siege), ship duels (duel)
+  uitest.py, autoshot.py browser walk-throughs with screenshots
 ```
 
-Testing hooks: add `?autoplay=1&speed=4` to the URL to watch two bots fight; `&diff=admiral` sets the Kharr difficulty.
+Headless tests (bundle with esbuild, then run with node):
+```bash
+npx esbuild tools/sim/sim.ts --bundle --platform=node --format=esm --outfile=tools/sim/out.mjs
+node tools/sim/out.mjs trinity uesc,kharr,mars 1 4 40   # map, species, alliance, games, max minutes
+```
 
-Regenerating art needs Python 3 with numpy and Pillow, plus the art-direction module `render.py`
-(kept alongside in `tools/`).
+Watch bots in the browser: `?autoplay=1&speed=4&map=trinity&p=uesc,kharr,mars&ally=1`.

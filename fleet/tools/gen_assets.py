@@ -12,7 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render as R  # palettes, part definitions, noise helpers
 
 ST = R.STYLES["bridge"]
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "assets")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art_build")   # then run tools/pack_assets.py
+os.makedirs(OUT, exist_ok=True)
 os.makedirs(OUT, exist_ok=True)
 BAYER = R.BAYER
 DIRS = 16
@@ -221,6 +222,75 @@ def build_rot(name, fac, angle, scale=1.0, size=None):
     return Image.fromarray(out, "RGBA")
 
 
+# ================= Mars Free States: blocky industrial hulls, exposed girders, long railgun spines
+R.DEFS["mescort"] = dict(size=(21, 14), parts=[
+    ("rect", "accent", (0, 1, 7, 4.5), 1.0, ("bevel", 0.5)), ("rect", "accent", (0, 9.5, 7, 13), 1.0, ("bevel", 0.5)),
+    ("rect", "hull", (3, 3.5, 16, 10.5), 1.2, ("bevel", 1.0)),
+    ("poly", "hull", [(15, 3.5), (20.5, 6), (20.5, 8), (15, 10.5)], 1.3, ("bevel", 0.8)),
+    ("line", "dark", [(9, 7), (21, 7)], 1.2, ("flat", 0)),
+    ("rect", "dark", (7, 5.5, 9, 8.5), 1.6, ("bevel", 0.2)),
+], decor=[(0, 2, "glowA"), (0, 3, "glowA"), (0, 10, "glowA"), (0, 11, "glowA"), (20, 7, "glowB"), (11, 5, "win"), (11, 9, "win")])
+R.DEFS["mcruiser"] = dict(size=(37, 23), parts=[
+    ("rect", "accent", (7, 1, 22, 6), 1.0, ("bevel", 0.6)), ("rect", "accent", (7, 17, 22, 22), 1.0, ("bevel", 0.6)),
+    ("rect", "hull", (2, 5, 29, 18), 1.2, ("bevel", 1.4)),
+    ("rect", "dark", (14, 10, 37, 13), 1.8, ("bevel", 0.4)),
+    ("rect", "accent", (33, 9.5, 36, 13.5), 2.0, ("bevel", 0.4)),
+    ("line", "dark", [(4, 6.5), (27, 6.5)], 1.0, ("flat", 0)), ("line", "dark", [(4, 16.5), (27, 16.5)], 1.0, ("flat", 0)),
+    ("line", "dark", [(10, 5), (10, 18)], 0.8, ("flat", 0)), ("line", "dark", [(18, 5), (18, 18)], 0.8, ("flat", 0)),
+    ("rect", "hull", (5, 8.5, 12, 14.5), 1.6, ("dome", 1.2)),
+    ("rect", "dark", (0, 7, 3, 16), 1.0, ("bevel", 0.3)),
+], decor=[(0, y, "glowA") for y in range(8, 16)] + [(36, 11, "glowB"), (36, 12, "glowB"), (8, 10, "win"), (8, 13, "win"), (23, 8, "win"), (23, 15, "win")])
+R.DEFS["mcarrier"] = dict(size=(54, 34), parts=[
+    ("rect", "accent", (10, 1, 42, 8), 1.0, ("bevel", 0.8)), ("rect", "accent", (10, 26, 42, 33), 1.0, ("bevel", 0.8)),
+    ("rect", "hull", (4, 7, 46, 27), 1.2, ("bevel", 1.6)),
+    ("poly", "hull", [(45, 9), (53, 14), (53, 20), (45, 25)], 1.3, ("bevel", 1.0)),
+    ("rect", "dark", (12, 2.5, 40, 5), 1.4, ("bevel", 0.2)), ("rect", "dark", (12, 29, 40, 31.5), 1.4, ("bevel", 0.2)),
+    ("line", "dark", [(8, 12), (40, 12)], 1.0, ("flat", 0)), ("line", "dark", [(8, 22), (40, 22)], 1.0, ("flat", 0)),
+    ("rect", "hull", (28, 13.5, 38, 20.5), 1.7, ("dome", 1.6)),
+    ("rect", "dark", (0, 10, 5, 24), 1.0, ("bevel", 0.3)),
+], decor=[(0, y, "glowA") for y in range(11, 24)] + [(53, 17, "glowB"), (30, 15, "win"), (30, 19, "win"), (35, 15, "win"), (35, 19, "win")]
+    + [(x, 3, "glowC") for x in (16, 24, 32)] + [(x, 30, "glowC") for x in (16, 24, 32)])
+R.DEFS["mfighter"] = dict(size=(9, 7), parts=[
+    ("rect", "accent", (0, 0, 4, 7), 1.0, ("bevel", 0.4)), ("rect", "hull", (2, 2, 7, 5), 1.2, ("bevel", 0.5)),
+    ("poly", "hull", [(6.5, 2), (9, 3.5), (6.5, 5)], 1.2, ("bevel", 0.4)),
+], decor=[(0, 3, "glowA"), (8, 3, "glowB")])
+R.DEFS["mfreighter"] = dict(size=(23, 14), parts=[
+    ("rect", "accent", (2, 1, 13, 6), 1.0, ("bevel", 0.6)), ("rect", "accent", (2, 8, 13, 13), 1.0, ("bevel", 0.6)),
+    ("line", "dark", [(1, 7), (16, 7)], 1.4, ("flat", 0)),
+    ("rect", "hull", (14, 3, 21, 11), 1.3, ("bevel", 1.0)), ("poly", "hull", [(20, 4), (23, 6), (23, 8), (20, 10)], 1.3, ("bevel", 0.6)),
+], decor=[(0, 6, "glowA"), (0, 7, "glowA"), (18, 5, "win"), (18, 8, "win"), (7, 3, "glowC"), (7, 10, "glowC")])
+R.DEFS["mcolony"] = dict(size=(30, 18), parts=[
+    ("ell", "hull", (12, 9, 9, 8), 1.2, ("dome", 2.0)), ("rect", "accent", (19, 6, 27, 12), 1.0, ("bevel", 0.6)),
+    ("rect", "dark", (0, 6, 4, 12), 1.0, ("bevel", 0.3)), ("line", "dark", [(4, 9), (20, 9)], 1.0, ("flat", 0)),
+    ("poly", "hull", [(26, 6.5), (30, 8.5), (30, 9.5), (26, 11.5)], 1.2, ("bevel", 0.5)),
+], decor=[(0, 8, "glowA"), (0, 9, "glowA"), (0, 10, "glowA"), (9, 6, "win"), (14, 6, "win"), (9, 12, "win"), (14, 12, "win"), (12, 9, "glowC")])
+R.DEFS["mhospital"] = dict(size=(21, 14), parts=[
+    ("rect", "med", (2, 3, 17, 11), 1.2, ("bevel", 1.0)), ("poly", "med", [(16, 3), (21, 6), (21, 8), (16, 11)], 1.2, ("bevel", 0.6)),
+    ("rect", "accent", (0, 1, 8, 4), 1.0, ("bevel", 0.4)), ("rect", "accent", (0, 10, 8, 13), 1.0, ("bevel", 0.4)),
+    ("rect", "accentT", (8, 6, 12, 8), 1.5, ("flat", 0)), ("rect", "accentT", (9, 5, 11, 9), 1.5, ("flat", 0)),
+], decor=[(0, 2, "glowA"), (0, 11, "glowA"), (20, 7, "glowB")])
+R.DEFS["mfrigate"] = dict(size=(46, 18), parts=[
+    ("rect", "accent", (3, 1, 18, 5), 1.0, ("bevel", 0.6)), ("rect", "accent", (3, 13, 18, 17), 1.0, ("bevel", 0.6)),
+    ("rect", "hull", (1, 4, 22, 14), 1.2, ("bevel", 1.3)),
+    ("rect", "dark", (14, 7, 45, 11), 1.9, ("bevel", 0.5)),
+    ("rect", "accent", (24, 6, 27, 12), 2.1, ("bevel", 0.4)), ("rect", "accent", (33, 6.5, 35.5, 11.5), 2.1, ("bevel", 0.4)),
+    ("rect", "accent", (42, 6, 46, 12), 2.1, ("bevel", 0.4)),
+    ("rect", "hull", (4, 6.5, 11, 11.5), 1.6, ("dome", 1.0)),
+], decor=[(1, y, "glowA") for y in range(6, 13)] + [(45, 8, "glowB"), (45, 9, "glowB"), (25, 9, "glowC"), (34, 9, "glowC"), (6, 7, "win"), (6, 10, "win")])
+# Tharsis Dock: a drum habitat with two long mining arms (two-fold symmetry)
+_mparts, _mdec = [], []
+for sgn in (-1, 1):
+    _mparts.append(("rect", "accent", (2 if sgn < 0 else 42, 27, 18 if sgn < 0 else 58, 33), 1.0, ("bevel", 0.8)))
+    cx = 4 if sgn < 0 else 56
+    _mparts.append(("rect", "hull", (cx - 4, 22, cx + 4, 38), 1.2, ("bevel", 1.0)))
+    _mdec += [(cx, 24, "glowB"), (cx, 36, "glowB")]
+    _mparts.append(("rect", "hull", (24, 2 if sgn < 0 else 46, 36, 14 if sgn < 0 else 58), 1.1, ("bevel", 1.0)))
+    _mdec += [(30, 4 if sgn < 0 else 56, "glowC")]
+_mparts += [("ell", "hull", (30, 30, 15, 15), 1.4, ("dome", 2.6)), ("ring", "accent", (30, 30, 15, 12.5), 1.8, ("ring", 0.8)),
+            ("ell", "dark", (30, 30, 5, 5), 2.6, ("dome", 0.6)), ("line", "dark", [(15, 30), (45, 30)], 2.0, ("flat", 0))]
+_mdec += [(30, 30, "glowA"), (29, 30, "glowA"), (31, 30, "glowA")] + [(30 + 9 * math.cos(a), 30 + 9 * math.sin(a), "win") for a in (0.6, 2.2, 3.8, 5.4)]
+R.DEFS["mdock"] = dict(size=(60, 60), parts=_mparts, decor=_mdec)
+
 SHIPS = {
     # key: (def, faction, scale)
     "c_fighter": ("fighter", "concord", 1.0),
@@ -239,11 +309,20 @@ SHIPS = {
     "k_dread": ("dread", "kharr", 1.05),
     "k_colony": ("colony", "kharr", 1.0),
     "k_freighter": ("freighter", "kharr", 0.9),
+    "m_fighter": ("mfighter", "mars", 1.0),
+    "m_escort": ("mescort", "mars", 1.0),
+    "m_cruiser": ("mcruiser", "mars", 1.0),
+    "m_carrier": ("mcarrier", "mars", 1.0),
+    "m_hospital": ("mhospital", "mars", 1.0),
+    "m_colony": ("mcolony", "mars", 1.0),
+    "m_freighter": ("mfreighter", "mars", 0.95),
+    "m_frigate": ("mfrigate", "mars", 1.0),
 }
 STATIC = {
     "c_starbase": ("starbase", "concord", 1.25),
     "k_starbase": ("kfortress", "kharr", 1.15),
     "n_post": ("tradepost", "neutral", 1.0),
+    "m_starbase": ("mdock", "mars", 1.15),
     "c_buoy": ("buoy", "concord", 1.0),
     "c_mine": ("mine", "concord", 1.0),
     "c_laserbuoy": ("laserbuoy", "concord", 1.1),
@@ -356,14 +435,19 @@ icon("buoy", "concord", 2.0).save(f"{OUT}/icon_buoy.png")
 icon("minelayer", "concord", 1.25).save(f"{OUT}/icon_minelayer.png")
 icon("mine", "concord", 2.2).save(f"{OUT}/icon_mine.png")
 icon("laserbuoy", "concord", 1.8).save(f"{OUT}/icon_laserbuoy.png")
+for k, (dn, sc) in {"mescort": ("mescort", 1.15), "mcruiser": ("mcruiser", 0.85), "mcarrier": ("mcarrier", 0.6), "mhospital": ("mhospital", 1.1),
+                    "mcolony": ("mcolony", 0.95), "mfreighter": ("mfreighter", 1.15), "mfrigate": ("mfrigate", 0.72), "mfighter": ("mfighter", 2.5),
+                    "mstarbase": ("mdock", 0.42)}.items():
+    icon(dn, "mars", sc).save(f"{OUT}/icon_{k}.png")
 
 # ---- world background 1400 x 900
+MAPS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "game", "maps.json")))["maps"]
 WW, WH = 1400, 900
-MAP = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "game", "map.json")))
+MAP = MAPS[0]
 def world_bg():
     yy, xx = np.mgrid[0:WH, 0:WW]
     base = np.zeros((WH, WW, 3), np.uint8); base[:] = ST["bg"]
-    n = R.fbm(WW, WH, 5, 160, 5)
+    n = R.fbm(WW, WH, 5 + MAPS.index(MAP) * 17, 160, 5)
     shape = 0.55 + 0.45 * np.sin(xx / 260.0 + 1.3) * np.cos(yy / 210.0)
     neb = np.clip((n - 0.45) * 2.0 * shape, 0, 1) * 0.85
     R.quant(base, neb > 0.03, neb, [ST["bg"]] + ST["neb"][:5], ST["dither"])
@@ -380,8 +464,8 @@ def world_bg():
     base[sel] = b2[sel]
     img = Image.fromarray(base, "RGB").convert("RGBA")
     d = ImageDraw.Draw(img)
-    rnd = random.Random(11)
-    for i in range(1300):
+    rnd = random.Random(11 + MAPS.index(MAP))
+    for i in range(int(1300 * WW * WH / 1260000)):
         x, y = rnd.randrange(WW), rnd.randrange(WH)
         c = rnd.choice(ST["stars"])
         f = rnd.choice([0.35, 0.5, 0.7, 1.0])
@@ -468,22 +552,6 @@ def rocks(img, cx, cy, spread, n, seed):
         img = Image.fromarray(arr, "RGBA")
     return img
 
-TWINKLE = []
-img, NEB, ION = world_bg()
-ROCKS = []
-for p in MAP["planets"]:
-    oc = ST["ocean"] if p["kind"] == "ocean" else [(40, 18, 14), (90, 40, 26), (150, 74, 40), (205, 120, 70)]
-    ld = ST["land"] if p["kind"] == "ocean" else [(60, 40, 30), (110, 80, 50), (165, 125, 80), (215, 180, 130)]
-    img = planet(img, p["x"], p["y"], p["r"], oc, ld, p["seed"])
-for n in MAP["nodes"]:
-    if n["kind"] == "lumen":
-        img = moon(img, n["x"], n["y"], 10)
-    else:
-        img = rocks(img, n["x"], n["y"], 34, 26, n["x"] + n["y"])
-# a couple of decorative far-off rock clusters
-img = rocks(img, 700, 75, 50, 14, 5)
-img = rocks(img, 700, 830, 50, 14, 6)
-img.convert("RGB").save(f"{OUT}/world.png", optimize=True)
 
 # ---- charted-but-not-live map: the Sensor Grid look
 def sensor_world():
@@ -500,7 +568,7 @@ def sensor_world():
     hatch(ION, 0.25, (xx - yy) % 4 == 0, (34, 60, 120), (90, 130, 220))
     im = Image.fromarray(a, "RGB"); d = ImageDraw.Draw(im)
     rnd = random.Random(4)
-    for i in range(260):
+    for i in range(int(260 * WW * WH / 1260000)):
         d.point((rnd.randrange(WW), rnd.randrange(WH)), fill=(28, 70, 74))
     for p in MAP["planets"]:
         cx, cy, r = p["x"], p["y"], p["r"]
@@ -520,7 +588,6 @@ def sensor_world():
         if r >= 3: d.ellipse([x - r, y - r, x + r, y + r], outline=(130, 118, 74))
         else: d.point((x, y), fill=(150, 136, 84))
     return im
-sensor_world().save(f"{OUT}/world_sensor.png", optimize=True)
 # ---- living map: rotating planets, small orbiting moons, rotating stations, twinkling stars
 def periodic_noise(Wt, H, seed, base, oct):
     f = R.fbm(Wt * 2, H, seed, base, oct)
@@ -561,14 +628,6 @@ def planet_frames(r, ocean, land, seed, n=48):
         sheet.alpha_composite(Image.fromarray(a, "RGBA"), (k * S, 0))
     return sheet, S
 
-meta["planets"] = []
-for i, p in enumerate(MAP["planets"]):
-    oc = ST["ocean"] if p["kind"] == "ocean" else [(40, 18, 14), (90, 40, 26), (150, 74, 40), (205, 120, 70)]
-    ld = ST["land"] if p["kind"] == "ocean" else [(60, 40, 30), (110, 80, 50), (165, 125, 80), (215, 180, 130)]
-    sh, S = planet_frames(p["r"], oc, ld, p["seed"])
-    sh.save(f"{OUT}/planet{i}.png", optimize=True)
-    meta["planets"].append({"frame": S, "n": 48})
-
 def moonlet(r, ramp, seed):
     S = 2 * r + 2
     yy, xx = np.mgrid[0:S, 0:S]
@@ -586,7 +645,7 @@ moonlet(5, [(30, 30, 44), (80, 80, 100), (150, 150, 170), (210, 210, 225)], 3).s
 moonlet(4, [(40, 24, 20), (110, 70, 52), (180, 130, 96), (230, 196, 160)], 7).save(f"{OUT}/moonlet_b.png")
 
 # stations turn slowly: frames over one symmetry period keep the top-left lighting
-ROT = {"c_starbase": 90, "k_starbase": 120, "n_post": 60}
+ROT = {"c_starbase": 90, "k_starbase": 120, "n_post": 60, "m_starbase": 180}
 meta["rot"] = {}
 for key, deg in ROT.items():
     dn, fac, sc = STATIC[key]
@@ -598,6 +657,54 @@ for key, deg in ROT.items():
     sheet.save(f"{OUT}/{key}_rot.png", optimize=True)
     meta["rot"][key] = {"frame": S, "n": n}
 
-meta["stars"] = TWINKLE
+
+# ---- every skirmish map: real view, sensor-grid view, drifting nebula glow, turning planets, twinkling stars
+def kinds(p):
+    oc = ST["ocean"] if p["kind"] == "ocean" else [(40, 18, 14), (90, 40, 26), (150, 74, 40), (205, 120, 70)]
+    ld = ST["land"] if p["kind"] == "ocean" else [(60, 40, 30), (110, 80, 50), (165, 125, 80), (215, 180, 130)]
+    return oc, ld
+
+def neb_glow():
+    """Brighter wisps of the nebula on a transparent layer; drawn drifting over the map for a slow gas-cloud shimmer."""
+    yy, xx = np.mgrid[0:WH, 0:WW]
+    a = np.zeros((WH, WW, 4), np.uint8)
+    band = (NEB > 0.32) & (NEB < 0.7)
+    sel = band & (BAYER[yy % 4, xx % 4] + 0.47 < (NEB - 0.32) * 2.2)
+    col = np.array(ST["neb"][3], np.uint8)
+    hi = np.array(ST["neb"][4], np.uint8)
+    a[sel, :3] = col; a[sel, 3] = 255
+    a[sel & (NEB > 0.55), :3] = hi
+    ions = (ION > 0.25) & (BAYER[yy % 4, xx % 4] + 0.47 < (ION - 0.25) * 1.6)
+    a[ions, :3] = np.array(ST["neb2"][3], np.uint8); a[ions, 3] = 255
+    return Image.fromarray(a, "RGBA")
+
+meta["maps"] = {}
+for MAP in MAPS:
+    WW, WH = MAP["world"]["w"], MAP["world"]["h"]
+    mid = MAP["id"]
+    TWINKLE = []
+    img, NEB, ION = world_bg()
+    ROCKS = []
+    for p in MAP["planets"]:
+        oc, ld = kinds(p)
+        img = planet(img, p["x"], p["y"], p["r"], oc, ld, p["seed"])
+    for n in MAP["nodes"]:
+        if n["kind"] == "lumen":
+            img = moon(img, n["x"], n["y"], 10)
+        else:
+            img = rocks(img, n["x"], n["y"], 34, 26, n["x"] + n["y"])
+    for (dx_, dy_, sp_, n_, sd_) in MAP.get("deco", []):
+        img = rocks(img, dx_, dy_, sp_, n_, sd_)
+    img.convert("RGB").save(f"{OUT}/world_{mid}.png", optimize=True)
+    sensor_world().save(f"{OUT}/world_sensor_{mid}.png", optimize=True)
+    neb_glow().save(f"{OUT}/neb_{mid}.png", optimize=True)
+    pl = []
+    for i, p in enumerate(MAP["planets"]):
+        oc, ld = kinds(p)
+        sh, S = planet_frames(p["r"], oc, ld, p["seed"])
+        sh.save(f"{OUT}/planet_{mid}_{i}.png", optimize=True)
+        pl.append({"frame": S, "n": 48})
+    meta["maps"][mid] = {"planets": pl, "stars": TWINKLE}
+    print("map", mid, len(TWINKLE), "stars")
 json.dump(meta, open(f"{OUT}/meta.json", "w"))
-print(len(TWINKLE), 'twinkle stars')
+print('done')
