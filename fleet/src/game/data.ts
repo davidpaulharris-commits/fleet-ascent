@@ -309,7 +309,12 @@ export type PatrolShape = 'circle' | 'square' | 'eight';
 
 export const FOG = { cell: 4, startRadius: 280 };
 
+/** Comeback help: with almost no warships left, a player goes on an emergency footing. */
+export const EMERGENCY = { belowCmd: 3, alloyMult: 2.5, guardEvery: 40, firstGuard: 8 };
+/** Freighters run for cover under a friendly station when enemy warships come close. */
+export const FLEE = { threat: 170, clear: 260, wait: 4 };
+
 // ------------------------------------------------------------------ game setup (skirmish)
 export interface SetupPlayer { species: SpeciesId; colour: string; team: number; human: boolean }
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[] }
-export const VERSION = 'v0.8 alpha';
+export const VERSION = 'v0.9 alpha';

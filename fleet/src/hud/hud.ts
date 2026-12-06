@@ -8,6 +8,12 @@ import {
 import { ASSETS } from '../assets';
 import { MenuBg } from './menuScene';
 import { audio } from '../audio/audio';
+import QRCode from 'qrcode';
+import { HostLobby, ClientLobby, HostNet, ClientNet, newCode, joinLink, myPid, type LobbyState, type Seat } from '../net/online';
+import { onlineReady } from '../net/transport';
+import type { NetLink } from '../game/Session';
+
+export interface LaunchOpts { me?: number; net?: (s: Session) => NetLink }
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
@@ -30,6 +36,7 @@ const TEAMS: Record<number, number[]> = { 0: [0, 1, 2], 1: [0, 0, 1], 2: [0, 1, 
 
 export class Hud {
   s: Session | null = null;
+  get me() { return this.s?.me ?? 0; }
   tab: 'ships' | 'research' = 'ships';
   resSig = '';
   logFilter: 'all' | 'alert' | 'bad' | 'good' | 'info' = 'all';
@@ -40,7 +47,7 @@ export class Hud {
   openSecs = new Set<string>(['ships']);
   timer = 0;
   onHome: () => void = () => {};
-  private launch: (g: GameSetup) => void;
+  private launch: (g: GameSetup, o?: LaunchOpts) => void;
   private quit: () => void;
   private bg: MenuBg;
   private setup: SetupState;
@@ -50,7 +57,7 @@ export class Hud {
   private lastGame: GameSetup | null = null;
   private colourRe: { re: RegExp; map: Map<string, string> } | null = null;
 
-  constructor(root: HTMLElement, launch: (g: GameSetup) => void, quit: () => void) {
+  constructor(root: HTMLElement, launch: (g: GameSetup, o?: LaunchOpts) => void, quit: () => void) {
     this.launch = launch; this.quit = quit;
     root.innerHTML = TEMPLATE;
     this.bg = new MenuBg($('#menuBg') as HTMLCanvasElement);
@@ -73,16 +80,34 @@ export class Hud {
   }
 
   private wireMenus() {
-    const toMain = () => { audio.unlock(); audio.play('start'); this.show('mainMenu'); };
+    const toMain = () => {
+      audio.unlock(); audio.play('start');
+      // opened from a friend's invite link: straight to joining their game
+      const code = new URLSearchParams(location.search).get('join');
+      if (code && !this.usedJoinLink) { this.usedJoinLink = true; this.showOnline(code); return; }
+      this.show('mainMenu');
+    };
     $('#pressStart').onclick = toMain;
-    $('#opening').onclick = (e) => { if ((e.target as HTMLElement).id !== 'pressStart') toMain(); };
+    // if the browser held the title music back, the first tap or key just turns the sound on and stays on the title screen
+    $('#opening').onclick = (e) => { if ((e.target as HTMLElement).id === 'pressStart') return; if (this.soundWasOff) { this.soundWasOff = false; return; } toMain(); };
     document.addEventListener('keydown', (e) => {
-      if ($('#opening').classList.contains('show') && !e.repeat) { e.preventDefault(); toMain(); return; }
+      if ($('#opening').classList.contains('show') && !e.repeat) {
+        e.preventDefault();
+        if (this.soundWasOff && e.code !== 'Enter' && e.code !== 'Space') { this.soundWasOff = false; return; }
+        toMain(); return;
+      }
       if (this.s && !this.ended && !$('.screen.show')) {
         if (e.code === 'KeyJ' || (e.code === 'Escape' && this.menuOpen)) { e.preventDefault(); this.toggleGameMenu(); }
       }
     });
-    $('#mmSkirmish').onclick = () => { this.renderSkirmish(); this.show('skirmish'); };
+    $('#mmSkirmish').onclick = () => { this.hosting = false; this.renderSkirmish(); this.show('skirmish'); };
+    $('#mmOnline').onclick = () => this.showOnline();
+    $('#olHost').onclick = () => { this.saveName(); this.hosting = true; this.renderSkirmish(); this.show('skirmish'); };
+    $('#olJoin').onclick = () => this.join();
+    ($('#olCode') as HTMLInputElement).onkeydown = (e) => { if (e.key === 'Enter') this.join(); };
+    $('#lbStart').onclick = () => this.hostStart();
+    $('#lbLeave').onclick = () => this.leaveLobby();
+    $('#lbCopy').onclick = () => { navigator.clipboard?.writeText(this.lobbyLink).then(() => { $('#lbCopy').textContent = 'Copied'; setTimeout(() => { $('#lbCopy').textContent = 'Copy link'; }, 1500); }).catch(() => {}); };
     $('#mmCodex').onclick = () => { this.renderCodex(); this.show('codex'); };
     $('#mmHelp').onclick = () => { this.helpBack = 'mainMenu'; this.show('helpScreen'); };
     $('#mmCredits').onclick = () => this.show('credits');
@@ -93,9 +118,19 @@ export class Hud {
       else this.show(this.helpBack);
     };
     $('#again').onclick = () => { if (this.lastGame) { this.ended = false; this.show(null); this.launch(structuredClone(this.lastGame)); } };
+    new MutationObserver(() => { ($('#again') as HTMLElement).style.display = this.lastGame ? '' : 'none'; }).observe($('#end'), { attributes: true, attributeFilter: ['class'] });
     $('#endMenu').onclick = () => { this.ended = false; this.quit(); this.show('mainMenu'); };
   }
   private helpBack = 'mainMenu';
+  private usedJoinLink = false;
+  // online play
+  private hosting = false;
+  private friends = [false, true, true];   // per seat: a friend (true) or a bot (false); seat 0 is the host
+  private hostLobby: HostLobby | null = null;
+  private clientLobby: ClientLobby | null = null;
+  private lobbyLink = '';
+  private online = false;
+  private soundWasOff = false;
 
   /** Volume sliders and mute buttons (main menu, game menu, top bar), plus a soft click on every button. */
   private wireSound(root: HTMLElement) {
@@ -111,8 +146,16 @@ export class Hud {
     $$<HTMLInputElement>('[data-snd="sfx"]').forEach(i => { i.oninput = () => audio.set({ sfx: +i.value / 100, muted: false }); i.onchange = () => audio.play('ready'); });
     $$('[data-snd="mute"]').forEach(b => b.onclick = () => audio.set({ muted: !audio.settings.muted }));
     $('#sndBtn').onclick = () => audio.set({ muted: !audio.settings.muted });
-    audio.onChange(sync);
+    // title screen hint while the browser is holding the music back
+    const hint = () => {
+      const off = !audio.running && !audio.settings.muted;
+      $('#soundHint').hidden = !off;
+      if (off) this.soundWasOff = true;
+    };
+    root.addEventListener('pointerdown', () => { this.soundWasOff = !audio.running && !audio.settings.muted; }, { capture: true });
+    audio.onChange(() => { sync(); hint(); });
     sync();
+    setTimeout(hint, 600);
   }
 
   private saveSetup() { try { localStorage.setItem('fa-setup', JSON.stringify(this.setup)); } catch { /* storage may be unavailable */ } }
@@ -141,11 +184,15 @@ export class Hud {
       const cols = PLAYER_COLOURS.map(c => `<button class="sw ${p.colour === c ? 'on' : ''}" data-pl="${i}" data-col="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
       const sp = SPECIES[p.species];
       rows.push(`<div class="cmdr" style="--pc:${p.colour}">
-        <div class="who"><img src="${ASSETS[sp.badge]}" alt=""><span><b>${i === 0 ? 'You' : 'Bot ' + i}</b><em style="color:${p.colour}">${sp.name}</em>${n === 3 ? `<small>Team ${teams[i] + 1}</small>` : ''}</span></div>
-        <div class="pick"><div class="sps">${species}</div><div class="sws">${cols}</div><div class="trait">${sp.traits.join(' · ')}</div></div></div>`);
+        <div class="who"><img src="${ASSETS[sp.badge]}" alt=""><span><b>${this.seatLabel(i)}</b><em style="color:${p.colour}">${sp.name}</em>${n === 3 ? `<small>Team ${teams[i] + 1}</small>` : ''}</span></div>
+        <div class="pick">${this.hosting && i > 0 ? `<div class="fb"><button class="pill ${this.friends[i] ? 'on' : 'ghost'}" data-fb="${i}" data-v="1">Friend</button><button class="pill ${this.friends[i] ? 'ghost' : 'on'}" data-fb="${i}" data-v="0">Bot</button>${this.friends[i] ? '<span class="trait">Your friend picks their own species and colour in the lobby.</span>' : ''}</div>` : ''}
+        ${this.hosting && i > 0 && this.friends[i] ? '' : `<div class="sps">${species}</div><div class="sws">${cols}</div><div class="trait">${sp.traits.join(' · ')}</div>`}</div></div>`);
     }
     $('#skPlayers').innerHTML = rows.join('');
-    const allyOpts: [number, string][] = [[0, 'Free for all'], [1, 'You + Bot 1'], [2, 'You + Bot 2'], [3, 'Bot 1 + Bot 2']];
+    const allyOpts: [number, string][] = [[0, 'Free for all'], [1, `You + ${this.seatLabel(1)}`], [2, `You + ${this.seatLabel(2)}`], [3, `${this.seatLabel(1)} + ${this.seatLabel(2)}`]];
+    $('#skTitle').textContent = this.hosting ? 'HOST AN ONLINE BATTLE' : 'SKIRMISH SETUP';
+    $('#skLaunch').textContent = this.hosting ? 'Open lobby' : 'Launch';
+    $('#skBack').dataset.back = this.hosting ? 'online' : 'mainMenu';
     $('#skAlly').style.display = n === 3 ? '' : 'none';
     $('#skAllyBtns').innerHTML = allyOpts.map(([v, l]) => `<button class="pill ${st.ally === v ? 'on' : 'ghost'}" data-ally="${v}">${l}</button>`).join('');
     $('#skDiffBtns').innerHTML = (Object.keys(DIFFICULTY) as Difficulty[]).map(d => `<button class="pill ${st.difficulty === d ? 'on' : 'ghost'}" data-diff="${d}">${DIFFICULTY[d].label}</button>`).join('');
@@ -168,16 +215,20 @@ export class Hud {
     });
     $$('[data-ally]').forEach(b => b.onclick = () => { st.ally = +b.dataset.ally! as SetupState['ally']; this.saveSetup(); this.renderSkirmish(); });
     $$('[data-diff]').forEach(b => b.onclick = () => { st.difficulty = b.dataset.diff as Difficulty; this.saveSetup(); this.renderSkirmish(); });
+    $$('[data-fb]').forEach(b => b.onclick = () => { this.friends[+b.dataset.fb!] = b.dataset.v === '1'; this.renderSkirmish(); });
     $('#skSummary').innerHTML = this.summary();
   }
   private summary() {
     const st = this.setup, map = MAPS.find(m => m.id === st.map)!, n = map.players, teams = n === 3 ? TEAMS[st.ally] : [0, 1];
-    const name = (i: number) => `<span style="color:${st.players[i].colour}">${i === 0 ? 'You' : 'Bot ' + i} (${SPECIES[st.players[i].species].short})</span>`;
+    const name = (i: number) => `<span style="color:${st.players[i].colour}">${this.seatLabel(i)}${this.hosting && i > 0 && this.friends[i] ? '' : ` (${SPECIES[st.players[i].species].short})`}</span>`;
     const groups = new Map<number, number[]>();
     for (let i = 0; i < n; i++) { const g = groups.get(teams[i]) ?? []; g.push(i); groups.set(teams[i], g); }
     return `${map.name}: ${[...groups.values()].map(g => g.map(name).join(' + ')).join(' <b>vs</b> ')} · ${DIFFICULTY[st.difficulty].label}`;
   }
+  private seatLabel(i: number) { return i === 0 ? 'You' : this.hosting && this.friends[i] ? `Friend ${i}` : `Bot ${i}`; }
   private go() {
+    if (this.hosting) { this.openLobby(); return; }
+    this.online = false;
     const st = this.setup, map = MAPS.find(m => m.id === st.map)!, n = map.players;
     const teams = n === 3 ? TEAMS[st.ally] : [0, 1];
     const g: GameSetup = { map: map.id, difficulty: st.difficulty, players: st.players.slice(0, n).map((p, i) => ({ species: p.species, colour: p.colour, team: teams[i], human: i === 0 })) };
@@ -185,6 +236,122 @@ export class Hud {
     this.ended = false;
     this.show(null);
     this.launch(g);
+  }
+
+  // ================================================================ online: host or join with a room code
+  private myName() { try { return localStorage.getItem('fa-name') || ''; } catch { return ''; } }
+  private saveName() { const v = ($('#olName') as HTMLInputElement).value.trim().slice(0, 16); try { localStorage.setItem('fa-name', v); } catch { /* ignore */ } return v || 'Commander'; }
+  private showOnline(code = '') {
+    ($('#olName') as HTMLInputElement).value = this.myName();
+    ($('#olCode') as HTMLInputElement).value = code;
+    $('#olMsg').textContent = '';
+    $('#olNote').innerHTML = onlineReady() ? 'One player hosts: their device runs the battle. Friends join with the room code, the link or the QR code. Phones and laptops can play together.'
+      : '<b>Online play isn\'t connected to a game server yet</b>, so for now it only links tabs open on this same device (handy for testing).';
+    this.show('online');
+    if (code) ($('#olJoin') as HTMLButtonElement).focus();
+  }
+  private openLobby() {
+    const st = this.setup, map = MAPS.find(m => m.id === st.map)!, n = map.players;
+    const teams = n === 3 ? TEAMS[st.ally] : [0, 1];
+    const seats: Seat[] = st.players.slice(0, n).map((p, i) => ({ kind: i === 0 ? 'host' : this.friends[i] ? 'open' : 'bot', species: p.species, colour: p.colour, team: teams[i],
+      name: i === 0 ? this.myName() || 'Host' : undefined, pid: i === 0 ? myPid : undefined }));
+    const state: LobbyState = { code: newCode(), map: map.id, difficulty: st.difficulty, seats };
+    this.hostLobby = new HostLobby(state);
+    this.hostLobby.onChange = () => this.renderLobby();
+    this.lobbyLink = joinLink(state.code);
+    QRCode.toDataURL(this.lobbyLink, { margin: 1, width: 220, color: { dark: '#000000', light: '#ffffff' } }).then(url => { ($('#lbQr') as HTMLImageElement).src = url; }).catch(() => {});
+    this.renderLobby();
+    this.show('lobby');
+  }
+  private join() {
+    const code = ($('#olCode') as HTMLInputElement).value.trim().toUpperCase().replace(/[^A-Z]/g, '');
+    if (code.length !== 4) { $('#olMsg').textContent = 'Enter the 4-letter room code from the host.'; return; }
+    const name = this.saveName();
+    $('#olMsg').textContent = `Looking for game ${code}…`;
+    const cl = new ClientLobby(code, name);
+    this.clientLobby = cl;
+    this.lobbyLink = joinLink(code);
+    cl.onChange = () => { if (!$('#lobby').classList.contains('show')) this.show('lobby'); this.renderLobby(); };
+    cl.onClosed = (why) => { this.clientLobby = null; this.showOnline(code); $('#olMsg').textContent = why; };
+    cl.onStart = (setup, seat) => {
+      cl.onClosed = () => {};
+      this.clientLobby = null;
+      this.online = true; this.lastGame = null; this.ended = false;
+      this.show(null);
+      this.launch(setup, { me: seat, net: (s) => { const n = new ClientNet(s, cl.ch, code, seat); n.onHostGone = (why) => this.netGone(why); return n; } });
+    };
+  }
+  private renderLobby() {
+    const host = this.hostLobby, cl = this.clientLobby;
+    const st = host?.state ?? cl?.state;
+    if (!st) return;
+    const map = MAPS.find(m => m.id === st.map)!;
+    const mine = host ? 0 : cl!.seat;
+    $('#lbCode').textContent = st.code;
+    $('#lbLink').textContent = this.lobbyLink;
+    $('#lbShare').style.display = host ? '' : 'none';
+    $('#lbInfo').innerHTML = `${esc(map.name)} · ${map.players} players · bots on ${DIFFICULTY[st.difficulty].label}`;
+    const teamsOn = new Set(st.seats.map(x => x.team)).size < st.seats.length;
+    $('#lbSeats').innerHTML = st.seats.map((x, i) => {
+      const sp = SPECIES[x.species];
+      const who = x.kind === 'host' ? `${esc(x.name || 'Host')} <small>(host)</small>` : x.kind === 'friend' ? esc(x.name || 'Friend') : x.kind === 'bot' ? `Bot · ${DIFFICULTY[st.difficulty].label}` : '<i>Waiting for a friend to join…</i>';
+      const me = i === mine;
+      const picker = me && x.kind !== 'bot' ? `<div class="sps">${SPECIES_ORDER.map(id => { const s2 = SPECIES[id]; return `<button class="spb ${x.species === id ? 'on' : ''} ${s2.playable ? '' : 'locked'}" data-lsp="${id}" ${s2.playable ? '' : 'disabled'} title="${s2.name}"><img src="${ASSETS[s2.badge]}" alt=""></button>`; }).join('')}</div>
+        <div class="sws">${PLAYER_COLOURS.map(c => { const taken = st.seats.some((o, j) => j !== i && o.colour === c); return `<button class="sw ${x.colour === c ? 'on' : ''}" data-lcol="${c}" style="background:${c};${taken ? 'opacity:.25' : ''}" ${taken ? 'disabled' : ''} aria-label="Colour ${c}"></button>`; }).join('')}</div>` : '';
+      return `<div class="cmdr ${x.kind === 'open' ? 'open' : ''}" style="--pc:${x.kind === 'open' ? '#3a3048' : x.colour}"><div class="who"><img src="${ASSETS[sp.badge]}" alt="" ${x.kind === 'open' ? 'style="filter:brightness(0.25)"' : ''}><span><b>${who}</b><em style="color:${x.colour}">${x.kind === 'open' ? '' : sp.name}</em>${teamsOn ? `<small>Team ${x.team + 1}</small>` : ''}</span></div><div class="pick">${me ? '<span class="you">This is you</span>' : ''}${picker}</div></div>`;
+    }).join('');
+    $$('[data-lsp]').forEach(b => b.onclick = () => this.lobbyPick(b.dataset.lsp as SpeciesId, undefined));
+    $$('[data-lcol]').forEach(b => b.onclick = () => this.lobbyPick(undefined, b.dataset.lcol!));
+    const start = $('#lbStart') as HTMLButtonElement;
+    start.style.display = host ? '' : 'none';
+    if (host) {
+      const wait = host.waiting;
+      start.textContent = wait ? `Start (${wait} empty seat${wait > 1 ? 's' : ''} become${wait > 1 ? '' : 's'} a bot)` : 'Start the battle';
+    }
+    $('#lbStatus').textContent = host ? (host.waiting ? 'Share the code, link or QR code. Friends appear here as they join.' : 'Everyone is here.') : cl!.seat < 0 ? 'Joining…' : 'Pick your species and colour. Waiting for the host to start.';
+    $('#lbLeave').textContent = host ? 'Close lobby' : 'Leave';
+  }
+  private lobbyPick(species?: SpeciesId, colour?: string) {
+    if (this.hostLobby) {
+      this.hostLobby.update(st => { const x = st.seats[0]; if (species) { x.species = species; const want = SPECIES[species].colour; if (!st.seats.some((o, j) => j && o.colour === want)) x.colour = want; } if (colour) x.colour = colour; });
+      this.setup.players[0].species = this.hostLobby.state.seats[0].species; this.setup.players[0].colour = this.hostLobby.state.seats[0].colour; this.saveSetup();
+    } else if (this.clientLobby?.state && this.clientLobby.seat >= 0) {
+      const x = this.clientLobby.state.seats[this.clientLobby.seat];
+      const sp = species ?? x.species;
+      let col = colour ?? x.colour;
+      if (species && !colour) { const want = SPECIES[species].colour; if (!this.clientLobby.state.seats.some((o, j) => j !== this.clientLobby!.seat && o.colour === want)) col = want; }
+      this.clientLobby.pick(sp, col);
+    }
+  }
+  private hostStart() {
+    const lb = this.hostLobby; if (!lb) return;
+    const pids = lb.state.seats.map(x => x.kind === 'host' || x.kind === 'friend' ? x.pid ?? null : null);
+    const setup = lb.start();
+    const code = lb.state.code;
+    this.hostLobby = null;
+    this.online = pids.some((p, i) => i > 0 && !!p);
+    this.lastGame = this.online ? null : structuredClone(setup);
+    this.ended = false;
+    this.show(null);
+    if (!this.online) { lb.close(); this.launch(setup); return; }
+    this.launch(setup, { me: 0, net: (s) => new HostNet(s, lb.ch, code, pids, myPid) });
+  }
+  private leaveLobby() {
+    if (this.hostLobby) { this.hostLobby.close(); this.hostLobby = null; this.renderSkirmish(); this.show('skirmish'); return; }
+    if (this.clientLobby) { this.clientLobby.leave(); this.clientLobby = null; }
+    this.showOnline();
+  }
+  /** Online: the host has gone, or we lost contact. */
+  private netGone(why: string) {
+    if (this.ended) return;
+    this.ended = true;
+    if (this.menuOpen) this.closeGameMenu();
+    $('#endTitle').textContent = 'Connection lost';
+    $('#endTitle').style.color = 'var(--gold)';
+    $('#endSub').textContent = why;
+    $('#endStats').innerHTML = '';
+    audio.music('none');
+    this.show('end');
   }
 
   private renderCodex() {
@@ -216,8 +383,8 @@ export class Hud {
   }
 
   showEnd(win: boolean) {
-    const w = this.s!.world, p = w.players[0];
-    const foes = w.players.filter(x => w.hostile(0, x.side));
+    const w = this.s!.world, p = w.players[this.me];
+    const foes = w.players.filter(x => w.hostile(this.me, x.side));
     const foeNames = foes.map(f => `<span style="color:${f.colour}">${f.species === p.species ? 'rival ' : ''}${f.sp.name}</span>`).join(' and ');
     $('#endTitle').textContent = win ? 'Victory' : 'Defeat';
     $('#endTitle').style.color = win ? 'var(--green)' : 'var(--red)';
@@ -227,7 +394,7 @@ export class Hud {
     $('#endStats').innerHTML = `<div><span>Battle time</span> ${mins}m ${secs.toString().padStart(2, '0')}s</div><div><span>Starcycle</span> ${w.starcycle()}</div>
       <div><span>Ships built</span> ${p.stats.built}</div><div><span>Ships lost</span> ${p.stats.lost}</div>
       <div><span>Enemies destroyed</span> ${p.stats.destroyed}</div><div><span>Resources mined</span> ${fmt(p.stats.mined)}</div>
-      <div><span>Planets held</span> ${w.planets.filter(x => x.owner === 0).length}</div><div><span>Difficulty</span> ${DIFFICULTY[w.difficulty].label}</div>`;
+      <div><span>Planets held</span> ${w.planets.filter(x => x.owner === this.me).length}</div><div><span>Difficulty</span> ${DIFFICULTY[w.difficulty].label}</div>`;
     audio.music('none');
     setTimeout(() => audio.play(win ? 'victory' : 'defeat'), 900);
     setTimeout(() => { if (this.ended) this.show('end'); }, 1600);
@@ -237,7 +404,7 @@ export class Hud {
   attach(s: Session) {
     this.s = s;
     this.selKey = ''; this.resSig = ''; this.ended = false; this.menuOpen = false;
-    const w = s.world, me = w.players[0];
+    const w = s.world, me = w.players[this.me];
     this.buildColourRe(w);
     $('#log').innerHTML = '';
     $('#gmenu').hidden = true;
@@ -245,6 +412,9 @@ export class Hud {
     $('#myBadge').setAttribute('src', ASSETS[me.sp.badge]);
     $('#myBadge').title = me.sp.name;
     $('#gmTitle').textContent = `${w.map.name} · ${me.sp.short}`;
+    // online battles can't be paused, sped up or restarted
+    document.body.classList.toggle('online', s.online);
+    $('#gmPaused').textContent = s.online ? 'Online battle: the fight carries on while this menu is open' : 'Game paused';
     w.onLog = (e) => this.addLog(e.text, e.kind);
     // in-game menu with the captain's log down the side
     $('#capBtn').onclick = () => this.toggleGameMenu();
@@ -331,8 +501,8 @@ export class Hud {
 
   private fireSuper() {
     const s = this.s!, w = s.world;
-    if (!w.superReady(0)) return;
-    if (w.superNeedsTarget(0)) s.setMode('super'); else { w.castSuper(0); this.update(); }
+    if (!w.superReady(s.me)) return;
+    if (w.superNeedsTarget(s.me)) s.setMode('super'); else { s.send({ c: 'super', x: 0, y: 0 }); this.update(); }
   }
 
   // ---------------------------------------------------------------- log
@@ -379,15 +549,15 @@ export class Hud {
 
   // ---------------------------------------------------------------- build tiles and research
   buildTiles() {
-    const s = this.s!; const box = $('#tiles'), w = s.world, p0 = w.players[0];
+    const s = this.s!; const box = $('#tiles'), w = s.world, p0 = w.players[this.me];
     $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     box.innerHTML = '';
     box.classList.toggle('research', this.tab === 'research');
     if (this.tab === 'ships') {
-      for (const key of w.buildable(0)) {
+      for (const key of w.buildable(this.me)) {
         const d = DEFS[key];
         const b = document.createElement('button');
-        const lock = !w.unlocked(0, key) ? w.unlockFor(0, key)! : null;
+        const lock = !w.unlocked(this.me, key) ? w.unlockFor(this.me, key)! : null;
         b.className = 'tile' + (lock ? ' locked' : ''); b.dataset.key = key;
         b.title = lock ? `${d.name}: locked\nResearch ${lock.name} to build it.` : `${d.name} · ${d.cmd ? `uses ${d.cmd} Command` : 'uses no Command'}\n${d.blurb}\nRight-click (or long-press) to cancel one.`;
         b.innerHTML = `<img src="${ASSETS[d.icon]}" alt=""><span class="nm">${shortName(key)}</span>
@@ -396,18 +566,18 @@ export class Hud {
         b.setAttribute('aria-label', lock ? `${d.name}, locked: research ${lock.name}` : `Build ${d.name}`);
         b.onclick = () => {
           if (lock) { this.tab = 'research'; this.flashRs = lock.key; this.openSecs = new Set(['ships']); this.buildTiles(); return; }
-          w.queueBuild(0, key); this.update();
+          s.send({ c: 'build', key }); this.update();
         };
-        b.oncontextmenu = (e) => { e.preventDefault(); w.cancelBuild(0, key); this.update(); };
+        b.oncontextmenu = (e) => { e.preventDefault(); s.send({ c: 'cancel', key }); this.update(); };
         let lp = 0;
-        b.onpointerdown = (e) => { if (e.pointerType === 'touch') lp = window.setTimeout(() => { w.cancelBuild(0, key); lp = -1; this.update(); }, 550); };
+        b.onpointerdown = (e) => { if (e.pointerType === 'touch') lp = window.setTimeout(() => { s.send({ c: 'cancel', key }); lp = -1; this.update(); }, 550); };
         b.onpointerup = (e) => { if (lp > 0) clearTimeout(lp); if (lp === -1) { e.preventDefault(); } };
         b.onpointerleave = () => { if (lp > 0) clearTimeout(lp); };
         box.appendChild(b);
       }
     } else {
       // collapsible sections, each with a done count and a progress bar
-      const list = w.researchFor(0);
+      const list = w.researchFor(this.me);
       const secs: { id: string; name: string; items: ResearchDef[] }[] = [
         { id: 'ships', name: 'New ship classes', items: list.filter(r => r.unlocks) },
         { id: 'upgrades', name: 'Upgrades', items: list.filter(r => !r.unlocks && !r.key.startsWith('academy')) },
@@ -439,7 +609,7 @@ export class Hud {
           const b = document.createElement('button');
           b.className = 'tile rs' + (un ? ' un' : '') + (this.flashRs === r.key ? ' flash' : ''); b.dataset.rs = r.key;
           b.innerHTML = `${un ? `<img class="ri" src="${ASSETS[DEFS[un].icon]}" alt="">` : ''}<span class="nm">${r.name}</span><span class="cost">${r.alloy ? r.alloy + ' · ' : ''}<span class="l">${r.lumen}</span> · ${r.time}s</span><span class="bl">${r.blurb}</span><span class="prog" style="top:auto;bottom:4px"><b></b></span>`;
-          b.onclick = () => { w.startResearch(0, r.key); this.update(); };
+          b.onclick = () => { s.send({ c: 'research', key: r.key }); this.update(); };
           box.appendChild(b);
           if (this.flashRs === r.key) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
         }
@@ -459,7 +629,7 @@ export class Hud {
 
   update() {
     const s = this.s; if (!s) return;
-    const w = s.world, p = w.players[0];
+    const w = s.world, p = w.players[this.me];
     if (!document.body.classList.contains('cond-' + w.condition)) {
       document.body.classList.remove('cond-green', 'cond-yellow', 'cond-red'); document.body.classList.add('cond-' + w.condition);
       $('#cond span').textContent = { green: 'Condition green', yellow: 'Yellow alert', red: 'Red alert' }[w.condition];
@@ -471,7 +641,7 @@ export class Hud {
     setRes('rAlloy', fmt(p.alloy), p.alloy < 100);
     setRes('rLumen', fmt(p.lumen), p.lumen < 30);
     setRes('rCrew', fmt(p.crew), p.crew < 40);
-    const used = w.cmdUsed(0), cap = w.cmdCap(0);
+    const used = w.cmdUsed(this.me), cap = w.cmdCap(this.me);
     setRes('rCmd', `${used}/${cap}`, used >= cap);
     $('#clock').innerHTML = `Starcycle <b>${w.starcycle()}</b>`;
     $('#spdPause').classList.toggle('on', w.paused);
@@ -499,7 +669,7 @@ export class Hud {
       t.classList.toggle('busy', prog > 0);
       if (prog > 0) (t.querySelector('.prog b') as HTMLElement).style.width = `${Math.round(prog * 100)}%`;
       t.classList.toggle('poor', p.alloy < d.cost.alloy * 0.25 || p.lumen < d.cost.lumen * 0.25);
-      t.classList.toggle('blocked', !t.classList.contains('locked') && !!w.canQueue(0, key) && n === 0);
+      t.classList.toggle('blocked', !t.classList.contains('locked') && !!w.canQueue(this.me, key) && n === 0);
     });
     $$('.tile[data-rs]').forEach(t => {
       const k = t.dataset.rs!;
@@ -518,16 +688,16 @@ export class Hud {
       b.classList.toggle('ghost', !c);
     });
     const sn = $('#super') as HTMLButtonElement;
-    const ready = w.superReady(0);
+    const ready = w.superReady(this.me);
     sn.disabled = !ready;
     sn.classList.toggle('on', s.mode === 'super');
-    sn.textContent = !w.starbase(0) ? `${sp.superName}: offline` : p.superCd > 0 ? `${sp.superName} ${Math.ceil(p.superCd)}s` : `${sp.superName}  (T)`;
+    sn.textContent = !w.starbase(this.me) ? `${sp.superName}: offline` : p.superCd > 0 ? `${sp.superName} ${Math.ceil(p.superCd)}s` : `${sp.superName}  (T)`;
     sn.title = sp.superBlurb;
     ($('#cmdBar') as HTMLElement).style.width = `${Math.min(100, used / cap * 100)}%`;
     $('#cmdTxt').textContent = `${used}/${cap}`;
     this.updateSel();
     this.drawMini();
-    if (w.winner !== null && !this.ended) { this.ended = true; if (this.menuOpen) this.closeGameMenu(); this.showEnd(w.victory); }
+    if ((w.winner !== null || w.players[this.me].defeated) && !this.ended) { this.ended = true; if (this.menuOpen) this.closeGameMenu(); this.showEnd(w.winner !== null && w.victory); }
   }
 
   // ---------------------------------------------------------------- selected-ship card (compact, with a More fold)
@@ -546,7 +716,7 @@ export class Hud {
     const act = (a: string, label: string, cls = '', k = '', title = '') => `<button class="pill ${cls}" data-act="${a}" ${k ? `data-k="${k}"` : ''} ${title ? `title="${title}"` : ''}>${label}</button>`;
     if (us.length === 1) {
       const u = us[0];
-      const own = u.side === 0;
+      const own = u.side === this.me;
       const owner = u.side === NEUTRAL ? null : w.players[u.side];
       const acts: string[] = [];
       let note = '';
@@ -566,11 +736,11 @@ export class Hud {
         else if (u.def.heal) note = 'Restores crew and patches hulls of ships close by.';
       } else if (own && u.def.key.endsWith('starbase')) {
         acts.push(act('rally', 'Set rally point', 'peach', '', 'Then tap the map. New warships gather there; set it on an enemy to attack-move'));
-        if (w.players[0].rally) acts.push(act('clearRally', 'Clear rally', 'ghost'));
+        if (w.players[this.me].rally) acts.push(act('clearRally', 'Clear rally', 'ghost'));
         note = 'Right-click (or tap the map) to set the rally point. Launches laser buoys when attacked.';
       } else if (u.def.key === 'n_post') {
-        note = u.side === 0 ? 'Ours: income, a freighter drop-off and a rearming point.' : `${u.side === NEUTRAL ? 'Neutral Belt Trade Alliance port.' : 'Enemy held: knock its shields below 25% first.'} Select warships, then tap it to seize it.`;
-      } else if (!own && u.disabled && w.hostile(0, u.side)) note = 'A derelict. Select a ship with spare crew, then tap it to board and capture it (shields must be down).';
+        note = u.side === this.me ? 'Ours: income, a freighter drop-off and a rearming point.' : `${u.side === NEUTRAL ? 'Neutral Belt Trade Alliance port.' : 'Enemy held: knock its shields below 25% first.'} Select warships, then tap it to seize it.`;
+      } else if (!own && u.disabled && w.hostile(this.me, u.side)) note = 'A derelict. Select a ship with spare crew, then tap it to board and capture it (shields must be down).';
       else note = u.def.blurb;
       const ownerLine = owner ? `<img class="ob" src="${ASSETS[owner.sp.badge]}" alt="" title="${owner.sp.name}">` : '';
       const ship = u.def.role !== 'station' && u.def.role !== 'buoy' && u.def.role !== 'turret' && u.def.role !== 'mine';
@@ -608,7 +778,7 @@ export class Hud {
     box.querySelectorAll<HTMLButtonElement>('[data-patrol]').forEach(b => b.onclick = () => s.startPatrol(b.dataset.patrol as PatrolShape));
     box.querySelectorAll<HTMLButtonElement>('[data-pow]').forEach(b => b.onclick = () => { s.setPower(b.dataset.pow as PowerMode); this.selKey = ''; this.refresh(); });
     box.querySelectorAll<HTMLButtonElement>('[data-only]').forEach(b => b.onclick = () => s.select(s.selectedUnits().filter(u => u.def.key === b.dataset.only).map(u => u.id)));
-    box.querySelectorAll<HTMLButtonElement>('[data-mine]').forEach(b => b.onclick = () => { for (const u of s.ownSelected()) if (u.def.cargo) { u.mineKind = b.dataset.mine as 'alloy' | 'lumen'; u.cargo = null; u.order = { t: 'mine' }; } });
+    box.querySelectorAll<HTMLButtonElement>('[data-mine]').forEach(b => b.onclick = () => s.send({ c: 'haul', ids: s.ownSelected().filter(u => u.def.cargo).map(u => u.id), kind: b.dataset.mine as 'alloy' | 'lumen' }));
     box.querySelectorAll<HTMLButtonElement>('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act;
       if (a === 'more') { this.moreOpen = !this.moreOpen; this.refresh(); return; }
@@ -622,7 +792,7 @@ export class Hud {
       if (a === 'turret') s.deployTurrets();
       if (a === 'transfer') s.setMode('transfer');
       if (a === 'rally') s.setMode('rally');
-      if (a === 'clearRally') { w.players[0].rally = null; w.log('Rally point cleared. New ships wait by the starbase.', 'note'); this.selKey = ''; this.refresh(); }
+      if (a === 'clearRally') { s.send({ c: 'unrally' }); w.players[s.me].rally = null; w.log('Rally point cleared. New ships wait by the starbase.', 'note'); this.selKey = ''; this.refresh(); }
       if (a === 'auto') s.toggleAuto();
       this.update();
     });
@@ -635,12 +805,12 @@ export class Hud {
     if (!us.length) { if (box.classList.contains('show')) { this.selKey = ''; this.refresh(); } return; }
     const k = (n: string) => box.querySelector<HTMLElement>(`[data-k="${n}"]`);
     const auto = k('autoBtn');
-    const specials = us.filter(u => u.side === 0 && (u.def.special === 'stasis' || u.def.special === 'repair'));
+    const specials = us.filter(u => u.side === this.me && (u.def.special === 'stasis' || u.def.special === 'repair'));
     if (auto) { const on = specials.every(u => u.autoSpecial); auto.textContent = on ? 'Auto: on' : 'Auto: off'; auto.classList.toggle('on', on); }
     if (us.length === 1) {
       const u = us[0];
       if (u.dead) return;
-      const vis = w.visibleTo(0, u);
+      const vis = w.visibleTo(this.me, u);
       const ms = w.maxShield(u);
       const set = (bar: string, val: string, frac: number, txt: string) => { const b = k(bar); if (b) b.style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`; const v = k(val); if (v) v.textContent = txt; };
       set('sh', 'shv', vis ? u.shield / Math.max(1, ms) : 0, vis ? `${Math.round(u.shield)}` : '?');
@@ -657,14 +827,14 @@ export class Hud {
       const cls = k('cls');
       if (cls) {
         let st = u.def.name;
-        if (u.def.role === 'station') st += u.side === NEUTRAL ? ' · neutral' : u.side === 0 ? ' · ours' : ` · ${w.players[u.side].sp.short}${w.allied(0, u.side) ? ' (ally)' : ''}`;
+        if (u.def.role === 'station') st += u.side === NEUTRAL ? ' · neutral' : u.side === this.me ? ' · ours' : ` · ${w.players[u.side].sp.short}${w.allied(this.me, u.side) ? ' (ally)' : ''}`;
         else if (w.isFrozen(u)) st += ' · FROZEN';
         else if (u.disabled) st += ' · DERELICT';
         else if (w.inIon(u.x, u.y)) st += ' · ion storm: shields down';
-        else if (u.side === 0 && w.isDry(u)) st += ' · OUT OF AMMO: rearm';
-        else if (u.side === 0 && u.def.energy && u.energy < u.def.energy * 0.25) st += ' · low energy';
-        else if (u.side === 0) st += ' · ' + orderText(u);
-        else if (u.side !== NEUTRAL) st += ` · ${w.players[u.side].sp.short}${w.allied(0, u.side) ? ' (ally)' : ''}`;
+        else if (u.side === this.me && w.isDry(u)) st += ' · OUT OF AMMO: rearm';
+        else if (u.side === this.me && u.def.energy && u.energy < u.def.energy * 0.25) st += ' · low energy';
+        else if (u.side === this.me) st += ' · ' + orderText(u);
+        else if (u.side !== NEUTRAL) st += ` · ${w.players[u.side].sp.short}${w.allied(this.me, u.side) ? ' (ally)' : ''}`;
         cls.textContent = st;
       }
       const sb = k('spBtn') as HTMLButtonElement | null;
@@ -696,7 +866,7 @@ export class Hud {
     }
     for (const u of w.units) {
       if (u.def.role === 'fighter' || u.def.role === 'mine') continue;
-      const live = u.side === 0 || (u.def.role === 'station' ? w.isLive(u.x, u.y) : w.visibleTo(0, u));
+      const live = u.side === this.me || (u.def.role === 'station' ? w.isLive(u.x, u.y) : w.visibleTo(this.me, u));
       const ghost = !live && u.def.role === 'station' && w.isExplored(u.x, u.y);
       if (!live && !ghost) continue;
       g.globalAlpha = ghost ? 0.55 : u.disabled ? 0.45 : 1;
@@ -705,7 +875,7 @@ export class Hud {
       g.fillRect(Math.round(u.x * sx - sz / 2), Math.round(u.y * sy - sz / 2), sz, sz);
     }
     g.globalAlpha = 1;
-    const rp = w.players[0].rally;
+    const rp = w.players[this.me].rally;
     if (rp) { g.fillStyle = rp.attack ? '#e8636a' : '#ffcc66'; g.fillRect(Math.round(rp.x * sx), Math.round(rp.y * sy) - 4, 1, 5); g.fillRect(Math.round(rp.x * sx) + 1, Math.round(rp.y * sy) - 4, 3, 2); }
     const v = s.view;
     g.strokeStyle = '#ffcc66'; g.lineWidth = 1;
@@ -788,7 +958,7 @@ const TEMPLATE = `
   </aside>
   <div class="gm">
     <div class="gmbar"><span class="l"></span><span class="t" id="gmTitle">Paused</span><span class="r"></span></div>
-    <div class="gmk">Game paused</div>
+    <div class="gmk" id="gmPaused">Game paused</div>
     <button class="pill peach big" id="gmResume">Resume</button>
     <button class="pill blue big" id="gmHelp">How to play</button>
     <button class="pill tan big" id="gmRestart">Restart skirmish</button>
@@ -802,6 +972,7 @@ const TEMPLATE = `
   <div class="openc">
     <img class="biglogo" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
     <button class="press" id="pressStart">PRESS START</button>
+    <div class="shint" id="soundHint" hidden>♪ Tap anywhere for sound</div>
   </div>
   ${STRIP}
 </div>
@@ -815,6 +986,7 @@ const TEMPLATE = `
         <button class="mbtn campaign" id="mmCampaign" disabled aria-disabled="true" title="Coming soon"><span class="h">CAMPAIGN</span><span class="s">Coming soon · story mode is in development</span></button>
         <button class="mbtn skirmish" id="mmSkirmish"><span class="h">SKIRMISH</span><span class="s">Battle the bots · choose species, colours and allies</span></button>
       </div>
+      <button class="mbtn online" id="mmOnline"><span class="h">ONLINE</span><span class="s">Host a battle, or join friends with a room code or QR code</span></button>
       <div class="mmrow">
         <button class="mpill lilac" id="mmCodex">FLEET CODEX</button>
         <button class="mpill blue" id="mmHelp">HOW TO PLAY</button>
@@ -829,7 +1001,7 @@ const TEMPLATE = `
 
 <div class="screen menu" id="skirmish">
   <div class="panel wide">
-    <div class="mmbar"><span class="l"></span><span class="t">SKIRMISH SETUP</span><span class="r"></span></div>
+    <div class="mmbar"><span class="l"></span><span class="t" id="skTitle">SKIRMISH SETUP</span><span class="r"></span></div>
     <div class="sk-h">Map</div>
     <div class="maps" id="skMaps"></div>
     <div class="sk-h">Commanders</div>
@@ -837,7 +1009,38 @@ const TEMPLATE = `
     <div class="optrow" id="skAlly"><span class="k">Alliance</span><span id="skAllyBtns" class="btns"></span><span class="hint">One ally at most, in three-player games. Allies share sensors.</span></div>
     <div class="optrow"><span class="k">Bots</span><span id="skDiffBtns" class="btns"></span></div>
     <div class="sumline" id="skSummary"></div>
-    <div class="btnrow"><button class="pill ghost big" data-back="mainMenu">Back</button><button class="pill peach launch" id="skLaunch">Launch</button></div>
+    <div class="btnrow"><button class="pill ghost big" data-back="mainMenu" id="skBack">Back</button><button class="pill peach launch" id="skLaunch">Launch</button></div>
+  </div>
+  ${STRIP}
+</div>
+
+<div class="screen menu" id="online">
+  <div class="panel">
+    <div class="mmbar"><span class="l"></span><span class="t">ONLINE BATTLE</span><span class="r"></span></div>
+    <p class="olnote" id="olNote"></p>
+    <label class="olf"><span>Your name</span><input id="olName" maxlength="16" placeholder="Commander" autocomplete="nickname"></label>
+    <div class="olrow">
+      <div class="olbox"><h3>Host a game</h3><p>Choose the map and seats, then share the code.</p><button class="pill peach big" id="olHost">Host</button></div>
+      <div class="olbox"><h3>Join a game</h3><p>Type the 4-letter room code from the host.</p>
+        <input id="olCode" class="code" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code">
+        <button class="pill blue big" id="olJoin">Join</button></div>
+    </div>
+    <p class="olmsg" id="olMsg" role="status"></p>
+    <div class="btnrow"><button class="pill ghost big" data-back="mainMenu">Back</button></div>
+  </div>
+  ${STRIP}
+</div>
+
+<div class="screen menu" id="lobby">
+  <div class="panel wide">
+    <div class="mmbar"><span class="l"></span><span class="t">LOBBY</span><span class="r"></span></div>
+    <div class="lbtop">
+      <div class="lbcode"><span class="k">Room code</span><span class="v" id="lbCode">----</span><span class="i" id="lbInfo"></span></div>
+      <div class="lbshare" id="lbShare"><img id="lbQr" alt="QR code to join this game"><div><span class="k">Or send this link</span><span class="lnk" id="lbLink"></span><button class="pill ghost" id="lbCopy">Copy link</button></div></div>
+    </div>
+    <div id="lbSeats"></div>
+    <p class="olmsg" id="lbStatus" role="status"></p>
+    <div class="btnrow"><button class="pill ghost big" id="lbLeave">Leave</button><button class="pill peach launch" id="lbStart">Start the battle</button></div>
   </div>
   ${STRIP}
 </div>
@@ -874,9 +1077,10 @@ const TEMPLATE = `
   <div class="panel">
     <div class="subtitle">How to play</div>
     <div class="help">
-      <div><h4>Economy</h4><ul><li>Freighters mine Alloy (asteroids) and Lumen (crystal moons) on their own</li><li>Settle neutral planets with a colony ship for extra income</li><li>Seize a Belt Trade Alliance station: select warships, then tap the station. Ships flying past never take it by accident</li><li>Command limits fleet size: you start with 30; each Officer academy rank adds 15 (5 ranks, up to 105). Freighters use no Command</li><li>Research unlocks the rest of your species' fleet</li><li>Select your starbase and tap the map to set a rally point for new ships</li></ul></div>
+      <div><h4>Economy</h4><ul><li>Freighters mine Alloy (asteroids) and Lumen (crystal moons) on their own</li><li>Settle neutral planets with a colony ship for extra income</li><li>Seize a Belt Trade Alliance station: select warships, then tap the station. Ships flying past never take it by accident</li><li>Command limits fleet size: you start with 30; each Officer academy rank adds 15 (5 ranks, up to 105). Freighters use no Command</li><li>Research unlocks the rest of your species' fleet</li><li>Select your starbase and tap the map to set a rally point for new ships</li><li>Freighters run for cover under your station guns when enemy warships come close</li><li>Lost your fleet? Emergency footing kicks in: more Alloy, and free light ships from the yard until you rebuild</li></ul></div>
       <div><h4>Combat</h4><ul><li>Shields soak damage first, then hull and crew. Martian railguns punch partly through shields</li><li>Low crew means slower guns. A ship with no crew is a derelict and drifts</li><li>Beam crew (C): send 20 crew to one of our ships, rescue our derelicts, or board an enemy derelict once its shields are down</li><li>Blue ion storms knock shields out</li><li>Beams use energy and torpedoes run out: rearm at your starbase, a held station or a carrier (R)</li><li>Starbases recover slowly and launch laser buoys when attacked: a determined siege wins</li><li>A destroyed ship's warp core blasts out a shockwave that hurts every ship nearby</li></ul></div>
       <div><h4>Command</h4><ul><li>Groups: Shift+number assigns, number recalls (buttons 1–5 under the tabs)</li><li>Stance and Power are under More on the ship card</li><li>Patrol: circle, square or figure 8 around a point</li><li>The insignia (top left) or J opens the menu and captain's log</li></ul></div>
+      <div><h4>Online</h4><ul><li>Main menu → Online: one player hosts and picks the map; empty seats can be friends or bots</li><li>Friends join with the 4-letter room code, the invite link or the QR code, then pick their species and colour</li><li>The host's device runs the battle, so the host should keep the game open on screen</li><li>Online battles can't be paused or sped up. If a player drops out, a bot takes over their fleet</li></ul></div>
       <div><h4>Specials</h4><ul><li>Ship specials fire on their own; switch Auto off on the ship card to fire them yourself</li><li>Superweapon (T): UESC Temporal Snare, Kharr War Cry, Mars Rail Barrage</li><li>The Kharr hit harder as they're damaged. Finish them!</li></ul></div>
       <div><h4>Laptop</h4><ul><li>Click or drag a box to select ships; right-click to move, attack, seize or settle</li><li>Space pauses · , and . change speed</li><li>A attack-move · S stop · Q all warships · T superweapon · L Stasis · C beam crew · R rearm · B buoy · M mine · K laser buoy · H home</li></ul></div>
       <div><h4>Phone</h4><ul><li>Tap a ship, then tap where to go or what to attack</li><li>Long-press then drag to box-select · drag to pan · pinch to zoom</li><li>Long-press a build tile to cancel; long-press a group button to assign</li></ul></div>

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Session } from '../game/Session';
-import type { Unit } from '../game/World';
+import type { Unit, Order } from '../game/World';
 import { WORLD, SPECIALS, FOG, NEUTRAL, NEUTRAL_COLOUR, SPECIES, STATION, type Side } from '../game/data';
 import { ASSETS, META } from '../assets';
 
@@ -56,6 +56,7 @@ export class BattleScene extends Phaser.Scene {
   postLabels = new Map<number, Phaser.GameObjects.Text>();
   mapId = '';
   /** player colour, weapon colours and shield colour for a side */
+  get me() { return this.s.me; }
   pc(side: Side) { return side === NEUTRAL ? hex(NEUTRAL_COLOUR) : hex(this.s.world.players[side]?.colour ?? NEUTRAL_COLOUR); }
   wcol(side: Side) {
     if (side === NEUTRAL) return { outer: 0xf5c77e, core: 0xfff0d0, torp: 0xffd27a };
@@ -223,7 +224,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.box) {
       const b = this.box; this.box = null;
       const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
-      const inBox = this.s.world.units.filter(u => u.side === 0 && (u.def.role === 'warship' || u.def.role === 'support') && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1);
+      const inBox = this.s.world.units.filter(u => u.side === this.me && (u.def.role === 'warship' || u.def.role === 'support') && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1);
       const add = !!(p.event as MouseEvent)?.shiftKey;
       if (inBox.length) {
         const war = inBox.filter(u => u.def.role === 'warship');
@@ -239,7 +240,7 @@ export class BattleScene extends Phaser.Scene {
   private pick(x: number, y: number, pred: (u: Unit) => boolean) {
     let best: Unit | undefined, bd = Infinity;
     for (const u of this.s.world.units) {
-      if (!pred(u) || !this.s.world.visibleTo(0, u)) continue;
+      if (!pred(u) || !this.s.world.visibleTo(this.me, u)) continue;
       const d = Math.hypot(u.x - x, u.y - y) - u.def.radius - (u.def.role === 'fighter' ? 2 : 5);
       if (d < 0 && d < bd) { bd = d; best = u; }
     }
@@ -248,25 +249,22 @@ export class BattleScene extends Phaser.Scene {
 
   tap(x: number, y: number, kind: 'touch' | 'left' | 'right', shift: boolean) {
     const s = this.s, w = s.world;
-    const own = this.pick(x, y, u => u.side === 0 && u.def.role !== 'fighter' && u.def.role !== 'mine');
-    const enemy = this.pick(x, y, u => w.hostile(0, u.side));
-    const other = this.pick(x, y, u => u.side !== 0 && !w.hostile(0, u.side));    // allies and neutral stations
+    const own = this.pick(x, y, u => u.side === this.me && u.def.role !== 'fighter' && u.def.role !== 'mine');
+    const enemy = this.pick(x, y, u => w.hostile(this.me, u.side));
+    const other = this.pick(x, y, u => u.side !== this.me && !w.hostile(this.me, u.side));    // allies and neutral stations
     const planetIdx = w.planets.findIndex(p => Math.hypot(p.x - x, p.y - y) < p.r + 6);
     const sel = s.ownSelected().filter(u => u.def.role !== 'station');
     const station = s.stationSelected();
     // special targeting modes first
-    if (s.mode === 'super') { w.castSuper(0, x, y); s.setMode('none'); return; }
+    const issue = (ids: number[], order: Order) => { if (ids.length) s.send({ c: 'issue', ids, order }); };
+    if (s.mode === 'super') { s.send({ c: 'super', x, y }); s.setMode('none'); return; }
     if (s.mode === 'stasis') {
-      if (enemy) {
-        const casters = sel.filter(u => u.def.special === 'stasis' && u.specialCd <= 0).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
-        const c = casters[0];
-        if (c && !w.castStasis(c, enemy)) { w.issue([c.id], { t: 'attack', id: enemy.id }); w.log('Stasis Lance: closing to range…', 'info'); }
-      }
+      if (enemy) s.send({ c: 'stasis', ids: sel.map(u => u.id), target: enemy.id });
       s.setMode('none'); return;
     }
     if (s.mode === 'transfer') {
-      const tgt = this.pick(x, y, u => u.ship && (u.side === 0 || u.disabled));
-      if (tgt && sel.length) w.issue(sel.filter(u => u.id !== tgt.id).map(u => u.id), { t: 'transfer', id: tgt.id });
+      const tgt = this.pick(x, y, u => u.ship && (u.side === this.me || u.disabled));
+      if (tgt && sel.length) issue(sel.filter(u => u.id !== tgt.id).map(u => u.id), { t: 'transfer', id: tgt.id });
       else w.log('Crew transfer: tap one of our ships, or a derelict.', 'note');
       s.setMode('none'); return;
     }
@@ -274,8 +272,8 @@ export class BattleScene extends Phaser.Scene {
       if (station) this.setRally(x, y, enemy);
       s.setMode('none'); return;
     }
-    if (s.mode.startsWith('patrol-')) { if (sel.length) w.patrol(sel.map(u => u.id), s.mode.slice(7) as 'circle' | 'square' | 'eight', x, y); s.setMode('none'); return; }
-    if (s.mode === 'amove') { if (sel.length) w.issue(sel.map(u => u.id), { t: 'amove', x, y }); s.setMode('none'); return; }
+    if (s.mode.startsWith('patrol-')) { if (sel.length) s.send({ c: 'patrol', ids: sel.map(u => u.id), shape: s.mode.slice(7) as 'circle' | 'square' | 'eight', x, y }); s.setMode('none'); return; }
+    if (s.mode === 'amove') { issue(sel.map(u => u.id), { t: 'amove', x, y }); s.setMode('none'); return; }
 
     const order = () => {
       if (!sel.length) {
@@ -285,26 +283,26 @@ export class BattleScene extends Phaser.Scene {
       }
       const ids = sel.map(u => u.id);
       const post = [enemy, other].find(u => u && u.def.key === 'n_post');
-      if (post && sel.some(u => u.def.role === 'warship')) { w.issue(ids, { t: 'seize', id: post.id }); return true; }
-      if (enemy && enemy.disabled && enemy.ship) { w.issue(ids, { t: 'transfer', id: enemy.id }); return true; }
-      if (enemy) { w.issue(ids, { t: 'attack', id: enemy.id }); return true; }
-      if (planetIdx >= 0 && sel.some(u => u.def.colonist) && w.planets[planetIdx].owner === NEUTRAL) { w.issue(ids, { t: 'colonize', planet: planetIdx }); return true; }
+      if (post && sel.some(u => u.def.role === 'warship')) { issue(ids, { t: 'seize', id: post.id }); return true; }
+      if (enemy && enemy.disabled && enemy.ship) { issue(ids, { t: 'transfer', id: enemy.id }); return true; }
+      if (enemy) { issue(ids, { t: 'attack', id: enemy.id }); return true; }
+      if (planetIdx >= 0 && sel.some(u => u.def.colonist) && w.planets[planetIdx].owner === NEUTRAL) { issue(ids, { t: 'colonize', planet: planetIdx }); return true; }
       const node = w.nodes.find(n => Math.hypot(n.x - x, n.y - y) < 22);
       const freighters = sel.filter(u => u.def.cargo);
-      if (node && freighters.length) { for (const f of freighters) { f.mineKind = node.kind; f.cargo = null; f.order = { t: 'mine' }; } if (freighters.length === sel.length) return true; }
+      if (node && freighters.length) { s.send({ c: 'haul', ids: freighters.map(f => f.id), kind: node.kind }); if (freighters.length === sel.length) return true; }
       const rest = sel.filter(u => !(node && u.def.cargo));
-      w.issue(rest.map(u => u.id), { t: 'move', x, y });
+      issue(rest.map(u => u.id), { t: 'move', x, y });
       return true;
     };
 
     if (kind === 'right') { order(); return; }
     if (own) {
       const now = this.time.now;
-      if (own.disabled && sel.length && !sel.includes(own)) { w.issue(sel.map(u => u.id), { t: 'transfer', id: own.id }); return; }
+      if (own.disabled && sel.length && !sel.includes(own)) { issue(sel.map(u => u.id), { t: 'transfer', id: own.id }); return; }
       if (this.lastTap.id === own.id && now - this.lastTap.t < 350) {
         // double tap/click: select all of this type in view
         const v = s.view;
-        s.select(w.units.filter(u => u.side === 0 && u.def.key === own.def.key && u.x > v.x && u.x < v.x + v.w && u.y > v.y && u.y < v.y + v.h).map(u => u.id));
+        s.select(w.units.filter(u => u.side === this.me && u.def.key === own.def.key && u.x > v.x && u.x < v.x + v.w && u.y > v.y && u.y < v.y + v.h).map(u => u.id));
       } else if (shift) s.toggleSelect(own.id);
       else if (kind === 'touch' && sel.length && own.def.role === 'station') order();
       else s.select([own.id]);
@@ -325,8 +323,8 @@ export class BattleScene extends Phaser.Scene {
 
   private setRally(x: number, y: number, enemy?: Unit) {
     const w = this.s.world;
-    w.setRally(0, enemy ? enemy.x : x, enemy ? enemy.y : y, !!enemy);
-    w.fx.markers.push({ x, y, t: w.time, kind: enemy ? 'attack' : 'move' });
+    this.s.send({ c: 'rally', x: enemy ? enemy.x : x, y: enemy ? enemy.y : y, attack: !!enemy });
+    w.fx.markers.push({ x, y, t: w.time, kind: enemy ? 'attack' : 'move', side: this.me });
     w.log(enemy ? 'Rally point set on the enemy: new warships will attack-move there.' : 'Rally point set. New warships will gather there.', 'note');
     this.s.emit();
   }
@@ -350,7 +348,7 @@ export class BattleScene extends Phaser.Scene {
       case 'KeyA': if (s.ownSelected().length) s.setMode('amove'); break;
       case 'KeyS': s.stop(); break;
       case 'KeyQ': s.selectArmy(); break;
-      case 'KeyT': if (s.world.superReady(0)) { if (s.world.superNeedsTarget(0)) s.setMode('super'); else s.world.castSuper(0); } break;
+      case 'KeyT': if (s.world.superReady(this.me)) { if (s.world.superNeedsTarget(this.me)) s.setMode('super'); else s.send({ c: 'super', x: 0, y: 0 }); } break;
       case 'KeyC': if (s.canTransfer()) s.setMode('transfer'); break;
       case 'KeyL': s.setMode('stasis'); break;
       case 'KeyH': this.home(); break;
@@ -362,7 +360,7 @@ export class BattleScene extends Phaser.Scene {
     }
   }
   home() {
-    const w = this.s.world, st = w.map.starts[0], b = w.starbase(0) ?? st;
+    const w = this.s.world, st = w.map.starts[this.me], b = w.starbase(this.me) ?? st;
     const a = Math.atan2(WORLD.h / 2 - b.y, WORLD.w / 2 - b.x);
     this.cameras.main.centerOn(b.x + Math.cos(a) * 100, b.y + Math.sin(a) * 100);
   }
@@ -370,7 +368,7 @@ export class BattleScene extends Phaser.Scene {
   // ------------------------------------------------------------------ frame
   update(_time: number, delta: number) {
     const s = this.s, w = s.world;
-    s.tick(delta / 1000);
+    s.tick();
     const cam = this.cameras.main;
     if (s.requestCamera) { cam.centerOn(s.requestCamera.x, s.requestCamera.y); s.requestCamera = null; }
     if (s.requestZoom !== null) { this.zoomStep(s.requestZoom); s.requestZoom = null; }
@@ -465,17 +463,17 @@ export class BattleScene extends Phaser.Scene {
       const dome = this.domes[i], tag = this.ownerTags[i];
       if (!w.isExplored(p.x, p.y)) { dome.setVisible(false); this.status[i].setVisible(false); tag.setVisible(false); return; }
       tag.setVisible(true);
-      const tagText = p.owner === NEUTRAL ? 'NEUTRAL' : p.owner === 0 ? `${w.players[0].sp.short.toUpperCase()} COLONY` : `${w.players[p.owner].sp.short.toUpperCase()} OCCUPIED`;
+      const tagText = p.owner === NEUTRAL ? 'NEUTRAL' : p.owner === this.me ? `${w.players[this.me].sp.short.toUpperCase()} COLONY` : `${w.players[p.owner].sp.short.toUpperCase()} OCCUPIED`;
       if (tag.text !== tagText) tag.setText(tagText).setColor(p.owner === NEUTRAL ? '#b0a080' : w.players[p.owner].colour);
       // takeover / settling progress, drawn on the planet itself
-      let lab = '', frac = 0, col = this.pc(0);
+      let lab = '', frac = 0, col = this.pc(this.me);
       if (p.capture) {
         frac = p.capture.t / 20; col = this.pc(p.capture.side);
-        lab = p.capture.side === 0 ? 'CAPTURING' : w.allied(0, p.capture.side) ? 'ALLY CAPTURING' : `${w.adj(p.capture.side).toUpperCase()} INVASION`;
+        lab = p.capture.side === this.me ? 'CAPTURING' : w.allied(this.me, p.capture.side) ? 'ALLY CAPTURING' : `${w.adj(p.capture.side).toUpperCase()} INVASION`;
         g.lineStyle(2, col, Math.floor(t * 4) % 2 ? 0.9 : 0.35); g.strokeCircle(p.x, p.y, p.r + 2);
       } else {
         const c = w.units.find(u => u.order.t === 'colonize' && u.order.planet === i && u.colonizeTimer > 0);
-        if (c && w.visibleTo(0, c)) { frac = c.colonizeTimer / 4; col = this.pc(c.side); lab = c.side === 0 ? 'SETTLING' : `${w.adj(c.side).toUpperCase()} SETTLING`; }
+        if (c && w.visibleTo(this.me, c)) { frac = c.colonizeTimer / 4; col = this.pc(c.side); lab = c.side === this.me ? 'SETTLING' : `${w.adj(c.side).toUpperCase()} SETTLING`; }
       }
       this.statusBar(this.status[i], p.x, p.y + p.r + 25, lab, frac, col);
       if (p.owner !== NEUTRAL) {
@@ -487,6 +485,7 @@ export class BattleScene extends Phaser.Scene {
     });
     // markers
     for (const m of w.fx.markers) {
+      if (m.side !== this.me && m.side !== NEUTRAL) continue;   // only our own order markers
       const a = (t - m.t) / 0.8;
       if (m.kind === 'snare') { g.lineStyle(2, COL.stasis, 1 - a); g.strokeCircle(m.x, m.y, SPECIALS.snare.radius * (0.4 + a * 0.6)); continue; }
       g.lineStyle(1, m.kind === 'attack' ? 0xe8636a : m.kind === 'seize' ? 0xf5c77e : m.kind === 'transfer' ? 0x9dffb0 : COL.select, 1 - a);
@@ -504,13 +503,13 @@ export class BattleScene extends Phaser.Scene {
     if (s.mode.startsWith('patrol-')) { g.lineStyle(1, COL.select, 0.8); g.strokeCircle(this.hover.x, this.hover.y, 4); }
     // mode previews
     if (s.mode === 'super') {
-      const bar = w.players[0].sp.superweapon === 'barrage';
+      const bar = w.players[this.me].sp.superweapon === 'barrage';
       g.lineStyle(1, bar ? 0xffb070 : COL.stasis, 0.9); dashedCircle(g, this.hover.x, this.hover.y, bar ? SPECIALS.barrage.radius : SPECIALS.snare.radius, 28, t * 0.3);
     }
     if (s.mode === 'transfer') for (const u of s.ownSelected()) if (u.ship) { g.lineStyle(1, 0x9dffb0, 0.5); dashedCircle(g, u.x, u.y, SPECIALS.transfer.range, 36, t * 0.2); }
     if (s.mode === 'rally') this.flag(g, this.hover.x, this.hover.y, 0.6);
     // rally point: a flag, and a dashed line from the starbase while it is selected
-    const rp = w.players[0].rally, sb = w.starbase(0);
+    const rp = w.players[this.me].rally, sb = w.starbase(this.me);
     if (rp && sb) {
       const showLine = s.selected.has(sb.id) || s.mode === 'rally';
       if (showLine) { g.lineStyle(1, rp.attack ? 0xe8636a : COL.select, 0.6); dashLine(g, sb.x, sb.y, rp.x, rp.y); }
@@ -518,7 +517,7 @@ export class BattleScene extends Phaser.Scene {
     }
     // incoming rail barrages
     for (const st of w.strikes) {
-      if (!this.visPoint(st.x, st.y) && st.side !== 0) continue;
+      if (!this.visPoint(st.x, st.y) && st.side !== this.me) continue;
       const k = Math.max(0, (st.at - t) / SPECIALS.barrage.delay), blink = Math.floor(t * 8) % 2;
       g.lineStyle(1, 0xff7a3a, blink ? 0.9 : 0.4); g.strokeCircle(st.x, st.y, st.r); g.strokeCircle(st.x, st.y, st.r * k);
       g.lineBetween(st.x - 6, st.y, st.x + 6, st.y); g.lineBetween(st.x, st.y - 6, st.x, st.y + 6);
@@ -535,7 +534,7 @@ export class BattleScene extends Phaser.Scene {
         spr.setDepth(u.def.role === 'station' ? 8 : u.def.role === 'fighter' ? 12 : 10);
         this.sprites.set(u.id, spr);
       }
-      const live = u.side === 0 || (u.def.role === 'station' ? w.isLive(u.x, u.y) : w.visibleTo(0, u));
+      const live = u.side === this.me || (u.def.role === 'station' ? w.isLive(u.x, u.y) : w.visibleTo(this.me, u));
       const ghost = !live && u.def.role === 'station' && w.isExplored(u.x, u.y);
       spr.setVisible(live || ghost);
       if (u.def.key === 'n_post') {
@@ -543,7 +542,7 @@ export class BattleScene extends Phaser.Scene {
         const col = u.side === NEUTRAL ? NEUTRAL_COLOUR : w.players[u.side].colour;
         if (pl && pl.style.color !== col) pl.setColor(col);
         if (ps) {
-          if (u.capture && (live || ghost)) this.statusBar(ps, u.x, u.y + 44, u.capture.side === 0 ? 'SEIZING' : `${w.adj(u.capture.side).toUpperCase()} SEIZING`, u.capture.t / 12, this.pc(u.capture.side));
+          if (u.capture && (live || ghost)) this.statusBar(ps, u.x, u.y + 44, u.capture.side === this.me ? 'SEIZING' : `${w.adj(u.capture.side).toUpperCase()} SEIZING`, u.capture.t / 12, this.pc(u.capture.side));
           else ps.setVisible(false);
         }
       }
@@ -600,8 +599,8 @@ export class BattleScene extends Phaser.Scene {
       }
       if (frozen) { f.lineStyle(1, COL.stasis, 0.8); f.strokeCircle(Math.round(u.x), Math.round(u.y), u.def.radius + 3); }
       const selected = s.selected.has(u.id);
-      if (selected) brackets(f, u.x, u.y, u.def.radius + 3, u.side === 0 ? COL.select : w.hostile(0, u.side) ? 0xe8636a : this.pc(u.side));
-      else if (u.side !== 0 && u.side !== NEUTRAL && u.ship && this.zoomIdx >= 2) {
+      if (selected) brackets(f, u.x, u.y, u.def.radius + 3, u.side === this.me ? COL.select : w.hostile(this.me, u.side) ? 0xe8636a : this.pc(u.side));
+      else if (u.side !== this.me && u.side !== NEUTRAL && u.ship && this.zoomIdx >= 2) {
         // a small owner tick so every fleet reads in its player's colour
         f.fillStyle(this.pc(u.side), 0.9); f.fillRect(Math.round(u.x) - 1, Math.round(u.y + u.def.radius + 2), 3, 1);
       }
@@ -623,7 +622,7 @@ export class BattleScene extends Phaser.Scene {
     }
     // shield hits: the whole bubble flashes in the faction's shield colour, brightest where the shot landed
     for (const h of w.fx.shieldHits) {
-      const u = w.get(h.id); if (!u || !w.visibleTo(0, u)) continue;
+      const u = w.get(h.id); if (!u || !w.visibleTo(this.me, u)) continue;
       const sc = this.scol(u.side), R = u.def.radius + 3;
       if (h.down) {   // collapse: the bubble bursts into fragments
         const a = Math.max(0, 1 - (t - h.t) / 0.6), rr = R + (1 - a) * 12;
@@ -747,7 +746,7 @@ export class BattleScene extends Phaser.Scene {
     }
   }
   private flag(g: Phaser.GameObjects.Graphics, x: number, y: number, a: number, attack = false) {
-    const c = attack ? 0xe8636a : this.pc(0);
+    const c = attack ? 0xe8636a : this.pc(this.me);
     x = Math.round(x); y = Math.round(y);
     g.fillStyle(0xd0d0d0, a); g.fillRect(x, y - 12, 1, 12);
     const wave = Math.floor(this.time.now / 250) % 2;

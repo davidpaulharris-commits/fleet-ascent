@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.8 alpha)
+# Fleet Ascent: The Lumen Wars (v0.9 alpha)
 
 A slow-paced, top-down 16-bit space strategy game in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -42,6 +42,8 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - Stations recover slowly (shields only after 8s without being hit), repair only when not under fire, and launch laser buoys when attacked (45s reload)
 - Rally points: select your starbase, then tap or right-click the map (a flag and dashed line); set it on an enemy to attack-move there.
   Freighters ignore it. New ships launch clear of the station
+- Comeback help: freighters run for cover under a friendly station when enemy warships close in; with almost no warships left
+  you go on an emergency footing (2.5x starbase Alloy, a free light ship every 40s until you rebuild); bot sieges that make no progress pull back to regroup
 - Ship specials fire on their own by default; switch Auto off on the ship card
 - Weapon energy and torpedoes, rearming, power modes, stances, patrols, control groups, ion storms, warp-core shockwaves, three-layer fog of war
 - Yellow / red alert, planet owner tags in each player's colour, twinkling station navigation lights, drifting nebula glow
@@ -53,6 +55,15 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   explosions by ship size, shockwaves, station death, specials and superweapons, yellow-alert chime and red-alert klaxon, ship ready and research chimes
 - Battle sounds come from where they happen (panned, quieter off-screen) and only for what your sensors can see
 - Volume sliders and mute in the main menu and the game menu; SND button in the top bar mutes
+
+**Online play**
+- Main menu → Online. One player hosts: picks the map and alliance, and sets each other seat to Friend or Bot.
+  Friends join with the 4-letter room code, the invite link (`?join=CODE`) or the lobby's QR code, then choose their own species and colour
+- The host's browser runs the battle. Every other player sends orders and gets a snapshot of what their own sensors can see 5 times a second
+  (fog of war is kept per player). No pausing or speed changes online; a player who drops out for 15s is replaced by a bot
+- Messages go through Supabase Realtime broadcast channels (no database tables). Put the project URL and anon key in `src/net/config.ts`
+  (or Netlify environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`). Without them, online play only links tabs on one computer
+- About 5 messages a second per friend: Supabase's free plan allows 2 million messages a month
 
 **HUD**
 - The insignia (top left, or J) pauses and opens the game menu with the captain's log down the side
@@ -89,6 +100,10 @@ src/
   hud/hud.ts             menus, skirmish setup and the Bridge Console overlay
   hud/menuScene.ts       animated menu background
   audio/audio.ts         music player and synthesised sound effects
+  net/online.ts          lobby (room codes, QR), host and client links
+  net/sync.ts            per-player snapshots: what each seat can see
+  net/transport.ts       Supabase Realtime channels (or same-computer BroadcastChannel)
+  net/config.ts          Supabase project URL and anon key
 public/music/            the four music tracks (copied into the build as music/)
   style.css              the Bridge Console look
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)

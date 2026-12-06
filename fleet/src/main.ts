@@ -3,7 +3,7 @@ import '@fontsource/jersey-10/400.css';
 import './style.css';
 import { BattleScene } from './scenes/BattleScene';
 import { Session } from './game/Session';
-import { Hud } from './hud/hud';
+import { Hud, type LaunchOpts } from './hud/hud';
 import { audio } from './audio/audio';
 import { MAPS, type Difficulty, type GameSetup, type SpeciesId } from './game/data';
 
@@ -11,10 +11,13 @@ let game: Phaser.Game | null = null;
 let session: Session | null = null;
 const params = new URLSearchParams(location.search);
 
-const hud = new Hud(document.getElementById('app')!, (g) => launch(g), () => quit());
+(window as any).__faAudio = audio;
+const hud = new Hud(document.getElementById('app')!, (g, o) => launch(g, false, o), () => quit());
 
-function launch(g: GameSetup, autoplay = false) {
-  session = new Session(g, autoplay);
+function launch(g: GameSetup, autoplay = false, o: LaunchOpts = {}) {
+  session?.net?.leave();
+  session = new Session(g, autoplay, o.me ?? 0);
+  if (o.net) session.net = o.net(session);
   if (params.has('speed')) session.speed = +params.get('speed')!;
   document.body.classList.add('ingame');
   hud.attach(session);
@@ -50,15 +53,18 @@ function hookSound(s: Session) {
   audio.music('battle');
   audio.duck(false);
   w.onSfx = (name, x, y, side) => {
-    if (BRIDGE.has(name) || x < 0) { audio.play(name); return; }
-    if (side !== 0 && !w.isLive(x, y)) return;
+    // bridge sounds (ship ready, research, alerts, an ally's war cry) are only for the seat they concern
+    if (BRIDGE.has(name) || x < 0) { if (side === s.me) audio.play(name); return; }
+    if (name === 'warcry' && w.allied(s.me, side)) { audio.play(name); return; }
+    if (side !== s.me && !w.isLive(x, y)) return;
     const v = s.view, cx = v.x + v.w / 2, cy = v.y + v.h / 2, half = Math.max(v.w, v.h) / 2;
     const d = Math.hypot(x - cx, y - cy);
     const near = d < half * 0.85 ? 1 : Math.max(0, 1 - (d - half * 0.85) / (half * 0.8));
     const zoom = Math.sqrt(Math.min(1, 640 / Math.max(320, v.w)));   // zoomed right out: a quieter wash
     audio.play(name, near * zoom * (s.speed > 2 ? 0.8 : 1), (x - cx) / half * 0.8);
   };
-  w.onCondition = (c) => {
+  w.onCondition = (c, viewer) => {
+    if (viewer !== s.me) return;
     if (c === 'red') { audio.play('red'); audio.duck(true, 0.55); setTimeout(() => { if (!document.querySelector('#gmenu:not([hidden])')) audio.duck(false); }, 2600); }
     else if (c === 'yellow') audio.play('yellow');
     else audio.play('green');
@@ -66,11 +72,23 @@ function hookSound(s: Session) {
 }
 
 function quit() {
+  session?.net?.leave();
   if (game && game.scene.getScene('battle')) game.scene.stop('battle');
   hud.detach();
   session = null;
   document.body.classList.remove('ingame', 'cond-yellow', 'cond-red');
 }
+
+// Online host: if this tab is hidden, browsers pause the game loop, which would freeze everyone's battle.
+// Keep the battle running (at a slower beat) until the tab is visible again.
+let lastBg = 0;
+setInterval(() => {
+  if (!document.hidden || session?.net?.role !== 'host') { lastBg = performance.now(); return; }
+  const now = performance.now();
+  let left = Math.min(2, (now - lastBg) / 1000);
+  lastBg = now;
+  while (left > 0.001) { const d = Math.min(0.1, left); session.tick(d); left -= d; }
+}, 100);
 
 document.fonts?.load('20px "Jersey 10"').catch(() => {});
 // ?autoplay[&map=trinity&diff=admiral&p=uesc,kharr,mars&ally=1] runs a bot-vs-bot game for testing

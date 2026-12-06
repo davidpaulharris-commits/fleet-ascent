@@ -1,7 +1,7 @@
 // The simulation. Pure TypeScript, no Phaser: the scene only draws what's here.
 // Side 0 is always the human player; sides 1.. are bots. NEUTRAL owns trading posts and unsettled planets.
 import {
-  DEFS, RESEARCH, CMD, ECON, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, WORLD, FOG, STATION, SPECIES, MAPS, NEUTRAL, setMap,
+  DEFS, RESEARCH, CMD, ECON, EMERGENCY, FLEE, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, WORLD, FOG, STATION, SPECIES, MAPS, NEUTRAL, setMap,
   STANCES, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape, type SpeciesId, type SpeciesDef,
   type GameSetup, type MapDef,
 } from './data';
@@ -16,6 +16,21 @@ export type Order =
   | { t: 'seize'; id: number }
   | { t: 'transfer'; id: number }
   | { t: 'patrol'; pts: { x: number; y: number }[]; i: number; shape: PatrolShape };
+
+/** Everything a player can tell their fleet to do. In an online game these travel from each player's screen to the host. */
+export type Command =
+  | { c: 'issue'; ids: number[]; order: Order }
+  | { c: 'patrol'; ids: number[]; shape: PatrolShape; x: number; y: number }
+  | { c: 'super'; x: number; y: number }
+  | { c: 'stasis'; ids: number[]; target: number }
+  | { c: 'build' | 'cancel' | 'research'; key: string }
+  | { c: 'rally'; x: number; y: number; attack: boolean }
+  | { c: 'unrally' }
+  | { c: 'power'; ids: number[]; mode: PowerMode }
+  | { c: 'stance'; ids: number[]; stance: Stance }
+  | { c: 'auto'; ids: number[]; on: boolean }
+  | { c: 'repair' | 'buoy' | 'mine' | 'turret' | 'rearm' | 'stop'; ids: number[] }
+  | { c: 'haul'; ids: number[]; kind: 'alloy' | 'lumen' };
 
 export class Unit {
   id: number;
@@ -47,6 +62,7 @@ export class Unit {
   retreating = false;
   energy: number; torps: number; buoys: number; mines: number; turrets: number;
   supplyTimer = 0; buoyTimer = 0; mineTimer2 = 0; turretTimer = 0; warnedDry = false;
+  fleeUntil = -1;        // freighters: sheltering under a station until this time
   stance: Stance = 'defensive';
   armAt = 0;
   transferCd = 0;
@@ -80,18 +96,41 @@ export interface Player {
   incomeMult: number;
   rally: { x: number; y: number; attack: boolean } | null;
   nameIdx: number;
+  /** emergency footing: the fleet is (nearly) gone, so Alloy income rises and the yard rushes out free light ships */
+  emergency: boolean; guardTimer: number;
 }
 export interface Shock { x: number; y: number; r: number; max: number; dmg: number; side: Side; t: number; kind: 'core' | 'blast'; size: number; hit: Set<number> }
 export interface Strike { x: number; y: number; at: number; side: Side; r: number }
 export interface LogEntry { t: number; text: string; kind: 'info' | 'good' | 'bad' | 'alert' | 'note'; at?: { x: number; y: number } }
 export type Condition = 'green' | 'yellow' | 'red';
 
+/** Everything that depends on who is looking: one per human seat (fog of war, alerts, the captain's log). */
+export class View {
+  side: Side;
+  explored: Uint8Array;
+  exploredVersion = 0;
+  liveCircles: { x: number; y: number; r: number }[] = [];
+  knownSide = new Map<number, Side>();   // last owner seen for each station
+  logs: LogEntry[] = [];
+  condition: Condition = 'green';
+  condTimer = 0; yellowUntil = -99; engagedAt = -99;
+  engagedPos: { x: number; y: number } | null = null;
+  yellowPos: { x: number; y: number } | null = null;
+  yellowText = '';
+  lastAlert = -99; lastMineLog = -99; lastFleeLog = -99;
+  seenSides = new Set<Side>(); seenKinds = new Set<string>();
+  /** online: a seat on another screen. Its log entries are collected here and sent with the next snapshot. */
+  remote = false;
+  outbox: LogEntry[] = [];
+  constructor(side: Side, cells: number) { this.side = side; this.explored = new Uint8Array(cells); }
+}
+
 export interface FX {
   beams: { x1: number; y1: number; x2: number; y2: number; side: Side; t: number; stasis?: boolean }[];
   shieldHits: { id: number; ang: number; t: number; amt: number; down?: boolean }[];
   booms: { x: number; y: number; size: number; t: number }[];
   sparks: { x: number; y: number; t: number }[];
-  markers: { x: number; y: number; t: number; kind: 'move' | 'attack' | 'snare' | 'seize' | 'transfer' }[];
+  markers: { x: number; y: number; t: number; kind: 'move' | 'attack' | 'snare' | 'seize' | 'transfer'; side: Side }[];
   floaters: { x: number; y: number; t: number; text: string; color: string }[];
   transfers: { from: number; to: number; t: number; side: Side }[];
   buoyLaunch: { x: number; y: number; t: number }[];
@@ -115,38 +154,38 @@ export class World {
   strikes: Strike[] = [];
   players: Player[];
   fx: FX = { beams: [], shieldHits: [], booms: [], sparks: [], markers: [], floaters: [], transfers: [], buoyLaunch: [] };
-  logs: LogEntry[] = [];
   /** Winning team, once decided. */
   winner: number | null = null;
   paused = false;
   difficulty: Difficulty;
-  onLog: ((e: LogEntry) => void) | null = null;
+  /** A log entry for one viewer (human seat). */
+  onLog: ((e: LogEntry, viewer: Side) => void) | null = null;
   onResearch?: (side: Side, key: string) => void;
   /** Sound hook: an effect name, where it happened, and who caused it. */
   onSfx?: (name: string, x: number, y: number, side: Side) => void;
-  private sfx(name: string, x: number, y: number, side: Side) { this.onSfx?.(name, x, y, side); }
-  // ---- alert condition for the player: yellow = big enemy movement or enemies near our assets; red = we are fighting
-  condition: Condition = 'green';
-  onCondition?: (c: Condition) => void;
-  private condTimer = 0;
-  private yellowUntil = -99;
-  private engagedAt = -99;
-  private engagedPos: { x: number; y: number } | null = null;
-  private yellowPos: { x: number; y: number } | null = null;
-  private yellowText = '';
+  /** online host: sound events are also collected for the other players' screens */
+  sfxOut: [string, number, number, Side][] | null = null;
+  private sfx(name: string, x: number, y: number, side: Side) { this.onSfx?.(name, x, y, side); this.sfxOut?.push([name, Math.round(x), Math.round(y), side]); }
+  /** online client: a unit copied from the host's snapshot */
+  adopt(u: Unit) { this.units.push(u); this.byId.set(u.id, u); }
+  /** Alert condition changes for one viewer. */
+  onCondition?: (c: Condition, viewer: Side) => void;
   private nextId = 1;
   private visCache: Set<number>[] = [];
   private visTimer = 0;
-  private lastAlert = -99;
-  private lastMineLog = -99;
-  private seenSides = new Set<Side>();
-  private seenKinds = new Set<string>();
-  // ---- fog of war (player's team): explored cells + live sensor circles
+  // ---- per human seat: fog of war, alerts, log. `me` is whose view the getters below show (the seat on this screen).
   exW: number; exH: number;
-  explored: Uint8Array;
-  exploredVersion = 0;
-  liveCircles: { x: number; y: number; r: number }[] = [];
-  knownSide = new Map<number, Side>();   // last owner seen for each station
+  humans: Side[];
+  views = new Map<Side, View>();
+  me: Side = 0;
+  get v() { return this.views.get(this.me) ?? this.views.values().next().value!; }
+  get explored() { return this.v.explored; }
+  get exploredVersion() { return this.v.exploredVersion; }
+  get liveCircles() { return this.v.liveCircles; }
+  get knownSide() { return this.v.knownSide; }
+  get logs() { return this.v.logs; }
+  get condition() { return this.v.condition; }
+  isHuman(side: Side) { return this.views.has(side); }
 
   constructor(setup: GameSetup) {
     this.setup = setup;
@@ -154,7 +193,10 @@ export class World {
     setMap(this.map);
     this.difficulty = setup.difficulty;
     this.exW = Math.ceil(WORLD.w / FOG.cell); this.exH = Math.ceil(WORLD.h / FOG.cell);
-    this.explored = new Uint8Array(this.exW * this.exH);
+    this.humans = setup.players.map((p, i) => p.human ? i : -1).filter(i => i >= 0);
+    if (!this.humans.length) this.humans = [0];
+    for (const h of this.humans) this.views.set(h, new View(h, this.exW * this.exH));
+    this.me = this.humans[0];
     this.ion = this.map.ion;
     this.planets = this.map.planets.map(p => ({ name: p.name, x: p.x, y: p.y, r: p.r, owner: NEUTRAL, capture: null }));
     this.nodes = this.map.nodes.map(n => ({ kind: n.kind as 'alloy' | 'lumen', x: n.x, y: n.y }));
@@ -162,7 +204,7 @@ export class World {
       side, species: sp.species, sp: SPECIES[sp.species], colour: sp.colour, team: sp.team, human: sp.human, defeated: false,
       alloy: ECON.start.alloy, lumen: ECON.start.lumen, crew: ECON.start.crew, queue: [], research: new Set(), rq: null,
       superCd: SPECIALS.snare.firstCd, warcryUntil: -1, stats: { built: 0, lost: 0, destroyed: 0, mined: 0 },
-      incomeMult: sp.human ? 1 : DIFFICULTY[setup.difficulty].income, rally: null, nameIdx: 0,
+      incomeMult: sp.human ? 1 : DIFFICULTY[setup.difficulty].income, rally: null, nameIdx: 0, emergency: false, guardTimer: 0,
     }));
     this.visCache = this.players.map(() => new Set<number>());
     const cx = WORLD.w / 2, cy = WORLD.h / 2;
@@ -183,24 +225,33 @@ export class World {
       if (p.sp.superweapon === 'warcry') p.superCd = 60;
     });
     for (const post of this.map.posts) { const u = this.spawn('n_post', NEUTRAL, post.x, post.y, 0); u.name = post.name; }
-    const me = this.players[0];
-    const st0 = this.map.starts[0];
-    this.explore(st0.x, st0.y, FOG.startRadius);
+    for (const V of this.humans) {
+      const me = this.players[V], st0 = this.map.starts[V];
+      this.explore(st0.x, st0.y, FOG.startRadius, V);
+      const foes = this.players.filter(p => this.hostile(V, p.side)).map(p => p.sp.name);
+      const friends = this.players.filter(p => p.side !== V && this.allied(V, p.side)).map(p => p.sp.name);
+      this.tell(V, `Captain's log: ${this.map.name}. ${foes.join(' and ')} ${foes.length > 1 ? 'fleets have' : 'has a fleet'} in the system. ${me.sp.short} command orders us to hold the line.`, 'info');
+      if (friends.length) this.tell(V, `The ${friends.join(' and ')} fight alongside us. Allies share sensor readings.`, 'good');
+      this.tell(V, 'Tip: you start with freighters, a light ship and a line ship. Unlock other ships in the Research tab.', 'info');
+      this.tell(V, `Tip: order warships to seize ${this.map.posts[0]?.name ?? 'a trading post'} (select ships, then tap the station) for extra income and a place to rearm.`, 'info');
+    }
     this.computeVis();
-    const foes = this.players.filter(p => this.hostile(0, p.side)).map(p => p.sp.name);
-    const friends = this.players.filter(p => p.side !== 0 && this.allied(0, p.side)).map(p => p.sp.name);
-    this.log(`Captain's log: ${this.map.name}. ${foes.join(' and ')} ${foes.length > 1 ? 'fleets have' : 'has a fleet'} in the system. ${me.sp.short} command orders us to hold the line.`, 'info');
-    if (friends.length) this.log(`The ${friends.join(' and ')} fight alongside us. Allies share sensor readings.`, 'good');
-    this.log('Tip: you start with freighters, a light ship and a line ship. Unlock other ships in the Research tab.', 'info');
-    this.log(`Tip: order warships to seize ${this.map.posts[0]?.name ?? 'a trading post'} (select ships, then tap the station) for extra income and a place to rearm.`, 'info');
   }
 
   // ------------------------------------------------------------ helpers
-  log(text: string, kind: LogEntry['kind'] = 'info', at?: { x: number; y: number }) {
-    const e: LogEntry = { t: this.time, text, kind, at: at ? { x: at.x, y: at.y } : undefined };
-    this.logs.push(e); if (this.logs.length > 400) this.logs.shift();
-    this.onLog?.(e);
+  /** Add an entry to one viewer's captain's log (ignored if that side has no human on it). */
+  tell(viewer: Side, text: string, kind: LogEntry['kind'] = 'info', at?: { x: number; y: number }) {
+    const vw = this.views.get(viewer);
+    if (!vw) return;
+    const e: LogEntry = { t: this.time, text, kind, at: at ? { x: Math.round(at.x), y: Math.round(at.y) } : undefined };
+    vw.logs.push(e); if (vw.logs.length > 400) vw.logs.shift();
+    if (vw.remote) vw.outbox.push(e);
+    this.onLog?.(e, viewer);
   }
+  /** Log for this screen's seat (bots and notes from the HUD). */
+  log(text: string, kind: LogEntry['kind'] = 'info', at?: { x: number; y: number }) { this.tell(this.me, text, kind, at); }
+  /** Log for every human seat that has to hear about it. */
+  logAll(text: string, kind: LogEntry['kind'] = 'info', at?: { x: number; y: number }) { for (const V of this.humans) this.tell(V, text, kind, at); }
   team(side: Side) { return side === NEUTRAL ? -1 : this.players[side]?.team ?? -1; }
   hostile(a: Side, b: Side) { return a !== b && a !== NEUTRAL && b !== NEUTRAL && this.team(a) !== this.team(b); }
   allied(a: Side, b: Side) { return a !== NEUTRAL && b !== NEUTRAL && this.team(a) === this.team(b); }
@@ -224,28 +275,32 @@ export class World {
   isFrozen(u: Unit) { return u.frozenUntil > this.time; }
   visibleTo(side: Side, u: Unit) {
     if (u.side === side || this.allied(side, u.side)) return true;
-    if (u.def.role === 'station') return !this.players[side].human || this.isExplored(u.x, u.y);
+    if (u.def.role === 'station') return !this.views.has(side) || this.isExplored(u.x, u.y, side);
     return this.visCache[side]?.has(u.id) ?? false;
   }
   /** live = inside the current sensor range of one of our (or an ally's) ships, stations, buoys or colonies */
-  isLive(x: number, y: number) {
-    for (const c of this.liveCircles) { const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy <= c.r * c.r) return true; }
+  isLive(x: number, y: number, viewer = this.me) {
+    const vw = this.views.get(viewer); if (!vw) return true;
+    for (const c of vw.liveCircles) { const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy <= c.r * c.r) return true; }
     return false;
   }
-  isExplored(x: number, y: number) {
+  isExplored(x: number, y: number, viewer = this.me) {
+    const vw = this.views.get(viewer); if (!vw) return true;
     const cx = Math.floor(x / FOG.cell), cy = Math.floor(y / FOG.cell);
     if (cx < 0 || cy < 0 || cx >= this.exW || cy >= this.exH) return false;
-    return this.explored[cy * this.exW + cx] === 1;
+    return vw.explored[cy * this.exW + cx] === 1;
   }
-  explore(x: number, y: number, r: number) {
+  explore(x: number, y: number, r: number, viewer = this.me) {
+    const vw = this.views.get(viewer); if (!vw) return;
+    const ex = vw.explored;
     const c = FOG.cell, x0 = Math.max(0, Math.floor((x - r) / c)), x1 = Math.min(this.exW - 1, Math.floor((x + r) / c));
     const y0 = Math.max(0, Math.floor((y - r) / c)), y1 = Math.min(this.exH - 1, Math.floor((y + r) / c));
     let changed = false;
     for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
       const dx = (cx + 0.5) * c - x, dy = (cy + 0.5) * c - y;
-      if (dx * dx + dy * dy <= r * r) { const i = cy * this.exW + cx; if (!this.explored[i]) { this.explored[i] = 1; changed = true; } }
+      if (dx * dx + dy * dy <= r * r) { const i = cy * this.exW + cx; if (!ex[i]) { ex[i] = 1; changed = true; } }
     }
-    if (changed) this.exploredVersion++;
+    if (changed) vw.exploredVersion++;
   }
   /** Nearest named place, for log entries. */
   placeName(x: number, y: number) {
@@ -287,23 +342,23 @@ export class World {
   }
   activeOf(side: Side, role: string) { return this.units.filter(u => !u.dead && u.side === side && u.def.role === role && u.parent < 0).length; }
   layMine(u: Unit) {
-    if (u.mines <= 0) { if (u.side === 0) this.log(`${u.name} is out of mines. Restock at a starbase or a held trading post.`, 'note'); return false; }
-    if (this.activeOf(u.side, 'mine') >= SPECIALS.mine.maxActive) { if (u.side === 0) this.log(`Minefield limit reached (${SPECIALS.mine.maxActive}).`, 'note'); return false; }
+    if (u.mines <= 0) { this.tell(u.side, `${u.name} is out of mines. Restock at a starbase or a held trading post.`, 'note'); return false; }
+    if (this.activeOf(u.side, 'mine') >= SPECIALS.mine.maxActive) { this.tell(u.side, `Minefield limit reached (${SPECIALS.mine.maxActive}).`, 'note'); return false; }
     u.mines--;
     const m = this.spawn('c_mine', u.side, u.x - Math.cos(u.angle) * 12, u.y - Math.sin(u.angle) * 12, 0);
     m.armAt = this.time + SPECIALS.mine.arm;
     return true;
   }
   deployTurret(u: Unit) {
-    if (u.turrets <= 0) { if (u.side === 0) this.log(`${u.name} has no laser buoys left.`, 'note'); return false; }
-    if (this.activeOf(u.side, 'turret') >= SPECIALS.turret.maxActive) { if (u.side === 0) this.log(`Laser buoy limit reached (${SPECIALS.turret.maxActive}).`, 'note'); return false; }
+    if (u.turrets <= 0) { this.tell(u.side, `${u.name} has no laser buoys left.`, 'note'); return false; }
+    if (this.activeOf(u.side, 'turret') >= SPECIALS.turret.maxActive) { this.tell(u.side, `Laser buoy limit reached (${SPECIALS.turret.maxActive}).`, 'note'); return false; }
     u.turrets--;
     this.spawn('c_laserbuoy', u.side, u.x - Math.cos(u.angle) * 12, u.y - Math.sin(u.angle) * 12, 0);
-    if (u.side === 0) this.log(`Laser buoy deployed. ${u.turrets} left aboard ${u.name}.`, 'note');
+    this.tell(u.side, `Laser buoy deployed. ${u.turrets} left aboard ${u.name}.`, 'note');
     return true;
   }
   /** Patrol loops, centred on a point. Ships share one loop, spaced out along it. */
-  patrol(ids: number[], shape: PatrolShape, cx: number, cy: number) {
+  patrol(ids: number[], shape: PatrolShape, cx: number, cy: number, by: Side = NEUTRAL) {
     const pts: { x: number; y: number }[] = [];
     const clampP = (x: number, y: number) => ({ x: Math.max(12, Math.min(WORLD.w - 12, x)), y: Math.max(12, Math.min(WORLD.h - 12, y)) });
     if (shape === 'circle') for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; pts.push(clampP(cx + Math.cos(a) * 95, cy + Math.sin(a) * 95)); }
@@ -311,15 +366,15 @@ export class World {
     else for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2, d = 1 + Math.sin(t) ** 2; pts.push(clampP(cx + 150 * Math.cos(t) / d, cy + 150 * Math.sin(t) * Math.cos(t) / d)); }
     const us = ids.map(i => this.get(i)).filter((u): u is Unit => !!u && u.ship && !u.disabled);
     us.forEach((u, n) => { u.order = { t: 'patrol', pts, i: Math.floor(n * pts.length / Math.max(1, us.length)) % pts.length, shape }; u.retreating = false; });
-    this.fx.markers.push({ x: cx, y: cy, t: this.time, kind: 'move' });
+    this.fx.markers.push({ x: cx, y: cy, t: this.time, kind: 'move', side: by });
   }
   activeBuoys(side: Side) { return this.units.filter(u => !u.dead && u.side === side && u.def.role === 'buoy').length; }
   dropBuoy(u: Unit) {
-    if (u.buoys <= 0) { if (u.side === 0) this.log(`${u.name} has no buoys left. Restock at your starbase or a held trading post.`, 'note'); return false; }
-    if (this.activeBuoys(u.side) >= SPECIALS.buoy.maxActive) { if (u.side === 0) this.log(`Buoy limit reached (${SPECIALS.buoy.maxActive}).`, 'note'); return false; }
+    if (u.buoys <= 0) { this.tell(u.side, `${u.name} has no buoys left. Restock at your starbase or a held trading post.`, 'note'); return false; }
+    if (this.activeBuoys(u.side) >= SPECIALS.buoy.maxActive) { this.tell(u.side, `Buoy limit reached (${SPECIALS.buoy.maxActive}).`, 'note'); return false; }
     u.buoys--;
     this.spawn('c_buoy', u.side, u.x - Math.cos(u.angle) * 10, u.y - Math.sin(u.angle) * 10, 0);
-    if (u.side === 0) this.log(`Sensor buoy deployed. ${u.buoys} left aboard ${u.name}.`, 'note');
+    this.tell(u.side, `Sensor buoy deployed. ${u.buoys} left aboard ${u.name}.`, 'note');
     return true;
   }
   owned(side: Side) { return this.units.filter(u => u.side === side && !u.dead); }
@@ -339,8 +394,41 @@ export class World {
     return u;
   }
 
+  // ------------------------------------------------------------ commands from a player's screen (only their own ships obey)
+  apply(side: Side, cmd: Command) {
+    const own = (ids: number[]) => ids.map(i => this.get(i)).filter((u): u is Unit => !!u && u.side === side);
+    const ids = (ids: number[]) => own(ids).map(u => u.id);
+    switch (cmd.c) {
+      case 'issue': this.issue(ids(cmd.ids), cmd.order, true, side); break;
+      case 'patrol': this.patrol(ids(cmd.ids), cmd.shape, cmd.x, cmd.y, side); break;
+      case 'super': this.castSuper(side, cmd.x, cmd.y); break;
+      case 'stasis': {
+        const t = this.get(cmd.target); if (!t) break;
+        const casters = own(cmd.ids).filter(u => u.def.special === 'stasis' && u.specialCd <= 0).sort((a, b) => dist(a.x, a.y, t.x, t.y) - dist(b.x, b.y, t.x, t.y));
+        const c = casters[0];
+        if (c && !this.castStasis(c, t)) { this.issue([c.id], { t: 'attack', id: t.id }, true, side); this.tell(side, 'Stasis Lance: closing to range…', 'note'); }
+        break;
+      }
+      case 'build': this.queueBuild(side, cmd.key); break;
+      case 'cancel': this.cancelBuild(side, cmd.key); break;
+      case 'research': this.startResearch(side, cmd.key); break;
+      case 'rally': this.setRally(side, cmd.x, cmd.y, cmd.attack); break;
+      case 'unrally': this.players[side].rally = null; break;
+      case 'power': for (const u of own(cmd.ids)) u.power = cmd.mode; break;
+      case 'stance': for (const u of own(cmd.ids)) u.stance = cmd.stance; break;
+      case 'auto': for (const u of own(cmd.ids)) u.autoSpecial = cmd.on; break;
+      case 'repair': for (const u of own(cmd.ids)) if (u.def.special === 'repair') this.castRepair(u); break;
+      case 'buoy': for (const u of own(cmd.ids)) if (u.def.buoys) this.dropBuoy(u); break;
+      case 'mine': for (const u of own(cmd.ids)) if (u.def.mines) this.layMine(u); break;
+      case 'turret': for (const u of own(cmd.ids)) if (u.def.turrets) this.deployTurret(u); break;
+      case 'rearm': this.resupply(ids(cmd.ids)); break;
+      case 'stop': for (const u of own(cmd.ids)) { if (u.def.role === 'station') continue; u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; } break;
+      case 'haul': for (const u of own(cmd.ids)) if (u.def.cargo) { u.mineKind = cmd.kind; u.cargo = null; u.order = { t: 'mine' }; } break;
+    }
+  }
+
   // ------------------------------------------------------------ commands (player + bot)
-  issue(ids: number[], order: Order, marker = true) {
+  issue(ids: number[], order: Order, marker = true, by: Side = NEUTRAL) {
     const us = ids.map(i => this.get(i)).filter((u): u is Unit => !!u && u.ship && !u.disabled);
     if (!us.length) return;
     if (order.t === 'move' || order.t === 'amove') {
@@ -355,21 +443,21 @@ export class World {
         u.order = { t: order.t, x, y } as Order;
         u.retreating = false;
       });
-      if (marker) this.fx.markers.push({ x: order.x, y: order.y, t: this.time, kind: order.t === 'amove' ? 'attack' : 'move' });
+      if (marker) this.fx.markers.push({ x: order.x, y: order.y, t: this.time, kind: order.t === 'amove' ? 'attack' : 'move', side: by });
     } else if (order.t === 'colonize') {
       for (const u of us) if (u.def.colonist) u.order = order; else u.order = { t: 'move', x: this.planets[order.planet].x + (Math.random() - 0.5) * 60, y: this.planets[order.planet].y + this.planets[order.planet].r + 30 };
-      if (marker) this.fx.markers.push({ x: this.planets[order.planet].x, y: this.planets[order.planet].y, t: this.time, kind: 'move' });
+      if (marker) this.fx.markers.push({ x: this.planets[order.planet].x, y: this.planets[order.planet].y, t: this.time, kind: 'move', side: by });
     } else if (order.t === 'seize') {
       const post = this.get(order.id);
       for (const u of us) if (u.def.role === 'warship') { u.order = order; u.retreating = false; } else if (post) u.order = { t: 'move', x: post.x + (Math.random() - 0.5) * 80, y: post.y + 70 };
-      if (post && marker) this.fx.markers.push({ x: post.x, y: post.y, t: this.time, kind: 'seize' });
+      if (post && marker) this.fx.markers.push({ x: post.x, y: post.y, t: this.time, kind: 'seize', side: by });
     } else if (order.t === 'transfer') {
       const t = this.get(order.id);
       const u = us.filter(x => x.id !== order.id).sort((a, b) => b.crew - a.crew)[0];   // the best-crewed ship goes
-      if (u && t) { u.order = order; u.retreating = false; if (marker) this.fx.markers.push({ x: t.x, y: t.y, t: this.time, kind: 'transfer' }); }
+      if (u && t) { u.order = order; u.retreating = false; if (marker) this.fx.markers.push({ x: t.x, y: t.y, t: this.time, kind: 'transfer', side: by }); }
     } else {
       for (const u of us) { u.order = order; u.retreating = false; }
-      if (order.t === 'attack' && marker) { const t = this.get(order.id); if (t) this.fx.markers.push({ x: t.x, y: t.y, t: this.time, kind: 'attack' }); }
+      if (order.t === 'attack' && marker) { const t = this.get(order.id); if (t) this.fx.markers.push({ x: t.x, y: t.y, t: this.time, kind: 'attack', side: by }); }
     }
   }
   setRally(side: Side, x: number, y: number, attack: boolean) {
@@ -395,7 +483,7 @@ export class World {
   }
   queueBuild(side: Side, key: string) {
     const why = this.canQueue(side, key);
-    if (why) { if (side === 0) this.log(why + ' to build ' + DEFS[key].name + '.', 'note'); return false; }
+    if (why) { this.tell(side, why + ' to build ' + DEFS[key].name + '.', 'note'); return false; }
     this.players[side].queue.push({ key, prog: 0 });
     return true;
   }
@@ -414,8 +502,8 @@ export class World {
     const p = this.players[side];
     const r = RESEARCH.find(r => r.key === key)!;
     if (p.rq || p.research.has(key)) return false;
-    if (r.needs && !p.research.has(r.needs)) { if (side === 0) this.log(`${r.name} needs ${RESEARCH.find(x => x.key === r.needs)!.name} first.`, 'note'); return false; }
-    if (p.alloy < r.alloy || p.lumen < r.lumen) { if (side === 0) this.log(`Need ${r.alloy ? r.alloy + ' Alloy and ' : ''}${r.lumen} Lumen for ${r.name}.`, 'note'); return false; }
+    if (r.needs && !p.research.has(r.needs)) { this.tell(side, `${r.name} needs ${RESEARCH.find(x => x.key === r.needs)!.name} first.`, 'note'); return false; }
+    if (p.alloy < r.alloy || p.lumen < r.lumen) { this.tell(side, `Need ${r.alloy ? r.alloy + ' Alloy and ' : ''}${r.lumen} Lumen for ${r.name}.`, 'note'); return false; }
     p.alloy -= r.alloy; p.lumen -= r.lumen;
     p.rq = { key, prog: 0 };
     return true;
@@ -436,25 +524,25 @@ export class World {
           if (u.dead || !this.hostile(side, u.side) || u.def.role === 'station') continue;
           if (dist(u.x, u.y, x, y) <= SPECIALS.snare.radius) { u.frozenUntil = this.time + SPECIALS.snare.dur; n++; }
         }
-        this.fx.markers.push({ x, y, t: this.time, kind: 'snare' });
+        this.fx.markers.push({ x, y, t: this.time, kind: 'snare', side: NEUTRAL });
         this.sfx('snare', x, y, side);
-        if (side === 0) this.log(`Temporal Snare fired: ${n} enemy ship${n === 1 ? '' : 's'} frozen.`, 'good');
-        else if (n && this.units.some(u => u.side === 0 && dist(u.x, u.y, x, y) <= SPECIALS.snare.radius)) this.log('Our ships are caught in a UESC Temporal Snare!', 'bad', { x, y });
+        this.tell(side, `Temporal Snare fired: ${n} enemy ship${n === 1 ? '' : 's'} frozen.`, 'good');
+        for (const V of this.humans) if (V !== side && this.hostile(V, side) && this.units.some(u => u.side === V && dist(u.x, u.y, x, y) <= SPECIALS.snare.radius)) this.tell(V, 'Our ships are caught in a UESC Temporal Snare!', 'bad', { x, y });
         return true;
       }
       case 'warcry': {
         p.superCd = SPECIALS.warcry.cd; p.warcryUntil = this.time + SPECIALS.warcry.dur;
         const sb = this.starbase(side)!;
-        this.sfx('warcry', side === 0 || this.allied(0, side) ? -1 : sb.x, sb.y, side);
-        this.log(side === 0 ? 'War Cry! Every Kharr weapon burns hotter.' : this.allied(0, side) ? 'Our Kharr allies sound a war cry.' : 'The Kharr sound a war cry: their weapons burn hotter.', side === 0 ? 'good' : 'alert');
+        this.sfx('warcry', sb.x, sb.y, side);
+        for (const V of this.humans) this.tell(V, V === side ? 'War Cry! Every Kharr weapon burns hotter.' : this.allied(V, side) ? 'Our Kharr allies sound a war cry.' : 'The Kharr sound a war cry: their weapons burn hotter.', V === side ? 'good' : 'alert');
         return true;
       }
       case 'barrage': {
         p.superCd = SPECIALS.barrage.cd;
         this.strikes.push({ x, y, at: this.time + SPECIALS.barrage.delay, side, r: SPECIALS.barrage.radius });
         this.sfx('barrage', x, y, side);
-        if (side === 0) this.log('Rail Barrage incoming. Clear our own ships from the target area.', 'good');
-        else if (this.isLive(x, y)) this.log('Incoming Martian rail barrage!', 'alert', { x, y });
+        this.tell(side, 'Rail Barrage incoming. Clear our own ships from the target area.', 'good');
+        for (const V of this.humans) if (V !== side && this.isLive(x, y, V)) this.tell(V, 'Incoming Martian rail barrage!', 'alert', { x, y });
         return true;
       }
     }
@@ -508,35 +596,39 @@ export class World {
   }
 
   private updateCondition(dt: number) {
-    this.condTimer -= dt;
-    if (this.condTimer > 0) return;
-    this.condTimer = 0.5;
-    const enemies = this.units.filter(u => this.hostile(0, u.side) && u.def.role === 'warship' && !u.dead && !u.disabled && this.visibleTo(0, u));
+    for (const vw of this.views.values()) this.conditionFor(vw, dt);
+  }
+  private conditionFor(vw: View, dt: number) {
+    const V = vw.side;
+    vw.condTimer -= dt;
+    if (vw.condTimer > 0) return;
+    vw.condTimer = 0.5;
+    const enemies = this.units.filter(u => this.hostile(V, u.side) && u.def.role === 'warship' && !u.dead && !u.disabled && this.visibleTo(V, u));
     const assets: { x: number; y: number; n: string }[] = [];
-    const base = this.starbase(0); if (base) assets.push({ x: base.x, y: base.y, n: this.players[0].sp.station });
-    for (const p of this.planets) if (p.owner === 0) assets.push({ x: p.x, y: p.y, n: p.name });
-    for (const u of this.units) if (u.def.key === 'n_post' && u.side === 0) assets.push({ x: u.x, y: u.y, n: u.name });
+    const base = this.starbase(V); if (base) assets.push({ x: base.x, y: base.y, n: this.players[V].sp.station });
+    for (const p of this.planets) if (p.owner === V) assets.push({ x: p.x, y: p.y, n: p.name });
+    for (const u of this.units) if (u.def.key === 'n_post' && u.side === V) assets.push({ x: u.x, y: u.y, n: u.name });
     const strength = enemies.reduce((a, u) => a + u.def.cmd, 0);
     let near: string | null = null;
     for (const e of enemies) { const a = assets.find(a => dist(a.x, a.y, e.x, e.y) < 380); if (a) { near = a.n; break; } }
     if (strength >= 6 || near) {
-      this.yellowUntil = this.time + 12;
+      vw.yellowUntil = this.time + 12;
       const cx = enemies.reduce((a, u) => a + u.x, 0) / enemies.length, cy = enemies.reduce((a, u) => a + u.y, 0) / enemies.length;
-      this.yellowPos = { x: cx, y: cy };
+      vw.yellowPos = { x: cx, y: cy };
       const who = this.adj(enemies[0].side);
-      this.yellowText = near ? `${enemies.length} ${who} warship${enemies.length === 1 ? '' : 's'} closing on ${near}` : `a ${who} fleet of ${enemies.length} warships is on the move ${this.placeName(cx, cy)}`;
+      vw.yellowText = near ? `${enemies.length} ${who} warship${enemies.length === 1 ? '' : 's'} closing on ${near}` : `a ${who} fleet of ${enemies.length} warships is on the move ${this.placeName(cx, cy)}`;
     }
-    const c: Condition = this.time - this.engagedAt < 8 ? 'red' : this.time < this.yellowUntil ? 'yellow' : 'green';
-    if (c === this.condition) return;
-    const was = this.condition;
-    this.condition = c;
-    if (c === 'red') this.log(`Red alert! We are engaging the enemy ${this.engagedPos ? this.placeName(this.engagedPos.x, this.engagedPos.y) : ''}.`, 'alert', this.engagedPos ?? undefined);
-    else if (c === 'yellow') this.log(was === 'red' ? 'Engagement over. Holding at yellow alert.' : `Yellow alert: ${this.yellowText}.`, was === 'red' ? 'info' : 'alert', this.yellowPos ?? undefined);
-    else this.log('Condition green. Sensors show no immediate threat.', 'good');
-    this.onCondition?.(c);
+    const c: Condition = this.time - vw.engagedAt < 8 ? 'red' : this.time < vw.yellowUntil ? 'yellow' : 'green';
+    if (c === vw.condition) return;
+    const was = vw.condition;
+    vw.condition = c;
+    if (c === 'red') this.tell(V, `Red alert! We are engaging the enemy ${vw.engagedPos ? this.placeName(vw.engagedPos.x, vw.engagedPos.y) : ''}.`, 'alert', vw.engagedPos ?? undefined);
+    else if (c === 'yellow') this.tell(V, was === 'red' ? 'Engagement over. Holding at yellow alert.' : `Yellow alert: ${vw.yellowText}.`, was === 'red' ? 'info' : 'alert', vw.yellowPos ?? undefined);
+    else this.tell(V, 'Condition green. Sensors show no immediate threat.', 'good');
+    this.onCondition?.(c, V);
   }
 
-  private computeVis() {
+  computeVis(quiet = false) {
     const teams = new Map<number, { x: number; y: number; r: number }[]>();
     for (const u of this.units) {
       if (u.dead || u.side === NEUTRAL) continue;
@@ -556,19 +648,23 @@ export class World {
       sets.set(t, set);
     }
     this.players.forEach((p, side) => { this.visCache[side] = sets.get(p.team) ?? new Set(); });
-    this.liveCircles = teams.get(this.players[0].team) ?? [];
-    for (const e of this.liveCircles) this.explore(e.x, e.y, e.r);
-    for (const u of this.units) if (!u.dead && u.def.role === 'station' && this.isLive(u.x, u.y)) this.knownSide.set(u.id, u.side);
-    for (const id of this.visCache[0]) {
-      const u = this.byId.get(id);
-      if (!u || u.dead || !this.hostile(0, u.side)) continue;
-      if (!this.seenSides.has(u.side) && u.def.role !== 'station') {
-        this.seenSides.add(u.side);
-        this.log(`Contact: ${this.adj(u.side)} ${u.def.name} sighted ${this.placeName(u.x, u.y)}.`, 'alert', u);
-      }
-      if (u.def.cmd >= 4 && !this.seenKinds.has(u.def.key)) {
-        this.seenKinds.add(u.def.key);
-        this.log(`Sensors: a ${this.adj(u.side)} ${u.def.name} is in the system!`, 'alert', u);
+    for (const vw of this.views.values()) {
+      const V = vw.side;
+      vw.liveCircles = teams.get(this.players[V].team) ?? [];
+      for (const e of vw.liveCircles) this.explore(e.x, e.y, e.r, V);
+      for (const u of this.units) if (!u.dead && u.def.role === 'station' && this.isLive(u.x, u.y, V)) vw.knownSide.set(u.id, u.side);
+      for (const id of this.visCache[V]) {
+        const u = this.byId.get(id);
+        if (!u || u.dead || !this.hostile(V, u.side)) continue;
+        if (quiet) continue;
+        if (!vw.seenSides.has(u.side) && u.def.role !== 'station') {
+          vw.seenSides.add(u.side);
+          this.tell(V, `Contact: ${this.adj(u.side)} ${u.def.name} sighted ${this.placeName(u.x, u.y)}.`, 'alert', u);
+        }
+        if (u.def.cmd >= 4 && !vw.seenKinds.has(u.def.key)) {
+          vw.seenKinds.add(u.def.key);
+          this.tell(V, `Sensors: a ${this.adj(u.side)} ${u.def.name} is in the system!`, 'alert', u);
+        }
       }
     }
   }
@@ -580,7 +676,8 @@ export class World {
       const side = p.side;
       const sb = this.starbase(side);
       const m = p.incomeMult;
-      if (sb) { p.alloy += ECON.baseIncome.alloy * dt * m; p.lumen += ECON.baseIncome.lumen * dt * m; p.crew += ECON.baseIncome.crew * dt * m; }
+      this.emergencyCheck(p, sb, dt);
+      if (sb) { p.alloy += ECON.baseIncome.alloy * dt * m * (p.emergency ? EMERGENCY.alloyMult : 1); p.lumen += ECON.baseIncome.lumen * dt * m; p.crew += ECON.baseIncome.crew * dt * m; }
       for (const pl of this.planets) if (pl.owner === side) { p.alloy += ECON.colonyIncome.alloy * dt * m; p.lumen += ECON.colonyIncome.lumen * dt * m; p.crew += ECON.colonyIncome.crew * dt * m; }
       for (const u of this.units) if (!u.dead && u.side === side && u.def.key === 'n_post') { p.alloy += ECON.postIncome.alloy * dt * m; p.lumen += ECON.postIncome.lumen * dt * m; }
       if (p.superCd > 0) p.superCd -= dt;
@@ -610,7 +707,7 @@ export class World {
               const rp = p.rally, jx = (Math.random() - 0.5) * 30, jy = (Math.random() - 0.5) * 30;
               u.order = rp.attack ? { t: 'amove', x: rp.x + jx, y: rp.y + jy } : { t: 'move', x: rp.x + jx, y: rp.y + jy };
             }
-            if (side === 0) { this.log(`${u.def.name} ${u.name} ready.`, 'good'); this.sfx('ready', -1, -1, 0); }
+            if (this.isHuman(side)) { this.tell(side, `${u.def.name} ${u.name} ready.`, 'good'); this.sfx('ready', -1, -1, side); }
           }
         }
       }
@@ -621,13 +718,37 @@ export class World {
           p.research.add(r.key);
           if (r.key === 'shields') for (const u of this.units) if (u.side === side && !u.dead) u.shield = Math.min(u.shield * 1.25, this.maxShield(u));
           const un = r.unlocks?.[p.species];
-          if (side === 0) this.log(un ? `Research complete: ${r.name}. ${DEFS[un].name}s can now be built.` : `Research complete: ${r.name}. ${r.blurb}`, 'good');
+          this.tell(side, un ? `Research complete: ${r.name}. ${DEFS[un].name}s can now be built.` : `Research complete: ${r.name}. ${r.blurb}`, 'good');
           this.onResearch?.(side, r.key);
-          if (side === 0) this.sfx('research', -1, -1, 0);
+          if (this.isHuman(side)) this.sfx('research', -1, -1, side);
           p.rq = null;
         }
       }
     }
+  }
+
+  /** With (almost) no warships left you're not out: base Alloy income rises and the yard rushes out a free light ship now and then. */
+  private emergencyCheck(p: Player, sb: Unit | undefined, dt: number) {
+    if (!sb) { p.emergency = false; return; }
+    let cmd = 0;
+    for (const u of this.units) if (!u.dead && u.side === p.side && u.def.role === 'warship' && !u.disabled) cmd += u.def.cmd;
+    const want = cmd < EMERGENCY.belowCmd && this.time > 60;
+    if (want && !p.emergency) {
+      p.emergency = true; p.guardTimer = EMERGENCY.firstGuard;
+      this.tell(p.side, `Emergency footing! With the fleet nearly gone, ${p.sp.station} doubles Alloy output and rushes out free ${DEFS[p.sp.keys.light].short}s. Keep freighters close to the starbase.`, 'alert', sb);
+    } else if (!want && p.emergency) {
+      p.emergency = false;
+      this.tell(p.side, 'The fleet is rebuilt. Emergency footing stood down.', 'good');
+    }
+    if (!p.emergency) return;
+    p.guardTimer -= dt;
+    if (p.guardTimer > 0) return;
+    p.guardTimer = EMERGENCY.guardEvery;
+    const cx = WORLD.w / 2, cy = WORLD.h / 2, face = Math.atan2(cy - sb.y, cx - sb.x), a = face + (Math.random() - 0.5) * 1.2;
+    const g = this.spawn(p.sp.keys.light, p.side, sb.x + Math.cos(a) * (sb.def.radius + 24), sb.y + Math.sin(a) * (sb.def.radius + 24), face);
+    g.anchorX = sb.x + Math.cos(face) * 70; g.anchorY = sb.y + Math.sin(face) * 70;
+    g.order = { t: 'move', x: g.anchorX, y: g.anchorY };
+    if (this.isHuman(p.side)) { this.tell(p.side, `Emergency yard: ${g.def.name} ${g.name} rushed out at no cost.`, 'good', g); this.sfx('ready', -1, -1, p.side); }
   }
 
   private weaponMult(u: Unit) {
@@ -728,7 +849,7 @@ export class World {
     if (derelict) { this.derelictThink(u, dt); return; }
     if (u.wasDerelict) {
       u.wasDerelict = false; u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y;
-      if (u.side === 0) this.log(`${u.name} has a crew again and is back under our command.`, 'good', u);
+      this.tell(u.side, `${u.name} has a crew again and is back under our command.`, 'good', u);
     }
     if (frozen) { u.moving = false; return; }
     if (u.def.role === 'fighter') { this.fighterThink(u, dt); return; }
@@ -797,13 +918,13 @@ export class World {
       }
       case 'colonize': {
         const pl = this.planets[u.order.planet];
-        if (pl.owner !== NEUTRAL) { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; if (u.side === 0) this.log(`${pl.name} is already settled.`, 'note'); break; }
+        if (pl.owner !== NEUTRAL) { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; this.tell(u.side, `${pl.name} is already settled.`, 'note'); break; }
         if (this.steer(u, pl.x, pl.y + pl.r + 10, dt, 10) || dist(u.x, u.y, pl.x, pl.y) < pl.r + 22) {
           u.colonizeTimer += dt;
           if (u.colonizeTimer > 4) {
             pl.owner = u.side; u.dead = true;
             this.sfx('capture', pl.x, pl.y, u.side);
-            this.log(u.side === 0 ? `${pl.name} colonised! +Alloy, +Lumen and +Crew every cycle.` : `${this.adj(u.side)} settlers have claimed ${pl.name}.`, u.side === 0 ? 'good' : this.allied(0, u.side) ? 'info' : 'alert', pl);
+            for (const V of this.humans) this.tell(V, u.side === V ? `${pl.name} colonised! +Alloy, +Lumen and +Crew every cycle.` : `${this.adj(u.side)} settlers have claimed ${pl.name}.`, u.side === V ? 'good' : this.allied(V, u.side) ? 'info' : 'alert', pl);
           }
         }
         break;
@@ -818,8 +939,8 @@ export class World {
     if (!u.wasDerelict) {
       u.wasDerelict = true; u.order = { t: 'idle' }; u.target = -1; u.cargo = null;
       this.fx.floaters.push({ x: u.x, y: u.y - u.def.radius - 8, t: this.time, text: 'DERELICT', color: '#c0c0c0' });
-      if (u.side === 0) this.log(`${u.name} has lost all crew and is adrift ${this.placeName(u.x, u.y)}. Beam crew across from another ship to save it.`, 'bad', u);
-      else if (this.hostile(0, u.side) && this.visibleTo(0, u)) this.log(`The ${this.adj(u.side)} ${u.def.name} ${u.name} is a drifting derelict. Beam a crew aboard to capture it.`, 'good', u);
+      this.tell(u.side, `${u.name} has lost all crew and is adrift ${this.placeName(u.x, u.y)}. Beam crew across from another ship to save it.`, 'bad', u);
+      for (const V of this.humans) if (this.hostile(V, u.side) && this.visibleTo(V, u)) this.tell(V, `The ${this.adj(u.side)} ${u.def.name} ${u.name} is a drifting derelict. Beam a crew aboard to capture it.`, 'good', u);
     }
     u.moving = false; u.target = -1;
     const sp = 5;
@@ -835,18 +956,18 @@ export class World {
     const done = () => { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; };
     if (!t || !t.ship || t === u) { done(); return; }
     const own = this.allied(u.side, t.side);
-    if (!own && !t.disabled) { if (u.side === 0) this.log(`${t.name} still has a crew. Only derelicts can be boarded this way.`, 'note'); done(); return; }
+    if (!own && !t.disabled) { this.tell(u.side, `${t.name} still has a crew. Only derelicts can be boarded this way.`, 'note'); done(); return; }
     if (own && t.crew >= t.def.crew - 1) { done(); return; }
     const S = SPECIALS.transfer;
     if (dist(u.x, u.y, t.x, t.y) > S.range * 0.85) { this.steer(u, t.x, t.y, dt, S.range * 0.7); return; }
     u.moving = false; this.face(u, t.x, t.y, dt);
     if (u.transferCd > 0) return;
     if (!own && t.shield > this.maxShield(t) * 0.1) {
-      if (u.side === 0) this.log(`${t.name}'s shields are still up. Knock them down before beaming a crew across.`, 'note');
+      this.tell(u.side, `${t.name}'s shields are still up. Knock them down before beaming a crew across.`, 'note');
       done(); return;
     }
     const amt = Math.min(S.crew, Math.floor(u.crew - S.keep), own ? Math.ceil(t.def.crew - t.crew) : S.crew);
-    if (amt <= 0) { if (u.side === 0) this.log(`${u.name} can't spare any more crew.`, 'note'); done(); return; }
+    if (amt <= 0) { this.tell(u.side, `${u.name} can't spare any more crew.`, 'note'); done(); return; }
     u.crew -= amt; u.transferCd = S.cd;
     this.fx.transfers.push({ from: u.id, to: t.id, t: this.time, side: u.side });
     this.sfx(own ? 'transfer' : 'capture', t.x, t.y, u.side);
@@ -854,14 +975,14 @@ export class World {
       const was = t.disabled;
       t.crew = Math.min(t.def.crew, t.crew + amt);
       this.fx.floaters.push({ x: t.x, y: t.y - t.def.radius - 8, t: this.time, text: `+${amt} CREW`, color: '#9dffb0' });
-      if (was && u.side === 0) this.log(`${u.name} beamed ${amt} crew aboard ${t.name}. She's back under power.`, 'good', t);
+      if (was) this.tell(u.side, `${u.name} beamed ${amt} crew aboard ${t.name}. She's back under power.`, 'good', t);
     } else {
       const from = t.side;
       t.side = u.side; t.crew = amt; t.order = { t: 'idle' }; t.anchorX = t.x; t.anchorY = t.y; t.wasDerelict = false; t.stance = 'defensive';
       for (const f of this.units) if (f.parent === t.id && f.def.role === 'fighter') f.parent = -1;
       this.fx.floaters.push({ x: t.x, y: t.y - t.def.radius - 8, t: this.time, text: 'CAPTURED', color: '#ffe066' });
-      if (u.side === 0) this.log(`Boarding party aboard! We have captured the ${this.adj(from)} ${t.def.name} ${t.name}.`, 'good', t);
-      else if (from === 0) this.log(`The ${this.adj(u.side)} have boarded and captured our derelict ${t.name}.`, 'bad', t);
+      this.tell(u.side, `Boarding party aboard! We have captured the ${this.adj(from)} ${t.def.name} ${t.name}.`, 'good', t);
+      this.tell(from, `The ${this.adj(u.side)} have boarded and captured our derelict ${t.name}.`, 'bad', t);
     }
     done();
   }
@@ -885,9 +1006,9 @@ export class World {
       if (near === 'station' && u.def.turrets && u.turrets < u.def.turrets) { u.turretTimer += dt; if (u.turretTimer >= ECON.supply.turretEvery) { u.turretTimer = 0; u.turrets++; } }
       if (u.warnedDry && !this.isDry(u)) u.warnedDry = false;
     }
-    if (u.side === 0 && !u.warnedDry && u.def.role === 'warship' && this.isDry(u)) {
+    if (this.isHuman(u.side) && !u.warnedDry && u.def.role === 'warship' && this.isDry(u)) {
       u.warnedDry = true;
-      this.log(`${u.name} is out of ${u.def.torps ? 'torpedoes and ' : ''}weapon energy. Send it to ${this.players[0].sp.station}, a held trading post or a carrier to rearm.`, 'alert');
+      this.tell(u.side, `${u.name} is out of ${u.def.torps ? 'torpedoes and ' : ''}weapon energy. Send it to ${this.players[u.side].sp.station}, a held trading post or a carrier to rearm.`, 'alert');
     }
   }
 
@@ -909,7 +1030,8 @@ export class World {
     this.sfx('mine', m.x, m.y, m.side);
     this.fx.booms.push({ x: m.x, y: m.y, size: 14, t: this.time });
     this.fx.floaters.push({ x: m.x, y: m.y - 12, t: this.time, text: 'MINE', color: '#ff9e5e' });
-    if (m.side === 0 && this.time - this.lastMineLog > 8) { this.lastMineLog = this.time; this.log('Magnetic mines have detonated on enemy ships.', 'good'); }
+    const mv = this.views.get(m.side);
+    if (mv && this.time - mv.lastMineLog > 8) { mv.lastMineLog = this.time; this.tell(m.side, 'Magnetic mines have detonated on enemy ships.', 'good'); }
   }
 
   private engage(u: Unit, t: Unit, dt: number) {
@@ -988,7 +1110,7 @@ export class World {
           this.fx.buoyLaunch.push({ x: b.x, y: b.y, t: this.time });
         }
         this.sfx('buoys', u.x, u.y, u.side);
-        if (u.side === 0) this.log(`${u.name} is launching laser buoys.`, 'note', u);
+        this.tell(u.side, `${u.name} is launching laser buoys.`, 'note', u);
       }
     }
   }
@@ -1049,6 +1171,25 @@ export class World {
 
   private mineThink(u: Unit, dt: number) {
     const p = this.players[u.side];
+    // take cover: enemy warships close by send freighters under the guns of the nearest friendly station
+    const threat = (r: number) => this.units.some(e => !e.dead && this.hostile(u.side, e.side) && e.def.role === 'warship' && !e.disabled && dist(u.x, u.y, e.x, e.y) < r && this.visibleTo(u.side, e));
+    if (threat(FLEE.threat)) {
+      const fv = this.views.get(u.side);
+      if (u.fleeUntil < this.time && fv && this.time - fv.lastFleeLog > 20) { fv.lastFleeLog = this.time; this.tell(u.side, `${u.name} is running for cover under our station guns.`, 'note', u); }
+      u.fleeUntil = this.time + FLEE.wait;
+    }
+    if (u.fleeUntil > this.time) {
+      let home: Unit | undefined, bd = Infinity;
+      for (const s of this.units) if (!s.dead && s.side === u.side && s.def.role === 'station') { const d = dist(u.x, u.y, s.x, s.y); if (d < bd) { bd = d; home = s; } }
+      if (home) {
+        if (this.steer(u, home.x, home.y, dt, home.def.radius + 14) && u.cargo) {
+          if (u.cargo.kind === 'alloy') p.alloy += u.cargo.amt * p.incomeMult; else p.lumen += u.cargo.amt * p.incomeMult;
+          p.stats.mined += u.cargo.amt; u.cargo = null;
+        }
+        if (threat(FLEE.clear)) u.fleeUntil = this.time + FLEE.wait;
+        return;
+      }
+    }
     if (!u.cargo) {
       // head to the nearest node of our kind that isn't too dangerous
       let best: Node | undefined, bd = Infinity;
@@ -1162,7 +1303,7 @@ export class World {
       this.sfx('barrageboom', s.x, s.y, s.side);
       for (let i = 0; i < 7; i++) this.fx.booms.push({ x: s.x + (Math.random() - 0.5) * s.r * 1.4, y: s.y + (Math.random() - 0.5) * s.r * 1.4, size: 8 + Math.random() * 6, t: this.time + Math.random() * 0.4 });
       this.shocks.push({ x: s.x, y: s.y, r: 6, max: s.r, dmg: 0, side: s.side, t: this.time, kind: 'blast', size: 16, hit: new Set() });
-      if (s.side === 0) this.log(`Rail Barrage struck ${n} enemy target${n === 1 ? '' : 's'}.`, n ? 'good' : 'note');
+      this.tell(s.side, `Rail Barrage struck ${n} enemy target${n === 1 ? '' : 's'}.`, n ? 'good' : 'note');
       s.at = -1;
     }
     this.strikes = this.strikes.filter(s => s.at >= 0);
@@ -1174,7 +1315,10 @@ export class World {
     const o = from ?? src;
     const ang = o ? Math.atan2(o.y - t.y, o.x - t.x) : Math.random() * Math.PI * 2;
     const hullWas = t.hull;
-    if (src && ((t.side === 0 && this.hostile(0, src.side)) || (src.side === 0 && this.hostile(0, t.side)))) { this.engagedAt = this.time; this.engagedPos = { x: t.x, y: t.y }; }
+    if (src) for (const vw of this.views.values()) {
+      const V = vw.side;
+      if ((t.side === V && this.hostile(V, src.side)) || (src.side === V && this.hostile(V, t.side))) { vw.engagedAt = this.time; vw.engagedPos = { x: t.x, y: t.y }; }
+    }
     // a ship locked in stasis is half out of normal time: hits on it land at half strength
     if (this.isFrozen(t) && t.def.role !== 'station') amt *= 0.8;
     // kinetic slugs: part of the hit ignores shields
@@ -1198,10 +1342,11 @@ export class World {
       if (rest > 2) this.sfx('hull', t.x, t.y, t.side);
       if (t.def.role !== 'station' && !t.def.crewless) t.crew = Math.max(0, t.crew - rest * (t.def.crew / t.def.hull) * 0.55);
     }
-    if (t.side === 0 && (t.def.role === 'station' || t.def.fighters) && this.time - this.lastAlert > 20) {
-      this.lastAlert = this.time;
-      this.sfx('underattack', t.x, t.y, 0);
-      this.log(t.def.role === 'station' ? `Red alert: ${t.name} under attack!` : `${t.name} is under fire!`, 'alert', t);
+    const av = this.views.get(t.side);
+    if (av && (t.def.role === 'station' || t.def.fighters) && this.time - av.lastAlert > 20) {
+      av.lastAlert = this.time;
+      this.sfx('underattack', t.x, t.y, t.side);
+      this.tell(t.side, t.def.role === 'station' ? `Red alert: ${t.name} under attack!` : `${t.name} is under fire!`, 'alert', t);
     }
     const crit = t.def.hull * 0.2;
     if (hullWas >= crit && t.hull < crit && t.hull > 0 && (t.ship || t.def.role === 'station'))
@@ -1225,15 +1370,17 @@ export class World {
       const r = u.def.radius * (u.def.role === 'station' ? 1.3 : 1);
       this.shocks.push({ x: u.x, y: u.y, r: u.def.radius * 0.5, max: SHOCK.reach(r), dmg: SHOCK.dmg(r), side: u.side, t: this.time, kind: 'core', size: u.def.radius, hit: new Set([u.id]) });
     }
-    if (u.def.role === 'buoy') { if (u.side === 0) this.log('A sensor buoy has gone dark.', 'bad', u); return; }
+    if (u.def.role === 'buoy') { this.tell(u.side, 'A sensor buoy has gone dark.', 'bad', u); return; }
     if (u.def.role === 'mine') return;
-    if (u.def.role === 'turret') { if (u.side === 0 && u.parent < 0) this.log('A laser buoy has been destroyed.', 'bad'); return; }
+    if (u.def.role === 'turret') { if (u.parent < 0) this.tell(u.side, 'A laser buoy has been destroyed.', 'bad'); return; }
     if (u.side !== NEUTRAL && u.def.role !== 'fighter') this.players[u.side].stats.lost++;
     if (src && src.side !== NEUTRAL && u.def.role !== 'fighter') { this.players[src.side].stats.destroyed++; src.kills++; }
     if (u.def.role !== 'fighter' && u.def.role !== 'station') {
-      if (u.side === 0) this.log(`${u.name} (${u.def.name}) destroyed ${this.placeName(u.x, u.y)}.`, 'bad', u);
-      else if (this.hostile(0, u.side) && (this.visibleTo(0, u) || src?.side === 0)) this.log(`${this.adj(u.side)} ${u.def.name} destroyed ${this.placeName(u.x, u.y)}${src && src.side === 0 ? ` by ${src.name}` : ''}.`, 'good', u);
-      else if (this.allied(0, u.side)) this.log(`Allied ${this.adj(u.side)} ${u.def.name} lost ${this.placeName(u.x, u.y)}.`, 'info', u);
+      for (const V of this.humans) {
+        if (u.side === V) this.tell(V, `${u.name} (${u.def.name}) destroyed ${this.placeName(u.x, u.y)}.`, 'bad', u);
+        else if (this.hostile(V, u.side) && (this.visibleTo(V, u) || src?.side === V)) this.tell(V, `${this.adj(u.side)} ${u.def.name} destroyed ${this.placeName(u.x, u.y)}${src && src.side === V ? ` by ${src.name}` : ''}.`, 'good', u);
+        else if (this.allied(V, u.side)) this.tell(V, `Allied ${this.adj(u.side)} ${u.def.name} lost ${this.placeName(u.x, u.y)}.`, 'info', u);
+      }
     }
     if (u.def.key.endsWith('starbase')) this.defeat(u.side, u);
   }
@@ -1249,15 +1396,19 @@ export class World {
       else if (u.def.role !== 'fighter') u.dead = true;
     }
     for (const pl of this.planets) if (pl.owner === side) { pl.owner = NEUTRAL; pl.capture = null; }
-    if (side === 0) this.log(`${base.name} is lost. Our fleet is without command.`, 'bad', base);
-    else this.log(this.hostile(0, side) ? `${base.name} is destroyed! The ${p.sp.name} is out of the war. Its fleet drifts, leaderless: board the derelicts to take them.` : `Our allies have lost ${base.name}. The ${p.sp.name} is out of the war.`, this.hostile(0, side) ? 'good' : 'bad', base);
-    // last team standing wins; losing our own starbase ends the game for us
+    for (const V of this.humans) {
+      if (V === side) this.tell(V, `${base.name} is lost. Our fleet is without command.`, 'bad', base);
+      else this.tell(V, this.hostile(V, side) ? `${base.name} is destroyed! The ${p.sp.name} is out of the war. Its fleet drifts, leaderless: board the derelicts to take them.` : `Our allies have lost ${base.name}. The ${p.sp.name} is out of the war.`, this.hostile(V, side) ? 'good' : 'bad', base);
+    }
+    // last team standing wins. When every human seat has lost its starbase, the game is over too (the bots won).
     const alive = new Set(this.players.filter(x => !x.defeated).map(x => x.team));
-    if (this.players[0].defeated) this.winner = [...alive].find(t => t !== this.players[0].team) ?? -1;
-    else if (alive.size === 1) this.winner = [...alive][0];
-    if (this.winner !== null) this.log(this.winner === this.players[0].team ? 'Every enemy starbase is destroyed. Victory!' : 'The war is lost.', this.winner === this.players[0].team ? 'good' : 'bad');
+    if (alive.size <= 1) this.winner = [...alive][0] ?? -1;
+    else if (this.humans.every(h => this.players[h].defeated)) this.winner = [...alive][0];
+    if (this.winner !== null) for (const V of this.humans) this.tell(V, this.winner === this.players[V].team ? 'Every enemy starbase is destroyed. Victory!' : 'The war is lost.', this.winner === this.players[V].team ? 'good' : 'bad');
   }
-  get victory() { return this.winner !== null && this.winner === this.players[0].team; }
+  /** Did this seat (default: this screen's) win? */
+  wonBy(side = this.me) { return this.winner !== null && this.winner === this.players[side].team; }
+  get victory() { return this.wonBy(this.me); }
 
   private captures(dt: number) {
     const warships = (x: number, y: number, r: number, f: (u: Unit) => boolean) => {
@@ -1286,16 +1437,18 @@ export class World {
       const allowed = u.side === NEUTRAL || u.shield < u.def.shield * 0.25;
       if (teams.size !== 1 || defenders.length || !allowed) { decay(u); continue; }
       tick(u, seizers[0].side, 12, () => {
-        if (u.side === 0) this.log(`${this.adj(seizers[0].side)} ships are seizing ${u.name}!`, 'alert', u);
+        this.tell(u.side, `${this.adj(seizers[0].side)} ships are seizing ${u.name}!`, 'alert', u);
       }, (s) => {
         const was = u.side;
         this.sfx('capture', u.x, u.y, s);
         u.side = s; u.shield = u.def.shield * 0.5; u.hull = Math.max(u.hull, u.def.hull * 0.5); u.crew = u.def.crew;
         for (const x of seizers) { x.order = { t: 'idle' }; x.anchorX = x.x; x.anchorY = x.y; }
-        if (s === 0) this.log(`${u.name} seized! +Alloy and +Lumen income, a closer freighter drop-off and a rearming point.`, 'good', u);
-        else if (was === 0) this.log(`The ${this.adj(s)} have taken ${u.name} from us.`, 'bad', u);
-        else if (this.allied(0, s)) this.log(`Our ${this.adj(s)} allies have seized ${u.name}.`, 'info', u);
-        else if (this.isExplored(u.x, u.y)) this.log(`The ${this.adj(s)} have taken ${u.name}.`, 'alert', u);
+        for (const V of this.humans) {
+          if (s === V) this.tell(V, `${u.name} seized! +Alloy and +Lumen income, a closer freighter drop-off and a rearming point.`, 'good', u);
+          else if (was === V) this.tell(V, `The ${this.adj(s)} have taken ${u.name} from us.`, 'bad', u);
+          else if (this.allied(V, s)) this.tell(V, `Our ${this.adj(s)} allies have seized ${u.name}.`, 'info', u);
+          else if (this.isExplored(u.x, u.y, V)) this.tell(V, `The ${this.adj(s)} have taken ${u.name}.`, 'alert', u);
+        }
       });
     }
     // settled planets fall to a blockade by an enemy fleet with no defenders present
@@ -1307,13 +1460,15 @@ export class World {
       const teams = new Set(attackers.map(s => this.team(s.side)));
       if (teams.size !== 1 || defenders.length) { decay(p); continue; }
       tick(p, attackers[0].side, 20, () => {
-        if (p.owner === 0) this.log(`${this.adj(attackers[0].side)} warships are blockading ${p.name}!`, 'alert', p);
+        this.tell(p.owner, `${this.adj(attackers[0].side)} warships are blockading ${p.name}!`, 'alert', p);
       }, (s) => {
         const was = p.owner;
         p.owner = s;
-        if (s === 0) this.log(`${p.name} taken from the ${this.adj(was)}! It now flies ${this.players[0].sp.short} colours.`, 'good', p);
-        else if (was === 0) this.log(`${p.name} has fallen to a ${this.adj(s)} blockade.`, 'bad', p);
-        else if (this.isExplored(p.x, p.y)) this.log(`${p.name} now flies ${this.adj(s)} colours.`, this.allied(0, s) ? 'info' : 'alert', p);
+        for (const V of this.humans) {
+          if (s === V) this.tell(V, `${p.name} taken from the ${this.adj(was)}! It now flies ${this.players[V].sp.short} colours.`, 'good', p);
+          else if (was === V) this.tell(V, `${p.name} has fallen to a ${this.adj(s)} blockade.`, 'bad', p);
+          else if (this.isExplored(p.x, p.y, V)) this.tell(V, `${p.name} now flies ${this.adj(s)} colours.`, this.allied(V, s) ? 'info' : 'alert', p);
+        }
       });
     }
   }
@@ -1334,7 +1489,7 @@ export class World {
     this.shocks = this.shocks.filter(sh => sh.r < sh.max);
   }
 
-  private cleanup() {
+  cleanup() {
     if (this.units.some(u => u.dead)) {
       for (const u of this.units) if (u.dead) this.byId.delete(u.id);
       this.units = this.units.filter(u => !u.dead);

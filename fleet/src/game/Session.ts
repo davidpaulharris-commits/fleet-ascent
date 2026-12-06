@@ -1,7 +1,15 @@
 // Shared state between the Phaser scene and the HTML HUD.
-import { World } from './World';
+import { World, type Command } from './World';
 import { BotAI } from './ai';
-import type { PowerMode, Stance, PatrolShape, GameSetup } from './data';
+import type { PowerMode, Stance, PatrolShape, GameSetup, Side } from './data';
+
+/** An online game: the host runs the battle; other players send commands and receive what they can see. */
+export interface NetLink {
+  role: 'host' | 'client';
+  sendCommand(cmd: Command): void;
+  tick(dt: number): void;     // host: send snapshots; client: smooth the picture between snapshots
+  leave(): void;
+}
 
 export type Mode = 'none' | 'super' | 'stasis' | 'amove' | 'transfer' | 'rally' | 'patrol-circle' | 'patrol-square' | 'patrol-eight';
 
@@ -20,27 +28,52 @@ export class Session {
   private lastRecall = { n: -1, t: 0 };
   private listeners: (() => void)[] = [];
 
-  constructor(setup: GameSetup, autoplay = false) {
+  net: NetLink | null = null;
+  /** The seat on this screen. */
+  me: Side;
+
+  constructor(setup: GameSetup, autoplay = false, me = 0) {
     this.setup = setup;
     this.world = new World(setup);
+    this.world.me = me;
+    this.me = me;
     setup.players.forEach((p, side) => { if (!p.human) this.bots.push(new BotAI(side, setup.difficulty)); });
-    if (autoplay) this.bots.push(new BotAI(0, 'captain'));
+    if (autoplay) this.bots.push(new BotAI(me, 'captain'));
   }
+  get online() { return !!this.net; }
+  /** Every order from this screen goes through here: straight into the battle, or to the host in an online game. */
+  send(cmd: Command) {
+    if (this.net?.role === 'client') this.net.sendCommand(cmd);
+    else this.world.apply(this.me, cmd);
+    this.emit();
+  }
+  private ids() { return this.ownSelected().map(u => u.id); }
 
   on(fn: () => void) { this.listeners.push(fn); }
   emit() { for (const f of this.listeners) f(); }
 
-  tick(realDt: number) {
+  private lastTick = 0;
+  /** Advance the battle by the real time since the last call (so a slow device still plays at true speed). */
+  tick(realDt?: number) {
     const w = this.world;
-    if (w.paused || w.winner !== null) return;
-    const dt = Math.min(realDt, 0.1) * this.speed;
-    w.update(dt);
-    for (const b of this.bots) b.think(w, dt);
+    if (realDt === undefined) {
+      const now = performance.now();
+      realDt = this.lastTick ? (now - this.lastTick) / 1000 : 1 / 60;
+      this.lastTick = now;
+    }
+    realDt = Math.min(realDt, 1);   // a stalled frame catches up (in small steps) rather than slowing the battle
+    if (this.net?.role === 'client') { this.net.tick(realDt); return; }
+    if (w.winner === null && !w.paused) {
+      let left = realDt * this.speed;
+      while (left > 1e-4) { const dt = Math.min(0.1, left); w.update(dt); for (const b of this.bots) b.think(w, dt); left -= dt; }
+    }
+    this.net?.tick(realDt);
   }
 
-  setPaused(p: boolean) { this.world.paused = p; this.emit(); }
+  // online games can't be paused or sped up
+  setPaused(p: boolean) { if (this.online && p) return; this.world.paused = p; this.emit(); }
   togglePause() { this.setPaused(!this.world.paused); }
-  setSpeed(s: number) { this.speed = s; this.setPaused(false); }
+  setSpeed(s: number) { if (this.online) return; this.speed = s; this.setPaused(false); }
   select(ids: number[], add = false) {
     if (!add) this.selected.clear();
     for (const id of ids) this.selected.add(id);
@@ -54,13 +87,13 @@ export class Session {
     for (const id of this.selected) { const u = this.world.get(id); if (u) out.push(u); else this.selected.delete(id); }
     return out;
   }
-  ownSelected() { return this.selectedUnits().filter(u => u.side === 0); }
-  setPower(m: PowerMode) { for (const u of this.ownSelected()) u.power = m; this.emit(); }
+  ownSelected() { return this.selectedUnits().filter(u => u.side === this.me); }
+  setPower(m: PowerMode) { this.send({ c: 'power', ids: this.ids(), mode: m }); }
   selectArmy() {
-    this.select(this.world.units.filter(u => u.side === 0 && u.def.role === 'warship').map(u => u.id));
+    this.select(this.world.units.filter(u => u.side === this.me && u.def.role === 'warship').map(u => u.id));
   }
   /** The ships the Select menu can pick from: everything that flies, minus fighters. */
-  fleet() { return this.world.units.filter(u => u.side === 0 && (u.def.role === 'warship' || u.def.role === 'support')); }
+  fleet() { return this.world.units.filter(u => u.side === this.me && (u.def.role === 'warship' || u.def.role === 'support')); }
   selectPreset(kind: string) {
     const f = this.fleet();
     const pick = kind === 'war' ? f.filter(u => u.def.role === 'warship')
@@ -72,7 +105,7 @@ export class Session {
     this.select(pick.map(u => u.id));
     if (!pick.length) this.world.log('No ships match that selection.', 'note');
   }
-  stop() { for (const u of this.ownSelected()) { if (u.def.role === 'station') continue; u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; } }
+  stop() { this.send({ c: 'stop', ids: this.ids() }); }
   /** Age of Empires-style control groups */
   assignGroup(n: number) {
     const ids = this.ownSelected().filter(u => u.def.role === 'warship' || u.def.role === 'support').map(u => u.id);
@@ -94,21 +127,21 @@ export class Session {
     this.lastRecall = { n, t: now };
     this.select(us.map(u => u.id));
   }
-  setStance(st: Stance) { for (const u of this.ownSelected()) u.stance = st; this.emit(); }
+  setStance(st: Stance) { this.send({ c: 'stance', ids: this.ids(), stance: st }); }
   startPatrol(shape: PatrolShape) { if (this.ownSelected().length) this.setMode(('patrol-' + shape) as Mode); }
-  layMines() { for (const u of this.ownSelected()) if (u.def.mines) this.world.layMine(u); this.emit(); }
-  deployTurrets() { for (const u of this.ownSelected()) if (u.def.turrets) this.world.deployTurret(u); this.emit(); }
-  dropBuoys() { let n = 0; for (const u of this.ownSelected()) if (u.def.buoys && this.world.dropBuoy(u)) n++; this.emit(); return n; }
-  rearm() { this.world.resupply(this.ownSelected().map(u => u.id)); this.world.log('Heading to the nearest supply point to recharge and rearm.', 'note'); }
+  layMines() { this.send({ c: 'mine', ids: this.ids() }); }
+  deployTurrets() { this.send({ c: 'turret', ids: this.ids() }); }
+  dropBuoys() { this.send({ c: 'buoy', ids: this.ids() }); }
+  rearm() { this.send({ c: 'rearm', ids: this.ids() }); this.world.log('Heading to the nearest supply point to recharge and rearm.', 'note'); }
   setMode(m: Mode) { this.mode = this.mode === m ? 'none' : m; this.emit(); }
   /** Special abilities fire on their own by default; this switches it per ship. */
   toggleAuto() {
     const us = this.ownSelected().filter(u => u.def.special === 'stasis' || u.def.special === 'repair');
     const on = !us.every(u => u.autoSpecial);
-    for (const u of us) u.autoSpecial = on;
-    this.emit();
+    for (const u of us) u.autoSpecial = on;   // show it at once; the host confirms
+    this.send({ c: 'auto', ids: us.map(u => u.id), on });
   }
-  repair() { for (const u of this.ownSelected()) if (u.def.special === 'repair') this.world.castRepair(u); this.emit(); }
+  repair() { this.send({ c: 'repair', ids: this.ids() }); }
   /** Selected ship(s) whose crew can be beamed across (any ship with spare crew). */
   canTransfer() { return this.ownSelected().some(u => u.ship && !u.disabled && u.crew > 30); }
   stationSelected() { return this.ownSelected().find(u => u.def.role === 'station'); }

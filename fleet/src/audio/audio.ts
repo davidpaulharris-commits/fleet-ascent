@@ -32,7 +32,11 @@ class AudioSys {
     try { const s = JSON.parse(localStorage.getItem('fa-sound') || 'null'); if (s) this.settings = { ...this.settings, ...s }; } catch { /* storage may be unavailable */ }
     const go = () => this.unlock();
     window.addEventListener('pointerdown', go, { capture: true });
+    window.addEventListener('touchend', go, { capture: true });
     window.addEventListener('keydown', go, { capture: true });
+    // try to start straight away: browsers that allow autoplay (or a site you've played before) start the title music at once;
+    // the rest keep it waiting until the first tap, click or key press anywhere
+    this.unlock();
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
       if (document.hidden) this.ctx.suspend(); else this.ctx.resume();
@@ -41,12 +45,19 @@ class AudioSys {
   onChange(fn: () => void) { this.listeners.push(fn); }
 
   /** Create the audio graph on the first user gesture (browser autoplay rules). */
+  /** True once sound can actually be heard. */
+  get running() { return !!this.ctx && this.ctx.state === 'running' && (!this.live || !this.live.el.paused || this.want === 'none'); }
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended' && !document.hidden) this.ctx.resume(); return; }
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended' && !document.hidden) this.ctx.resume().then(() => this.retry()).catch(() => {});
+      else this.retry();
+      return;
+    }
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
+    ctx.onstatechange = () => { this.retry(); for (const f of this.listeners) f(); };
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
     this.master = ctx.createGain(); this.master.connect(comp); comp.connect(ctx.destination);
@@ -58,6 +69,12 @@ class AudioSys {
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.applySettings();
     const want = this.want; this.want = 'none'; this.music(want);
+  }
+
+  /** A track that the browser refused to start (no gesture yet) gets another go. */
+  private retry() {
+    const d = this.live;
+    if (d && d.el.paused && d.el.src && this.ctx?.state === 'running') d.el.play().then(() => { for (const f of this.listeners) f(); }).catch(() => {});
   }
 
   // ---------------------------------------------------------------- settings
@@ -141,7 +158,7 @@ class AudioSys {
     d.el.currentTime = 0;
     const t = this.ctx.currentTime;
     d.gain.gain.cancelScheduledValues(t); d.gain.gain.setValueAtTime(0, t); d.gain.gain.linearRampToValueAtTime(1, t + fade);
-    d.el.play().catch(() => { /* blocked until a gesture; unlock() retries */ });
+    d.el.play().then(() => { for (const f of this.listeners) f(); }).catch(() => { /* blocked until a gesture; unlock() retries */ });
     this.fadeOut(old, fade);
     // fetch the next battle track in the background so the change-over is instant
     if (this.want === 'battle' && this.order[0]) this.url(this.order[0]);

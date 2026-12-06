@@ -9,7 +9,8 @@ export class BotAI {
   diff: (typeof DIFFICULTY)[Difficulty];
   timer = 1;
   waves = 0;
-  mission: { kind: 'attack' | 'defend'; x: number; y: number; ids: Set<number>; enemy: Side } | null = null;
+  mission: { kind: 'attack' | 'defend'; x: number; y: number; ids: Set<number>; enemy: Side; siegeFrom?: number; ehp0?: number } | null = null;
+  nextWave = 0;
   squad: Set<number> = new Set(); // trading-post squad
   constructor(side: Side, difficulty: Difficulty) {
     this.side = side; this.diff = DIFFICULTY[difficulty];
@@ -155,7 +156,7 @@ export class BotAI {
     const value = healthy.reduce((a, u) => a + u.def.cost.alloy, 0);
     const threshold = 1100 * Math.pow(this.diff.grow, this.waves);
     const eHome = this.enemyBase(w, home);
-    if (!this.mission && eHome && w.time > this.diff.firstAttack && value >= threshold) {
+    if (!this.mission && eHome && w.time > this.diff.firstAttack && w.time > this.nextWave && value >= threshold) {
       const ePost = w.units.find(u => u.def.key === 'n_post' && u.side === eHome.side);
       const ePlanets = w.planets.filter(pl => pl.owner === eHome.side);
       let tgt: { x: number; y: number } = eHome;
@@ -167,8 +168,8 @@ export class BotAI {
       this.mission = { kind: 'attack', x: tgt.x, y: tgt.y, ids: new Set(ids), enemy: eHome.side };
       w.issue(ids, { t: 'amove', x: tgt.x, y: tgt.y }, false);
       this.waves++;
-      if (eHome.side === 0) w.log(this.waves === 1 ? `Long-range sensors: a ${p.sp.adj} strike group is moving out!` : `Another ${p.sp.adj} attack wave is inbound.`, 'alert');
-      else if (w.allied(0, side)) w.log(`Our ${p.sp.adj} allies are launching an attack on the ${w.adj(eHome.side)}.`, 'info');
+      w.tell(eHome.side, this.waves === 1 ? `Long-range sensors: a ${p.sp.adj} strike group is moving out!` : `Another ${p.sp.adj} attack wave is inbound.`, 'alert');
+      for (const V of w.humans) if (V !== side && w.allied(V, side)) w.tell(V, `Our ${p.sp.adj} allies are launching an attack on the ${w.adj(eHome.side)}.`, 'info');
     }
     if (this.mission?.kind === 'attack') {
       const alive = [...this.mission.ids].map(id => w.get(id)).filter((u): u is Unit => !!u && !u.retreating && !u.disabled && u.side === side);
@@ -184,6 +185,24 @@ export class BotAI {
           } else this.mission = null;
         }
         if (this.mission && alive.length <= 1 && this.waves > 0) { w.issue(alive.map(u => u.id), { t: 'move', x: home.x, y: home.y }, false); this.mission = null; }
+        // a siege that isn't working (no carrier to rearm, or the starbase holds) is called off, so the fleet doesn't camp at the gates
+        const base = this.mission ? w.starbase(this.mission.enemy) : undefined;
+        if (this.mission && base) {
+          const atGates = alive.filter(u => Math.hypot(u.x - base.x, u.y - base.y) < 340).length;
+          const ehp = base.hull + base.shield;
+          if (atGates >= Math.ceil(alive.length / 2)) { if (this.mission.siegeFrom === undefined) { this.mission.siegeFrom = w.time; this.mission.ehp0 = ehp; } }
+          else this.mission.siegeFrom = undefined;
+          const since = this.mission.siegeFrom !== undefined ? w.time - this.mission.siegeFrom : 0;
+          const done = (this.mission.ehp0 ?? ehp) - ehp;
+          const eta = done > 1 ? since * ehp / done : Infinity;   // seconds left to break the starbase at this rate
+          const dry = alive.filter(u => w.isDry(u)).length >= alive.length / 2;
+          if ((since > 60 && eta > 150) || (since > 30 && dry && eta > 60)) {
+            w.issue(alive.map(u => u.id), { t: 'move', x: home.x + Math.cos(toMid) * 140, y: home.y + Math.sin(toMid) * 140 }, false);
+            w.tell(this.mission.enemy, `The ${p.sp.adj} fleet is pulling back from ${base.name} to regroup.`, 'good', base);
+            this.mission = null;
+            this.nextWave = w.time + 75;
+          }
+        }
       }
     }
     // gather idle ships at a rally point in front of the base
