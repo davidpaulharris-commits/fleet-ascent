@@ -122,6 +122,9 @@ export class World {
   difficulty: Difficulty;
   onLog: ((e: LogEntry) => void) | null = null;
   onResearch?: (side: Side, key: string) => void;
+  /** Sound hook: an effect name, where it happened, and who caused it. */
+  onSfx?: (name: string, x: number, y: number, side: Side) => void;
+  private sfx(name: string, x: number, y: number, side: Side) { this.onSfx?.(name, x, y, side); }
   // ---- alert condition for the player: yellow = big enemy movement or enemies near our assets; red = we are fighting
   condition: Condition = 'green';
   onCondition?: (c: Condition) => void;
@@ -434,18 +437,22 @@ export class World {
           if (dist(u.x, u.y, x, y) <= SPECIALS.snare.radius) { u.frozenUntil = this.time + SPECIALS.snare.dur; n++; }
         }
         this.fx.markers.push({ x, y, t: this.time, kind: 'snare' });
+        this.sfx('snare', x, y, side);
         if (side === 0) this.log(`Temporal Snare fired: ${n} enemy ship${n === 1 ? '' : 's'} frozen.`, 'good');
         else if (n && this.units.some(u => u.side === 0 && dist(u.x, u.y, x, y) <= SPECIALS.snare.radius)) this.log('Our ships are caught in a UESC Temporal Snare!', 'bad', { x, y });
         return true;
       }
       case 'warcry': {
         p.superCd = SPECIALS.warcry.cd; p.warcryUntil = this.time + SPECIALS.warcry.dur;
+        const sb = this.starbase(side)!;
+        this.sfx('warcry', side === 0 || this.allied(0, side) ? -1 : sb.x, sb.y, side);
         this.log(side === 0 ? 'War Cry! Every Kharr weapon burns hotter.' : this.allied(0, side) ? 'Our Kharr allies sound a war cry.' : 'The Kharr sound a war cry: their weapons burn hotter.', side === 0 ? 'good' : 'alert');
         return true;
       }
       case 'barrage': {
         p.superCd = SPECIALS.barrage.cd;
         this.strikes.push({ x, y, at: this.time + SPECIALS.barrage.delay, side, r: SPECIALS.barrage.radius });
+        this.sfx('barrage', x, y, side);
         if (side === 0) this.log('Rail Barrage incoming. Clear our own ships from the target area.', 'good');
         else if (this.isLive(x, y)) this.log('Incoming Martian rail barrage!', 'alert', { x, y });
         return true;
@@ -459,6 +466,7 @@ export class World {
     u.specialCd = SPECIALS.stasis.cd;
     target.frozenUntil = this.time + SPECIALS.stasis.dur;
     this.fx.beams.push({ x1: u.x, y1: u.y, x2: target.x, y2: target.y, side: u.side, t: this.time, stasis: true });
+    this.sfx('stasis', u.x, u.y, u.side);
     this.fx.floaters.push({ x: target.x, y: target.y - 14, t: this.time, text: 'STASIS', color: '#9db6ff' });
     return true;
   }
@@ -466,6 +474,7 @@ export class World {
     if (u.def.special !== 'repair' || u.specialCd > 0 || u.disabled || u.hull >= u.def.hull * 0.98) return false;
     u.specialCd = SPECIALS.repair.cd;
     u.repairUntil = this.time + SPECIALS.repair.dur;
+    this.sfx('repair', u.x, u.y, u.side);
     this.fx.floaters.push({ x: u.x, y: u.y - u.def.radius - 8, t: this.time, text: 'REPAIRS', color: '#ffcf8a' });
     return true;
   }
@@ -601,7 +610,7 @@ export class World {
               const rp = p.rally, jx = (Math.random() - 0.5) * 30, jy = (Math.random() - 0.5) * 30;
               u.order = rp.attack ? { t: 'amove', x: rp.x + jx, y: rp.y + jy } : { t: 'move', x: rp.x + jx, y: rp.y + jy };
             }
-            if (side === 0) this.log(`${u.def.name} ${u.name} ready.`, 'good');
+            if (side === 0) { this.log(`${u.def.name} ${u.name} ready.`, 'good'); this.sfx('ready', -1, -1, 0); }
           }
         }
       }
@@ -614,6 +623,7 @@ export class World {
           const un = r.unlocks?.[p.species];
           if (side === 0) this.log(un ? `Research complete: ${r.name}. ${DEFS[un].name}s can now be built.` : `Research complete: ${r.name}. ${r.blurb}`, 'good');
           this.onResearch?.(side, r.key);
+          if (side === 0) this.sfx('research', -1, -1, 0);
           p.rq = null;
         }
       }
@@ -792,6 +802,7 @@ export class World {
           u.colonizeTimer += dt;
           if (u.colonizeTimer > 4) {
             pl.owner = u.side; u.dead = true;
+            this.sfx('capture', pl.x, pl.y, u.side);
             this.log(u.side === 0 ? `${pl.name} colonised! +Alloy, +Lumen and +Crew every cycle.` : `${this.adj(u.side)} settlers have claimed ${pl.name}.`, u.side === 0 ? 'good' : this.allied(0, u.side) ? 'info' : 'alert', pl);
           }
         }
@@ -838,6 +849,7 @@ export class World {
     if (amt <= 0) { if (u.side === 0) this.log(`${u.name} can't spare any more crew.`, 'note'); done(); return; }
     u.crew -= amt; u.transferCd = S.cd;
     this.fx.transfers.push({ from: u.id, to: t.id, t: this.time, side: u.side });
+    this.sfx(own ? 'transfer' : 'capture', t.x, t.y, u.side);
     if (own) {
       const was = t.disabled;
       t.crew = Math.min(t.def.crew, t.crew + amt);
@@ -894,6 +906,7 @@ export class World {
       if (d < S.blast + e.def.radius * 0.5) this.damage(e, S.dmg * (1 - 0.5 * Math.min(1, d / S.blast)), m);
     }
     m.dead = true;
+    this.sfx('mine', m.x, m.y, m.side);
     this.fx.booms.push({ x: m.x, y: m.y, size: 14, t: this.time });
     this.fx.floaters.push({ x: m.x, y: m.y - 12, t: this.time, text: 'MINE', color: '#ff9e5e' });
     if (m.side === 0 && this.time - this.lastMineLog > 8) { this.lastMineLog = this.time; this.log('Magnetic mines have detonated on enemy ships.', 'good'); }
@@ -920,6 +933,9 @@ export class World {
       }
       u.wcd[i] = w.cd / this.rateMult(u) * (0.9 + Math.random() * 0.2);
       const dmg = w.dmg * this.weaponMult(u);
+      const sp = u.side === NEUTRAL ? 'neutral' : this.players[u.side].species;
+      this.sfx(u.def.role === 'fighter' ? 'fshot' : w.kind === 'torp' ? 'torp' : w.kind === 'blast' ? 'blast' : w.kind === 'rail' ? (w.dmg >= 50 ? 'rail_heavy' : 'rail_mars')
+        : sp === 'kharr' || w.kind === 'bolt' ? 'bolt_kharr' : sp === 'mars' ? 'rail_mars' : sp === 'neutral' ? 'beam_neutral' : 'beam_uesc', u.x, u.y, u.side);
       if (w.kind === 'beam') {
         this.fx.beams.push({ x1: u.x, y1: u.y, x2: t.x + (Math.random() - 0.5) * t.def.radius, y2: t.y + (Math.random() - 0.5) * t.def.radius, side: u.side, t: this.time });
         this.damage(t, dmg, u);
@@ -971,6 +987,7 @@ export class World {
           b.parent = u.id;
           this.fx.buoyLaunch.push({ x: b.x, y: b.y, t: this.time });
         }
+        this.sfx('buoys', u.x, u.y, u.side);
         if (u.side === 0) this.log(`${u.name} is launching laser buoys.`, 'note', u);
       }
     }
@@ -1142,6 +1159,7 @@ export class World {
         this.damage(u, B.dmg * (1 - 0.5 * Math.min(1, d / s.r)), undefined, s, 0.3);
         n++;
       }
+      this.sfx('barrageboom', s.x, s.y, s.side);
       for (let i = 0; i < 7; i++) this.fx.booms.push({ x: s.x + (Math.random() - 0.5) * s.r * 1.4, y: s.y + (Math.random() - 0.5) * s.r * 1.4, size: 8 + Math.random() * 6, t: this.time + Math.random() * 0.4 });
       this.shocks.push({ x: s.x, y: s.y, r: 6, max: s.r, dmg: 0, side: s.side, t: this.time, kind: 'blast', size: 16, hit: new Set() });
       if (s.side === 0) this.log(`Rail Barrage struck ${n} enemy target${n === 1 ? '' : 's'}.`, n ? 'good' : 'note');
@@ -1167,18 +1185,22 @@ export class World {
       t.shield -= ab; rest -= ab;
       const down = t.shield <= 0.01;
       this.fx.shieldHits.push({ id: t.id, ang, t: this.time, amt: ab, down });
+      if (!down) this.sfx('shield', t.x, t.y, t.side);
       if (down && t.def.role !== 'fighter' && t.def.role !== 'mine' && this.time - t.shieldDownAt > 6) {
         t.shieldDownAt = this.time;
+        this.sfx('shieldsdown', t.x, t.y, t.side);
         this.fx.floaters.push({ x: t.x, y: t.y - t.def.radius - 8, t: this.time, text: 'SHIELDS DOWN', color: '#9db6ff' });
       }
     }
     rest += through;
     if (rest > 0) {
       t.hull -= rest;
+      if (rest > 2) this.sfx('hull', t.x, t.y, t.side);
       if (t.def.role !== 'station' && !t.def.crewless) t.crew = Math.max(0, t.crew - rest * (t.def.crew / t.def.hull) * 0.55);
     }
     if (t.side === 0 && (t.def.role === 'station' || t.def.fighters) && this.time - this.lastAlert > 20) {
       this.lastAlert = this.time;
+      this.sfx('underattack', t.x, t.y, 0);
       this.log(t.def.role === 'station' ? `Red alert: ${t.name} under attack!` : `${t.name} is under fire!`, 'alert', t);
     }
     const crit = t.def.hull * 0.2;
@@ -1194,6 +1216,9 @@ export class World {
     if (u.dead) return;
     u.dead = true;
     this.fx.booms.push({ x: u.x, y: u.y, size: u.def.radius, t: this.time });
+    this.sfx(u.def.role === 'station' ? 'stationboom' : u.def.role === 'fighter' || u.def.role === 'buoy' || u.def.role === 'turret' ? 'pop'
+      : u.def.role === 'mine' ? 'mine' : u.def.radius >= 22 ? 'boom_l' : u.def.radius >= 13 ? 'boom_m' : 'boom_s', u.x, u.y, u.side);
+    if (u.ship && u.def.radius >= 13) this.sfx('shock', u.x, u.y, u.side);
     if (u.def.radius > 12) for (let i = 0; i < Math.floor(u.def.radius / 5); i++)
       this.fx.booms.push({ x: u.x + (Math.random() - 0.5) * u.def.radius * 1.6, y: u.y + (Math.random() - 0.5) * u.def.radius * 1.6, size: 6, t: this.time + Math.random() * 0.6 });
     if (u.ship || u.def.role === 'station') {
@@ -1264,6 +1289,7 @@ export class World {
         if (u.side === 0) this.log(`${this.adj(seizers[0].side)} ships are seizing ${u.name}!`, 'alert', u);
       }, (s) => {
         const was = u.side;
+        this.sfx('capture', u.x, u.y, s);
         u.side = s; u.shield = u.def.shield * 0.5; u.hull = Math.max(u.hull, u.def.hull * 0.5); u.crew = u.def.crew;
         for (const x of seizers) { x.order = { t: 'idle' }; x.anchorX = x.x; x.anchorY = x.y; }
         if (s === 0) this.log(`${u.name} seized! +Alloy and +Lumen income, a closer freighter drop-off and a rearming point.`, 'good', u);

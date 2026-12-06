@@ -4,6 +4,7 @@ import './style.css';
 import { BattleScene } from './scenes/BattleScene';
 import { Session } from './game/Session';
 import { Hud } from './hud/hud';
+import { audio } from './audio/audio';
 import { MAPS, type Difficulty, type GameSetup, type SpeciesId } from './game/data';
 
 let game: Phaser.Game | null = null;
@@ -17,7 +18,8 @@ function launch(g: GameSetup, autoplay = false) {
   if (params.has('speed')) session.speed = +params.get('speed')!;
   document.body.classList.add('ingame');
   hud.attach(session);
-  (window as any).__fa = { session, hud, get game() { return game; } };
+  hookSound(session);
+  (window as any).__fa = { session, hud, audio, get game() { return game; } };
   const go = () => {
     const scene = game!.scene.getScene('battle') as BattleScene;
     hud.onHome = () => scene.home();
@@ -38,6 +40,29 @@ function launch(g: GameSetup, autoplay = false) {
       callbacks: { postBoot: () => { game!.scene.add('battle', BattleScene, false); go(); } },
     });
   } else go();
+}
+
+/** Battle sounds come from where they happen: louder near the middle of the screen, panned left or right,
+ *  and only for things our sensors can see. Bridge sounds (alerts, ship ready, research) always play. */
+const BRIDGE = new Set(['ready', 'research', 'underattack']);
+function hookSound(s: Session) {
+  const w = s.world;
+  audio.music('battle');
+  audio.duck(false);
+  w.onSfx = (name, x, y, side) => {
+    if (BRIDGE.has(name) || x < 0) { audio.play(name); return; }
+    if (side !== 0 && !w.isLive(x, y)) return;
+    const v = s.view, cx = v.x + v.w / 2, cy = v.y + v.h / 2, half = Math.max(v.w, v.h) / 2;
+    const d = Math.hypot(x - cx, y - cy);
+    const near = d < half * 0.85 ? 1 : Math.max(0, 1 - (d - half * 0.85) / (half * 0.8));
+    const zoom = Math.sqrt(Math.min(1, 640 / Math.max(320, v.w)));   // zoomed right out: a quieter wash
+    audio.play(name, near * zoom * (s.speed > 2 ? 0.8 : 1), (x - cx) / half * 0.8);
+  };
+  w.onCondition = (c) => {
+    if (c === 'red') { audio.play('red'); audio.duck(true, 0.55); setTimeout(() => { if (!document.querySelector('#gmenu:not([hidden])')) audio.duck(false); }, 2600); }
+    else if (c === 'yellow') audio.play('yellow');
+    else audio.play('green');
+  };
 }
 
 function quit() {

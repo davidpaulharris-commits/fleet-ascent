@@ -218,6 +218,14 @@ body.cond-red #view { box-shadow: inset 0 0 0 3px rgba(255, 59, 59, 0.55); }
 .strip .sm { background: #000; display: flex; align-items: center; padding: 2px 14px 0; font-size: 19px; letter-spacing: 1px; color: var(--tan); white-space: nowrap; }
 .strip .sm.dim { color: var(--blue); flex: 1; }
 .strip .sm.ver { color: var(--lilac); }
+/* sound settings */
+.sound { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 17px; color: var(--tan); }
+.sound label { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 140px; }
+.sound label span { width: 58px; flex: none; }
+.sound input[type=range] { flex: 1; accent-color: var(--peach); min-height: 28px; }
+.sound .pill { font-size: 16px; min-height: 30px; }
+#gmenu .sound { flex-direction: column; align-items: stretch; gap: 6px; }
+.cred .mus { font-size: 17px; text-align: center; max-width: 560px; line-height: 1.3; }
 /* opening */
 .openc { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 40px; padding-bottom: 30px; }
 .biglogo { width: min(780px, 92vw); image-rendering: pixelated; }
@@ -247,7 +255,9 @@ body.cond-red #view { box-shadow: inset 0 0 0 3px rgba(255, 59, 59, 0.55); }
 .maps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .mapcard { background: #0c0a12; color: var(--text); border: 3px solid #3a3048; border-radius: 16px; padding: 6px; display: flex; flex-direction: column; gap: 3px; text-align: left; }
 .mapcard.on { border-color: var(--gold); background: #1a1424; }
-.mapcard .mp { position: relative; display: block; width: 100%; border-radius: 9px; overflow: hidden; background: #000; }
+.mapcard { justify-content: flex-start; }
+.mapcard .mpf { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 14 / 9; background: #000; border-radius: 9px; overflow: hidden; }
+.mapcard .mp { position: relative; display: block; overflow: hidden; }
 .mapcard .mp img { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
 .mapcard .mp i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 2px; box-shadow: 0 0 0 2px #000; }
 .mapcard .mp i.post { background: var(--tan); border-radius: 5px; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }

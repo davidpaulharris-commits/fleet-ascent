@@ -7,6 +7,7 @@ import {
 } from '../game/data';
 import { ASSETS } from '../assets';
 import { MenuBg } from './menuScene';
+import { audio } from '../audio/audio';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
@@ -57,6 +58,7 @@ export class Hud {
     try { saved = JSON.parse(localStorage.getItem('fa-setup') || 'null'); } catch { saved = null; }
     this.setup = saved && saved.players?.length === 3 && MAPS.some(m => m.id === saved!.map) ? saved : structuredClone(DEFAULT_SETUP);
     this.wireMenus();
+    this.wireSound(root);
     this.show('opening');
   }
 
@@ -67,10 +69,11 @@ export class Hud {
     const menu = !!id && $('#' + id).classList.contains('menu');
     $('#menuBg').style.display = menu ? 'block' : 'none';
     if (menu) this.bg.start(); else this.bg.stop();
+    if (menu) audio.music('menu');
   }
 
   private wireMenus() {
-    const toMain = () => this.show('mainMenu');
+    const toMain = () => { audio.unlock(); audio.play('start'); this.show('mainMenu'); };
     $('#pressStart').onclick = toMain;
     $('#opening').onclick = (e) => { if ((e.target as HTMLElement).id !== 'pressStart') toMain(); };
     document.addEventListener('keydown', (e) => {
@@ -94,6 +97,24 @@ export class Hud {
   }
   private helpBack = 'mainMenu';
 
+  /** Volume sliders and mute buttons (main menu, game menu, top bar), plus a soft click on every button. */
+  private wireSound(root: HTMLElement) {
+    root.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && !(b as HTMLButtonElement).disabled && b.id !== 'pressStart') audio.play('click'); });
+    const sync = () => {
+      const st = audio.settings;
+      $$<HTMLInputElement>('[data-snd="music"]').forEach(i => { i.value = String(Math.round(st.music * 100)); });
+      $$<HTMLInputElement>('[data-snd="sfx"]').forEach(i => { i.value = String(Math.round(st.sfx * 100)); });
+      $$('[data-snd="mute"]').forEach(b => { b.textContent = st.muted ? 'Sound off' : 'Sound on'; b.classList.toggle('on', !st.muted); b.setAttribute('aria-pressed', String(!st.muted)); });
+      const t = $('#sndBtn'); t.textContent = st.muted ? 'MUTE' : 'SND'; t.classList.toggle('ghost', st.muted); t.title = st.muted ? 'Sound is off (tap to turn on)' : 'Sound is on (tap to mute)';
+    };
+    $$<HTMLInputElement>('[data-snd="music"]').forEach(i => i.oninput = () => audio.set({ music: +i.value / 100, muted: false }));
+    $$<HTMLInputElement>('[data-snd="sfx"]').forEach(i => { i.oninput = () => audio.set({ sfx: +i.value / 100, muted: false }); i.onchange = () => audio.play('ready'); });
+    $$('[data-snd="mute"]').forEach(b => b.onclick = () => audio.set({ muted: !audio.settings.muted }));
+    $('#sndBtn').onclick = () => audio.set({ muted: !audio.settings.muted });
+    audio.onChange(sync);
+    sync();
+  }
+
   private saveSetup() { try { localStorage.setItem('fa-setup', JSON.stringify(this.setup)); } catch { /* storage may be unavailable */ } }
 
   private renderSkirmish() {
@@ -101,11 +122,13 @@ export class Hud {
     const n = map.players;
     const teams = n === 3 ? TEAMS[st.ally] : [0, 1];
     // map cards
-    $('#skMaps').innerHTML = MAPS.map(m => `<button class="mapcard ${m.id === st.map ? 'on' : ''}" data-map="${m.id}" aria-pressed="${m.id === st.map}">
-      <span class="mp" style="aspect-ratio:${m.world.w}/${m.world.h}"><img src="${ASSETS['world_' + m.id]}" alt="">
+    // every preview sits in the same-shaped frame (so the card text lines up), with the map letterboxed inside it
+    const FR = 14 / 9;
+    $('#skMaps').innerHTML = MAPS.map(m => { const r = m.world.w / m.world.h, iw = r >= FR ? 100 : r / FR * 100, ih = r >= FR ? FR / r * 100 : 100; return `<button class="mapcard ${m.id === st.map ? 'on' : ''}" data-map="${m.id}" aria-pressed="${m.id === st.map}">
+      <span class="mpf"><span class="mp" style="width:${iw}%;height:${ih}%"><img src="${ASSETS['world_' + m.id]}" alt="">
       ${m.starts.map((s, i) => `<i style="left:${s.x / m.world.w * 100}%;top:${s.y / m.world.h * 100}%;background:${st.players[i].colour}"></i>`).join('')}
-      ${m.posts.map(p => `<i class="post" style="left:${p.x / m.world.w * 100}%;top:${p.y / m.world.h * 100}%"></i>`).join('')}</span>
-      <span class="mn">${m.name}</span><span class="mi">${m.players} players · ${m.world.w > 1600 ? 'large' : m.world.w > 1400 ? 'long' : 'standard'}</span><span class="mb">${m.blurb}</span></button>`).join('');
+      ${m.posts.map(p => `<i class="post" style="left:${p.x / m.world.w * 100}%;top:${p.y / m.world.h * 100}%"></i>`).join('')}</span></span>
+      <span class="mn">${m.name}</span><span class="mi">${m.players} players · ${m.world.w > 1600 ? 'large' : m.world.w > 1400 ? 'long' : 'standard'}</span><span class="mb">${m.blurb}</span></button>`; }).join('');
     // commanders
     const rows = [];
     for (let i = 0; i < n; i++) {
@@ -181,12 +204,14 @@ export class Hud {
     if (!this.menuOpen) this.wasPaused = s.world.paused;
     this.menuOpen = true;
     s.setPaused(true);
+    audio.duck(true);
     $('#gmenu').hidden = false;
     this.logSig = ''; this.renderLog();
   }
   closeGameMenu() {
     this.menuOpen = false;
     $('#gmenu').hidden = true;
+    audio.duck(false);
     this.s?.setPaused(this.wasPaused);
   }
 
@@ -203,6 +228,8 @@ export class Hud {
       <div><span>Ships built</span> ${p.stats.built}</div><div><span>Ships lost</span> ${p.stats.lost}</div>
       <div><span>Enemies destroyed</span> ${p.stats.destroyed}</div><div><span>Resources mined</span> ${fmt(p.stats.mined)}</div>
       <div><span>Planets held</span> ${w.planets.filter(x => x.owner === 0).length}</div><div><span>Difficulty</span> ${DIFFICULTY[w.difficulty].label}</div>`;
+    audio.music('none');
+    setTimeout(() => audio.play(win ? 'victory' : 'defeat'), 900);
     setTimeout(() => { if (this.ended) this.show('end'); }, 1600);
   }
 
@@ -223,8 +250,8 @@ export class Hud {
     $('#capBtn').onclick = () => this.toggleGameMenu();
     $('#gmResume').onclick = () => this.closeGameMenu();
     $('#gmHelp').onclick = () => { $('#gmenu').hidden = true; this.helpBack = 'game'; this.show('helpScreen'); };
-    $('#gmRestart').onclick = () => { if (this.lastGame) { this.menuOpen = false; this.launch(structuredClone(this.lastGame)); } };
-    $('#gmQuit').onclick = () => { this.menuOpen = false; $('#gmenu').hidden = true; this.quit(); this.show('mainMenu'); };
+    $('#gmRestart').onclick = () => { if (this.lastGame) { this.menuOpen = false; audio.duck(false); this.launch(structuredClone(this.lastGame)); } };
+    $('#gmQuit').onclick = () => { this.menuOpen = false; $('#gmenu').hidden = true; audio.duck(false); this.quit(); this.show('mainMenu'); };
     $$('[data-lf]').forEach(b => b.onclick = () => { this.logFilter = b.dataset.lf as Hud['logFilter']; this.logSig = ''; this.renderLog(); });
     $('#clogList').onclick = (ev) => {
       const b = (ev.target as HTMLElement).closest('[data-at]') as HTMLElement | null; if (!b) return;
@@ -719,6 +746,7 @@ const TEMPLATE = `
     <button class="pill" data-spd="1" aria-label="Normal speed">1x</button>
     <button class="pill hideN" data-spd="2" aria-label="Double speed">2x</button>
     <button class="pill hideN" data-spd="4" aria-label="Quadruple speed">4x</button>
+    <button class="pill tan" id="sndBtn" aria-label="Sound on or off">SND</button>
     <button class="pill blue" id="helpBtn" aria-label="Help">?</button>
   </div>
 </header>
@@ -765,6 +793,7 @@ const TEMPLATE = `
     <button class="pill blue big" id="gmHelp">How to play</button>
     <button class="pill tan big" id="gmRestart">Restart skirmish</button>
     <button class="pill red big" id="gmQuit">Quit to main menu</button>
+    <div class="sound"><label><span>Music</span><input type="range" min="0" max="100" data-snd="music" aria-label="Music volume"></label><label><span>Effects</span><input type="range" min="0" max="100" data-snd="sfx" aria-label="Sound effects volume"></label><button class="pill ghost" data-snd="mute">Sound on</button></div>
     <div class="gmn">Tap a log entry to jump to it on the map.</div>
   </div>
 </div>
@@ -791,6 +820,7 @@ const TEMPLATE = `
         <button class="mpill blue" id="mmHelp">HOW TO PLAY</button>
         <button class="mpill tan" id="mmCredits">CREDITS</button>
       </div>
+      <div class="sound"><label><span>Music</span><input type="range" min="0" max="100" data-snd="music" aria-label="Music volume"></label><label><span>Effects</span><input type="range" min="0" max="100" data-snd="sfx" aria-label="Sound effects volume"></label><button class="pill ghost" data-snd="mute">Sound on</button></div>
       <div class="traffic"><i></i><span>OLYMPUS TRAFFIC CONTROL · departures cleared · Europa shuttle on final approach</span></div>
     </div>
   </div>
@@ -825,7 +855,8 @@ const TEMPLATE = `
   <div class="panel">
     <div class="mmbar"><span class="l"></span><span class="t">CREDITS</span><span class="r"></span></div>
     <img class="midlogo sm" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
-    <div class="cred"><p><span>Created by</span> David Novak</p><p><span>Published by</span> Harvak Systems</p><p><span>Version</span> ${VERSION}</p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
+    <div class="cred"><p><span>Created by</span> David Novak</p><p><span>Published by</span> Harvak Systems</p><p><span>Version</span> ${VERSION}</p>
+      <p class="mus"><span>Music</span> "Starfleet Command" by Geoff Harvey · "Space" by Luceris · "Space" by Leberch · "Space" by Sub_Clair<br><span class="dim">Royalty-free tracks</span></p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
     <div class="btnrow"><button class="pill ghost big" data-back="mainMenu">Back</button></div>
   </div>
   ${STRIP}

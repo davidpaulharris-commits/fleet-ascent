@@ -46,6 +46,14 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - Weapon energy and torpedoes, rearming, power modes, stances, patrols, control groups, ion storms, warp-core shockwaves, three-layer fog of war
 - Yellow / red alert, planet owner tags in each player's colour, twinkling station navigation lights, drifting nebula glow
 
+**Sound**
+- Music: "Starfleet Command" (Geoff Harvey) on the menus; "Space" by Luceris, Leberch and Sub_Clair shuffled in battle, crossfaded with no gap.
+  The tracks in `public/music` were level-matched and re-encoded to 112 kbps to keep the download small
+- Effects are synthesised live (no sound files): a different weapon sound per species, shield shimmer, shields-down warble, hull clangs,
+  explosions by ship size, shockwaves, station death, specials and superweapons, yellow-alert chime and red-alert klaxon, ship ready and research chimes
+- Battle sounds come from where they happen (panned, quieter off-screen) and only for what your sensors can see
+- Volume sliders and mute in the main menu and the game menu; SND button in the top bar mutes
+
 **HUD**
 - The insignia (top left, or J) pauses and opens the game menu with the captain's log down the side
 - Compact ship card (bottom left on laptop with a More fold for power/stance/patrol; a slim strip on phone)
@@ -64,7 +72,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 
 ## Uploading to GitHub
 
-The project is under 40 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
+The project is about 37 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
 Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebuilt automatically).
 
 ## Project layout
@@ -80,6 +88,8 @@ src/
   scenes/BattleScene.ts  drawing + mouse/touch input
   hud/hud.ts             menus, skirmish setup and the Bridge Console overlay
   hud/menuScene.ts       animated menu background
+  audio/audio.ts         music player and synthesised sound effects
+public/music/            the four music tracks (copied into the build as music/)
   style.css              the Bridge Console look
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)
 tools/
