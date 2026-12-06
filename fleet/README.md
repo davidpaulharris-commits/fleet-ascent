@@ -21,17 +21,25 @@ Netlify: build command `npm run build`, publish directory `dist`.
 - Real time with pause (Space), 1x/2x/4x speed, and **Pulse mode** (plays 10 s, then pauses for orders)
 - Red Alert-style build sidebar (pay as you build, queue, right-click/long-press to cancel) and a Research tab
 - Resources: Alloy, Lumen crystal, Crew, Command (fleet cap)
-- Freighters mine automatically; colony ships settle Vesta and Kora; capture the Quillari trading post
+- Freighters mine automatically; colony ships settle Europa and Callirrhoe; seize Helix Station, the Black Fang port
 - Shields, hull and crew (crew sets fire rate), power modes (Weapons/Shields/Engines), ion storms that drop shields
-- Concord: Stasis Lance cruisers, Haven carriers with fighters, Mercy hospital ships, Temporal Snare superweapon
+- UESC (United Earth Space Council): Stasis Lance cruisers, Haven carriers with fighters, Mercy hospital ships, Temporal Snare superweapon
 - Kharr: Blood Oath (hit harder when damaged), boarding raiders, Dreadwing carriers, war cries
 - Bot with Cadet / Captain / Admiral difficulty: economy, research, post grabs, defence, attack waves, retreats
 - Three-layer fog of war: live sensor range shows real space; charted-but-unwatched space shows as a sensor grid
   with last-known enemy bases; uncharted space is dark. Pathfinder science vessels drop sensor buoys (B) for live views
-- Weapon energy and torpedo magazines for every species; rearm (R) at a starbase, captured trading post or carrier;
+- Weapon energy and torpedo magazines for every species; rearm (R) at a starbase, captured Helix Station or carrier;
   fighters fly home to their carrier to rearm
-- Each species has its own station design (Concord ring starbase, Kharr talon fortress, Quillari trading post)
-- Clear progress bars on planets and the trading post while they're being settled, invaded or seized
+- Each species has its own station design (UESC Olympus Station, Kharr talon fortress, Black Fang Helix Station)
+- Clear progress bars on planets and Helix Station while they're being settled, invaded or seized
+- Warden-class minelayers: magnetic proximity mines (M) and laser buoy turrets (K)
+- Patrols (circle, square, figure 8), stances (Attack / Defend / Hold)
+- Age of Empires-style control groups: Shift+1–9 assigns, 1–9 recalls (twice jumps the camera); buttons 1–5 on the side panel
+- Damage you can see: shields flash in their faction colour when hit and burst when they fail; damaged ships smoke and throw sparks; a critical core pulses red and crackles
+- Warp-core breaches: every destroyed ship releases a shockwave that damages everything nearby, friend or foe (chain reactions happen)
+- Faction-unique ships: UESC Warden minelayer; Kharr Vorkhan dreadnought with a slow, splash-damage spinal blast cannon
+- Select menu (replaces Army): all warships, whole fleet, everything on screen, idle, damaged, or any single class
+- Title screen uses the Ascent Insignia logo
 - Minimap, captain's log, laptop (mouse/keyboard) and phone (touch) layouts
 
 ## Controls
@@ -41,7 +49,7 @@ Netlify: build command `npm run build`, publish directory `dist`.
 | Click / drag box to select | Tap a ship to select |
 | Right-click to move, attack, settle | Tap where to go or what to attack |
 | Space pause · 1 2 3 speed · P Pulse | Pause / speed / Pulse buttons in the top bar |
-| A attack-move · S stop · Q army · T Snare · L Stasis · R rearm · B buoy · H home | Tool buttons on the right |
+| A attack-move · S stop · Q all warships · T Snare · L Stasis · R rearm · B buoy · H home | Tool buttons on the right |
 | Wheel zoom · right-drag or arrows pan | Pinch zoom · drag to pan · long-press-drag to box-select |
 
 ## Project layout

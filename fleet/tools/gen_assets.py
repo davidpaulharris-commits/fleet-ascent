@@ -63,6 +63,47 @@ R.DEFS["science"] = dict(size=(27, 16), parts=[
     ("ell", "hull", (22.5, 7.5, 1.3, 1.3), 3.0, ("dome", 0.4)),
 ], decor=[(x, y, "glowA") for x in range(3, 9) for y in (3, 12)] + [(23, 7, "glowA"), (23, 8, "glowA"), (2, 7, "glowC"), (2, 8, "glowC"), (14, 6, "win"), (14, 9, "win"), (10, 6, "win"), (10, 9, "win")])
 
+
+# UESC Warden minelayer: broad stern with a mine bay and two magazine pods
+R.DEFS["minelayer"] = dict(size=(24, 17), parts=[
+    ("ell", "hull", (7, 2.6, 5, 1.4), 1.0, ("dome", 0.8)), ("ell", "hull", (7, 14.4, 5, 1.4), 1.0, ("dome", 0.8)),
+    ("rect", "hull", (6, 3, 8, 13), 0.6, ("bevel", 0.4)),
+    ("poly", "hull", [(2, 4), (14, 4.5), (22, 8.5), (14, 12.5), (2, 13)], 1.2, ("bevel", 1.0)),
+    ("rect", "dark", (1, 6, 4, 11), 1.6, ("bevel", 0.3)),
+    ("ell", "accent", (10, 5.5, 2.2, 1.6), 1.8, ("dome", 0.6)), ("ell", "accent", (10, 11.5, 2.2, 1.6), 1.8, ("dome", 0.6)),
+    ("ell", "hull", (17, 8.5, 2.2, 2.2), 2.4, ("dome", 0.8)),
+], decor=[(x, y, "glowA") for x in range(4, 10) for y in (2, 15)] + [(2, 7, "glowB"), (2, 10, "glowB"), (20, 8, "win"), (20, 9, "win"), (13, 8, "win")])
+
+# Kharr Vorkhan dreadnought: armoured wedge built around a spinal blast cannon
+R.DEFS["dread"] = dict(size=(58, 40), parts=[
+    ("poly", "hull", [(16, 14), (40, 1), (33, 0), (8, 6), (2, 11)], 1.0, ("bevel", 1.0)),
+    ("poly", "hull", [(16, 26), (40, 39), (33, 40), (8, 34), (2, 29)], 1.0, ("bevel", 1.0)),
+    ("poly", "hull", [(3, 10), (32, 12), (44, 20), (32, 28), (3, 30), (0, 20)], 1.2, ("bevel", 1.6)),
+    ("rect", "dark", (30, 17, 56, 23), 1.6, ("bevel", 0.6)),
+    ("rect", "accent", (53, 16, 57, 24), 1.8, ("bevel", 0.5)),
+    ("ell", "accent", (38, 20, 2.2, 4.2), 2.0, ("dome", 0.6)),
+    ("ell", "accent", (46, 20, 2.0, 3.6), 2.0, ("dome", 0.6)),
+    ("ell", "hull", (17, 20, 8.5, 6), 1.6, ("dome", 2.2)),
+    ("line", "accent", [(8, 8), (34, 1)], 2.4, ("flat", 0)), ("line", "accent", [(8, 32), (34, 39)], 2.4, ("flat", 0)),
+    ("line", "accent", [(10, 11), (26, 5)], 2.0, ("flat", 0)), ("line", "accent", [(10, 29), (26, 35)], 2.0, ("flat", 0)),
+    ("rect", "dark", (1, 15, 5, 25), 1.0, ("bevel", 0.3)),
+], decor=[(57, 19, "glowB"), (57, 20, "glowB"), (56, 19, "glowB"), (56, 20, "glowB"), (38, 20, "glowB"), (46, 20, "glowB")]
+    + [(1, y, "glowA") for y in range(16, 25)] + [(38, 0, "glowB"), (38, 39, "glowB"), (17, 19, "win"), (17, 21, "win"), (24, 15, "win"), (24, 25, "win")])
+
+# proximity mine: dark spiked sphere
+_mparts = [("ell", "dark", (4, 4, 2.6, 2.6), 1.4, ("dome", 1.2))]
+for k in range(4):
+    a = k * math.pi / 2 + math.pi / 4
+    _mparts.insert(0, ("line", "hull", [(4, 4), (4 + 4 * math.cos(a), 4 + 4 * math.sin(a))], 0.8, ("flat", 0)))
+R.DEFS["mine"] = dict(size=(9, 9), parts=_mparts, decor=[(4, 4, "glowB")])
+
+# laser buoy: a small hexagonal turret platform with an emitter
+_lp = [(5.5 + 5 * math.cos(k * math.pi / 3), 5.5 + 5 * math.sin(k * math.pi / 3)) for k in range(6)]
+R.DEFS["laserbuoy"] = dict(size=(12, 12), parts=[
+    ("poly", "hull", _lp, 1.0, ("bevel", 0.8)),
+    ("ell", "accent", (5.5, 5.5, 2.4, 2.4), 2.0, ("dome", 0.8)),
+], decor=[(5, 5, "glowC"), (6, 5, "glowC"), (5, 6, "glowC"), (6, 6, "glowC")])
+
 # sensor buoy
 R.DEFS["buoy"] = dict(size=(11, 11), parts=[
     ("line", "dark", [(5, 5), (5, 0)], 0.8, ("flat", 0)),
@@ -190,10 +231,12 @@ SHIPS = {
     "c_colony": ("colony", "concord", 1.0),
     "c_freighter": ("freighter", "concord", 0.9),
     "c_science": ("science", "concord", 1.0),
+    "c_minelayer": ("minelayer", "concord", 1.0),
     "k_fighter": ("kfighter", "kharr", 1.0),
     "k_raider": ("raider", "kharr", 1.0),
     "k_warbird": ("warbird", "kharr", 1.0),
     "k_carrier": ("kcarrier", "kharr", 1.45),
+    "k_dread": ("dread", "kharr", 1.05),
     "k_colony": ("colony", "kharr", 1.0),
     "k_freighter": ("freighter", "kharr", 0.9),
 }
@@ -202,6 +245,8 @@ STATIC = {
     "k_starbase": ("kfortress", "kharr", 1.15),
     "n_post": ("tradepost", "neutral", 1.0),
     "c_buoy": ("buoy", "concord", 1.0),
+    "c_mine": ("mine", "concord", 1.0),
+    "c_laserbuoy": ("laserbuoy", "concord", 1.1),
 }
 
 meta = {"ships": {}, "static": {}}
@@ -299,7 +344,7 @@ ICONS = {"escort": ("escort", 1.0), "cruiser": ("cruiser", 0.95), "carrier": ("c
 for k, (dn, sc) in ICONS.items():
     icon(dn, "concord", sc).save(f"{OUT}/icon_{k}.png")
 for k, (dn, sc) in {"raider": ("raider", 1.1), "warbird": ("warbird", 0.7), "kcarrier": ("kcarrier", 0.62),
-                    "kfreighter": ("freighter", 1.2), "kcolony": ("colony", 1.0)}.items():
+                    "kfreighter": ("freighter", 1.2), "kcolony": ("colony", 1.0), "kdread": ("dread", 0.56)}.items():
     icon(dn, "kharr", sc).save(f"{OUT}/icon_{k}.png")
 icon("fighter", "concord", 2.5).save(f"{OUT}/icon_fighter.png")
 icon("kfighter", "kharr", 2.5).save(f"{OUT}/icon_kfighter.png")
@@ -308,6 +353,9 @@ icon("kfortress", "kharr", 0.38).save(f"{OUT}/icon_kstarbase.png")
 icon("tradepost", "neutral", 0.6).save(f"{OUT}/icon_post.png")
 icon("science", "concord", 1.25).save(f"{OUT}/icon_science.png")
 icon("buoy", "concord", 2.0).save(f"{OUT}/icon_buoy.png")
+icon("minelayer", "concord", 1.25).save(f"{OUT}/icon_minelayer.png")
+icon("mine", "concord", 2.2).save(f"{OUT}/icon_mine.png")
+icon("laserbuoy", "concord", 1.8).save(f"{OUT}/icon_laserbuoy.png")
 
 # ---- world background 1400 x 900
 WW, WH = 1400, 900

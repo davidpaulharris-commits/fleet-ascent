@@ -1,7 +1,7 @@
 // The simulation. Pure TypeScript, no Phaser: the scene only draws what's here.
 import {
-  DEFS, BUILDABLE, RESEARCH, ECON, SPECIALS, POWER_MODES, DIFFICULTY, MAPDATA, WORLD, FOG,
-  type Side, type UnitDef, type PowerMode, type Difficulty,
+  DEFS, BUILDABLE, RESEARCH, ECON, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, MAPDATA, WORLD, FOG,
+  STANCES, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape,
 } from './data';
 
 export type Order =
@@ -10,7 +10,8 @@ export type Order =
   | { t: 'amove'; x: number; y: number }
   | { t: 'attack'; id: number }
   | { t: 'colonize'; planet: number }
-  | { t: 'mine' };
+  | { t: 'mine' }
+  | { t: 'patrol'; pts: { x: number; y: number }[]; i: number; shape: PatrolShape };
 
 export class Unit {
   id: number;
@@ -21,6 +22,7 @@ export class Unit {
   order: Order = { t: 'idle' };
   wcd: number[];
   lastHit = -99;
+  shieldDownAt = -99;
   frozenUntil = -1;
   power: PowerMode = 'balanced';
   specialCd = 0;
@@ -39,14 +41,16 @@ export class Unit {
   name: string;
   anchorX: number; anchorY: number;
   retreating = false;
-  energy: number; torps: number; buoys: number;
-  supplyTimer = 0; buoyTimer = 0; warnedDry = false;
+  energy: number; torps: number; buoys: number; mines: number; turrets: number;
+  supplyTimer = 0; buoyTimer = 0; mineTimer2 = 0; turretTimer = 0; warnedDry = false;
+  stance: Stance = 'defensive';
+  armAt = 0;
   constructor(id: number, def: UnitDef, side: Side, x: number, y: number, angle: number, name: string) {
     this.id = id; this.def = def; this.side = side; this.x = x; this.y = y; this.angle = angle;
     this.hull = def.hull; this.shield = def.shield; this.crew = def.crew; this.name = name;
     this.wcd = def.weapons.map(() => Math.random() * 0.8);
     this.anchorX = x; this.anchorY = y;
-    this.energy = def.energy ?? 0; this.torps = def.torps ?? 0; this.buoys = def.buoys ?? 0;
+    this.energy = def.energy ?? 0; this.torps = def.torps ?? 0; this.buoys = def.buoys ?? 0; this.mines = def.mines ?? 0; this.turrets = def.turrets ?? 0;
   }
   get alive() { return !this.dead; }
   get disabled() { return this.crew <= 0.5 && this.def.role !== 'station'; }
@@ -54,7 +58,7 @@ export class Unit {
 
 export interface Planet { name: string; x: number; y: number; r: number; owner: Side; capture: { side: Side; t: number } | null }
 export interface Node { kind: 'alloy' | 'lumen'; x: number; y: number }
-export interface Projectile { kind: 'torp' | 'bolt'; side: Side; x: number; y: number; target: number; dmg: number; speed: number; from: number; life: number }
+export interface Projectile { kind: 'torp' | 'bolt' | 'blast'; side: Side; x: number; y: number; target: number; dmg: number; speed: number; from: number; life: number }
 export interface Player {
   side: Side; alloy: number; lumen: number; crew: number;
   queue: { key: string; prog: number }[];
@@ -64,18 +68,20 @@ export interface Player {
   stats: { built: number; lost: number; destroyed: number; mined: number };
   incomeMult: number;
 }
+export interface Shock { x: number; y: number; r: number; max: number; dmg: number; side: Side; t: number; kind: 'core' | 'blast'; size: number; hit: Set<number> }
 export interface LogEntry { t: number; text: string; kind: 'info' | 'good' | 'bad' | 'alert' }
 
 export interface FX {
   beams: { x1: number; y1: number; x2: number; y2: number; side: Side; t: number }[];
-  shieldHits: { id: number; ang: number; t: number }[];
+  shieldHits: { id: number; ang: number; t: number; amt: number; down?: boolean }[];
   booms: { x: number; y: number; size: number; t: number }[];
   sparks: { x: number; y: number; t: number }[];
   markers: { x: number; y: number; t: number; kind: 'move' | 'attack' | 'snare' }[];
   floaters: { x: number; y: number; t: number; text: string; color: string }[];
 }
 
-const CONCORD_NAMES = ['Meridian', 'Vesper', 'Halcyon', 'Aurora', 'Resolute', 'Lantern', 'Wayfarer', 'Solace', 'Tamsin', 'Corvid', 'Endeavour', 'Kepler', 'Harbinger', 'Juno', 'Calloway', 'Brightwater'];
+// UESC hulls are named after the places of the Solar Council's frontier
+const CONCORD_NAMES = ['Olympus', 'Ganymede', 'Lagrange', 'Valles', 'Helios', 'Callisto', 'Titan', 'Ceres', 'Phobos', 'Thebe', 'Enceladus', 'Iapetus', 'Triton', 'Charon', 'Amalthea', 'Mercury', 'Vesta', 'Nyx'];
 const KHARR_NAMES = ["Gor'vash", "Krell'ak", "T'ruuk", "Vor'kel", "Drak'tar", "Mog'hai", "Zhar'ok", "Kuul'ra", "Bresh'na", "Tor'gal"];
 
 const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
@@ -91,6 +97,7 @@ export class World {
   nodes: Node[];
   ion = MAPDATA.ion;
   projectiles: Projectile[] = [];
+  shocks: Shock[] = [];
   players: Player[];
   fx: FX = { beams: [], shieldHits: [], booms: [], sparks: [], markers: [], floaters: [] };
   logs: LogEntry[] = [];
@@ -107,6 +114,7 @@ export class World {
   private visCache: Set<number>[] = [new Set(), new Set()];
   private visTimer = 0;
   private lastAlert = -99;
+  private lastMineLog = -99;
   private seenEnemy = false;
   private seenKinds = new Set<string>();
   // ---- fog of war (player side only): explored cells + live sensor circles
@@ -140,8 +148,8 @@ export class World {
     this.units.filter(u => u.def.cargo && u.side === 1)[1].mineKind = 'lumen';
     this.explore(b0.x, b0.y, FOG.startRadius);
     this.computeVis();
-    this.log('Captain\'s log: the Kharr Dominion has entered the Vesta system. Hold the line.', 'info');
-    this.log('Tip: capture the Quillari trading post at the centre for extra income.', 'info');
+    this.log('Captain\'s log: a Kharr war fleet has crossed into the Jovian Reach. The Solar Council orders us to hold the line.', 'info');
+    this.log('Tip: seize Helix Station, the Black Fang port at the centre, for extra income and a place to rearm.', 'info');
   }
 
   // ------------------------------------------------------------ helpers
@@ -203,7 +211,8 @@ export class World {
     return pts;
   }
   needsSupply(u: Unit) {
-    return (!!u.def.torps && u.torps < u.def.torps) || (!!u.def.energy && u.energy < u.def.energy * 0.99) || (!!u.def.buoys && u.buoys < u.def.buoys);
+    return (!!u.def.torps && u.torps < u.def.torps) || (!!u.def.energy && u.energy < u.def.energy * 0.99) || (!!u.def.buoys && u.buoys < u.def.buoys)
+      || (!!u.def.mines && u.mines < u.def.mines) || (!!u.def.turrets && u.turrets < u.def.turrets);
   }
   isDry(u: Unit) {
     if (!u.def.energy) return false;
@@ -218,9 +227,37 @@ export class World {
       if (best) { const a = Math.atan2(u.y - best.y, u.x - best.x); u.order = { t: 'move', x: best.x + Math.cos(a) * best.r * 0.45, y: best.y + Math.sin(a) * best.r * 0.45 }; }
     }
   }
+  activeOf(side: Side, role: string) { return this.units.filter(u => !u.dead && u.side === side && u.def.role === role).length; }
+  layMine(u: Unit) {
+    if (u.mines <= 0) { if (u.side === 0) this.log(`${u.name} is out of mines. Restock at a starbase or captured station.`, 'bad'); return false; }
+    if (this.activeOf(u.side, 'mine') >= SPECIALS.mine.maxActive) { if (u.side === 0) this.log(`Minefield limit reached (${SPECIALS.mine.maxActive}).`, 'bad'); return false; }
+    u.mines--;
+    const m = this.spawn('c_mine', u.side, u.x - Math.cos(u.angle) * 12, u.y - Math.sin(u.angle) * 12, 0);
+    m.armAt = this.time + SPECIALS.mine.arm;
+    return true;
+  }
+  deployTurret(u: Unit) {
+    if (u.turrets <= 0) { if (u.side === 0) this.log(`${u.name} has no laser buoys left.`, 'bad'); return false; }
+    if (this.activeOf(u.side, 'turret') >= SPECIALS.turret.maxActive) { if (u.side === 0) this.log(`Laser buoy limit reached (${SPECIALS.turret.maxActive}).`, 'bad'); return false; }
+    u.turrets--;
+    this.spawn('c_laserbuoy', u.side, u.x - Math.cos(u.angle) * 12, u.y - Math.sin(u.angle) * 12, 0);
+    if (u.side === 0) this.log(`Laser buoy deployed. ${u.turrets} left aboard ${u.name}.`, 'good');
+    return true;
+  }
+  /** Patrol loops, centred on a point. Ships share one loop, spaced out along it. */
+  patrol(ids: number[], shape: PatrolShape, cx: number, cy: number) {
+    const pts: { x: number; y: number }[] = [];
+    const clampP = (x: number, y: number) => ({ x: Math.max(12, Math.min(WORLD.w - 12, x)), y: Math.max(12, Math.min(WORLD.h - 12, y)) });
+    if (shape === 'circle') for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; pts.push(clampP(cx + Math.cos(a) * 95, cy + Math.sin(a) * 95)); }
+    else if (shape === 'square') { const h = 95; for (const [dx, dy] of [[-h, -h], [h, -h], [h, h], [-h, h]]) pts.push(clampP(cx + dx, cy + dy)); }
+    else for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2, d = 1 + Math.sin(t) ** 2; pts.push(clampP(cx + 150 * Math.cos(t) / d, cy + 150 * Math.sin(t) * Math.cos(t) / d)); }
+    const us = ids.map(i => this.get(i)).filter((u): u is Unit => !!u && (u.def.role === 'warship' || u.def.role === 'support'));
+    us.forEach((u, n) => { u.order = { t: 'patrol', pts, i: Math.floor(n * pts.length / Math.max(1, us.length)) % pts.length, shape }; u.retreating = false; });
+    this.fx.markers.push({ x: cx, y: cy, t: this.time, kind: 'move' });
+  }
   activeBuoys(side: Side) { return this.units.filter(u => !u.dead && u.side === side && u.def.role === 'buoy').length; }
   dropBuoy(u: Unit) {
-    if (u.buoys <= 0) { if (u.side === 0) this.log(`${u.name} has no buoys left. Restock at the starbase or trading post.`, 'bad'); return false; }
+    if (u.buoys <= 0) { if (u.side === 0) this.log(`${u.name} has no buoys left. Restock at Olympus Station or Helix Station.`, 'bad'); return false; }
     if (this.activeBuoys(u.side) >= SPECIALS.buoy.maxActive) { if (u.side === 0) this.log(`Buoy limit reached (${SPECIALS.buoy.maxActive}).`, 'bad'); return false; }
     u.buoys--;
     this.spawn('c_buoy', u.side, u.x - Math.cos(u.angle) * 10, u.y - Math.sin(u.angle) * 10, 0);
@@ -235,7 +272,7 @@ export class World {
     if (def.role === 'warship' || def.role === 'support') {
       const pool = side === 0 ? CONCORD_NAMES : KHARR_NAMES;
       const i = this.nameIdx[side]++;
-      name = (side === 0 ? 'CSV ' : 'IKV ') + pool[i % pool.length] + (i >= pool.length ? ' ' + (Math.floor(i / pool.length) + 1) : '');
+      name = (side === 0 ? 'UESC ' : 'IKV ') + pool[i % pool.length] + (i >= pool.length ? ' ' + (Math.floor(i / pool.length) + 1) : '');
     }
     const u = new Unit(this.nextId++, def, side, x, y, angle, name);
     if (side !== 2) u.shield = this.maxShield(u);
@@ -245,7 +282,7 @@ export class World {
 
   // ------------------------------------------------------------ commands (player + bot)
   issue(ids: number[], order: Order, marker = true) {
-    const us = ids.map(i => this.get(i)).filter((u): u is Unit => !!u && u.def.role !== 'station' && u.def.role !== 'fighter' && u.def.role !== 'buoy');
+    const us = ids.map(i => this.get(i)).filter((u): u is Unit => !!u && (u.def.role === 'warship' || u.def.role === 'support'));
     if (!us.length) return;
     if (order.t === 'move' || order.t === 'amove') {
       // spread into a loose formation around the point, big ships in the middle
@@ -353,6 +390,7 @@ export class World {
     for (const u of this.units) if (!u.dead) this.think(u, dt);
     this.separate(dt);
     this.moveProjectiles(dt);
+    this.moveShocks(dt);
     this.captures(dt);
     this.cleanup();
     if (this.opts.pulse) {
@@ -381,7 +419,8 @@ export class World {
       const set = new Set<number>();
       for (const u of this.units) {
         if (u.dead || u.side === side) continue;
-        for (const e of eyes) if (dist(u.x, u.y, e.x, e.y) <= e.r) { set.add(u.id); break; }
+        const mine = u.def.role === 'mine';
+        for (const e of eyes) if (dist(u.x, u.y, e.x, e.y) <= (mine ? Math.min(e.r, 60) : e.r)) { set.add(u.id); break; }
       }
       this.visCache[side] = set;
     }
@@ -470,6 +509,7 @@ export class World {
       if (e.def.role === 'fighter' && u.def.role !== 'fighter' && u.def.key !== 'c_escort' && u.def.key !== 'k_raider') d += 60;
       if (e.def.role === 'station') d += 80;
       if (e.def.role === 'buoy') d += 50;
+      if (e.def.role === 'mine') { if (d > 50) continue; d += 30; }
       if (e.disabled) d += 120;
       if (d < bd) { bd = d; best = e; }
     }
@@ -499,6 +539,13 @@ export class World {
 
   private think(u: Unit, dt: number) {
     if (u.def.role === 'buoy') return;
+    if (u.def.role === 'mine') { this.mineThink2(u); return; }
+    if (u.def.role === 'turret') {
+      for (let i = 0; i < u.wcd.length; i++) if (u.wcd[i] > 0) u.wcd[i] -= dt;
+      if (this.time - u.lastHit > 4 && u.shield < u.def.shield) u.shield = Math.min(u.def.shield, u.shield + u.def.shield * 0.05 * dt);
+      if (this.isFrozen(u)) return;
+      const t = this.findTarget(u, this.maxRange(u)); u.target = t ? t.id : -1; this.fireAt(u, t); return;
+    }
     if (u.specialCd > 0) u.specialCd -= dt;
     if (u.def.role !== 'station' && u.side !== 2 && u.def.role !== 'fighter') this.supply(u, dt);
     for (let i = 0; i < u.wcd.length; i++) if (u.wcd[i] > 0) u.wcd[i] -= dt;
@@ -541,16 +588,26 @@ export class World {
       if (!target || !this.visibleTo(u.side, target)) { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; target = undefined; }
     }
     if (!target && mr > 0) {
-      const look = o.t === 'move' ? mr : mr + 70;
+      const look = o.t === 'move' ? mr : o.t === 'idle' ? mr + STANCES[u.stance].look : mr + 70;
       target = this.findTarget(u, look);
     }
     u.target = target ? target.id : -1;
 
     switch (u.order.t) {
       case 'idle': {
-        if (target && u.def.role === 'warship' && dist(u.anchorX, u.anchorY, target.x, target.y) < 320) this.engage(u, target, dt);
+        const st = STANCES[u.stance];
+        if (target && u.def.role === 'warship' && u.stance !== 'hold' && dist(u.anchorX, u.anchorY, target.x, target.y) < st.chase) this.engage(u, target, dt);
+        else if (target && u.stance === 'hold') { u.moving = false; this.face(u, target.x, target.y, dt); }
         else if (dist(u.x, u.y, u.anchorX, u.anchorY) > 12) this.steer(u, u.anchorX, u.anchorY, dt, 8);
         else u.moving = false;
+        break;
+      }
+      case 'patrol': {
+        const o2 = u.order;
+        const wp = o2.pts[o2.i];
+        const near = o2.pts.reduce((m, p) => Math.min(m, dist(p.x, p.y, u.x, u.y)), Infinity);
+        if (target && u.def.role === 'warship' && near < 260 && u.stance !== 'hold') this.engage(u, target, dt);
+        else if (this.steer(u, wp.x, wp.y, dt, 10)) o2.i = (o2.i + 1) % o2.pts.length;
         break;
       }
       case 'move': {
@@ -598,12 +655,34 @@ export class World {
       u.supplyTimer += dt;
       if (u.supplyTimer >= ECON.supply.torpEvery) { u.supplyTimer = 0; if (u.def.torps && u.torps < u.def.torps) u.torps++; }
       if (near === 'station' && u.def.buoys && u.buoys < u.def.buoys) { u.buoyTimer += dt; if (u.buoyTimer >= ECON.supply.buoyEvery) { u.buoyTimer = 0; u.buoys++; } }
+      if (near === 'station' && u.def.mines && u.mines < u.def.mines) { u.mineTimer2 += dt; if (u.mineTimer2 >= ECON.supply.mineEvery) { u.mineTimer2 = 0; u.mines++; } }
+      if (near === 'station' && u.def.turrets && u.turrets < u.def.turrets) { u.turretTimer += dt; if (u.turretTimer >= ECON.supply.turretEvery) { u.turretTimer = 0; u.turrets++; } }
       if (u.warnedDry && !this.isDry(u)) u.warnedDry = false;
     }
     if (u.side === 0 && !u.warnedDry && u.def.role === 'warship' && this.isDry(u)) {
       u.warnedDry = true;
-      this.log(`${u.name} is out of ${u.def.torps ? 'torpedoes and ' : ''}weapon energy. Send it to a starbase, trading post or carrier to rearm.`, 'alert');
+      this.log(`${u.name} is out of ${u.def.torps ? 'torpedoes and ' : ''}weapon energy. Send it to Olympus Station, Helix Station (if held) or a carrier to rearm.`, 'alert');
     }
+  }
+
+  private mineThink2(m: Unit) {
+    if (this.time < m.armAt) return;
+    let hit = false;
+    for (const e of this.units) {
+      if (e.dead || !this.enemyOf(m.side, e.side) || e.def.role === 'station' || e.def.role === 'mine' || e.def.role === 'buoy' || e.def.role === 'turret') continue;
+      if (dist(m.x, m.y, e.x, e.y) < SPECIALS.mine.trigger + e.def.radius * 0.5) { hit = true; break; }
+    }
+    if (!hit) return;
+    const S = SPECIALS.mine;
+    for (const e of this.units) {
+      if (e.dead || !this.enemyOf(m.side, e.side) || e.def.role === 'mine') continue;
+      const d = dist(m.x, m.y, e.x, e.y);
+      if (d < S.blast + e.def.radius * 0.5) this.damage(e, S.dmg * (1 - 0.5 * Math.min(1, d / S.blast)), m);
+    }
+    m.dead = true;
+    this.fx.booms.push({ x: m.x, y: m.y, size: 14, t: this.time });
+    this.fx.floaters.push({ x: m.x, y: m.y - 12, t: this.time, text: 'MINE', color: '#ff9e5e' });
+    if (m.side === 0 && this.time - this.lastMineLog > 8) { this.lastMineLog = this.time; this.log('Magnetic mines have detonated on Kharr ships.', 'good'); }
   }
 
   private engage(u: Unit, t: Unit, dt: number) {
@@ -629,7 +708,8 @@ export class World {
         this.fx.beams.push({ x1: u.x, y1: u.y, x2: t.x + (Math.random() - 0.5) * t.def.radius, y2: t.y + (Math.random() - 0.5) * t.def.radius, side: u.side, t: this.time });
         this.damage(t, dmg, u);
       } else {
-        this.projectiles.push({ kind: w.kind, side: u.side, x: u.x, y: u.y, target: t.id, dmg, speed: w.kind === 'torp' ? 150 : 250, from: u.id, life: 4 });
+        const sp = w.kind === 'torp' ? 150 : w.kind === 'blast' ? 105 : 250;
+        this.projectiles.push({ kind: w.kind, side: u.side, x: u.x + Math.cos(u.angle) * u.def.radius * 0.8, y: u.y + Math.sin(u.angle) * u.def.radius * 0.8, target: t.id, dmg, speed: sp, from: u.id, life: w.kind === 'blast' ? 5 : 4 });
       }
     });
   }
@@ -749,7 +829,7 @@ export class World {
   }
 
   private separate(dt: number) {
-    const us = this.units.filter(u => !u.dead && u.def.role !== 'station' && u.def.role !== 'fighter' && u.def.role !== 'buoy');
+    const us = this.units.filter(u => !u.dead && (u.def.role === 'warship' || u.def.role === 'support'));
     for (let i = 0; i < us.length; i++) {
       const a = us[i];
       for (let j = i + 1; j < us.length; j++) {
@@ -783,7 +863,16 @@ export class World {
       const step = p.speed * dt;
       if (d <= step + t.def.radius * 0.5) {
         const src = this.byId.get(p.from);
-        this.damage(t, p.dmg, src);
+        this.damage(t, p.dmg, src, p);
+        if (p.kind === 'blast') {
+          for (const o of this.units) {
+            if (o === t || o.dead || o.side === p.side || o.def.role === 'mine') continue;
+            const dd = dist(o.x, o.y, t.x, t.y) - o.def.radius * 0.5;
+            if (dd < SHOCK.blastSplash) this.damage(o, p.dmg * 0.55 * (1 - 0.6 * Math.max(0, dd) / SHOCK.blastSplash), src, t);
+          }
+          this.shocks.push({ x: t.x, y: t.y, r: 4, max: SHOCK.blastSplash, dmg: 0, side: p.side, t: this.time, kind: 'blast', size: 10, hit: new Set() });
+          this.fx.booms.push({ x: t.x, y: t.y, size: 12, t: this.time });
+        }
         this.fx.sparks.push({ x: t.x + (Math.random() - 0.5) * t.def.radius, y: t.y + (Math.random() - 0.5) * t.def.radius, t: this.time });
         p.life = 0;
       } else { p.x += (t.x - p.x) / d * step; p.y += (t.y - p.y) / d * step; }
@@ -791,14 +880,22 @@ export class World {
     this.projectiles = this.projectiles.filter(p => p.life > 0);
   }
 
-  damage(t: Unit, amt: number, src?: Unit) {
+  damage(t: Unit, amt: number, src?: Unit, from?: { x: number; y: number }) {
     if (t.dead) return;
     t.lastHit = this.time;
     let rest = amt;
+    const o = from ?? src;
+    const ang = o ? Math.atan2(o.y - t.y, o.x - t.x) : Math.random() * Math.PI * 2;
+    const hullWas = t.hull;
     if (!this.inIon(t.x, t.y) && t.shield > 0) {
       const ab = Math.min(t.shield, rest);
       t.shield -= ab; rest -= ab;
-      if (src) this.fx.shieldHits.push({ id: t.id, ang: Math.atan2(src.y - t.y, src.x - t.x), t: this.time });
+      const down = t.shield <= 0.01;
+      this.fx.shieldHits.push({ id: t.id, ang, t: this.time, amt: ab, down });
+      if (down && t.def.role !== 'fighter' && t.def.role !== 'mine' && this.time - t.shieldDownAt > 6) {
+        t.shieldDownAt = this.time;
+        this.fx.floaters.push({ x: t.x, y: t.y - t.def.radius - 8, t: this.time, text: 'SHIELDS DOWN', color: '#9db6ff' });
+      }
     }
     if (rest > 0) {
       t.hull -= rest;
@@ -810,6 +907,9 @@ export class World {
       this.log(txt, 'alert');
       if (t.def.role === 'station') this.onAlert?.(txt);
     }
+    const crit = t.def.hull * 0.2;
+    if (hullWas >= crit && t.hull < crit && t.hull > 0 && (t.def.role === 'warship' || t.def.role === 'support' || t.def.role === 'station'))
+      this.fx.floaters.push({ x: t.x, y: t.y - t.def.radius - 20, t: this.time, text: t.def.role === 'station' ? 'HULL CRITICAL' : 'CORE CRITICAL', color: '#ff6a4a' });
     if (t.hull <= 0) {
       if (t.def.key === 'n_post') { t.hull = 1; return; }
       this.kill(t, src);
@@ -822,14 +922,20 @@ export class World {
     this.fx.booms.push({ x: u.x, y: u.y, size: u.def.radius, t: this.time });
     if (u.def.radius > 12) for (let i = 0; i < Math.floor(u.def.radius / 5); i++)
       this.fx.booms.push({ x: u.x + (Math.random() - 0.5) * u.def.radius * 1.6, y: u.y + (Math.random() - 0.5) * u.def.radius * 1.6, size: 6, t: this.time + Math.random() * 0.6 });
+    if (u.def.role === 'warship' || u.def.role === 'support' || u.def.role === 'station') {
+      const r = u.def.radius * (u.def.role === 'station' ? 1.3 : 1);
+      this.shocks.push({ x: u.x, y: u.y, r: u.def.radius * 0.5, max: SHOCK.reach(r), dmg: SHOCK.dmg(r), side: u.side, t: this.time, kind: 'core', size: u.def.radius, hit: new Set([u.id]) });
+    }
     if (u.def.role === 'buoy') { if (u.side === 0) this.log('A sensor buoy has gone dark.', 'bad'); return; }
+    if (u.def.role === 'mine') return;
+    if (u.def.role === 'turret') { if (u.side === 0) this.log('A laser buoy has been destroyed.', 'bad'); return; }
     if (u.side !== 2 && u.def.role !== 'fighter') this.players[u.side].stats.lost++;
     if (src && src.side !== 2 && u.def.role !== 'fighter') { this.players[src.side].stats.destroyed++; src.kills++; }
     if (u.side === 0 && u.def.role !== 'fighter') this.log(`${u.name} destroyed.`, 'bad');
     if (u.side === 1 && u.def.role !== 'fighter' && u.def.role !== 'station') this.log(`Kharr ${u.def.name} destroyed.`, 'good');
     if (u.def.key.endsWith('starbase')) {
       this.winner = u.side === 0 ? 1 : 0;
-      this.log(this.winner === 0 ? 'The Kharr fortress is destroyed. Victory!' : 'Our starbase is lost.', this.winner === 0 ? 'good' : 'bad');
+      this.log(this.winner === 0 ? 'The Kharr fortress is destroyed. Victory!' : 'Olympus Station is lost.', this.winner === 0 ? 'good' : 'bad');
     }
   }
 
@@ -854,9 +960,9 @@ export class World {
     for (const u of this.units) {
       if (u.dead || u.def.key !== 'n_post') continue;
       const allowed = u.side === 2 || u.shield < u.def.shield * 0.25;
-      tick(u, u.side, presence(u.x, u.y, 95), 12, allowed, 'the trading post', (s) => {
+      tick(u, u.side, presence(u.x, u.y, 95), 12, allowed, 'Helix Station', (s) => {
         u.side = s; u.shield = u.def.shield * 0.5; u.hull = Math.max(u.hull, u.def.hull * 0.5); u.crew = u.def.crew;
-        this.log(s === 0 ? 'Trading post captured! +Alloy and +Lumen income, and a closer freighter drop-off.' : 'The Kharr have taken the trading post.', s === 0 ? 'good' : 'bad');
+        this.log(s === 0 ? 'Helix Station seized! +Alloy and +Lumen income, a closer freighter drop-off and a rearming point.' : 'The Kharr have taken Helix Station.', s === 0 ? 'good' : 'bad');
       });
     }
     for (const p of this.planets) {
@@ -864,10 +970,26 @@ export class World {
       tick(p, p.owner, presence(p.x, p.y, p.r + 70), 20, true, p.name, (s) => {
         const was = p.owner;
         p.owner = s;
-        this.log(s === 0 ? `${p.name} liberated from the Kharr! It now flies Concord colours.` : `${p.name} has fallen to a Kharr blockade.`, s === 0 ? 'good' : 'bad');
+        this.log(s === 0 ? `${p.name} liberated from the Kharr! It now flies UESC colours.` : `${p.name} has fallen to a Kharr blockade.`, s === 0 ? 'good' : 'bad');
         void was;
       });
     }
+  }
+
+  private moveShocks(dt: number) {
+    for (const sh of this.shocks) {
+      sh.r += SHOCK.speed * dt;
+      if (sh.dmg <= 0) continue;
+      for (const u of this.units) {
+        if (u.dead || sh.hit.has(u.id) || u.def.role === 'buoy') continue;
+        const d = dist(u.x, u.y, sh.x, sh.y);
+        if (d - u.def.radius > sh.r) continue;
+        sh.hit.add(u.id);
+        if (d > sh.max + u.def.radius) continue;
+        this.damage(u, sh.dmg * (1 - 0.6 * Math.min(1, d / sh.max)), undefined, sh);
+      }
+    }
+    this.shocks = this.shocks.filter(sh => sh.r < sh.max);
   }
 
   private cleanup() {
@@ -878,7 +1000,7 @@ export class World {
     const t = this.time;
     const f = this.fx;
     f.beams = f.beams.filter(b => t - b.t < 0.18);
-    f.shieldHits = f.shieldHits.filter(b => t - b.t < 0.25);
+    f.shieldHits = f.shieldHits.filter(b => t - b.t < (b.down ? 0.6 : 0.35));
     f.booms = f.booms.filter(b => t - b.t < 0.9);
     f.sparks = f.sparks.filter(b => t - b.t < 0.35);
     f.markers = f.markers.filter(b => t - b.t < 0.8);

@@ -1,10 +1,10 @@
-// Bot commander. Generic over side so it can also play the Concord (used for autoplay testing).
+// Bot commander. Generic over side so it can also play the UESC (used for autoplay testing).
 import { World, Unit } from './World';
 import { DEFS, DIFFICULTY, MAPDATA, RESEARCH, type Side, type Difficulty } from './data';
 
 const KEYS = {
-  0: { light: 'c_escort', line: 'c_cruiser', carrier: 'c_carrier', colony: 'c_colony', freighter: 'c_freighter', support: 'c_hospital' },
-  1: { light: 'k_raider', line: 'k_warbird', carrier: 'k_carrier', colony: 'k_colony', freighter: 'k_freighter', support: '' },
+  0: { light: 'c_escort', line: 'c_cruiser', carrier: 'c_carrier', colony: 'c_colony', freighter: 'c_freighter', support: 'c_hospital', heavy: '' },
+  1: { light: 'k_raider', line: 'k_warbird', carrier: 'k_carrier', colony: 'k_colony', freighter: 'k_freighter', support: '', heavy: 'k_dread' },
 } as const;
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -60,7 +60,9 @@ export class BotAI {
     if (militaryQueued < 2) {
       const lights = count(K.light), lines = count(K.line), carriers = count(K.carrier);
       let pick: string = K.light;
-      if (w.time > 280 && carriers < 1 + Math.floor(w.time / 900) && p.alloy > 1300 && p.lumen > 280) pick = K.carrier;
+      const heavies = K.heavy ? count(K.heavy) : 9;
+      if (K.heavy && w.time > 330 && heavies < 1 + Math.floor(w.time / 900) && lines >= 2 && p.alloy > 500 && p.lumen > 150) pick = K.heavy;
+      else if (w.time > 280 && carriers < 1 + Math.floor(w.time / 900) && p.alloy > 1300 && p.lumen > 280) pick = K.carrier;
       else if (p.lumen >= 100 && lines < lights * 0.8 + 1) pick = K.line;
       if (K.support && count(K.support) < Math.floor(war.length / 5)) pick = K.support;
       this.q(w, pick);

@@ -11,6 +11,9 @@ const COL = {
   shield: 0x9db6ff, hull: 0xffb347, hullLow: 0xe8636a, crew: 0xc99cf2, select: 0xffcc66, bg: 0x000000,
 };
 
+interface Part { x: number; y: number; vx: number; vy: number; life: number; max: number; kind: 'smoke' | 'ember' | 'debris' | 'arc'; size: number; c?: number; pts?: number[] }
+const SHIELD_COL = [0x8cc8ff, 0x9dff8a, 0xffd27a];
+
 interface PtrState { id: number; x: number; y: number; sx: number; sy: number; t: number; button: number; moved: boolean; touch: boolean }
 
 export class BattleScene extends Phaser.Scene {
@@ -21,6 +24,11 @@ export class BattleScene extends Phaser.Scene {
   domes: Phaser.GameObjects.Image[] = [];
   seenBooms = new WeakSet<object>();
   seenSparks = new WeakSet<object>();
+  seenShocks = new WeakSet<object>();
+  smokeG!: Phaser.GameObjects.Graphics;  // smoke trails under ships
+  emberG!: Phaser.GameObjects.Graphics;  // embers, debris, arcs over ships
+  parts: Part[] = [];
+  lastWT = 0;
   floaterTexts: { obj: object; text: Phaser.GameObjects.Text }[] = [];
   zoomIdx = 2;
   ptrs = new Map<number, PtrState>();
@@ -41,7 +49,7 @@ export class BattleScene extends Phaser.Scene {
   status: Phaser.GameObjects.Text[] = [];
 
   constructor() { super('battle'); }
-  init(data: { session: Session }) { this.s = data.session; this.sprites.clear(); this.domes = []; this.floaterTexts = []; this.labels = []; this.status = []; this.shroudVersion = -1; this.fogTimer = 0; }
+  init(data: { session: Session }) { this.s = data.session; this.parts = []; this.lastWT = 0; this.sprites.clear(); this.domes = []; this.floaterTexts = []; this.labels = []; this.status = []; this.shroudVersion = -1; this.fogTimer = 0; }
 
   preload() {
     this.load.image('world', ASSETS.world);
@@ -70,6 +78,8 @@ export class BattleScene extends Phaser.Scene {
     this.refreshFog();
     this.g = this.add.graphics().setDepth(5);
     this.fxg = this.add.graphics().setDepth(20);
+    this.smokeG = this.add.graphics().setDepth(9);
+    this.emberG = this.add.graphics().setDepth(13);
     if (!this.anims.exists('boom')) {
       this.anims.create({ key: 'boom', frames: this.anims.generateFrameNumbers('boom', { start: 0, end: 6 }), frameRate: 12 });
       this.anims.create({ key: 'spark', frames: this.anims.generateFrameNumbers('spark', { start: 0, end: 4 }), frameRate: 16 });
@@ -87,7 +97,7 @@ export class BattleScene extends Phaser.Scene {
       this.status.push(statusText(p.x, p.y + p.r + 25));
     }
     this.status.push(statusText(MAPDATA.post.x, MAPDATA.post.y + 52));
-    label(MAPDATA.post.x, MAPDATA.post.y + 32, 'TRADING POST', '#f5c77e');
+    label(MAPDATA.post.x, MAPDATA.post.y + 32, 'HELIX STATION', '#f5c77e');
     for (const c of MAPDATA.ion) label(c.x, c.y + c.r * 0.55, 'ION STORM · NO SHIELDS', '#6f8cd8');
     const cam = this.cameras.main;
     cam.setBounds(0, 0, WORLD.w, WORLD.h);
@@ -183,7 +193,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.box) {
       const b = this.box; this.box = null;
       const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
-      const inBox = this.s.world.units.filter(u => u.side === 0 && u.def.role !== 'fighter' && u.def.role !== 'station' && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1);
+      const inBox = this.s.world.units.filter(u => u.side === 0 && (u.def.role === 'warship' || u.def.role === 'support') && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1);
       const add = !!(p.event as MouseEvent)?.shiftKey;
       if (inBox.length) {
         const war = inBox.filter(u => u.def.role === 'warship');
@@ -208,7 +218,7 @@ export class BattleScene extends Phaser.Scene {
 
   tap(x: number, y: number, kind: 'touch' | 'left' | 'right', shift: boolean) {
     const s = this.s, w = s.world;
-    const own = this.pick(x, y, u => u.side === 0 && u.def.role !== 'fighter');
+    const own = this.pick(x, y, u => u.side === 0 && u.def.role !== 'fighter' && u.def.role !== 'mine');
     const enemy = this.pick(x, y, u => u.side === 1);
     const neutral = this.pick(x, y, u => u.side === 2);
     const planetIdx = w.planets.findIndex(p => Math.hypot(p.x - x, p.y - y) < p.r + 6);
@@ -223,6 +233,7 @@ export class BattleScene extends Phaser.Scene {
       }
       s.setMode('none'); return;
     }
+    if (s.mode.startsWith('patrol-')) { if (sel.length) w.patrol(sel.map(u => u.id), s.mode.slice(7) as 'circle' | 'square' | 'eight', x, y); s.setMode('none'); return; }
     if (s.mode === 'amove') { if (sel.length) w.issue(sel.map(u => u.id), { t: 'amove', x, y }); s.setMode('none'); return; }
 
     const order = () => {
@@ -265,11 +276,19 @@ export class BattleScene extends Phaser.Scene {
   private onKey(e: KeyboardEvent) {
     const s = this.s;
     if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+    const dm = /^Digit([1-9])$/.exec(e.code);
+    if (dm) {
+      e.preventDefault();
+      const n = +dm[1];
+      if (e.shiftKey || e.ctrlKey || e.metaKey) s.assignGroup(n); else s.recallGroup(n);
+      return;
+    }
     switch (e.code) {
       case 'Space': e.preventDefault(); s.togglePause(); break;
-      case 'Digit1': s.setSpeed(1); break;
-      case 'Digit2': s.setSpeed(2); break;
-      case 'Digit3': s.setSpeed(4); break;
+      case 'Comma': s.setSpeed(s.speed === 4 ? 2 : 1); break;
+      case 'Period': s.setSpeed(s.speed === 1 ? 2 : 4); break;
+      case 'KeyM': s.layMines(); break;
+      case 'KeyK': s.deployTurrets(); break;
       case 'KeyP': s.togglePulse(); break;
       case 'KeyA': if (s.ownSelected().length) s.setMode('amove'); break;
       case 'KeyS': s.stop(); break;
@@ -367,6 +386,8 @@ export class BattleScene extends Phaser.Scene {
   private draw() {
     const s = this.s, w = s.world, g = this.g, f = this.fxg, t = w.time;
     g.clear(); f.clear();
+    const wdt = Math.max(0, Math.min(0.1, t - this.lastWT));
+    this.lastWT = t;
     // planets: ownership ring + capture meter
     for (const l of this.labels) l.obj.setVisible(w.isExplored(l.x, l.y - 12));
     w.planets.forEach((p, i) => {
@@ -397,6 +418,16 @@ export class BattleScene extends Phaser.Scene {
       g.lineStyle(1, m.kind === 'attack' ? 0xe8636a : COL.select, 1 - a);
       g.strokeCircle(m.x, m.y, 8 * (1 - a) + 2);
     }
+    // patrol routes of selected ships
+    const drawn = new Set<object>();
+    for (const u of s.ownSelected()) {
+      if (u.order.t !== 'patrol' || drawn.has(u.order.pts)) continue;
+      drawn.add(u.order.pts);
+      const pts = u.order.pts;
+      g.lineStyle(1, COL.select, 0.45);
+      for (let k = 0; k < pts.length; k++) { const a = pts[k], b = pts[(k + 1) % pts.length]; dashLine(g, a.x, a.y, b.x, b.y); }
+    }
+    if (s.mode.startsWith('patrol-')) { g.lineStyle(1, COL.select, 0.8); g.strokeCircle(this.hover.x, this.hover.y, 4); }
     // mode previews
     if (s.mode === 'snare') { g.lineStyle(1, COL.stasis, 0.9); dashedCircle(g, this.hover.x, this.hover.y, SPECIALS.snare.radius, 28, t * 0.3); }
     if (s.mode === 'stasis') for (const u of s.ownSelected()) if (u.def.special === 'stasis') { g.lineStyle(1, COL.stasis, 0.5); dashedCircle(g, u.x, u.y, SPECIALS.stasis.range, 32, 0); }
@@ -420,7 +451,7 @@ export class BattleScene extends Phaser.Scene {
       spr.setVisible(live || ghost);
       if (u.def.key === 'n_post') {
         const ps = this.status[this.status.length - 1];
-        if (u.capture && (live || ghost)) this.statusBar(ps, u.x, u.y + 40, u.capture.side === 0 ? 'SEIZING POST' : 'KHARR SEIZING POST', u.capture.t / 12, u.capture.side === 0 ? COL.concord : COL.kharr);
+        if (u.capture && (live || ghost)) this.statusBar(ps, u.x, u.y + 40, u.capture.side === 0 ? 'SEIZING HELIX' : 'KHARR SEIZING HELIX', u.capture.t / 12, u.capture.side === 0 ? COL.concord : COL.kharr);
         else ps.setVisible(false);
       }
       if (!live && !ghost) continue;
@@ -430,6 +461,13 @@ export class BattleScene extends Phaser.Scene {
         const ks = w.knownSide.get(u.id) ?? u.side;
         spr.setTint(ks === 1 ? 0xffb040 : ks === 0 ? 0x9db6ff : 0xf5c77e);
         continue;   // last-known position only: no bars, no detail
+      }
+      if (u.def.role === 'mine') {
+        spr.clearTint();
+        const armed = t >= u.armAt;
+        if (armed && Math.floor(t * 3 + u.id) % 3 === 0) { f.fillStyle(0xff5040, 1); f.fillRect(Math.round(u.x), Math.round(u.y), 1, 1); }
+        if (s.selected.size && s.ownSelected().some(x => x.def.mines)) { f.lineStyle(1, 0xff9e5e, 0.25); f.strokeCircle(u.x, u.y, SPECIALS.mine.trigger); }
+        continue;
       }
       if (u.def.role === 'buoy') {
         spr.clearTint();
@@ -442,9 +480,18 @@ export class BattleScene extends Phaser.Scene {
         spr.setFrame(fr);
       }
       const frozen = w.isFrozen(u);
+      const hpf = u.hull / u.def.hull;
+      const big = u.def.role === 'warship' || u.def.role === 'support' || u.def.role === 'station';
       if (frozen) spr.setTint(Math.floor(t * 8) % 2 ? 0x9db6ff : 0xc8d8ff);
       else if (u.disabled) spr.setTint(0x6a6a6a);
+      else if (big && hpf < 0.2 && Math.sin(t * (6 + (0.2 - hpf) * 60)) > 0.25) spr.setTint(0xff7a5a);
       else spr.clearTint();
+      if (big && hpf < 0.7) this.damageFx(u, hpf, wdt, t);
+      if (u.def.key === 'k_dread' && u.wcd[0] < 1.5 && u.energy >= 28) {
+        const k = 1 - u.wcd[0] / 1.5, mx = u.x + Math.cos(u.angle) * u.def.radius * 1.08, my = u.y + Math.sin(u.angle) * u.def.radius * 1.08;
+        f.fillStyle(0x7dff7a, 0.25 + 0.35 * k * (Math.floor(t * 10) % 2)); f.fillCircle(mx, my, 2 + k * 3);
+        f.fillStyle(0xe8ffd8, 0.5 + 0.5 * k); f.fillRect(Math.round(mx) - 1, Math.round(my) - 1, 2, 2);
+      }
       if (u.def.key === 'n_post') {
         const c = u.side === 0 ? COL.concord : u.side === 1 ? COL.kharr : COL.neutral;
         g.lineStyle(1, c, 0.7); dashedCircle(g, u.x, u.y, u.def.radius + 8, 20, -t * 0.15);
@@ -468,16 +515,55 @@ export class BattleScene extends Phaser.Scene {
       f.lineStyle(2, outer, 0.55 * a); f.lineBetween(b.x1, b.y1, b.x2, b.y2);
       f.lineStyle(1, core, a); f.lineBetween(b.x1, b.y1, b.x2, b.y2);
     }
+    // shield hits: the whole bubble flashes in the faction's shield colour, brightest where the shot landed
     for (const h of w.fx.shieldHits) {
       const u = w.get(h.id); if (!u || !w.visibleTo(0, u)) continue;
-      const a = 1 - (t - h.t) / 0.25;
-      f.lineStyle(1, COL.shield, a);
-      f.beginPath(); f.arc(u.x, u.y, u.def.radius + 3, h.ang - 0.7, h.ang + 0.7); f.strokePath();
+      const sc = SHIELD_COL[u.side], R = u.def.radius + 3;
+      if (h.down) {   // collapse: the bubble bursts into fragments
+        const a = Math.max(0, 1 - (t - h.t) / 0.6), rr = R + (1 - a) * 12;
+        f.lineStyle(1, sc, a);
+        for (let k = 0; k < 10; k++) { const a0 = k * Math.PI / 5 + h.ang; f.beginPath(); f.arc(u.x, u.y, rr, a0, a0 + 0.32); f.strokePath(); }
+        f.fillStyle(0xffffff, a * 0.25); f.fillCircle(u.x, u.y, R);
+        continue;
+      }
+      const a = Math.max(0, 1 - (t - h.t) / 0.35), k = Math.min(1, 0.45 + h.amt / 30);
+      f.fillStyle(sc, 0.22 * a * k); f.fillCircle(u.x, u.y, R);
+      f.lineStyle(1, sc, 0.55 * a * k); f.strokeCircle(u.x, u.y, R);
+      f.lineStyle(1, sc, a); f.beginPath(); f.arc(u.x, u.y, R + 1, h.ang - 0.95, h.ang + 0.95); f.strokePath();
+      f.lineStyle(2, 0xffffff, a); f.beginPath(); f.arc(u.x, u.y, R, h.ang - 0.4, h.ang + 0.4); f.strokePath();
+    }
+    // warp-core shockwaves and blast-cannon impacts
+    const cam = this.cameras.main;
+    for (const sh of w.shocks) {
+      const vis = this.visPoint(sh.x, sh.y);
+      if (!this.seenShocks.has(sh)) {
+        this.seenShocks.add(sh);
+        if (vis && sh.kind === 'core') {
+          const n = 6 + sh.size;
+          for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2, v = 25 + Math.random() * 60;
+            this.parts.push({ x: sh.x, y: sh.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 0.8 + Math.random() * 0.9, kind: 'debris', size: Math.random() < 0.25 ? 2 : 1,
+              c: [0xb0a890, 0x6a6474, 0xff9e5e, 0xffd27a][Math.floor(Math.random() * 4)] });
+          }
+          if (sh.size >= 12 && cam.worldView.contains(sh.x, sh.y)) cam.shake(140 + sh.size * 6, 0.0015 * Math.min(3, sh.size / 9));
+        }
+      }
+      if (!vis) continue;
+      const a = Math.sqrt(Math.max(0, 1 - sh.r / sh.max)), age = t - sh.t;
+      if (age < 0.12) { f.fillStyle(0xffffff, (1 - age / 0.12) * 0.85); f.fillCircle(sh.x, sh.y, sh.size * 0.9 + 4); }
+      if (sh.kind === 'core') { f.fillStyle(0xff9e5e, 0.07 * a); f.fillCircle(sh.x, sh.y, sh.r); }
+      f.lineStyle(2, sh.kind === 'blast' ? 0x7dff7a : 0xfff0c0, a); f.strokeCircle(sh.x, sh.y, sh.r);
+      f.lineStyle(1, sh.kind === 'blast' ? 0x2a8a3a : 0xff9e5e, a * 0.8); f.strokeCircle(sh.x, sh.y, sh.r * 0.82);
     }
     for (const p of w.projectiles) {
       if (!this.visPoint(p.x, p.y)) continue;
       const tg = w.get(p.target);
-      if (p.kind === 'torp') {
+      if (p.kind === 'blast') {
+        const k = Math.floor(t * 12) % 2;
+        f.fillStyle(0x7dff7a, 0.3); f.fillCircle(p.x, p.y, 5 + k);
+        f.fillStyle(0xc8ffb8, 0.95); f.fillCircle(p.x, p.y, 3);
+        f.fillStyle(0xffffff, 1); f.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, 2);
+      } else if (p.kind === 'torp') {
         const c = p.side === 0 ? 0xff6a3c : 0x7dff6a;
         f.fillStyle(c, 0.5); f.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 1, 5, 3); f.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 2, 3, 5);
         f.fillStyle(0xffffff, 1); f.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
@@ -509,6 +595,7 @@ export class BattleScene extends Phaser.Scene {
       this.floaterTexts.push({ obj: fl, text: tx });
       this.tweens.add({ targets: tx, y: tx.y - 12, alpha: 0, duration: 1300, onComplete: () => { tx.destroy(); this.floaterTexts = this.floaterTexts.filter(x => x.text !== tx); } });
     }
+    this.drawParts(wdt);
     if (this.box) {
       const b = this.box;
       f.lineStyle(1, COL.select, 0.9);
@@ -519,6 +606,67 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private visPoint(x: number, y: number) { return this.s.world.isLive(x, y); }
+
+  /** Smoke, embers, sparks and, when critical, a pulsing core and electrical arcs. */
+  private damageFx(u: Unit, hpf: number, dt: number, t: number) {
+    if (dt <= 0 || this.parts.length > 1400) return;
+    const r = u.def.radius, back = u.angle + Math.PI, f = this.fxg;
+    let n = (0.7 - hpf) * (9 + r * 0.9) * dt;
+    for (; n > 0; n--) {
+      if (Math.random() >= n) continue;
+      const a = Math.random() * Math.PI * 2, d = Math.random() * r * 0.6;
+      this.parts.push({ x: u.x + Math.cos(a) * d, y: u.y + Math.sin(a) * d, vx: Math.cos(back) * 5 + (Math.random() - 0.5) * 6, vy: Math.sin(back) * 5 + (Math.random() - 0.5) * 6,
+        life: 0, max: 1.1 + Math.random() * 1.1 + r * 0.03, kind: 'smoke', size: r > 13 ? 2 : 1 });
+    }
+    if (hpf < 0.4) {
+      if (Math.random() < dt * (3 + r * 0.25)) {
+        const a = Math.random() * Math.PI * 2;
+        this.parts.push({ x: u.x + Math.cos(a) * r * 0.5, y: u.y + Math.sin(a) * r * 0.5, vx: Math.cos(a) * (10 + Math.random() * 20), vy: Math.sin(a) * (10 + Math.random() * 20), life: 0, max: 0.3 + Math.random() * 0.3, kind: 'ember', size: 1 });
+      }
+      if (Math.random() < dt * 0.9 && this.visPoint(u.x, u.y)) {
+        const spr = this.add.sprite(Math.round(u.x + (Math.random() - 0.5) * r), Math.round(u.y + (Math.random() - 0.5) * r), 'spark').setDepth(24);
+        spr.play('spark'); spr.once('animationcomplete', () => spr.destroy());
+      }
+    }
+    if (hpf < 0.2) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * (6 + (0.2 - hpf) * 60));
+      f.lineStyle(1, 0xff6a4a, 0.25 + pulse * 0.45); f.strokeCircle(u.x, u.y, r * 0.55 + pulse * 2);
+      f.fillStyle(0xffd27a, 0.35 + pulse * 0.6); f.fillRect(Math.round(u.x) - 1, Math.round(u.y) - 1, 3, 3);
+      f.fillStyle(0xffffff, pulse); f.fillRect(Math.round(u.x), Math.round(u.y), 1, 1);
+      if (Math.random() < dt * 5) {
+        const a = Math.random() * Math.PI * 2, pts: number[] = [];
+        let x = u.x + Math.cos(a) * r * 0.3, y = u.y + Math.sin(a) * r * 0.3;
+        for (let k = 0; k < 4; k++) { pts.push(x, y); x += Math.cos(a) * r * 0.25 + (Math.random() - 0.5) * 4; y += Math.sin(a) * r * 0.25 + (Math.random() - 0.5) * 4; }
+        this.parts.push({ x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 0.14, kind: 'arc', size: 1, pts });
+      }
+    }
+  }
+
+  private drawParts(dt: number) {
+    const sg = this.smokeG, eg = this.emberG;
+    sg.clear(); eg.clear();
+    if (dt > 0) this.parts = this.parts.filter(p => (p.life += dt) < p.max);
+    const drag = Math.max(0, 1 - dt * 0.9);
+    for (const p of this.parts) {
+      const a = p.life / p.max;
+      if (p.kind === 'arc') {
+        eg.lineStyle(1, 0x9de8ff, 1 - a); eg.beginPath(); eg.moveTo(p.pts![0], p.pts![1]);
+        for (let k = 2; k < p.pts!.length; k += 2) eg.lineTo(p.pts![k], p.pts![k + 1]);
+        eg.strokePath(); continue;
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= drag; p.vy *= drag;
+      if (!this.visPoint(p.x, p.y)) continue;
+      if (p.kind === 'smoke') {
+        const sz = Math.round(p.size + a * 3);
+        sg.fillStyle(a < 0.25 ? 0xc8c0cc : a < 0.6 ? 0x948c9e : 0x5e5868, 0.85 * (1 - a * 0.8));
+        sg.fillRect(Math.round(p.x - sz / 2), Math.round(p.y - sz / 2), sz, sz);
+      } else if (p.kind === 'ember') {
+        eg.fillStyle(Math.random() < 0.5 ? 0xffd27a : 0xff7a3a, 1 - a); eg.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+      } else {
+        eg.fillStyle(p.c!, 1 - a * a); eg.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      }
+    }
+  }
 
   private bars(u: Unit, selected: boolean) {
     const f = this.fxg, w = this.s.world;
@@ -547,6 +695,13 @@ function dashedCircle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: n
   for (let i = 0; i < n; i++) {
     const a0 = rot + (i / n) * Math.PI * 2, a1 = a0 + (Math.PI * 2 / n) * 0.5;
     g.beginPath(); g.arc(x, y, r, a0, a1); g.strokePath();
+  }
+}
+function dashLine(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2: number, y2: number) {
+  const d = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.floor(d / 6));
+  for (let i = 0; i < n; i += 2) {
+    const a = i / n, b = Math.min(1, (i + 1) / n);
+    g.lineBetween(x1 + (x2 - x1) * a, y1 + (y2 - y1) * a, x1 + (x2 - x1) * b, y1 + (y2 - y1) * b);
   }
 }
 function arc(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, frac: number, c: number) {
