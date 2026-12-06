@@ -1,6 +1,6 @@
 // The simulation. Pure TypeScript, no Phaser: the scene only draws what's here.
 import {
-  DEFS, BUILDABLE, RESEARCH, ECON, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, MAPDATA, WORLD, FOG,
+  DEFS, BUILDABLE, RESEARCH, STARTER, CMD, ECON, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, MAPDATA, WORLD, FOG,
   STANCES, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape,
 } from './data';
 
@@ -69,7 +69,8 @@ export interface Player {
   incomeMult: number;
 }
 export interface Shock { x: number; y: number; r: number; max: number; dmg: number; side: Side; t: number; kind: 'core' | 'blast'; size: number; hit: Set<number> }
-export interface LogEntry { t: number; text: string; kind: 'info' | 'good' | 'bad' | 'alert' }
+export interface LogEntry { t: number; text: string; kind: 'info' | 'good' | 'bad' | 'alert' | 'note'; at?: { x: number; y: number } }
+export type Condition = 'green' | 'yellow' | 'red';
 
 export interface FX {
   beams: { x1: number; y1: number; x2: number; y2: number; side: Side; t: number }[];
@@ -109,6 +110,53 @@ export class World {
   onLog: ((e: LogEntry) => void) | null = null;
   onPulse: (() => void) | null = null;
   onAlert: ((text: string) => void) | null = null;
+  onResearch?: (side: Side, key: string) => void;
+  // ---- alert condition for the player: yellow = big enemy movement or enemies near our assets; red = we are fighting
+  condition: Condition = 'green';
+  onCondition?: (c: Condition) => void;
+  private condTimer = 0;
+  private yellowUntil = -99;
+  private engagedAt = -99;
+  private engagedPos: { x: number; y: number } | null = null;
+  private yellowPos: { x: number; y: number } | null = null;
+  private yellowText = '';
+  /** Nearest named place, for log entries. */
+  placeName(x: number, y: number) {
+    const places: { n: string; x: number; y: number }[] = [
+      ...this.planets.map(p => ({ n: p.name, x: p.x, y: p.y })),
+      ...this.units.filter(u => u.def.role === 'station' && !u.dead).map(u => ({ n: u.def.key === 'n_post' ? 'Helix Station' : u.side === 0 ? 'Olympus Station' : 'the Kharr fortress', x: u.x, y: u.y })),
+    ];
+    let best = places[0], bd = Infinity;
+    for (const p of places) { const d = dist(p.x, p.y, x, y); if (d < bd) { bd = d; best = p; } }
+    return bd < 260 ? `near ${best.n}` : 'in open space';
+  }
+  private updateCondition(dt: number) {
+    this.condTimer -= dt;
+    if (this.condTimer > 0) return;
+    this.condTimer = 0.5;
+    const enemies = this.units.filter(u => u.side === 1 && u.def.role === 'warship' && !u.dead && this.visibleTo(0, u));
+    const assets: { x: number; y: number; n: string }[] = [];
+    const base = this.starbase(0); if (base) assets.push({ x: base.x, y: base.y, n: 'Olympus Station' });
+    for (const p of this.planets) if (p.owner === 0) assets.push({ x: p.x, y: p.y, n: p.name });
+    for (const u of this.units) if (u.def.key === 'n_post' && u.side === 0) assets.push({ x: u.x, y: u.y, n: 'Helix Station' });
+    const strength = enemies.reduce((a, u) => a + u.def.cmd, 0);
+    let near: string | null = null;
+    for (const e of enemies) { const a = assets.find(a => dist(a.x, a.y, e.x, e.y) < 380); if (a) { near = a.n; break; } }
+    if (strength >= 6 || near) {
+      this.yellowUntil = this.time + 12;
+      const cx = enemies.reduce((a, u) => a + u.x, 0) / enemies.length, cy = enemies.reduce((a, u) => a + u.y, 0) / enemies.length;
+      this.yellowPos = { x: cx, y: cy };
+      this.yellowText = near ? `${enemies.length} Kharr warship${enemies.length === 1 ? '' : 's'} closing on ${near}` : `a Kharr fleet of ${enemies.length} warships is on the move ${this.placeName(cx, cy)}`;
+    }
+    const c: Condition = this.time - this.engagedAt < 8 ? 'red' : this.time < this.yellowUntil ? 'yellow' : 'green';
+    if (c === this.condition) return;
+    const was = this.condition;
+    this.condition = c;
+    if (c === 'red') this.log(`Red alert! We are engaging the Kharr ${this.engagedPos ? this.placeName(this.engagedPos.x, this.engagedPos.y) : ''}.`, 'alert', this.engagedPos ?? undefined);
+    else if (c === 'yellow') this.log(was === 'red' ? 'Engagement over. Holding at yellow alert.' : `Yellow alert: ${this.yellowText}.`, was === 'red' ? 'info' : 'alert', this.yellowPos ?? undefined);
+    else this.log('Condition green. Sensors show no immediate threat.', 'good');
+    this.onCondition?.(c);
+  }
   private nextId = 1;
   private nameIdx = [0, 0];
   private visCache: Set<number>[] = [new Set(), new Set()];
@@ -149,13 +197,14 @@ export class World {
     this.explore(b0.x, b0.y, FOG.startRadius);
     this.computeVis();
     this.log('Captain\'s log: a Kharr war fleet has crossed into the Jovian Reach. The Solar Council orders us to hold the line.', 'info');
+    this.log('Tip: you start with freighters, interceptors and cruisers. Unlock other ships in the Research tab.', 'info');
     this.log('Tip: seize Helix Station, the Black Fang port at the centre, for extra income and a place to rearm.', 'info');
   }
 
   // ------------------------------------------------------------ helpers
-  log(text: string, kind: LogEntry['kind'] = 'info') {
-    const e = { t: this.time, text, kind };
-    this.logs.push(e); if (this.logs.length > 80) this.logs.shift();
+  log(text: string, kind: LogEntry['kind'] = 'info', at?: { x: number; y: number }) {
+    const e: LogEntry = { t: this.time, text, kind, at: at ? { x: at.x, y: at.y } : undefined };
+    this.logs.push(e); if (this.logs.length > 400) this.logs.shift();
     this.onLog?.(e);
   }
   starbase(side: Side) { return this.units.find(u => u.side === side && u.def.key.endsWith('starbase') && !u.dead); }
@@ -166,7 +215,7 @@ export class World {
     return c;
   }
   cmdQueued(side: Side) { return this.players[side].queue.reduce((a, q) => a + DEFS[q.key].cmd, 0); }
-  cmdCap(side: Side) { return ECON.cmdCap + (this.players[side].research.has('academy') ? 10 : 0); }
+  cmdCap(side: Side) { const r = this.players[side].research; let n = 0; for (let i = 1; i <= CMD.ranks; i++) if (r.has(`academy${i}`)) n++; return CMD.start + n * CMD.perRank; }
   maxShield(u: Unit) {
     if (u.side === 2) return u.def.shield;
     return u.def.shield * (this.players[u.side].research.has('shields') ? 1.25 : 1);
@@ -229,19 +278,19 @@ export class World {
   }
   activeOf(side: Side, role: string) { return this.units.filter(u => !u.dead && u.side === side && u.def.role === role).length; }
   layMine(u: Unit) {
-    if (u.mines <= 0) { if (u.side === 0) this.log(`${u.name} is out of mines. Restock at a starbase or captured station.`, 'bad'); return false; }
-    if (this.activeOf(u.side, 'mine') >= SPECIALS.mine.maxActive) { if (u.side === 0) this.log(`Minefield limit reached (${SPECIALS.mine.maxActive}).`, 'bad'); return false; }
+    if (u.mines <= 0) { if (u.side === 0) this.log(`${u.name} is out of mines. Restock at a starbase or captured station.`, 'note'); return false; }
+    if (this.activeOf(u.side, 'mine') >= SPECIALS.mine.maxActive) { if (u.side === 0) this.log(`Minefield limit reached (${SPECIALS.mine.maxActive}).`, 'note'); return false; }
     u.mines--;
     const m = this.spawn('c_mine', u.side, u.x - Math.cos(u.angle) * 12, u.y - Math.sin(u.angle) * 12, 0);
     m.armAt = this.time + SPECIALS.mine.arm;
     return true;
   }
   deployTurret(u: Unit) {
-    if (u.turrets <= 0) { if (u.side === 0) this.log(`${u.name} has no laser buoys left.`, 'bad'); return false; }
-    if (this.activeOf(u.side, 'turret') >= SPECIALS.turret.maxActive) { if (u.side === 0) this.log(`Laser buoy limit reached (${SPECIALS.turret.maxActive}).`, 'bad'); return false; }
+    if (u.turrets <= 0) { if (u.side === 0) this.log(`${u.name} has no laser buoys left.`, 'note'); return false; }
+    if (this.activeOf(u.side, 'turret') >= SPECIALS.turret.maxActive) { if (u.side === 0) this.log(`Laser buoy limit reached (${SPECIALS.turret.maxActive}).`, 'note'); return false; }
     u.turrets--;
     this.spawn('c_laserbuoy', u.side, u.x - Math.cos(u.angle) * 12, u.y - Math.sin(u.angle) * 12, 0);
-    if (u.side === 0) this.log(`Laser buoy deployed. ${u.turrets} left aboard ${u.name}.`, 'good');
+    if (u.side === 0) this.log(`Laser buoy deployed. ${u.turrets} left aboard ${u.name}.`, 'note');
     return true;
   }
   /** Patrol loops, centred on a point. Ships share one loop, spaced out along it. */
@@ -257,11 +306,11 @@ export class World {
   }
   activeBuoys(side: Side) { return this.units.filter(u => !u.dead && u.side === side && u.def.role === 'buoy').length; }
   dropBuoy(u: Unit) {
-    if (u.buoys <= 0) { if (u.side === 0) this.log(`${u.name} has no buoys left. Restock at Olympus Station or Helix Station.`, 'bad'); return false; }
-    if (this.activeBuoys(u.side) >= SPECIALS.buoy.maxActive) { if (u.side === 0) this.log(`Buoy limit reached (${SPECIALS.buoy.maxActive}).`, 'bad'); return false; }
+    if (u.buoys <= 0) { if (u.side === 0) this.log(`${u.name} has no buoys left. Restock at Olympus Station or Helix Station.`, 'note'); return false; }
+    if (this.activeBuoys(u.side) >= SPECIALS.buoy.maxActive) { if (u.side === 0) this.log(`Buoy limit reached (${SPECIALS.buoy.maxActive}).`, 'note'); return false; }
     u.buoys--;
     this.spawn('c_buoy', u.side, u.x - Math.cos(u.angle) * 10, u.y - Math.sin(u.angle) * 10, 0);
-    if (u.side === 0) this.log(`Sensor buoy deployed. ${u.buoys} left aboard ${u.name}.`, 'good');
+    if (u.side === 0) this.log(`Sensor buoy deployed. ${u.buoys} left aboard ${u.name}.`, 'note');
     return true;
   }
   owned(side: Side) { return this.units.filter(u => u.side === side && !u.dead); }
@@ -306,8 +355,17 @@ export class World {
     }
   }
 
+  /** Research a species can see: every upgrade, plus the unlocks that exist for it. */
+  researchFor(side: Side) { return RESEARCH.filter(r => !r.unlocks || r.unlocks[side]); }
+  unlockFor(side: Side, key: string) { return RESEARCH.find(r => r.unlocks?.[side] === key); }
+  unlocked(side: Side, key: string) {
+    if (STARTER[side]?.includes(key)) return true;
+    const r = this.unlockFor(side, key);
+    return !r || this.players[side].research.has(r.key);
+  }
   canQueue(side: Side, key: string): string | null {
     const p = this.players[side];
+    if (!this.unlocked(side, key)) return `Research ${this.unlockFor(side, key)!.name} first`;
     if (p.queue.length >= ECON.maxQueue) return 'Queue full';
     const d = DEFS[key];
     if (this.cmdUsed(side) + this.cmdQueued(side) + d.cmd > this.cmdCap(side)) return 'Not enough Command';
@@ -315,7 +373,7 @@ export class World {
   }
   queueBuild(side: Side, key: string) {
     const why = this.canQueue(side, key);
-    if (why) { if (side === 0) this.log(why + ' to build ' + DEFS[key].name + '.', 'bad'); return false; }
+    if (why) { if (side === 0) this.log(why + ' to build ' + DEFS[key].name + '.', 'note'); return false; }
     this.players[side].queue.push({ key, prog: 0 });
     return true;
   }
@@ -334,7 +392,8 @@ export class World {
     const p = this.players[side];
     const r = RESEARCH.find(r => r.key === key)!;
     if (p.rq || p.research.has(key)) return false;
-    if (p.alloy < r.alloy || p.lumen < r.lumen) { if (side === 0) this.log(`Need ${r.alloy ? r.alloy + ' Alloy and ' : ''}${r.lumen} Lumen for ${r.name}.`, 'bad'); return false; }
+    if (r.needs && !p.research.has(r.needs)) { if (side === 0) this.log(`${r.name} needs ${RESEARCH.find(x => x.key === r.needs)!.name} first.`, 'note'); return false; }
+    if (p.alloy < r.alloy || p.lumen < r.lumen) { if (side === 0) this.log(`Need ${r.alloy ? r.alloy + ' Alloy and ' : ''}${r.lumen} Lumen for ${r.name}.`, 'note'); return false; }
     p.alloy -= r.alloy; p.lumen -= r.lumen;
     p.rq = { key, prog: 0 };
     return true;
@@ -391,6 +450,7 @@ export class World {
     this.separate(dt);
     this.moveProjectiles(dt);
     this.moveShocks(dt);
+    this.updateCondition(dt);
     this.captures(dt);
     this.cleanup();
     if (this.opts.pulse) {
@@ -428,7 +488,7 @@ export class World {
     if (!this.seenEnemy) {
       for (const id of this.visCache[0]) {
         const u = this.byId.get(id);
-        if (u && u.side === 1 && u.def.role !== 'station') { this.seenEnemy = true; this.log(`Contact: Kharr ${u.def.name} sighted.`, 'alert'); break; }
+        if (u && u.side === 1 && u.def.role !== 'station') { this.seenEnemy = true; this.log(`Contact: Kharr ${u.def.name} sighted ${this.placeName(u.x, u.y)}.`, 'alert', u); break; }
       }
     }
     for (const id of this.visCache[0]) {
@@ -481,7 +541,9 @@ export class World {
         if (p.rq.prog >= 1) {
           p.research.add(r.key);
           if (r.key === 'shields') for (const u of this.units) if (u.side === side && !u.dead) u.shield = Math.min(u.shield * 1.25, this.maxShield(u));
-          if (side === 0) this.log(`Research complete: ${r.name}. ${r.blurb}`, 'good');
+          const un = r.unlocks?.[side];
+          if (side === 0) this.log(un ? `Research complete: ${r.name}. ${DEFS[un].name}s can now be built.` : `Research complete: ${r.name}. ${r.blurb}`, 'good');
+          this.onResearch?.(side, r.key);
           p.rq = null;
         }
       }
@@ -625,7 +687,7 @@ export class World {
       }
       case 'colonize': {
         const pl = this.planets[u.order.planet];
-        if (pl.owner !== 2) { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; if (u.side === 0) this.log(`${pl.name} is already settled.`, 'bad'); break; }
+        if (pl.owner !== 2) { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; if (u.side === 0) this.log(`${pl.name} is already settled.`, 'note'); break; }
         if (this.steer(u, pl.x, pl.y + pl.r + 10, dt, 10) || dist(u.x, u.y, pl.x, pl.y) < pl.r + 22) {
           u.colonizeTimer += dt;
           if (u.colonizeTimer > 4) {
@@ -887,6 +949,7 @@ export class World {
     const o = from ?? src;
     const ang = o ? Math.atan2(o.y - t.y, o.x - t.x) : Math.random() * Math.PI * 2;
     const hullWas = t.hull;
+    if (src && ((t.side === 0 && src.side === 1) || (t.side === 1 && src.side === 0))) { this.engagedAt = this.time; this.engagedPos = { x: t.x, y: t.y }; }
     if (!this.inIon(t.x, t.y) && t.shield > 0) {
       const ab = Math.min(t.shield, rest);
       t.shield -= ab; rest -= ab;
@@ -904,7 +967,7 @@ export class World {
     if (t.side === 0 && (t.def.role === 'station' || t.def.key === 'c_carrier') && this.time - this.lastAlert > 20) {
       this.lastAlert = this.time;
       const txt = t.def.role === 'station' ? `Red alert: ${t.def.name} under attack!` : `${t.name} is under fire!`;
-      this.log(txt, 'alert');
+      this.log(txt, 'alert', t);
       if (t.def.role === 'station') this.onAlert?.(txt);
     }
     const crit = t.def.hull * 0.2;
@@ -926,13 +989,13 @@ export class World {
       const r = u.def.radius * (u.def.role === 'station' ? 1.3 : 1);
       this.shocks.push({ x: u.x, y: u.y, r: u.def.radius * 0.5, max: SHOCK.reach(r), dmg: SHOCK.dmg(r), side: u.side, t: this.time, kind: 'core', size: u.def.radius, hit: new Set([u.id]) });
     }
-    if (u.def.role === 'buoy') { if (u.side === 0) this.log('A sensor buoy has gone dark.', 'bad'); return; }
+    if (u.def.role === 'buoy') { if (u.side === 0) this.log('A sensor buoy has gone dark.', 'bad', u); return; }
     if (u.def.role === 'mine') return;
     if (u.def.role === 'turret') { if (u.side === 0) this.log('A laser buoy has been destroyed.', 'bad'); return; }
     if (u.side !== 2 && u.def.role !== 'fighter') this.players[u.side].stats.lost++;
     if (src && src.side !== 2 && u.def.role !== 'fighter') { this.players[src.side].stats.destroyed++; src.kills++; }
-    if (u.side === 0 && u.def.role !== 'fighter') this.log(`${u.name} destroyed.`, 'bad');
-    if (u.side === 1 && u.def.role !== 'fighter' && u.def.role !== 'station') this.log(`Kharr ${u.def.name} destroyed.`, 'good');
+    if (u.side === 0 && u.def.role !== 'fighter') this.log(`${u.name} (${u.def.name}) destroyed ${this.placeName(u.x, u.y)}.`, 'bad', u);
+    if (u.side === 1 && u.def.role !== 'fighter' && u.def.role !== 'station') this.log(`Kharr ${u.def.name} destroyed ${this.placeName(u.x, u.y)}${src && src.side === 0 ? ` by ${src.name}` : ''}.`, 'good', u);
     if (u.def.key.endsWith('starbase')) {
       this.winner = u.side === 0 ? 1 : 0;
       this.log(this.winner === 0 ? 'The Kharr fortress is destroyed. Victory!' : 'Olympus Station is lost.', this.winner === 0 ? 'good' : 'bad');
@@ -952,7 +1015,7 @@ export class World {
       if (!obj.capture || obj.capture.side !== s) {
         if (obj.capture && obj.capture.t > 0) { obj.capture.t -= dt; return; }
         obj.capture = { side: s, t: 0 };
-        if (owner === 0 && s === 1) this.log(`Kharr ships are seizing ${name}!`, 'alert');
+        if (owner === 0 && s === 1) this.log(`Kharr ships are seizing ${name}!`, 'alert', 'x' in obj ? obj as unknown as { x: number; y: number } : undefined);
       }
       obj.capture.t += dt;
       if (obj.capture.t >= need) { obj.capture = null; onCapture(s); }
@@ -1007,5 +1070,5 @@ export class World {
     f.floaters = f.floaters.filter(b => t - b.t < 1.4);
   }
 
-  starcycle() { return (2417 + this.time / 100).toFixed(1); }
+  starcycle(t = this.time) { return (2417 + t / 100).toFixed(1); }
 }

@@ -13,6 +13,11 @@ export interface StartOpts { difficulty: Difficulty; pulse: boolean; autoPause: 
 export class Hud {
   s: Session | null = null;
   tab: 'ships' | 'research' = 'ships';
+  resCount = -1;
+  logOpen = false;
+  logFilter: 'all' | 'alert' | 'bad' | 'good' | 'info' = 'all';
+  logSig = '';
+  flashRs = '';
   selKey = '';
   timer = 0;
   miniBase: HTMLCanvasElement | null = null;
@@ -75,6 +80,25 @@ export class Hud {
     this.selKey = '';
     $('#log').innerHTML = '';
     s.world.onLog = (e) => this.addLog(e.text, e.kind);
+    // captain's log sidebar
+    const setLog = (open: boolean) => {
+      this.logOpen = open; ($('#clog') as HTMLElement).hidden = !open; $('#view').classList.toggle('logopen', open);
+      $('#tLog').setAttribute('aria-expanded', String(open)); $('#tLog').classList.toggle('on', open);
+      this.logSig = ''; this.renderLog();
+    };
+    $('#tLog').onclick = () => setLog(!this.logOpen);
+    $('#clogX').onclick = () => setLog(false);
+    document.querySelectorAll<HTMLButtonElement>('[data-lf]').forEach(b => b.onclick = () => { this.logFilter = b.dataset.lf as Hud['logFilter']; this.logSig = ''; this.renderLog(); });
+    $('#clogList').onclick = (ev) => {
+      const b = (ev.target as HTMLElement).closest('[data-at]') as HTMLElement | null; if (!b) return;
+      const [x, y] = b.dataset.at!.split(',').map(Number); s.requestCamera = { x, y };
+      if (window.matchMedia('(max-width: 760px)').matches) setLog(false);
+    };
+    document.onkeydown = (ev) => {
+      if (ev.key.toLowerCase() === 'c' && !ev.ctrlKey && !ev.metaKey && !(ev.target instanceof HTMLInputElement)) setLog(!this.logOpen);
+      if (ev.key === 'Escape' && this.logOpen) setLog(false);
+    };
+    setLog(false);
     for (const e of s.world.logs.slice(-3)) this.addLog(e.text, e.kind);
     s.on(() => this.refresh());
     // top bar
@@ -145,6 +169,21 @@ export class Hud {
     this.timer = window.setInterval(() => this.update(), 100);
   }
 
+  renderLog() {
+    const s = this.s; if (!s || !this.logOpen) return;
+    const logs = s.world.logs, last = logs[logs.length - 1];
+    const sig = `${logs.length}|${last?.t}|${this.logFilter}`;
+    if (sig === this.logSig) return;
+    this.logSig = sig;
+    document.querySelectorAll<HTMLButtonElement>('[data-lf]').forEach(b => b.classList.toggle('on', b.dataset.lf === this.logFilter));
+    const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const rows = logs.filter(e => e.kind !== 'note' && (this.logFilter === 'all' || e.kind === this.logFilter)).slice().reverse();
+    $('#clogList').innerHTML = rows.length ? rows.map(e => {
+      const inner = `<span class="sc">${s.world.starcycle(e.t)}</span><span class="tx">${esc(e.text)}</span>`;
+      return e.at ? `<li class="k-${e.kind}"><button class="ce" data-at="${Math.round(e.at.x)},${Math.round(e.at.y)}" title="Show on the map">${inner}</button></li>` : `<li class="k-${e.kind}"><div class="ce">${inner}</div></li>`;
+    }).join('') : '<li class="empty">Nothing logged yet.</li>';
+  }
+
   addLog(text: string, kind: string) {
     const box = $('#log');
     const d = document.createElement('div');
@@ -164,13 +203,17 @@ export class Hud {
       for (const key of BUILDABLE[0]) {
         const d = DEFS[key];
         const b = document.createElement('button');
-        b.className = 'tile'; b.dataset.key = key;
-        b.title = `${d.name}\n${d.blurb}\nRight-click (or long-press) to cancel one.`;
+        const lock = !s.world.unlocked(0, key) ? s.world.unlockFor(0, key)! : null;
+        b.className = 'tile' + (lock ? ' locked' : ''); b.dataset.key = key;
+        b.title = lock ? `${d.name}: locked\nResearch ${lock.name} to build it.` : `${d.name} · ${d.cmd ? `uses ${d.cmd} Command` : "uses no Command"}\n${d.blurb}\nRight-click (or long-press) to cancel one.`;
         b.innerHTML = `<img src="${ASSETS[d.icon]}" alt=""><span class="nm">${SHORT[key]}</span>
-          <span class="cost">${d.cost.alloy}${d.cost.lumen ? ` · <span class="l">${d.cost.lumen}</span>` : ''}</span>
+          <span class="cost">${lock ? '<span class="lk">Research</span>' : `${d.cost.alloy}${d.cost.lumen ? ` · <span class="l">${d.cost.lumen}</span>` : ''}`}</span>
           <span class="badge"></span><span class="prog"><b></b></span>`;
-        b.setAttribute('aria-label', `Build ${d.name}`);
-        b.onclick = () => { s.world.queueBuild(0, key); this.update(); };
+        b.setAttribute('aria-label', lock ? `${d.name}, locked: research ${lock.name}` : `Build ${d.name}`);
+        b.onclick = () => {
+          if (lock) { this.tab = 'research'; this.flashRs = lock.key; this.buildTiles(); return; }
+          s.world.queueBuild(0, key); this.update();
+        };
         b.oncontextmenu = (e) => { e.preventDefault(); s.world.cancelBuild(0, key); this.update(); };
         let lp = 0;
         b.onpointerdown = (e) => { if (e.pointerType === 'touch') lp = window.setTimeout(() => { s.world.cancelBuild(0, key); lp = -1; this.update(); }, 550); };
@@ -179,13 +222,28 @@ export class Hud {
         box.appendChild(b);
       }
     } else {
-      for (const r of RESEARCH) {
+      const list = s.world.researchFor(0);
+      const head = (t: string) => { const h = document.createElement('div'); h.className = 'tilehead'; h.textContent = t; box.appendChild(h); };
+      let lastKind = '';
+      const p0 = s.world.players[0];
+      for (const r of list) {
+        // academy ranks: show only the next rank (or the last one once all are done)
+        const rank = r.key.match(/^academy(\d)$/);
+        if (rank) {
+          const n = +rank[1], done = [1, 2, 3, 4, 5].filter(i => p0.research.has(`academy${i}`)).length;
+          if (n !== Math.min(done + 1, 5)) continue;
+        }
+        const kind = r.unlocks ? 'New ship classes' : 'Upgrades';
+        if (kind !== lastKind) { head(kind); lastKind = kind; }
+        const un = r.unlocks?.[0];
         const b = document.createElement('button');
-        b.className = 'tile rs'; b.dataset.rs = r.key;
-        b.innerHTML = `<span class="nm">${r.name}</span><span class="cost">${r.alloy ? r.alloy + ' · ' : ''}<span class="l">${r.lumen}</span> · ${r.time}s</span><span class="bl">${r.blurb}</span><span class="prog" style="top:auto;bottom:4px"><b></b></span>`;
+        b.className = 'tile rs' + (un ? ' un' : '') + (this.flashRs === r.key ? ' flash' : ''); b.dataset.rs = r.key;
+        b.innerHTML = `${un ? `<img class="ri" src="${ASSETS[DEFS[un].icon]}" alt="">` : ''}<span class="nm">${r.name}</span><span class="cost">${r.alloy ? r.alloy + ' · ' : ''}<span class="l">${r.lumen}</span> · ${r.time}s</span><span class="bl">${r.blurb}</span><span class="prog" style="top:auto;bottom:4px"><b></b></span>`;
         b.onclick = () => { s.world.startResearch(0, r.key); this.update(); };
         box.appendChild(b);
+        if (this.flashRs === r.key) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
       }
+      this.flashRs = '';
     }
     this.update();
   }
@@ -201,6 +259,12 @@ export class Hud {
   update() {
     const s = this.s; if (!s) return;
     const w = s.world, p = w.players[0];
+    if (!document.body.classList.contains('cond-' + w.condition)) {
+      document.body.classList.remove('cond-green', 'cond-yellow', 'cond-red'); document.body.classList.add('cond-' + w.condition);
+      $('#cond span').textContent = { green: 'Condition green', yellow: 'Yellow alert', red: 'Red alert' }[w.condition];
+    }
+    this.renderLog();
+    if (p.research.size !== this.resCount) { this.resCount = p.research.size; this.buildTiles(); return; }
     const setRes = (id: string, v: string, low = false) => { const e = $('#' + id); e.querySelector('.val')!.textContent = v; e.classList.toggle('low', low); };
     setRes('rAlloy', fmt(p.alloy), p.alloy < 100);
     setRes('rLumen', fmt(p.lumen), p.lumen < 30);
@@ -235,14 +299,16 @@ export class Hud {
       t.classList.toggle('busy', prog > 0);
       if (prog > 0) (t.querySelector('.prog b') as HTMLElement).style.width = `${Math.round(prog * 100)}%`;
       t.classList.toggle('poor', p.alloy < d.cost.alloy * 0.25 || p.lumen < d.cost.lumen * 0.25);
-      t.classList.toggle('blocked', !!w.canQueue(0, key) && n === 0);
+      t.classList.toggle('blocked', !t.classList.contains('locked') && !!w.canQueue(0, key) && n === 0);
     });
     document.querySelectorAll<HTMLElement>('.tile[data-rs]').forEach(t => {
       const k = t.dataset.rs!;
       const done = p.research.has(k), cur = p.rq?.key === k;
       t.classList.toggle('done', done);
       t.classList.toggle('busy', cur);
-      t.classList.toggle('blocked', !done && !cur && !!p.rq);
+      const r = RESEARCH.find(x => x.key === k)!, needs = !done && !!r.needs && !p.research.has(r.needs);
+      t.classList.toggle('blocked', !done && !cur && (!!p.rq || needs));
+      if (needs) t.querySelector('.cost')!.textContent = `Needs ${RESEARCH.find(x => x.key === r.needs)!.name}`;
       if (cur) (t.querySelector('.prog b') as HTMLElement).style.width = `${Math.round(p.rq!.prog * 100)}%`;
       if (done) t.querySelector('.cost')!.textContent = 'Complete';
     });
@@ -420,6 +486,7 @@ function orderText(u: Unit) {
 const TEMPLATE = `
 <header id="top">
   <div class="cap">FA</div>
+  <div class="cond" id="cond" role="status" aria-live="polite"><i></i><span>Condition green</span></div>
   <div class="res" id="rAlloy" title="Alloy: hulls and stations"><i style="background:#f5c77e"></i><span class="lab">Alloy</span><span class="val">0</span></div>
   <div class="res" id="rLumen" title="Lumen crystal: big ships and research"><i style="background:#8ce0ff"></i><span class="lab">Lumen</span><span class="val">0</span></div>
   <div class="res" id="rCrew" title="Crew: needed to man new ships"><i style="background:#c99cf2"></i><span class="lab">Crew</span><span class="val">0</span></div>
@@ -441,7 +508,13 @@ const TEMPLATE = `
     <div id="log"></div>
     <div id="banner"></div>
     <div id="selMenu" role="menu" aria-label="Select ships" hidden></div>
+    <aside id="clog" aria-label="Captain's log" hidden>
+      <div class="ch"><span class="cbar"></span><h2>Captain's log</h2><button class="pill ghost" id="clogX" aria-label="Close captain's log">Close</button></div>
+      <div class="cf">${(['all', 'alert', 'bad', 'good', 'info'] as const).map(f => `<button class="pill ghost" data-lf="${f}">${{ all: 'All', alert: 'Alerts', bad: 'Losses', good: 'Victories', info: 'Fleet' }[f]}</button>`).join('')}</div>
+      <ol class="cl" id="clogList" reversed></ol>
+    </aside>
     <div id="tools">
+      <button class="pill lilac" id="tLog" aria-expanded="false" title="Captain's log: every event so far (C)">Log</button>
       <button class="pill peach" id="tSel" aria-haspopup="menu" aria-expanded="false" title="Select ships by type (Q = all warships)">Select</button>
       <button class="pill" id="tAmove" title="Attack-move (A)">A-move</button>
       <button class="pill tan" id="tStop" title="Stop (S)">Stop</button>
@@ -473,7 +546,7 @@ const TEMPLATE = `
     <div class="optrow"><span class="k">Pace</span><button class="pill" data-pace="real">Real time</button><button class="pill" data-pace="pulse">Pulse (10s turns)</button></div>
     <div class="optrow"><span class="k">Auto-pause</span><button class="pill" data-ap="on">When attacked</button><button class="pill" data-ap="off">Never</button></div>
     <div class="help">
-      <div><h4>Laptop</h4><ul><li>Click or drag a box to select ships</li><li>Right-click to move, attack or settle a planet</li><li>Space pauses · , and . change speed · P Pulse</li><li>Shift+1–9 makes a group · 1–9 calls it (twice jumps there)</li><li>A attack-move · S stop · Q all warships · T Snare · L Stasis · R rearm · B buoy · M mine · K laser buoy</li><li>Wheel zooms · right-drag or arrow keys pan</li></ul></div>
+      <div><h4>Laptop</h4><ul><li>Click or drag a box to select ships</li><li>Right-click to move, attack or settle a planet</li><li>Space pauses · , and . change speed · P Pulse · C captain's log</li><li>Shift+1–9 makes a group · 1–9 calls it (twice jumps there)</li><li>A attack-move · S stop · Q all warships · T Snare · L Stasis · R rearm · B buoy · M mine · K laser buoy</li><li>Wheel zooms · right-drag or arrow keys pan</li></ul></div>
       <div><h4>Phone</h4><ul><li>Tap a ship to select it, then tap where to go or what to attack</li><li>Long-press then drag to box-select</li><li>Drag to pan · pinch to zoom</li><li>Build from the tray at the bottom; long-press a tile to cancel</li><li>Group buttons 1–5: long-press to assign, tap to call up</li></ul></div>
     </div>
     <button class="pill peach launch" id="launch">Launch</button>
@@ -490,8 +563,8 @@ const TEMPLATE = `
   <div class="panel">
     <div class="subtitle">How to play</div>
     <div class="help">
-      <div><h4>Economy</h4><ul><li>Freighters mine Alloy (asteroids) and Lumen (crystal moons) on their own</li><li>Settle Europa and Callirrhoe with a colony ship for extra income</li><li>Seize Helix Station, the Black Fang port: park warships next to it</li><li>Command limits fleet size; research Officer academy for more</li></ul></div>
-      <div><h4>Combat</h4><ul><li>Shields soak damage first, then hull and crew</li><li>Low crew means slower guns; a ship with no crew drifts</li><li>Hospital ships restore crew; your starbase repairs nearby ships</li><li>Blue ion storms knock shields out</li><li>Beams use energy and torpedoes run out: rearm at Olympus Station, a captured Helix Station or a carrier (R)</li><li>Power: Weapons, Shields or Engines changes how a ship fights</li><li>Shields flash when hit; damaged ships smoke, and a critical core pulses red</li><li>A destroyed ship's warp core blasts out a shockwave that hurts every ship nearby, friend or foe</li><li>Each species has its own unique ship: UESC minelayers, the Kharr blast-cannon dreadnought</li></ul></div>
+      <div><h4>Economy</h4><ul><li>Freighters mine Alloy (asteroids) and Lumen (crystal moons) on their own</li><li>Settle Europa and Callirrhoe with a colony ship for extra income</li><li>Seize Helix Station, the Black Fang port: park warships next to it</li><li>Command limits fleet size: you start with 30; each Officer academy rank adds 15 (5 ranks, up to 105). Freighters use no Command</li><li>You start with freighters, interceptors and cruisers: research unlocks colony ships, hospitals, scouts, minelayers and carriers</li></ul></div>
+      <div><h4>Combat</h4><ul><li>Shields soak damage first, then hull and crew</li><li>Low crew means slower guns; a ship with no crew drifts</li><li>Hospital ships restore crew; your starbase repairs nearby ships</li><li>Blue ion storms knock shields out</li><li>Beams use energy and torpedoes run out: rearm at Olympus Station, a captured Helix Station or a carrier (R)</li><li>Power: Weapons, Shields or Engines changes how a ship fights</li><li>Yellow alert: sensors see a big Kharr fleet moving, or enemies near your stations and planets. Red alert: your ships are fighting</li><li>Log (C) opens the captain's log: every event so far; tap an entry to jump there</li><li>Shields flash when hit; damaged ships smoke, and a critical core pulses red</li><li>A destroyed ship's warp core blasts out a shockwave that hurts every ship nearby, friend or foe</li><li>Each species has its own unique ship: UESC minelayers, the Kharr blast-cannon dreadnought</li></ul></div>
       <div><h4>Command</h4><ul><li>Groups: Shift+number assigns, number recalls (buttons 1–5 under the tabs)</li><li>Stance: Attack chases, Defend fights near its post, Hold never moves</li><li>Patrol: circle, square or figure 8 around a point; patrols engage what they meet</li><li>Minelayers lay proximity mines (M) and laser buoy turrets (K)</li></ul></div>
       <div><h4>Specials</h4><ul><li>Cruisers fire a Stasis Lance on their own (or press L)</li><li>Carriers launch fighters automatically</li><li>Temporal Snare (T) freezes everything in an area</li><li>The Kharr hit harder as they're damaged. Finish them!</li></ul></div>
       <div><h4>Sensors</h4><ul><li>Real space: what your ships, stations, colonies and buoys can see right now</li><li>Sensor grid: charted space you can't currently see. Enemy bases show as last-known outlines</li><li>Black: uncharted. Explore it!</li><li>Science vessels drop sensor buoys (B) for a live view</li></ul></div>

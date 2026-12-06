@@ -52,7 +52,7 @@ export class Session {
     this.world.pulseAcc = 0;
     // switching Pulse off while waiting at the end of a pulse resumes normal play
     if (!this.pulse && this.pulseWaiting) { this.pulseWaiting = false; this.world.paused = false; }
-    this.world.log(this.pulse ? 'Pulse mode on: the battle pauses every 10 seconds for orders.' : 'Pulse mode off: back to real time.', 'info');
+    this.world.log(this.pulse ? 'Pulse mode on: the battle pauses every 10 seconds for orders.' : 'Pulse mode off: back to real time.', 'note');
     this.emit();
   }
 
@@ -85,16 +85,16 @@ export class Session {
       : kind === 'screen' ? f.filter(u => { const v = this.view; return u.x > v.x && u.x < v.x + v.w && u.y > v.y && u.y < v.y + v.h; })
       : f.filter(u => u.def.key === kind);
     this.select(pick.map(u => u.id));
-    if (!pick.length) this.world.log('No ships match that selection.', 'info');
+    if (!pick.length) this.world.log('No ships match that selection.', 'note');
   }
   stop() { for (const u of this.ownSelected()) { if (u.def.role === 'station') continue; u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; } }
   /** Age of Empires-style control groups */
   assignGroup(n: number) {
     const ids = this.ownSelected().filter(u => u.def.role === 'warship' || u.def.role === 'support').map(u => u.id);
-    if (!ids.length) { this.world.log(`Select some ships first, then assign them to group ${n}.`, 'bad'); return; }
+    if (!ids.length) { this.world.log(`Select some ships first, then assign them to group ${n}.`, 'note'); return; }
     for (const [k, v] of this.groups) if (k !== n) this.groups.set(k, v.filter(id => !ids.includes(id)));
     this.groups.set(n, ids);
-    this.world.log(`Group ${n}: ${ids.length} ship${ids.length === 1 ? '' : 's'} assigned. Press ${n} to call them up.`, 'info');
+    this.world.log(`Group ${n}: ${ids.length} ship${ids.length === 1 ? '' : 's'} assigned. Press ${n} to call them up.`, 'note');
     this.emit();
   }
   groupUnits(n: number) { return (this.groups.get(n) ?? []).map(id => this.world.get(id)).filter((u): u is NonNullable<typeof u> => !!u); }
@@ -114,6 +114,6 @@ export class Session {
   layMines() { for (const u of this.ownSelected()) if (u.def.mines) this.world.layMine(u); this.emit(); }
   deployTurrets() { for (const u of this.ownSelected()) if (u.def.turrets) this.world.deployTurret(u); this.emit(); }
   dropBuoys() { let n = 0; for (const u of this.ownSelected()) if (u.def.buoys && this.world.dropBuoy(u)) n++; this.emit(); return n; }
-  rearm() { this.world.resupply(this.ownSelected().map(u => u.id)); this.world.log('Heading to the nearest supply point to recharge and rearm.', 'info'); }
+  rearm() { this.world.resupply(this.ownSelected().map(u => u.id)); this.world.log('Heading to the nearest supply point to recharge and rearm.', 'note'); }
   setMode(m: Mode) { this.mode = this.mode === m ? 'none' : m; this.emit(); }
 }

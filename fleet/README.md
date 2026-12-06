@@ -38,6 +38,11 @@ Netlify: build command `npm run build`, publish directory `dist`.
 - Damage you can see: shields flash in their faction colour when hit and burst when they fail; damaged ships smoke and throw sparks; a critical core pulses red and crackles
 - Warp-core breaches: every destroyed ship releases a shockwave that damages everything nearby, friend or foe (chain reactions happen)
 - Faction-unique ships: UESC Warden minelayer; Kharr Vorkhan dreadnought with a slow, splash-damage spinal blast cannon
+- Command: 30 at the start, +15 per Officer academy rank (5 ranks, max 105); freighters use no Command
+- Yellow alert (big enemy fleet movement or enemies near your assets) and red alert (you are engaged): the top bar, side console and status light change colour; red flashes
+- Captain's log sidebar (Log button or C): every event so far, with filters; tap an entry to jump to where it happened
+- Living map: planets turn on their axes with drifting clouds, small moons orbit them (passing behind and in front), stations spin slowly, and stars twinkle irregularly
+- Tech tree: only freighters, interceptors and cruisers at the start; research unlocks colony ships, hospitals, scouts, minelayers and carriers (Kharr: colony ships, Dreadwings, then the dreadnought)
 - Select menu (replaces Army): all warships, whole fleet, everything on screen, idle, damaged, or any single class
 - Title screen uses the Ascent Insignia logo
 - Minimap, captain's log, laptop (mouse/keyboard) and phone (touch) layouts

@@ -22,6 +22,9 @@ export class BattleScene extends Phaser.Scene {
   g!: Phaser.GameObjects.Graphics;      // under units (rings, markers)
   fxg!: Phaser.GameObjects.Graphics;    // over units (beams, bars)
   domes: Phaser.GameObjects.Image[] = [];
+  planetSprites: Phaser.GameObjects.Sprite[] = [];
+  moons: { spr: Phaser.GameObjects.Image; p: number; a: number; b: number; speed: number; ph: number }[] = [];
+  twinkleG!: Phaser.GameObjects.Graphics;
   seenBooms = new WeakSet<object>();
   seenSparks = new WeakSet<object>();
   seenShocks = new WeakSet<object>();
@@ -49,13 +52,17 @@ export class BattleScene extends Phaser.Scene {
   status: Phaser.GameObjects.Text[] = [];
 
   constructor() { super('battle'); }
-  init(data: { session: Session }) { this.s = data.session; this.parts = []; this.lastWT = 0; this.sprites.clear(); this.domes = []; this.floaterTexts = []; this.labels = []; this.status = []; this.shroudVersion = -1; this.fogTimer = 0; }
+  init(data: { session: Session }) { this.s = data.session; this.parts = []; this.lastWT = 0; this.sprites.clear(); this.domes = []; this.planetSprites = []; this.moons = []; this.floaterTexts = []; this.labels = []; this.status = []; this.shroudVersion = -1; this.fogTimer = 0; }
 
   preload() {
     this.load.image('world', ASSETS.world);
     this.load.image('world_sensor', ASSETS.world_sensor);
     for (const [k, m] of Object.entries(META.ships)) this.load.spritesheet(k, ASSETS[k], { frameWidth: m.frame, frameHeight: m.frame });
     for (const k of Object.keys(META.static)) this.load.image(k, ASSETS[k]);
+    for (const [k, m] of Object.entries(META.rot)) this.load.spritesheet(k + '_rot', ASSETS[k + '_rot'], { frameWidth: m.frame, frameHeight: m.frame });
+    META.planets.forEach((m, i) => this.load.spritesheet('planet' + i, ASSETS['planet' + i], { frameWidth: m.frame, frameHeight: m.frame }));
+    this.load.image('moonlet_a', ASSETS.moonlet_a);
+    this.load.image('moonlet_b', ASSETS.moonlet_b);
     this.load.spritesheet('boom', ASSETS.boom, { frameWidth: 26, frameHeight: 26 });
     this.load.spritesheet('spark', ASSETS.spark, { frameWidth: 8, frameHeight: 8 });
     this.load.image('dome_c', ASSETS.dome_c);
@@ -90,6 +97,13 @@ export class BattleScene extends Phaser.Scene {
       return obj;
     };
     const statusText = (x: number, y: number) => this.add.text(Math.round(x), Math.round(y), '', { fontFamily: '"Jersey 10"', fontSize: '10px', color: '#ffcc66', resolution: 4, backgroundColor: '#000000' }).setOrigin(0.5, 0).setDepth(31).setPadding(2, 1, 2, 0).setVisible(false);
+    // living map: planets turn, little moons orbit, stars twinkle
+    this.twinkleG = this.add.graphics().setDepth(1);
+    this.s.world.planets.forEach((p, i) => {
+      this.planetSprites.push(this.add.sprite(Math.round(p.x), Math.round(p.y), 'planet' + i, 0).setDepth(3).setVisible(false));
+      const a = p.r + 16 + i * 4;
+      this.moons.push({ spr: this.add.image(0, 0, i % 2 ? 'moonlet_b' : 'moonlet_a').setVisible(false), p: i, a, b: a * 0.42, speed: (Math.PI * 2) / (38 + i * 11) * (i % 2 ? -1 : 1), ph: i * 2.1 });
+    });
     for (const p of this.s.world.planets) {
       const d = this.add.image(Math.round(p.x), Math.round(p.y - p.r - 4), 'dome_c').setDepth(6).setVisible(false);
       this.domes.push(d);
@@ -388,6 +402,7 @@ export class BattleScene extends Phaser.Scene {
     g.clear(); f.clear();
     const wdt = Math.max(0, Math.min(0.1, t - this.lastWT));
     this.lastWT = t;
+    this.livingMap();
     // planets: ownership ring + capture meter
     for (const l of this.labels) l.obj.setVisible(w.isExplored(l.x, l.y - 12));
     w.planets.forEach((p, i) => {
@@ -438,13 +453,9 @@ export class BattleScene extends Phaser.Scene {
       alive.add(u.id);
       let spr = this.sprites.get(u.id);
       if (!spr) {
-        spr = u.def.role === 'station' ? this.add.image(u.x, u.y, u.def.sprite) : this.add.sprite(u.x, u.y, u.def.sprite, 0);
+        spr = u.def.role === 'station' ? (META.rot[u.def.sprite] ? this.add.sprite(u.x, u.y, u.def.sprite + '_rot', 0) : this.add.image(u.x, u.y, u.def.sprite)) : this.add.sprite(u.x, u.y, u.def.sprite, 0);
         spr.setDepth(u.def.role === 'station' ? 8 : u.def.role === 'fighter' ? 12 : 10);
         this.sprites.set(u.id, spr);
-      }
-      if (u.def.key === 'n_post') {
-        const key = u.side === 0 ? 'n_post' : 'n_post';
-        spr.setTexture(key);
       }
       const live = u.side === 0 || (u.def.role === 'station' ? w.isLive(u.x, u.y) : w.visibleTo(0, u));
       const ghost = !live && u.def.role === 'station' && w.isExplored(u.x, u.y);
@@ -475,7 +486,10 @@ export class BattleScene extends Phaser.Scene {
         if (s.selected.has(u.id)) { f.lineStyle(1, 0x8ce0ff, 0.4); dashedCircle(f, u.x, u.y, u.def.sensor, 40, t * 0.2); }
         continue;
       }
-      if (spr instanceof Phaser.GameObjects.Sprite) {
+      if (u.def.role === 'station' && spr instanceof Phaser.GameObjects.Sprite) {
+        const m = META.rot[u.def.sprite];
+        if (m) spr.setFrame(Math.floor(this.time.now / 1000 / (u.def.key === 'n_post' ? 1.1 : 1.6) + u.id) % m.n);
+      } else if (spr instanceof Phaser.GameObjects.Sprite) {
         const fr = ((Math.round(u.angle / (Math.PI * 2 / 16)) % 16) + 16) % 16;
         spr.setFrame(fr);
       }
@@ -606,6 +620,41 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private visPoint(x: number, y: number) { return this.s.world.isLive(x, y); }
+
+  /** Cosmetic life that runs on real time, so the map keeps moving while paused. */
+  private livingMap() {
+    const w = this.s.world, now = this.time.now / 1000;
+    w.planets.forEach((p, i) => {
+      const spr = this.planetSprites[i], m = META.planets[i];
+      const live = w.isLive(p.x, p.y);
+      spr.setVisible(live);
+      if (live) spr.setFrame(Math.floor(now / 1.4 + i * 7) % m.n);
+    });
+    for (const mo of this.moons) {
+      const p = w.planets[mo.p], th = now * mo.speed + mo.ph;
+      const x = p.x + Math.cos(th) * mo.a, y = p.y + Math.sin(th) * mo.b;
+      mo.spr.setPosition(Math.round(x), Math.round(y)).setDepth(Math.sin(th) < 0 ? 2.5 : 3.5).setVisible(w.isLive(x, y));
+    }
+    const g = this.twinkleG; g.clear();
+    const stars = META.stars;
+    for (let i = 0; i < stars.length; i++) {
+      const [x, y, c, big] = stars[i];
+      // two slow, unrelated waves per star: irregular, gentle twinkling
+      const v = Math.sin(now * (0.5 + (i * 37 % 23) / 23) + i * 1.7) * Math.sin(now * (0.23 + (i * 53 % 17) / 40) + i * 0.61);
+      if (v > 0.55 || v < -0.75) {
+        if (!w.isLive(x, y)) continue;
+        if (v < 0) { g.fillStyle(0x000000, 0.6); g.fillRect(x, y, 1, 1); continue; }
+        const k = (v - 0.55) / 0.45;
+        g.fillStyle(0xffffff, 0.35 + k * 0.65); g.fillRect(x, y, 1, 1);
+        if (big && k > 0.55) {
+          const col = Phaser.Display.Color.HexStringToColor(c).color;
+          g.fillStyle(col, (k - 0.55) * 1.6);
+          g.fillRect(x - 1, y, 1, 1); g.fillRect(x + 1, y, 1, 1); g.fillRect(x, y - 1, 1, 1); g.fillRect(x, y + 1, 1, 1);
+          if (k > 0.85) { g.fillStyle(col, (k - 0.85) * 2.5); g.fillRect(x - 2, y, 1, 1); g.fillRect(x + 2, y, 1, 1); g.fillRect(x, y - 2, 1, 1); g.fillRect(x, y + 2, 1, 1); }
+        }
+      }
+    }
+  }
 
   /** Smoke, embers, sparks and, when critical, a pulsing core and electrical arcs. */
   private damageFx(u: Unit, hpf: number, dt: number, t: number) {

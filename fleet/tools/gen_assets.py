@@ -386,6 +386,7 @@ def world_bg():
         c = rnd.choice(ST["stars"])
         f = rnd.choice([0.35, 0.5, 0.7, 1.0])
         d.point((x, y), fill=tuple(int(v * f) for v in c))
+        if f >= 0.7: TWINKLE.append([x, y, "#%02x%02x%02x" % tuple(c), 1 if f == 1.0 else 0])
         if rnd.random() < 0.025:
             for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 d.point((x + ox, y + oy), fill=tuple(int(v * 0.45) for v in c))
@@ -467,6 +468,7 @@ def rocks(img, cx, cy, spread, n, seed):
         img = Image.fromarray(arr, "RGBA")
     return img
 
+TWINKLE = []
 img, NEB, ION = world_bg()
 ROCKS = []
 for p in MAP["planets"]:
@@ -519,5 +521,83 @@ def sensor_world():
         else: d.point((x, y), fill=(150, 136, 84))
     return im
 sensor_world().save(f"{OUT}/world_sensor.png", optimize=True)
+# ---- living map: rotating planets, small orbiting moons, rotating stations, twinkling stars
+def periodic_noise(Wt, H, seed, base, oct):
+    f = R.fbm(Wt * 2, H, seed, base, oct)
+    x = np.arange(Wt)[None, :] / Wt
+    return f[:, Wt:] * (1 - x) + f[:, :Wt] * x
+
+def planet_frames(r, ocean, land, seed, n=48):
+    S = 2 * r + 4
+    c = S / 2
+    yy, xx = np.mgrid[0:S, 0:S]
+    dx, dy = (xx + 0.5 - c) / r, (yy + 0.5 - c) / r
+    rr = dx * dx + dy * dy
+    m = rr <= 1
+    z = np.sqrt(np.clip(1 - rr, 0, 1))
+    L = np.array([-0.6, -0.55, 0.58]); L /= np.linalg.norm(L)
+    lit = np.clip(dx * L[0] + dy * L[1] + z * L[2], 0, 1)
+    Wt = int(2 * math.pi * r * 0.9)
+    land_n = periodic_noise(Wt, S, seed, 26, 4)
+    cl_n = periodic_noise(Wt, S, seed + 5, 14, 3)
+    lon = np.arctan2(dx, z)
+    v = np.clip((dy * r + c).astype(int), 0, S - 1)
+    p_ = np.pad(m, 1)
+    edge = m & ~(p_[:-2, 1:-1] & p_[2:, 1:-1] & p_[1:-1, :-2] & p_[1:-1, 2:])
+    sheet = Image.new("RGBA", (S * n, S), (0, 0, 0, 0))
+    for k in range(n):
+        off = k / n * 2 * math.pi
+        u = (((lon + off) / (2 * math.pi)) * Wt).astype(int) % Wt
+        uc = (((lon + off * 1.35 + 1.0) / (2 * math.pi)) * Wt).astype(int) % Wt
+        isl = land_n[v, u] > 0.53
+        sub = np.zeros((S, S, 3), np.uint8)
+        R.quant(sub, m & ~isl, lit, ocean, ST["dither"] * 0.8)
+        R.quant(sub, m & isl, lit, land, ST["dither"] * 0.8)
+        cloud = m & (cl_n[np.clip((v * 1.3).astype(int), 0, S - 1), uc] > 0.63) & (lit > 0.15)
+        sub[cloud] = [int(q * 0.9) for q in ST["cloud"]]
+        sub[m & (lit < 0.12 + BAYER[yy % 4, xx % 4] * 0.08)] = ST["night"]
+        sub[edge & (lit > 0.2)] = ST["atmo"]
+        a = np.zeros((S, S, 4), np.uint8); a[..., :3] = sub; a[..., 3] = m * 255
+        sheet.alpha_composite(Image.fromarray(a, "RGBA"), (k * S, 0))
+    return sheet, S
+
+meta["planets"] = []
+for i, p in enumerate(MAP["planets"]):
+    oc = ST["ocean"] if p["kind"] == "ocean" else [(40, 18, 14), (90, 40, 26), (150, 74, 40), (205, 120, 70)]
+    ld = ST["land"] if p["kind"] == "ocean" else [(60, 40, 30), (110, 80, 50), (165, 125, 80), (215, 180, 130)]
+    sh, S = planet_frames(p["r"], oc, ld, p["seed"])
+    sh.save(f"{OUT}/planet{i}.png", optimize=True)
+    meta["planets"].append({"frame": S, "n": 48})
+
+def moonlet(r, ramp, seed):
+    S = 2 * r + 2
+    yy, xx = np.mgrid[0:S, 0:S]
+    c = S / 2
+    dx, dy = (xx + 0.5 - c) / r, (yy + 0.5 - c) / r
+    rr = dx * dx + dy * dy; m = rr <= 1
+    z = np.sqrt(np.clip(1 - rr, 0, 1))
+    L = np.array([-0.6, -0.55, 0.58]); L /= np.linalg.norm(L)
+    lit = np.clip(dx * L[0] + dy * L[1] + z * L[2], 0, 1)
+    sub = np.zeros((S, S, 3), np.uint8)
+    R.quant(sub, m, lit * (0.85 + 0.3 * R.value_noise(S, S, 2, seed)), ramp, ST["dither"])
+    a = np.zeros((S, S, 4), np.uint8); a[..., :3] = sub; a[..., 3] = m * 255
+    return Image.fromarray(a, "RGBA")
+moonlet(5, [(30, 30, 44), (80, 80, 100), (150, 150, 170), (210, 210, 225)], 3).save(f"{OUT}/moonlet_a.png")
+moonlet(4, [(40, 24, 20), (110, 70, 52), (180, 130, 96), (230, 196, 160)], 7).save(f"{OUT}/moonlet_b.png")
+
+# stations turn slowly: frames over one symmetry period keep the top-left lighting
+ROT = {"c_starbase": 90, "k_starbase": 120, "n_post": 60}
+meta["rot"] = {}
+for key, deg in ROT.items():
+    dn, fac, sc = STATIC[key]
+    S = meta["static"][key]["size"]
+    n = 16
+    sheet = Image.new("RGBA", (S * n, S), (0, 0, 0, 0))
+    for k in range(n):
+        sheet.alpha_composite(build_rot(dn, fac, math.radians(deg) * k / n, sc, S), (k * S, 0))
+    sheet.save(f"{OUT}/{key}_rot.png", optimize=True)
+    meta["rot"][key] = {"frame": S, "n": n}
+
+meta["stars"] = TWINKLE
 json.dump(meta, open(f"{OUT}/meta.json", "w"))
-print(json.dumps(meta))
+print(len(TWINKLE), 'twinkle stars')

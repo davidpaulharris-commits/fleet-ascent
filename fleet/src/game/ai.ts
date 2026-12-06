@@ -50,8 +50,9 @@ export class BotAI {
       if (best) w.issue([c.id], { t: 'colonize', planet: best.i }, false);
     }
     if (!p.rq) {
-      const order = ['weapons', 'shields', 'mining', 'academy'];
-      const r = order.map(k => RESEARCH.find(x => x.key === k)!).find(r => !p.research.has(r.key));
+      const order = side === 1 ? ['colony', 'weapons', 'carrier', 'shields', 'mining', 'dread', 'academy1', 'academy2', 'academy3'] : ['colony', 'medical', 'weapons', 'carrier', 'shields', 'mining', 'academy1', 'academy2', 'academy3'];
+      const avail = w.researchFor(side);
+      const r = order.map(k => avail.find(x => x.key === k)).find(r => r && !p.research.has(r.key) && (!r.needs || p.research.has(r.needs)));
       if (r && p.lumen > r.lumen + 150 && p.alloy > r.alloy + 300) w.startResearch(side, r.key);
     }
 
@@ -65,6 +66,7 @@ export class BotAI {
       else if (w.time > 280 && carriers < 1 + Math.floor(w.time / 900) && p.alloy > 1300 && p.lumen > 280) pick = K.carrier;
       else if (p.lumen >= 100 && lines < lights * 0.8 + 1) pick = K.line;
       if (K.support && count(K.support) < Math.floor(war.length / 5)) pick = K.support;
+      if (!w.unlocked(side, pick)) pick = p.lumen >= 100 && w.unlocked(side, K.line) ? K.line : K.light;
       this.q(w, pick);
     }
 

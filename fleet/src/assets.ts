@@ -13,6 +13,7 @@ import c_mine from './assets/c_mine.png';
 import c_minelayer from './assets/c_minelayer.png';
 import c_science from './assets/c_science.png';
 import c_starbase from './assets/c_starbase.png';
+import c_starbase_rot from './assets/c_starbase_rot.png';
 import dome_c from './assets/dome_c.png';
 import dome_k from './assets/dome_k.png';
 import icon_buoy from './assets/icon_buoy.png';
@@ -44,9 +45,15 @@ import k_fighter from './assets/k_fighter.png';
 import k_freighter from './assets/k_freighter.png';
 import k_raider from './assets/k_raider.png';
 import k_starbase from './assets/k_starbase.png';
+import k_starbase_rot from './assets/k_starbase_rot.png';
 import k_warbird from './assets/k_warbird.png';
 import logo_insignia from './assets/logo_insignia.png';
+import moonlet_a from './assets/moonlet_a.png';
+import moonlet_b from './assets/moonlet_b.png';
 import n_post from './assets/n_post.png';
+import n_post_rot from './assets/n_post_rot.png';
+import planet0 from './assets/planet0.png';
+import planet1 from './assets/planet1.png';
 import spark from './assets/spark.png';
 import torp_c from './assets/torp_c.png';
 import torp_k from './assets/torp_k.png';
@@ -55,6 +62,12 @@ import world_sensor from './assets/world_sensor.png';
 import META_JSON from './assets/meta.json';
 
 export const ASSETS: Record<string, string> = {
-  boom, c_buoy, c_carrier, c_colony, c_cruiser, c_escort, c_fighter, c_freighter, c_hospital, c_laserbuoy, c_mine, c_minelayer, c_science, c_starbase, dome_c, dome_k, icon_buoy, icon_carrier, icon_colony, icon_cruiser, icon_escort, icon_fighter, icon_freighter, icon_hospital, icon_kcarrier, icon_kcolony, icon_kdread, icon_kfighter, icon_kfreighter, icon_kstarbase, icon_laserbuoy, icon_mine, icon_minelayer, icon_post, icon_raider, icon_science, icon_starbase, icon_warbird, k_carrier, k_colony, k_dread, k_fighter, k_freighter, k_raider, k_starbase, k_warbird, logo_insignia, n_post, spark, torp_c, torp_k, world, world_sensor,
+  boom, c_buoy, c_carrier, c_colony, c_cruiser, c_escort, c_fighter, c_freighter, c_hospital, c_laserbuoy, c_mine, c_minelayer, c_science, c_starbase, c_starbase_rot, dome_c, dome_k, icon_buoy, icon_carrier, icon_colony, icon_cruiser, icon_escort, icon_fighter, icon_freighter, icon_hospital, icon_kcarrier, icon_kcolony, icon_kdread, icon_kfighter, icon_kfreighter, icon_kstarbase, icon_laserbuoy, icon_mine, icon_minelayer, icon_post, icon_raider, icon_science, icon_starbase, icon_warbird, k_carrier, k_colony, k_dread, k_fighter, k_freighter, k_raider, k_starbase, k_starbase_rot, k_warbird, logo_insignia, moonlet_a, moonlet_b, n_post, n_post_rot, planet0, planet1, spark, torp_c, torp_k, world, world_sensor,
 };
-export const META = META_JSON as { ships: Record<string, { frame: number; len: number }>; static: Record<string, { size: number }> };
+export const META = META_JSON as unknown as {
+  ships: Record<string, { frame: number; len: number }>;
+  static: Record<string, { size: number }>;
+  planets: { frame: number; n: number }[];
+  rot: Record<string, { frame: number; n: number }>;
+  stars: [number, number, string, number][];
+};

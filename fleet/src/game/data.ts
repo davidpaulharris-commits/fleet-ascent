@@ -61,7 +61,7 @@ export const DEFS: Record<string, UnitDef> = {
   c_colony: { key: 'c_colony', name: 'Hearth-class colony ship', role: 'support', sprite: 'c_colony', icon: 'icon_colony', cost: { alloy: 500, lumen: 100, crew: 100 }, cmd: 1, build: 20,
     hull: 160, shield: 60, crew: 100, speed: 40, turn: 2, radius: 12, sensor: 180, weapons: [], colonist: true,
     blurb: 'Settles a free planet: +Alloy, +Lumen, +Crew.' },
-  c_freighter: { key: 'c_freighter', name: 'Hauler-class freighter', role: 'support', sprite: 'c_freighter', icon: 'icon_freighter', cost: { alloy: 200, lumen: 0, crew: 20 }, cmd: 1, build: 10,
+  c_freighter: { key: 'c_freighter', name: 'Hauler-class freighter', role: 'support', sprite: 'c_freighter', icon: 'icon_freighter', cost: { alloy: 200, lumen: 0, crew: 20 }, cmd: 0, build: 10,
     hull: 110, shield: 40, crew: 20, speed: 52, turn: 2.6, radius: 9, sensor: 160, weapons: [], cargo: true,
     blurb: 'Mines Alloy and Lumen automatically.' },
   c_science: { key: 'c_science', name: 'Veilcutter-class scout', role: 'support', sprite: 'c_science', icon: 'icon_science', cost: { alloy: 300, lumen: 80, crew: 40 }, cmd: 1, build: 14,
@@ -99,7 +99,7 @@ export const DEFS: Record<string, UnitDef> = {
     blurb: 'Kharr mothership with Talon fighters. Rearms nearby ships.' },
   k_colony: { key: 'k_colony', name: 'Kharr settler', role: 'support', sprite: 'k_colony', icon: 'icon_kcolony', cost: { alloy: 500, lumen: 100, crew: 100 }, cmd: 1, build: 20,
     hull: 160, shield: 60, crew: 100, speed: 40, turn: 2, radius: 12, sensor: 180, weapons: [], colonist: true, blurb: 'Settles planets.' },
-  k_freighter: { key: 'k_freighter', name: 'Kharr hauler', role: 'support', sprite: 'k_freighter', icon: 'icon_kfreighter', cost: { alloy: 200, lumen: 0, crew: 20 }, cmd: 1, build: 10,
+  k_freighter: { key: 'k_freighter', name: 'Kharr hauler', role: 'support', sprite: 'k_freighter', icon: 'icon_kfreighter', cost: { alloy: 200, lumen: 0, crew: 20 }, cmd: 0, build: 10,
     hull: 110, shield: 40, crew: 20, speed: 52, turn: 2.6, radius: 9, sensor: 160, weapons: [], cargo: true, blurb: 'Mines resources.' },
   k_starbase: { key: 'k_starbase', name: 'Kharr fortress', role: 'station', sprite: 'k_starbase', icon: 'icon_kstarbase', cost: { alloy: 0, lumen: 0, crew: 0 }, cmd: 0, build: 0,
     hull: 4500, shield: 1900, crew: 600, speed: 0, turn: 0, radius: 30, sensor: 300, weapons: [W('bolt', 32, 1.8, 200), W('torp', 55, 4.5, 230)], blurb: 'Kharr headquarters.' },
@@ -110,17 +110,38 @@ export const DEFS: Record<string, UnitDef> = {
 };
 
 export const BUILDABLE: Record<number, string[]> = {
-  0: ['c_escort', 'c_cruiser', 'c_carrier', 'c_hospital', 'c_colony', 'c_freighter', 'c_science', 'c_minelayer'],
-  1: ['k_raider', 'k_warbird', 'k_carrier', 'k_dread', 'k_colony', 'k_freighter'],
+  0: ['c_freighter', 'c_escort', 'c_cruiser', 'c_carrier', 'c_hospital', 'c_colony', 'c_science', 'c_minelayer'],
+  1: ['k_freighter', 'k_raider', 'k_warbird', 'k_carrier', 'k_dread', 'k_colony'],
 };
 
-export interface ResearchDef { key: string; name: string; alloy: number; lumen: number; time: number; blurb: string }
+// Ships every species can build from the start; everything else is unlocked through research
+export const STARTER: Record<number, string[]> = {
+  0: ['c_freighter', 'c_escort', 'c_cruiser'],
+  1: ['k_freighter', 'k_raider', 'k_warbird'],
+};
+
+export interface ResearchDef {
+  key: string; name: string; alloy: number; lumen: number; time: number; blurb: string;
+  unlocks?: Partial<Record<Side, string>>;   // ship class this unlocks, per species (absent = that species can't research it)
+  needs?: string;                            // another research that must be finished first
+}
 export const RESEARCH: ResearchDef[] = [
+  { key: 'colony', name: 'Colonial charter', alloy: 150, lumen: 80, time: 20, unlocks: { 0: 'c_colony', 1: 'k_colony' }, blurb: 'Unlocks colony ships to settle Europa and Callirrhoe.' },
+  { key: 'medical', name: 'Field medicine', alloy: 120, lumen: 90, time: 20, unlocks: { 0: 'c_hospital' }, blurb: 'Unlocks Mercy hospital ships that restore crew and patch hulls.' },
+  { key: 'sensors', name: 'Deep-space sensors', alloy: 100, lumen: 100, time: 20, unlocks: { 0: 'c_science' }, blurb: 'Unlocks Veilcutter scouts and their sensor buoys.' },
+  { key: 'mines', name: 'Mine warfare', alloy: 200, lumen: 140, time: 30, unlocks: { 0: 'c_minelayer' }, blurb: 'UESC only. Unlocks Warden minelayers: proximity mines and laser buoys.' },
+  { key: 'carrier', name: 'Carrier command', alloy: 300, lumen: 220, time: 45, unlocks: { 0: 'c_carrier', 1: 'k_carrier' }, blurb: 'Unlocks motherships that launch fighters and rearm the fleet.' },
+  { key: 'dread', name: 'Spinal blast cannon', alloy: 400, lumen: 300, time: 55, unlocks: { 1: 'k_dread' }, needs: 'carrier', blurb: 'Kharr only. Unlocks the Vorkhan dreadnought.' },
   { key: 'shields', name: 'Shield harmonics', alloy: 0, lumen: 260, time: 35, blurb: '+25% shields on all ships.' },
   { key: 'weapons', name: 'Lance focusing', alloy: 0, lumen: 300, time: 40, blurb: '+20% weapon damage.' },
   { key: 'mining', name: 'Deep-core mining', alloy: 150, lumen: 120, time: 30, blurb: 'Freighters carry 40% more.' },
-  { key: 'academy', name: 'Officer academy', alloy: 400, lumen: 150, time: 40, blurb: '+10 Command (bigger fleets).' },
+  // Officer academy: five ranks, each +15 Command (30 at the start, up to 105)
+  ...[1, 2, 3, 4, 5].map((n): ResearchDef => ({
+    key: `academy${n}`, name: `Officer academy ${['I', 'II', 'III', 'IV', 'V'][n - 1]}`, alloy: 250 + 150 * (n - 1), lumen: 100 + 70 * (n - 1), time: 30 + 10 * (n - 1),
+    needs: n > 1 ? `academy${n - 1}` : undefined, blurb: `+15 Command: a bigger fleet (rank ${n} of 5).`,
+  })),
 ];
+export const CMD = { start: 30, perRank: 15, ranks: 5 };
 
 export const ECON = {
   start: { alloy: 1300, lumen: 320, crew: 420 },
@@ -129,7 +150,7 @@ export const ECON = {
   postIncome: { alloy: 3.5, lumen: 1.6, crew: 0 },        // per owned trading post
   cargo: { alloy: 90, lumen: 34 },
   mineTime: 4,
-  cmdCap: 20,
+  cmdCap: 30,
   maxQueue: 6,
   supply: { station: 165, post: 125, carrier: 95, energy: 12, torpEvery: 3, buoyEvery: 8, mineEvery: 4, turretEvery: 10 },
 };
