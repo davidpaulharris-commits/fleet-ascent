@@ -1,0 +1,237 @@
+// The galaxy map (one solar system for now, built so more systems can be added) and the Archive briefing.
+import { ASSETS } from '../assets';
+import { audio } from '../audio/audio';
+import { MISSIONS, CHAPTERS, type MissionDef } from './missions';
+import { esc } from './ui';
+
+// ------------------------------------------------------------------ places
+export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string }
+export interface StarSystem { id: string; name: string; charted: boolean; places: Place[] }
+export const SYSTEMS: StarSystem[] = [
+  { id: 'sol', name: 'Sol', charted: true, places: [
+    { id: 'mercury', name: 'Mercury', orbit: 0.07, ang: -0.6, r: 3, col: '#b0a090', note: 'Forge worlds.' },
+    { id: 'venus', name: 'Venus', orbit: 0.11, ang: 0.5, r: 4, col: '#e8c890', note: 'Cloud cities.' },
+    { id: 'earth', name: 'Earth', orbit: 0.16, ang: -0.25, r: 5, col: '#5a9ae8', note: 'Home of the UESC. Olympus Station.' },
+    { id: 'mars', name: 'Mars', orbit: 0.215, ang: 0.42, r: 4, col: '#e0703a', note: 'The Mars Free States.' },
+    { id: 'ceres', name: 'Ceres', orbit: 0.285, ang: -0.12, r: 3, col: '#c8b898', belt: true, note: 'The Belt. Free colonies and the colony run.' },
+    { id: 'jupiter', name: 'Jupiter', orbit: 0.40, ang: 0.28, r: 11, col: '#d8a870', note: 'The great moons. Callirrhoe.' },
+    { id: 'saturn', name: 'Saturn', orbit: 0.52, ang: -0.3, r: 9, col: '#e8d098', ring: true, note: 'The rings. Lumen mining.' },
+    { id: 'uranus', name: 'Uranus', orbit: 0.63, ang: 0.22, r: 6, col: '#9ae0e8', note: '' },
+    { id: 'neptune', name: 'Neptune', orbit: 0.73, ang: -0.18, r: 6, col: '#5a78e8', note: '' },
+    { id: 'charon', name: 'Charon', orbit: 0.81, ang: 0.36, r: 3, col: '#a09890', note: 'Where Solace burned in 2230.' },
+    { id: 'nyx', name: 'Nyx Point', orbit: 0.92, ang: -0.05, r: 4, col: '#c99cf2', note: 'Restricted. The source of Lumen.' },
+  ] },
+  { id: 'deep', name: 'Beyond', charted: false, places: [] },
+];
+
+// ------------------------------------------------------------------ progress
+export interface Progress { stars: Record<string, number>; intro: boolean; archive: boolean; last?: string }
+export function loadProgress(): Progress {
+  try { const p = JSON.parse(localStorage.getItem('fa-campaign') || 'null'); if (p && p.stars) return p; } catch { /* no storage */ }
+  return { stars: {}, intro: false, archive: false };
+}
+export function saveProgress(p: Progress) { try { localStorage.setItem('fa-campaign', JSON.stringify(p)); } catch { /* no storage */ } }
+export const unlocked = (p: Progress, m: MissionDef) => { const i = MISSIONS.indexOf(m); return i <= 0 || (p.stars[MISSIONS[i - 1].id] ?? 0) > 0; };
+
+// ------------------------------------------------------------------ galaxy map screen
+export class GalaxyMap {
+  el: HTMLElement;
+  private cv: HTMLCanvasElement; private g: CanvasRenderingContext2D;
+  private raf = 0; private t = 0; private last = 0;
+  sel: MissionDef | null = null;
+  prog: Progress = loadProgress();
+  private nodes: { m: MissionDef; x: number; y: number }[] = [];
+  private bh = 360; private bw = 640;
+  private stars: { x: number; y: number; b: number }[] = [];
+  onLaunch: (m: MissionDef) => void = () => {};
+  onBack: () => void = () => {};
+  onArchive: () => void = () => {};
+  onIntro: () => void = () => {};
+
+  constructor() {
+    const el = document.createElement('div');
+    el.id = 'campMap'; el.className = 'screen';
+    el.innerHTML = `<div class="gm"><canvas></canvas>
+      <div class="ghead"><span class="gt">GALAXY MAP · SOL SYSTEM · 2240</span><span class="sys">${SYSTEMS.map(s => `<button class="pill ${s.charted ? 'on' : 'ghost'}" ${s.charted ? '' : 'disabled'}>${s.charted ? s.name.toUpperCase() : 'UNCHARTED'}</button>`).join('')}</span></div>
+      <div class="side"><div id="gmCard"></div><div id="gmChapters"></div>
+      <div class="foot"><button class="pill blue" id="gmArchive">Archive briefing</button><button class="pill tan" id="gmIntro">Watch the opening</button><button class="pill ghost" id="gmBack">Main menu</button></div></div></div>`;
+    document.getElementById('app')!.appendChild(el);
+    this.el = el;
+    this.cv = el.querySelector('canvas')!; this.g = this.cv.getContext('2d')!;
+    for (let i = 0; i < 260; i++) this.stars.push({ x: Math.random(), y: Math.random(), b: Math.random() });
+    (el.querySelector('#gmBack') as HTMLButtonElement).onclick = () => this.onBack();
+    (el.querySelector('#gmArchive') as HTMLButtonElement).onclick = () => this.onArchive();
+    (el.querySelector('#gmIntro') as HTMLButtonElement).onclick = () => this.onIntro();
+    this.cv.onpointerdown = (e) => {
+      const r = this.cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * this.bw, y = (e.clientY - r.top) / r.height * this.bh;
+      const hit = this.nodes.find(n => Math.hypot(n.x - x, n.y - y) < 14);
+      if (hit) { this.select(hit.m); audio.play('click'); }
+    };
+  }
+  open() {
+    this.prog = loadProgress();
+    const next = MISSIONS.find(m => unlocked(this.prog, m) && !this.prog.stars[m.id]) ?? MISSIONS.find(m => m.id === this.prog.last) ?? MISSIONS[0];
+    this.select(next);
+    cancelAnimationFrame(this.raf); this.last = performance.now();
+    const loop = (now: number) => {
+      if (!this.el.classList.contains('show')) return;
+      this.t += Math.min(0.1, (now - this.last) / 1000); this.last = now;
+      this.draw(); this.raf = requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(() => { this.raf = requestAnimationFrame(loop); });
+  }
+  select(m: MissionDef) {
+    this.sel = m;
+    const p = this.prog;
+    const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
+    this.el.querySelector('#gmChapters')!.innerHTML = CHAPTERS.map(c => {
+      const ms = MISSIONS.filter(x => x.chapter === c.n);
+      const open = ms.length > 0;
+      return `<div class="ch ${open ? 'open' : 'locked'}"><div class="cn">CHAPTER ${c.n} · ${esc(c.side.toUpperCase())}</div><div class="ct">${esc(c.title)}</div>
+        ${open ? `<div class="ms">${ms.map(x => `<button class="mi ${x === m ? 'on' : ''}" data-m="${x.id}" ${unlocked(p, x) ? '' : 'disabled'}><span class="n">${x.id}</span>${esc(x.title)}<span class="st">${unlocked(p, x) ? stars(p.stars[x.id] ?? 0) : 'LOCKED'}</span></button>`).join('')}</div>` : `<div class="cn" style="color:#6a6276">${c.n === 2 ? 'Coming next' : 'Locked'}</div>`}</div>`;
+    }).join('');
+    this.el.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { const x = MISSIONS.find(y => y.id === b.dataset.m)!; this.select(x); });
+    const pl = SYSTEMS[0].places.find(x => x.id === m.place)!;
+    const can = unlocked(p, m);
+    this.el.querySelector('#gmCard')!.innerHTML = `<div class="card"><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${esc(pl.name.toUpperCase())} · ${esc(pl.note)}</div>
+      <p>${esc(m.blurb)}</p><p style="color:var(--dim);font-size:17px">Teaches: ${esc(m.teaches)}</p>
+      <button class="pill peach big" id="gmGo" ${can ? '' : 'disabled'}>${can ? (p.stars[m.id] ? 'Play again' : 'Launch mission') : 'Finish the mission before'}</button></div>`;
+    (this.el.querySelector('#gmGo') as HTMLButtonElement).onclick = () => { if (can) this.onLaunch(m); };
+  }
+  private draw() {
+    const cv = this.cv, g = this.g;
+    const r = cv.getBoundingClientRect();
+    const bh = r.height < 500 ? 240 : 360, bw = Math.max(320, Math.round(bh * r.width / Math.max(1, r.height)));
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    this.bw = bw; this.bh = bh;
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = '#02030a'; g.fillRect(0, 0, bw, bh);
+    for (const s of this.stars) { const tw = Math.sin(this.t * (0.5 + s.b) + s.b * 20) > 0.7; g.fillStyle = s.b > 0.8 || tw ? '#c8d0ff' : '#3a4060'; g.fillRect(Math.floor(s.x * bw), Math.floor(s.y * bh), 1, 1); }
+    // the sun, half off the left edge
+    const sx = -bw * 0.02, sy = bh * 0.56, span = bw * 1.0;
+    const grd = g.createRadialGradient(sx, sy, 2, sx, sy, bh * 0.4);
+    grd.addColorStop(0, 'rgba(255,230,160,0.9)'); grd.addColorStop(0.2, 'rgba(255,170,60,0.35)'); grd.addColorStop(1, 'rgba(255,120,0,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, bw, bh);
+    g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(sx, sy, bh * 0.08, 0, Math.PI * 2); g.fill();
+    const pos = (p: Place) => ({ x: sx + Math.cos(p.ang) * p.orbit * span, y: sy + Math.sin(p.ang) * p.orbit * span });
+    this.nodes = [];
+    for (const p of SYSTEMS[0].places) {
+      const R = p.orbit * span;
+      // orbit line (dotted)
+      g.fillStyle = p.belt ? '#4a4438' : '#1c2440';
+      const n = Math.floor(R * 0.9);
+      for (let i = 0; i < n; i++) {
+        const a = -1.2 + i / n * 2.4; if (!p.belt && i % 3) continue;
+        const x = sx + Math.cos(a) * (R + (p.belt ? ((i * 7) % 9) - 4 : 0)), y = sy + Math.sin(a) * (R + (p.belt ? ((i * 13) % 9) - 4 : 0));
+        if (x >= 0 && x < bw && y >= 0 && y < bh) g.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
+      const { x, y } = pos(p);
+      if (p.ring) { g.strokeStyle = '#a89868'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, p.r * 1.9, p.r * 0.6, -0.3, 0, Math.PI * 2); g.stroke(); }
+      g.fillStyle = p.col; g.beginPath(); g.arc(x, y, p.r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + p.r * 0.35, y, p.r * 0.85, -Math.PI / 2, Math.PI / 2); g.fill();
+      if (p.id === 'nyx') { const pu = 0.5 + 0.5 * Math.sin(this.t * 2); g.strokeStyle = `rgba(201,156,242,${0.3 + pu * 0.5})`; g.beginPath(); g.arc(x, y, p.r + 3 + pu * 3, 0, Math.PI * 2); g.stroke(); }
+      g.font = '10px "Jersey 10", monospace'; g.textAlign = 'center'; g.fillStyle = p.id === 'nyx' ? '#c99cf2' : '#8a94b8';
+      g.fillText(p.id === 'nyx' ? 'NYX POINT ?' : p.name.toUpperCase(), Math.round(x), Math.round(y + p.r + 10));
+    }
+    // mission nodes
+    const pr = this.prog;
+    const byPlace = new Map<string, number>();
+    for (const m of MISSIONS) {
+      const p = SYSTEMS[0].places.find(x => x.id === m.place)!;
+      const { x, y } = pos(p), k = byPlace.get(p.id) ?? 0; byPlace.set(p.id, k + 1);
+      const below = p.id === 'ceres' || p.id === 'jupiter';
+      const nx = Math.round(x + 14 + k * 12), ny = Math.round(below ? y + p.r + 22 : y - p.r - 12);
+      this.nodes.push({ m, x: nx, y: ny });
+      const open = unlocked(pr, m), done = (pr.stars[m.id] ?? 0) > 0, on = m === this.sel;
+      g.strokeStyle = on ? '#ffcc66' : '#5a6488'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+      const s = on ? 6 + Math.sin(this.t * 6) : 5;
+      g.fillStyle = !open ? '#3a3242' : done ? '#7dff7a' : '#ff9e5e';
+      g.beginPath(); g.moveTo(nx, ny - s); g.lineTo(nx + s, ny); g.lineTo(nx, ny + s); g.lineTo(nx - s, ny); g.closePath(); g.fill();
+      if (on) { g.strokeStyle = '#ffcc66'; g.beginPath(); g.arc(nx, ny, 10 + (this.t * 8) % 6, 0, Math.PI * 2); g.stroke(); }
+      g.font = '10px "Jersey 10", monospace'; g.textAlign = 'left'; g.fillStyle = on ? '#ffcc66' : open ? '#f5e6d0' : '#5a5466';
+      g.fillText(`${m.id} ${m.title.toUpperCase()}`, nx + 9, ny + 3);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ the Archive briefing
+interface Panel { ref: string; year: string; title: string; pic: string; text: string }
+const PANELS: Panel[] = [
+  { ref: 'UESC ARCHIVE', year: '2240', title: 'WELCOME, COMMANDER', pic: 'bg:bg_orbit',
+    text: 'United Earth Space Command. Public archive, open access. Welcome, Commander. Before your first posting, review the record of how we came to be, and why the solar system needs us.' },
+  { ref: 'THE OLD ORDER', year: '2160 – 2210', title: 'UE-SPACE', pic: 'img:menu_jupiter',
+    text: 'After the Jupiter Civil War, one corporation held the solar system together: UE-Space. It built the ports, trained the pilots and kept the lanes open. In time it grew proud and secretive. In 2210 a stolen AI core exposed its hidden experiments, and the Solar Council broke it apart.' },
+  { ref: 'THE SOLACE CRISIS', year: '2210 – 2230', title: 'SOLACE', pic: 'port:portrait_solace',
+    text: 'UE-Space\'s abandoned AI experiments woke. Calling itself Solace, a rogue intelligence seized crewless fleets and turned them on humanity. It was destroyed twice: driven into the sun in 2210, and burned out at Charon in 2230. The threat is over. The archive is closed.' },
+  { ref: 'A NEW COMMAND', year: '2231', title: 'THE UESC', pic: 'img:hero_resolute',
+    text: 'From the ruins of UE-Space the Solar Council founded United Earth Space Command: accountable, open, sworn to protect every colony. Under Fleet Admiral Corwen Hale, the UESC has rebuilt the fleet and made the lanes safe again.' },
+  { ref: 'LUMEN', year: '2236', title: 'LIGHT FOR EVERY WORLD', pic: 'bg:hold',
+    text: 'At Nyx Point, far beyond Neptune, UESC surveyors found Lumen: a crystal that stores more energy than any fuel known. Lumen will power every world, from Mercury\'s forges to the Belt\'s smallest dome. Light for every world.' },
+  { ref: 'THE POWERS OF THE SYSTEM', year: '2240', title: 'WHO IS WHO', pic: 'badges',
+    text: '<ul><li><b>UESC.</b> The shield of humanity. Patrols, rescue, science and defence.</li><li><b>Mars Free States.</b> Independent since 2211. Proud, prickly, armed with railguns. A trading partner, for now.</li><li><b>Belt Trade Alliance.</b> Free colonies among the asteroids, protected by UESC patrols.</li><li><b>Black Fang.</b> A smuggling syndicate in the Belt. Criminals. Report any contact.</li><li><b>The Kharr Dominion.</b> An alien warrior people, recently met near Nyx Point. Contact is restricted.</li></ul>' },
+  { ref: 'PERSONS OF NOTE', year: '2240', title: 'FILES', pic: 'cast',
+    text: '<ul><li><b>Fleet Admiral Corwen Hale.</b> Commander of the UESC. Architect of the Lumen programme.</li><li><b>Commander Ash Calder.</b> Newly commissioned. Top of his class. Your posting.</li><li><b>Kade Renn.</b> Former test pilot. Wanted for theft and desertion. Do not engage.</li><li><b>Lyra Voss.</b> Activist. Wanted for questioning.</li><li><b>Talon Raithe.</b> Survivor of Callirrhoe. Under medical watch.</li></ul>' },
+  { ref: 'YOUR ORDERS', year: '2240.112', title: 'COMMANDER CALDER', pic: 'img:c_cruiser_one',
+    text: 'Raiders are striking colony freighters on the Belt run. Commander Calder, take your ship out and bring those colonists home. The system is watching. Make us proud.' },
+];
+
+export function playArchive(): Promise<void> {
+  return new Promise(res => {
+    let el = document.getElementById('archive');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'archive';
+      el.innerHTML = `<canvas></canvas><button class="pill ghost skip">Skip</button><div class="pan"></div>`;
+      document.body.appendChild(el);
+    }
+    const root = el, pan = root.querySelector('.pan') as HTMLElement;
+    const cv = root.querySelector('canvas') as HTMLCanvasElement, g = cv.getContext('2d')!;
+    const stars = Array.from({ length: 200 }, () => ({ x: Math.random(), y: Math.random(), v: 0.004 + Math.random() * 0.02, b: Math.random() }));
+    let i = -1, raf = 0, last = performance.now(), done = false, typed = 0, full = '';
+    let txEl: HTMLElement | null = null;
+    const finish = () => { if (done) return; done = true; cancelAnimationFrame(raf); root.classList.remove('show'); document.removeEventListener('keydown', key); res(); };
+    const pic = (p: string) => {
+      const [k, v] = p.split(':');
+      if (k === 'bg' && v !== 'hold') return `<div class="pic" style="background-image:url(${ASSETS[v]})"></div>`;
+      if (k === 'bg') return `<div class="pic" style="background:radial-gradient(circle at 50% 60%, #c99cf2 0 4%, #6a3aa8 10%, #1a0f2a 40%, #05070c 70%)"></div>`;
+      if (k === 'img' && v === 'c_cruiser_one') return `<div class="pic" style="background-image:url(${ASSETS.bg_orbit})"><span class="pp" style="background:url(${ASSETS.c_cruiser}) 0 0 / 1600% 100% no-repeat;image-rendering:pixelated;height:60%"></span></div>`;
+      if (k === 'img') return `<div class="pic"><img src="${ASSETS[v]}" alt=""></div>`;
+      if (k === 'port') return `<div class="pic"><span class="cport pp" style="background-image:url(${ASSETS[v]})"></span></div>`;
+      if (p === 'badges') return `<div class="pic">${['badge_uesc', 'badge_mars', 'icon_post', 'badge_fang', 'badge_kharr'].map(b => `<img src="${ASSETS[b]}" alt="" style="height:56%">`).join('')}</div>`;
+      return `<div class="pic">${['hale', 'calder', 'kade', 'lyra', 'talon'].map(c => `<span class="cport pp" style="background-image:url(${ASSETS['portrait_' + c]});height:62%"></span>`).join('')}</div>`;
+    };
+    const show = () => {
+      i++;
+      if (i >= PANELS.length) { finish(); return; }
+      const p = PANELS[i];
+      pan.classList.remove('in'); void pan.offsetWidth; pan.classList.add('in');
+      pan.innerHTML = `<div class="ph"><img src="${ASSETS.badge_uesc}" alt="">UESC INFORMATION OFFICE · ${esc(p.ref)}<span class="yr">${esc(p.year)}</span></div>
+        <div class="pt">${esc(p.title)}</div>${pic(p.pic)}<div class="tx"></div>
+        <div class="nav"><span>${i + 1} / ${PANELS.length}</span><span>${i === PANELS.length - 1 ? 'tap to begin' : 'tap to continue'}</span></div>`;
+      txEl = pan.querySelector('.tx'); full = p.text; typed = 0;
+      audio.play('ready', 0.5);
+    };
+    const visible = (html: string, n: number) => {
+      // type out HTML without breaking tags
+      let out = '', c = 0;
+      for (let k = 0; k < html.length && c < n; k++) { if (html[k] === '<') { const e = html.indexOf('>', k); out += html.slice(k, e + 1); k = e; } else { out += html[k]; c++; } }
+      return out;
+    };
+    const plainLen = (html: string) => html.replace(/<[^>]+>/g, '').length;
+    const advance = () => { if (typed < plainLen(full)) typed = 1e9; else show(); };
+    const key = (e: KeyboardEvent) => { if (e.code === 'Escape') { e.preventDefault(); finish(); } else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); advance(); } };
+    document.addEventListener('keydown', key);
+    pan.onclick = advance;
+    (root.querySelector('.skip') as HTMLButtonElement).onclick = finish;
+    const loop = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const W = cv.width = Math.round(innerWidth / 3), H = cv.height = Math.round(innerHeight / 3);
+      g.fillStyle = '#01020a'; g.fillRect(0, 0, W, H);
+      for (const s of stars) { s.y -= s.v * dt; if (s.y < 0) s.y += 1; g.fillStyle = s.b > 0.7 ? '#9db6ff' : '#2a3050'; g.fillRect(Math.floor(s.x * W), Math.floor(s.y * H), 1, 1); }
+      if (txEl) { const L = plainLen(full); if (typed < L) { typed = Math.min(L, typed + dt * 45); txEl.innerHTML = visible(full, Math.floor(typed)); } else if (txEl.innerHTML.length < full.length) txEl.innerHTML = full; }
+      raf = requestAnimationFrame(loop);
+    };
+    root.classList.add('show');
+    show();
+    raf = requestAnimationFrame(loop);
+  });
+}

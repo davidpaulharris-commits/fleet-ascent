@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.9 alpha)
+# Fleet Ascent: The Lumen Wars (v0.10.1 alpha)
 
 A slow-paced, top-down 16-bit space strategy game in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -18,9 +18,27 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 
 ## What's in the alpha
 
+**Campaign: Chapter 1, Shining Fleet (new in v0.10)**
+- v0.10.1: UESC is the United Earth Space Command everywhere; the Starcycle clock (menus and skirmish) now runs from the story year, 2240
+- The first time you choose Campaign, the episode opens like a TV space drama: a cold open with the Commander's log
+  over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
+  then the Archive briefing (8 panels in the UESC Information Office's voice). Everything is skippable
+- Galaxy map of the Sol system: every mission sits at its place (Ceres, Saturn, Jupiter, Earth), with chapters, locks and stars.
+  Built for more systems later (an "Uncharted" tab is already there). Replay the opening or the Archive from the map
+- Visual-novel briefings with animated pixel portraits (blink and talk) over bridge, orbit, mining-post and cargo-hold backdrops
+- Four missions, each on its own new map with an irregular edge (dust walls ships can't cross):
+  1.01 First Command (tutorial: select, move, look, attack, Stasis Lance, groups, escort) on Ceres Approach;
+  1.02 Dead Air (hospital-ship rescues, holding out for an evacuation) on Kessler Deep;
+  1.03 Survey Sweep (scans, probe buoys, detection rings, a timer) on Jovian Survey;
+  1.04 Lights of Home (convoy escort, first base building and research) on The Long Lane
+- In missions: comms box with portraits, objective list (with optional objectives and timers), tutorial prompts that light up the
+  button you need, cinema bars and camera moves for cutscenes (skippable), hero ships (lose the Resolute and the mission fails),
+  a debrief with 1 to 3 stars. Progress is saved in the browser
+- New enemies: Belt raiders (grey Dart gunboats that run when badly hurt) and black, crewless "unidentified contacts"
+
 **Menus**
 - Opening screen (Press Start) and main menu over an animated Olympus Station traffic scene; taglines in the bottom strip
-- Campaign button shown but greyed out (story mode comes next); Skirmish, Fleet Codex, How to play, Credits
+- Campaign, Skirmish, Online, Fleet Codex, How to play, Credits
 - Skirmish setup: choose the map, your species and colour, each bot's species and colour, the alliance (3-player maps) and bot difficulty.
   Black Fang, Solace Armada and The Solancy are shown locked (dark silhouettes) until the campaign unlocks them
 
@@ -31,8 +49,8 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Ares siege frigate; Rail Barrage superweapon (orange-white rail slugs)
 
 **Maps**
-- Jovian Reach (2 players), Saturn's Veil (2, corner to corner across ion storms), Belt Run (2, long asteroid run),
-  Trinity Expanse (3 players, large). Allies (3-player games only, one ally max) share sensors; last team with a starbase wins
+- Skirmish: Jovian Reach (2 players), Saturn's Veil (2, corner to corner across ion storms), Belt Run (2, long asteroid run),
+  Trinity Expanse (3 players, large). Campaign maps (marked `campaign` in maps.json) don't appear in skirmish. Allies (3-player games only, one ally max) share sensors; last team with a starbase wins
 
 **Gameplay**
 - Crew Transfer: beam 20 crew (range about 120, with a cooldown) to one of our ships, rescue our derelicts,
@@ -68,7 +86,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 **HUD**
 - The insignia (top left, or J) pauses and opens the game menu with the captain's log down the side
 - Compact ship card (bottom left on laptop with a More fold for power/stance/patrol; a slim strip on phone)
-- Research tab in collapsible sections with progress (one section open at a time on phone)
+- Research tab in collapsible sections with progress: all start collapsed; one section open at a time on phone
 - Log text shows each species in its player's colour
 
 ## Controls
@@ -83,7 +101,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 
 ## Uploading to GitHub
 
-The project is about 37 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
+The project is about 50 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
 Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebuilt automatically).
 
 ## Project layout
@@ -92,13 +110,20 @@ Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebui
 src/
   main.ts                boots Phaser + the HUD, autoplay test hook
   game/data.ts           every tunable number: species, ships, research, stations, specials, difficulty
-  game/maps.json         the skirmish maps
+  game/maps.json         skirmish and campaign maps (campaign maps have a "bounds" polygon)
   game/World.ts          the simulation (no Phaser in here), 2-3 players, teams
   game/ai.ts             bot commander (any species, any side)
   game/Session.ts        shared state: speed, selection, targeting mode
   scenes/BattleScene.ts  drawing + mouse/touch input
   hud/hud.ts             menus, skirmish setup and the Bridge Console overlay
   hud/menuScene.ts       animated menu background
+  campaign/index.ts      campaign flow: opening, archive, galaxy map, briefings, missions, debriefs, saved progress
+  campaign/missions.ts   chapter list and the mission scripts (1.01-1.04)
+  campaign/director.ts   mission runtime: waits, objectives, comms, markers, camera, hero ships, win/fail
+  campaign/ui.ts         comms box, portraits, prompts, cinema bars, story scenes, debrief
+  campaign/intro.ts      the episode opening (cold open, titles, cast, episode card)
+  campaign/galaxy.ts     galaxy map and the Archive briefing
+  campaign/campaign.css  campaign styles
   audio/audio.ts         music player and synthesised sound effects
   net/online.ts          lobby (room codes, QR), host and client links
   net/sync.ts            per-player snapshots: what each seat can see
@@ -109,6 +134,7 @@ public/music/            the four music tracks (copied into the build as music/)
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)
 tools/
   gen_assets.py          regenerates ships (16 headings), stations, every map, icons into art_build/
+  story_art.py           campaign portraits (64x64, 4 frames) and story backdrops (320x180)
   pack_assets.py         packs art_build/*.png into src/assets/art.json
   render.py, badges.py, logos.py, menu_art.py   art direction modules
   sim/*.ts               headless tests: bot matches (sim), sieges (siege), ship duels (duel)
@@ -120,5 +146,7 @@ Headless tests (bundle with esbuild, then run with node):
 npx esbuild tools/sim/sim.ts --bundle --platform=node --format=esm --outfile=tools/sim/out.mjs
 node tools/sim/out.mjs trinity uesc,kharr,mars 1 4 40   # map, species, alliance, games, max minutes
 ```
+
+Campaign progress lives in localStorage `fa-campaign` (clear it to see the opening again).
 
 Watch bots in the browser: `?autoplay=1&speed=4&map=trinity&p=uesc,kharr,mars&ally=1`.

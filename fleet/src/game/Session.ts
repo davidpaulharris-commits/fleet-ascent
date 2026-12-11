@@ -11,6 +11,14 @@ export interface NetLink {
   leave(): void;
 }
 
+/** A campaign mission running alongside the battle (see src/campaign). */
+export interface Director { tick(realDt: number): void }
+/** Something the mission wants drawn on the map: a beacon, a scan ring, a highlight round a ship... */
+export interface Mark {
+  id: string; kind: 'beacon' | 'ring' | 'scan' | 'detect' | 'unit' | 'lane' | 'warp';
+  x: number; y: number; r: number; col?: number; label?: string; unit?: number; prog?: number; pts?: { x: number; y: number }[]; t0?: number;
+}
+
 export type Mode = 'none' | 'super' | 'stasis' | 'amove' | 'transfer' | 'rally' | 'patrol-circle' | 'patrol-square' | 'patrol-eight';
 
 export class Session {
@@ -29,6 +37,11 @@ export class Session {
   private listeners: (() => void)[] = [];
 
   net: NetLink | null = null;
+  /** Campaign mission: script, markers, camera moves, and an input lock for cutscenes. */
+  director: Director | null = null;
+  marks: Mark[] = [];
+  locked = false;
+  glide: { x: number; y: number; dur: number; zoom?: number } | null = null;
   /** The seat on this screen. */
   me: Side;
 
@@ -37,7 +50,7 @@ export class Session {
     this.world = new World(setup);
     this.world.me = me;
     this.me = me;
-    setup.players.forEach((p, side) => { if (!p.human) this.bots.push(new BotAI(side, setup.difficulty)); });
+    if (!setup.mission) setup.players.forEach((p, side) => { if (!p.human) this.bots.push(new BotAI(side, setup.difficulty)); });
     if (autoplay) this.bots.push(new BotAI(me, 'captain'));
   }
   get online() { return !!this.net; }
@@ -67,6 +80,7 @@ export class Session {
       let left = realDt * this.speed;
       while (left > 1e-4) { const dt = Math.min(0.1, left); w.update(dt); for (const b of this.bots) b.think(w, dt); left -= dt; }
     }
+    this.director?.tick(realDt);
     this.net?.tick(realDt);
   }
 

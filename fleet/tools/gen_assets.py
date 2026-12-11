@@ -474,7 +474,7 @@ def world_bg():
         if rnd.random() < 0.025:
             for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 d.point((x + ox, y + oy), fill=tuple(int(v * 0.45) for v in c))
-    for i in range(140):  # ion sparkles
+    for i in range(140 if MAP["ion"] else 0):  # ion sparkles
         c = rnd.choice(MAP["ion"])
         a = rnd.random() * 6.28; rr = rnd.random() * c["r"] * 0.9
         d.point((c["x"] + rr * math.cos(a), c["y"] + rr * math.sin(a)), fill=(180, 220, 255))
@@ -695,8 +695,27 @@ for MAP in MAPS:
             img = rocks(img, n["x"], n["y"], 34, 26, n["x"] + n["y"])
     for (dx_, dy_, sp_, n_, sd_) in MAP.get("deco", []):
         img = rocks(img, dx_, dy_, sp_, n_, sd_)
+    INSIDE = None
+    if MAP.get("bounds"):
+        # campaign maps can have any shape: outside the play area is a wall of dark dust
+        yy_, xx_ = np.mgrid[0:WH, 0:WW]
+        INSIDE = pip(xx_ + 0.5, yy_ + 0.5, MAP["bounds"])
+        arr = np.array(img.convert("RGB"))
+        dn = R.fbm(WW, WH, 300 + MAPS.index(MAP), 50, 5)
+        rim = erode_dist(~INSIDE, 4)
+        R.quant(arr, ~INSIDE, np.clip(0.1 + dn * 0.55 + (rim < 3) * 0.25, 0, 1), [(4, 3, 4), (14, 11, 11), (28, 22, 20), (46, 37, 31), (70, 57, 46)], ST["dither"])
+        img = Image.fromarray(arr, "RGB")
     img.convert("RGB").save(f"{OUT}/world_{mid}.png", optimize=True)
-    sensor_world().save(f"{OUT}/world_sensor_{mid}.png", optimize=True)
+    sw = sensor_world()
+    if INSIDE is not None:
+        sa = np.array(sw); yy_, xx_ = np.mgrid[0:WH, 0:WW]
+        out = ~INSIDE
+        sa[out] = (6, 8, 8)
+        sa[out & ((xx_ + yy_) % 6 == 0)] = (30, 26, 22)
+        p_ = np.pad(INSIDE, 1); edge = INSIDE & ~(p_[:-2, 1:-1] & p_[2:, 1:-1] & p_[1:-1, :-2] & p_[1:-1, 2:])
+        sa[edge] = (150, 120, 80)
+        sw = Image.fromarray(sa, "RGB")
+    sw.save(f"{OUT}/world_sensor_{mid}.png", optimize=True)
     neb_glow().save(f"{OUT}/neb_{mid}.png", optimize=True)
     pl = []
     for i, p in enumerate(MAP["planets"]):
@@ -706,5 +725,7 @@ for MAP in MAPS:
         pl.append({"frame": S, "n": 48})
     meta["maps"][mid] = {"planets": pl, "stars": TWINKLE}
     print("map", mid, len(TWINKLE), "stars")
+# campaign intro: the UESC Resolute (a Vigil-class cruiser) drawn large for the title sequence
+build_rot("cruiser", "concord", 0, 7.0).save(f"{OUT}/hero_resolute.png", optimize=True)
 json.dump(meta, open(f"{OUT}/meta.json", "w"))
 print('done')

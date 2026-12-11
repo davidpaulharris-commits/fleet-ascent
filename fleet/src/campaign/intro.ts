@@ -1,0 +1,189 @@
+// The episode opening, in the style of a classic TV space drama: a cold open with the commander's log,
+// the theme and main titles with the hero ship sweeping past, the cast credits, then the episode card.
+// Drawn on a small canvas (270 px tall) and scaled up with chunky pixels. Skippable at any point.
+import { ASSETS, META } from '../assets';
+import { audio } from '../audio/audio';
+import { DEFS } from '../game/data';
+
+const H = 270;
+const img = (k: string) => { const i = new Image(); i.src = ASSETS[k]; return i; };
+
+interface Shot { name: string; dur: number }
+const SHOTS: Shot[] = [
+  { name: 'cold', dur: 14 },
+  { name: 'title', dur: 12 },
+  { name: 'cast', dur: 13.5 },
+  { name: 'card', dur: 6 },
+];
+
+const LOG = [
+  'Commander\'s log, Starcycle 2240.112.',
+  'Thirty years after the Solace crisis, the lanes between the worlds are busy again, and Lumen lights every one of them.',
+  'Today I take command of the UESC Resolute. A Vigil-class cruiser, a hundred and twenty crew, and a name to live up to.',
+];
+
+export function playIntro(): Promise<void> {
+  return new Promise(res => {
+    let el = document.getElementById('intro');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'intro';
+      el.innerHTML = `<canvas></canvas><button class="pill ghost skip">Skip intro</button><div class="tap">tap to skip ahead</div>`;
+      document.body.appendChild(el);
+    }
+    const root = el;
+    const cv = root.querySelector('canvas') as HTMLCanvasElement, g = cv.getContext('2d')!;
+    const A = { orbit: img('bg_orbit'), hero: img('hero_resolute'), cruiser: img('c_cruiser'), station: img('c_starbase'), logo: img('logo_insignia'),
+      calder: img('portrait_calder'), hale: img('portrait_hale'), escort: img('c_escort'), badge: img('badge_uesc') };
+    let W = 480;
+    const fit = () => { W = Math.max(360, Math.round(H * innerWidth / Math.max(1, innerHeight))); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false; };
+    fit();
+    addEventListener('resize', fit);
+    const stars = Array.from({ length: 220 }, (_, i) => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random(), c: ['#ffffff', '#9db6ff', '#ffe0b0'][i % 3] }));
+    let shot = 0, t = 0, total = 0, last = performance.now(), raf = 0, done = false, themeOn = false;
+    const finish = () => {
+      if (done) return; done = true; cancelAnimationFrame(raf); root.classList.remove('show');
+      removeEventListener('resize', fit); document.removeEventListener('keydown', key);
+      if (!themeOn) { audio.music('none'); audio.music('menu'); }
+      res();
+    };
+    const nextShot = () => { shot++; t = 0; if (shot >= SHOTS.length) finish(); };
+    const key = (e: KeyboardEvent) => { if (e.code === 'Escape') { e.preventDefault(); finish(); } else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); nextShot(); } };
+    document.addEventListener('keydown', key);
+    (root.querySelector('.skip') as HTMLButtonElement).onclick = (e) => { e.stopPropagation(); finish(); };
+    cv.onclick = () => nextShot();
+    audio.music('none');
+
+    const text = (s: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign = 'center', alpha = 1) => {
+      g.globalAlpha = alpha; g.font = `${size}px "Jersey 10", monospace`; g.textAlign = align; g.textBaseline = 'alphabetic';
+      g.fillStyle = '#000'; g.fillText(s, x + 1, y + 1); g.fillStyle = col; g.fillText(s, x, y); g.globalAlpha = 1;
+    };
+    const wrap = (s: string, x: number, y: number, maxW: number, size: number, col: string, chars: number) => {
+      g.font = `${size}px "Jersey 10", monospace`;
+      const words = s.slice(0, chars).split(' '); let line = '', yy = y;
+      for (const w of words) { const tl = line ? line + ' ' + w : w; if (g.measureText(tl).width > maxW && line) { text(line, x, yy, size, col, 'left'); line = w; yy += size + 2; } else line = tl; }
+      if (line) text(line, x, yy, size, col, 'left');
+    };
+    const ship = (im: HTMLImageElement, key: string, frame: number, x: number, y: number, sc: number) => {
+      const m = META.ships[key]; if (!m || !im.complete) return;
+      const f = m.frame;
+      g.drawImage(im, (frame % 16) * f, 0, f, f, Math.round(x - f * sc / 2), Math.round(y - f * sc / 2), Math.round(f * sc), Math.round(f * sc));
+    };
+    const portrait = (im: HTMLImageElement, frame: number, x: number, y: number, size: number) => {
+      if (!im.complete) return;
+      g.fillStyle = '#05070c'; g.fillRect(x - 2, y - 2, size + 4, size + 4);
+      g.strokeStyle = '#9db6ff'; g.lineWidth = 2; g.strokeRect(x - 2, y - 2, size + 4, size + 4);
+      g.drawImage(im, frame * 64, 0, 64, 64, x, y, size, size);
+    };
+    const mouth = (talk: boolean, tt: number) => talk ? [2, 3, 0, 3, 2][Math.floor(tt * 9) % 5] : (tt % 3.1 < 0.12 ? 1 : 0);
+    const starfield = (speed: number, warp: number) => {
+      g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+      for (const s of stars) {
+        s.z -= speed * 0.004; if (s.z <= 0.02) { s.z = 1; s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1; }
+        const px = W / 2 + s.x / s.z * W * 0.3, py = H / 2 + s.y / s.z * H * 0.3;
+        if (px < 0 || px > W || py < 0 || py > H) continue;
+        g.fillStyle = s.c;
+        if (warp > 0) {
+          const pz = s.z + warp * 0.04, qx = W / 2 + s.x / pz * W * 0.3, qy = H / 2 + s.y / pz * H * 0.3;
+          g.strokeStyle = s.c; g.globalAlpha = Math.min(1, 1.2 - s.z); g.lineWidth = 1; g.beginPath(); g.moveTo(qx, qy); g.lineTo(px, py); g.stroke(); g.globalAlpha = 1;
+        } else g.fillRect(Math.round(px), Math.round(py), s.z < 0.3 ? 2 : 1, s.z < 0.3 ? 2 : 1);
+      }
+    };
+    const fade = (a: number) => { if (a <= 0) return; g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, W, H); };
+    const flash = (a: number) => { if (a <= 0) return; g.fillStyle = `rgba(255,255,255,${Math.min(1, a)})`; g.fillRect(0, 0, W, H); };
+    const bars = () => { g.fillStyle = '#000'; g.fillRect(0, 0, W, 22); g.fillRect(0, H - 22, W, 22); };
+
+    const draw = (dt: number) => {
+      const s = SHOTS[shot]; if (!s) return;
+      g.imageSmoothingEnabled = false;
+      if (s.name === 'cold') {
+        // Earth orbit; Olympus Station; the Resolute slips her moorings and heads out
+        g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+        const sc = Math.max(W / 320, H / 180) * (1.08 - t * 0.004), ox = (W - 320 * sc) / 2 - t * 2, oy = (H - 180 * sc) / 2;
+        if (A.orbit.complete) g.drawImage(A.orbit, ox, oy, 320 * sc, 180 * sc);
+        const k = Math.min(1, t / 13);
+        const sx = W * 0.12 + k * W * 0.95, sy = H * 0.48 - k * 30;
+        // engine glow trail
+        for (let i = 1; i < 8; i++) { g.fillStyle = `rgba(157,182,255,${0.12 - i * 0.012})`; g.fillRect(Math.round(sx - 20 - i * 6), Math.round(sy - 1), 6, 3); }
+        ship(A.cruiser, 'c_cruiser', 15, sx, sy, 2);
+        ship(A.escort, 'c_escort', 15, sx - 70 + k * 10, sy + 34, 1.4);
+        ship(A.escort, 'c_escort', 15, sx - 60 + k * 6, sy - 38, 1.4);
+        bars();
+        // the log, typed over the bottom
+        const li = Math.min(LOG.length - 1, Math.floor(t / 4.4)), lt = t - li * 4.4;
+        const talking = lt < LOG[li].length / 30;
+        g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(8, H - 74, W - 16, 52);
+        g.strokeStyle = '#ff9e5e'; g.lineWidth = 2; g.strokeRect(8, H - 74, W - 16, 52);
+        portrait(A.calder, mouth(talking, t), 14, H - 70, 44);
+        text('COMMANDER\'S LOG', 66, H - 60, 12, '#ffcc66', 'left');
+        wrap(LOG[li], 66, H - 47, W - 84, 12, '#f5e6d0', Math.floor(lt * 30));
+        text('UESC RESOLUTE · DEPARTING OLYMPUS STATION', 12, 16, 12, '#9db6ff', 'left', Math.min(1, t / 2));
+        fade(1 - t / 1.5);
+        fade((t - (s.dur - 0.8)) / 0.8);
+      } else if (s.name === 'title') {
+        if (!themeOn) { themeOn = true; audio.music('menu'); }
+        // warp streaks, and the Resolute comes out of the deep towards us and sweeps past
+        starfield(t < 7 ? 3 : 1, t < 7 ? 1 : 0);
+        const k = Math.min(1, t / 6.5), e = k * k;
+        if (A.hero.complete && t < 7.2) {
+          const sc = 0.04 + e * 1.5, x = W / 2 + e * W * 0.65, y = H / 2 + e * H * 0.25;
+          const sz = 251 * sc;
+          g.save(); g.translate(x, y); g.rotate(e * 0.35);
+          g.drawImage(A.hero, -sz / 2, -sz / 2, sz, sz);
+          g.restore();
+        }
+        if (t > 5.6) {
+          const a = Math.min(1, (t - 5.6) / 1.4);
+          if (A.logo.complete) { g.globalAlpha = a; const lw = Math.min(W - 20, 390); g.drawImage(A.logo, Math.round(W / 2 - lw / 2), Math.round(H / 2 - lw * 160 / 390 / 2 - 8), lw, Math.round(lw * 160 / 390)); g.globalAlpha = 1; }
+        }
+        if (t > 8.4) text('C H A P T E R   O N E', W / 2, H - 34, 14, '#ff9e5e', 'center', Math.min(1, (t - 8.4) / 1));
+        flash(1 - t / 0.5);
+        fade((t - (s.dur - 0.8)) / 0.8);
+      } else if (s.name === 'cast') {
+        starfield(0.3, 0);
+        const card = Math.min(2, Math.floor(t / 4.5)), ct = t - card * 4.5;
+        const a = Math.min(1, ct / 0.6) * Math.min(1, (4.5 - ct) / 0.5);
+        g.globalAlpha = Math.max(0, a);
+        if (card === 0 || card === 1) {
+          const who = card === 0 ? A.calder : A.hale;
+          text(card === 0 ? 'STARRING' : '', W / 2, 40, 12, '#9db6ff');
+          portrait(who, mouth(false, t + card), Math.round(W / 2 - 150), 70, 112);
+          text(card === 0 ? 'COMMANDER' : 'FLEET ADMIRAL', W / 2 - 22, 112, 16, '#9db6ff', 'left');
+          text(card === 0 ? 'ASH CALDER' : 'CORWEN HALE', W / 2 - 22, 140, 30, '#ffcc66', 'left');
+          text(card === 0 ? 'Captain of the Resolute. Top of his class.' : 'Commander of the UESC. Architect of Lumen.', W / 2 - 22, 160, 12, '#f5e6d0', 'left');
+        } else {
+          text('AND THE', W / 2, 36, 12, '#9db6ff');
+          const d = DEFS.c_cruiser;
+          ship(A.cruiser, 'c_cruiser', Math.floor(t * 4) % 16, W / 2 - 110, 128, 3.4);
+          text('UESC RESOLUTE', W / 2 - 30, 98, 30, '#ffcc66', 'left');
+          text('VIGIL-CLASS CRUISER · HULL NUMBER UC-114', W / 2 - 30, 116, 11, '#9db6ff', 'left');
+          const rows = [`Crew ${d.crew}`, `Hull ${d.hull} · Shields ${d.shield}`, 'Beam banks · torpedo tubes', 'Stasis Lance: freezes a ship in its tracks'];
+          rows.forEach((r, i) => text(r, W / 2 - 30, 136 + i * 14, 12, '#f5e6d0', 'left'));
+          text('The pride of the fleet', W / 2 - 30, 200, 12, '#ff9e5e', 'left');
+        }
+        g.globalAlpha = 1;
+        fade((t - (s.dur - 0.6)) / 0.6);
+      } else if (s.name === 'card') {
+        g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+        const sc = Math.max(W / 320, H / 180);
+        if (A.orbit.complete) { g.globalAlpha = 0.35; g.drawImage(A.orbit, (W - 320 * sc) / 2, (H - 180 * sc) / 2, 320 * sc, 180 * sc); g.globalAlpha = 1; }
+        const a = Math.min(1, t / 0.8);
+        if (A.badge.complete) { g.globalAlpha = a; g.drawImage(A.badge, W / 2 - 35, 46, 70, 70); g.globalAlpha = 1; }
+        text('EPISODE 1', W / 2, 142, 16, '#9db6ff', 'center', a);
+        text('SHINING FLEET', W / 2, 176, 40, '#ffcc66', 'center', Math.min(1, Math.max(0, (t - 0.6) / 0.8)));
+        text('Mission 1.01 · First Command', W / 2, 200, 13, '#f5e6d0', 'center', Math.min(1, Math.max(0, (t - 1.6) / 0.8)));
+        fade(1 - t / 0.6);
+        fade((t - (s.dur - 1)) / 1);
+      }
+      void dt;
+    };
+    const loop = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000); last = now; t += dt; total += dt;
+      if (t >= SHOTS[shot].dur) nextShot();
+      if (done) return;
+      draw(dt);
+      raf = requestAnimationFrame(loop);
+    };
+    root.classList.add('show');
+    raf = requestAnimationFrame(loop);
+  });
+}

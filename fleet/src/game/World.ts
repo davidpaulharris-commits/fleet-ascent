@@ -98,6 +98,7 @@ export interface Player {
   nameIdx: number;
   /** emergency footing: the fleet is (nearly) gone, so Alloy income rises and the yard rushes out free light ships */
   emergency: boolean; guardTimer: number;
+  alias?: string;           // campaign: a name for this side other than its species ("Belt raiders", "Unknown")
 }
 export interface Shock { x: number; y: number; r: number; max: number; dmg: number; side: Side; t: number; kind: 'core' | 'blast'; size: number; hit: Set<number> }
 export interface Strike { x: number; y: number; at: number; side: Side; r: number }
@@ -156,6 +157,13 @@ export class World {
   fx: FX = { beams: [], shieldHits: [], booms: [], sparks: [], markers: [], floaters: [], transfers: [], buoyLaunch: [] };
   /** Winning team, once decided. */
   winner: number | null = null;
+  /** Campaign: the play area polygon (null = the whole rectangle). */
+  bounds: number[][] | null = null;
+  /** Campaign: limit the build menu / research list (null = everything). */
+  buildLimit: string[] | null = null;
+  researchLimit: string[] | null = null;
+  /** Starcycle shown on the clock: epoch + seconds * rate (campaign missions run on the real calendar, 2240...). */
+  epoch = 2240.2; epochRate = 0.00002;
   paused = false;
   difficulty: Difficulty;
   /** A log entry for one viewer (human seat). */
@@ -207,6 +215,14 @@ export class World {
       incomeMult: sp.human ? 1 : DIFFICULTY[setup.difficulty].income, rally: null, nameIdx: 0, emergency: false, guardTimer: 0,
     }));
     this.visCache = this.players.map(() => new Set<number>());
+    this.bounds = this.map.bounds && this.map.bounds.length > 2 ? this.map.bounds : null;
+    for (const p of this.players) p.alias = setup.players[p.side].name;
+    if (setup.mission) {
+      // a campaign mission: the mission script spawns every ship, sets the resources and decides who wins
+      for (const V of this.humans) { const st0 = this.map.starts[V]; this.explore(st0.x, st0.y, FOG.startRadius, V); }
+      this.computeVis();
+      return;
+    }
     const cx = WORLD.w / 2, cy = WORLD.h / 2;
     this.players.forEach((p, side) => {
       const st = this.map.starts[side];
@@ -257,7 +273,7 @@ export class World {
   allied(a: Side, b: Side) { return a !== NEUTRAL && b !== NEUTRAL && this.team(a) === this.team(b); }
   /** @deprecated use hostile */
   enemyOf(a: Side, b: Side) { return this.hostile(a, b); }
-  adj(side: Side) { return side === NEUTRAL ? 'Belt Trade Alliance' : this.players[side].sp.adj; }
+  adj(side: Side) { return side === NEUTRAL ? 'Belt Trade Alliance' : this.players[side].alias ?? this.players[side].sp.adj; }
   starbase(side: Side) { return this.units.find(u => u.side === side && u.def.key.endsWith('starbase') && !u.dead); }
   get(id: number) { const u = this.byId.get(id); return u && !u.dead ? u : undefined; }
   cmdUsed(side: Side) {
@@ -439,8 +455,8 @@ export class World {
       us.forEach((u, i) => {
         const r = Math.floor(i / cols), c = i % cols;
         const ox = (c - (cols - 1) / 2) * sp, oy = (r - (Math.ceil(us.length / cols) - 1) / 2) * sp;
-        const x = Math.max(10, Math.min(WORLD.w - 10, order.x + ox)), y = Math.max(10, Math.min(WORLD.h - 10, order.y + oy));
-        u.order = { t: order.t, x, y } as Order;
+        const cl = this.inside(Math.max(10, Math.min(WORLD.w - 10, order.x + ox)), Math.max(10, Math.min(WORLD.h - 10, order.y + oy)));
+        u.order = { t: order.t, x: cl.x, y: cl.y } as Order;
         u.retreating = false;
       });
       if (marker) this.fx.markers.push({ x: order.x, y: order.y, t: this.time, kind: order.t === 'amove' ? 'attack' : 'move', side: by });
@@ -465,9 +481,9 @@ export class World {
   }
 
   /** Research a species can see: every upgrade, plus the unlocks that exist for it. */
-  researchFor(side: Side) { const s = this.players[side].species; return RESEARCH.filter(r => !r.unlocks || r.unlocks[s]); }
+  researchFor(side: Side) { const s = this.players[side].species; return RESEARCH.filter(r => (!r.unlocks || r.unlocks[s]) && (!this.researchLimit || this.researchLimit.includes(r.key))); }
   unlockFor(side: Side, key: string) { const s = this.players[side].species; return RESEARCH.find(r => r.unlocks?.[s] === key); }
-  buildable(side: Side) { return this.players[side].sp.buildable; }
+  buildable(side: Side) { return this.buildLimit && this.isHuman(side) ? this.buildLimit : this.players[side].sp.buildable; }
   unlocked(side: Side, key: string) {
     if (this.players[side].sp.starter.includes(key)) return true;
     const r = this.unlockFor(side, key);
@@ -587,6 +603,7 @@ export class World {
     this.economy(dt);
     for (const u of this.units) if (!u.dead) this.think(u, dt);
     this.separate(dt);
+    if (this.bounds) this.keepInside();
     this.moveProjectiles(dt);
     this.moveShocks(dt);
     this.resolveStrikes();
@@ -1400,6 +1417,7 @@ export class World {
       if (V === side) this.tell(V, `${base.name} is lost. Our fleet is without command.`, 'bad', base);
       else this.tell(V, this.hostile(V, side) ? `${base.name} is destroyed! The ${p.sp.name} is out of the war. Its fleet drifts, leaderless: board the derelicts to take them.` : `Our allies have lost ${base.name}. The ${p.sp.name} is out of the war.`, this.hostile(V, side) ? 'good' : 'bad', base);
     }
+    if (this.setup.mission) return;   // the mission script decides
     // last team standing wins. When every human seat has lost its starbase, the game is over too (the bots won).
     const alive = new Set(this.players.filter(x => !x.defeated).map(x => x.team));
     if (alive.size <= 1) this.winner = [...alive][0] ?? -1;
@@ -1506,5 +1524,45 @@ export class World {
     f.buoyLaunch = f.buoyLaunch.filter(b => t - b.t < 0.8);
   }
 
-  starcycle(t = this.time) { return (2417 + t / 100).toFixed(1); }
+  starcycle(t = this.time) { return (this.epoch + t * this.epochRate).toFixed(this.epochRate < 0.001 ? 3 : 1); }
+
+  // ------------------------------------------------------------ campaign maps: an irregular play area
+  /** Is this point inside the play area? */
+  inBounds(x: number, y: number) {
+    const b = this.bounds; if (!b) return x >= 0 && y >= 0 && x <= WORLD.w && y <= WORLD.h;
+    let inside = false;
+    for (let i = 0, j = b.length - 1; i < b.length; j = i++) {
+      const [xi, yi] = b[i], [xj, yj] = b[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  /** The nearest point inside the play area (a little in from the edge). */
+  inside(x: number, y: number, pad = 14) {
+    const b = this.bounds;
+    if (!b || this.inBounds(x, y)) return { x, y };
+    let best = { x, y }, bd = Infinity;
+    for (let i = 0, j = b.length - 1; i < b.length; j = i++) {
+      const [ax, ay] = b[j], [bx, by] = b[i];
+      const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+      const k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L));
+      const px = ax + dx * k, py = ay + dy * k, d = (px - x) ** 2 + (py - y) ** 2;
+      if (d < bd) { bd = d; best = { x: px, y: py }; }
+    }
+    // step inward: toward the middle of the map until we are inside
+    const cx = WORLD.w / 2, cy = WORLD.h / 2;
+    for (let s = 0; s < 12; s++) {
+      const a = Math.atan2(cy - best.y, cx - best.x);
+      const p = { x: best.x + Math.cos(a) * pad * (s + 1) * 0.5, y: best.y + Math.sin(a) * pad * (s + 1) * 0.5 };
+      if (this.inBounds(p.x, p.y)) return p;
+    }
+    return best;
+  }
+  private keepInside() {
+    for (const u of this.units) {
+      if (u.dead || u.def.speed === 0 || this.inBounds(u.x, u.y)) continue;
+      const p = this.inside(u.x, u.y, 6);
+      u.x += (p.x - u.x) * 0.5; u.y += (p.y - u.y) * 0.5;
+    }
+  }
 }

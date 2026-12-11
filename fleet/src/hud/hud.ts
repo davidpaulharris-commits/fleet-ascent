@@ -2,7 +2,7 @@
 import type { Session } from '../game/Session';
 import type { Unit, World } from '../game/World';
 import {
-  DEFS, RESEARCH, POWER_MODES, SPECIALS, WORLD, DIFFICULTY, STANCES, SPECIES, SPECIES_ORDER, PLAYER_COLOURS, MAPS, NEUTRAL, NEUTRAL_COLOUR, VERSION,
+  DEFS, RESEARCH, POWER_MODES, SPECIALS, WORLD, DIFFICULTY, STANCES, SPECIES, SPECIES_ORDER, PLAYER_COLOURS, MAPS, SKIRMISH_MAPS, NEUTRAL, NEUTRAL_COLOUR, VERSION,
   type Difficulty, type PowerMode, type Stance, type PatrolShape, type GameSetup, type SpeciesId, type ResearchDef,
 } from '../game/data';
 import { ASSETS } from '../assets';
@@ -44,7 +44,7 @@ export class Hud {
   flashRs = '';
   selKey = '';
   moreOpen = false;
-  openSecs = new Set<string>(['ships']);
+  openSecs = new Set<string>(); // research sections start collapsed
   timer = 0;
   onHome: () => void = () => {};
   private launch: (g: GameSetup, o?: LaunchOpts) => void;
@@ -54,7 +54,10 @@ export class Hud {
   private menuOpen = false;
   private wasPaused = false;
   private ended = false;
-  private lastGame: GameSetup | null = null;
+  lastGame: GameSetup | null = null;
+  /** Campaign hooks: the Campaign button, and where Quit goes from a mission. */
+  onCampaign: () => void = () => {};
+  afterQuit: (() => void) | null = null;
   private colourRe: { re: RegExp; map: Map<string, string> } | null = null;
 
   constructor(root: HTMLElement, launch: (g: GameSetup, o?: LaunchOpts) => void, quit: () => void) {
@@ -63,7 +66,7 @@ export class Hud {
     this.bg = new MenuBg($('#menuBg') as HTMLCanvasElement);
     let saved: SetupState | null = null;
     try { saved = JSON.parse(localStorage.getItem('fa-setup') || 'null'); } catch { saved = null; }
-    this.setup = saved && saved.players?.length === 3 && MAPS.some(m => m.id === saved!.map) ? saved : structuredClone(DEFAULT_SETUP);
+    this.setup = saved && saved.players?.length === 3 && SKIRMISH_MAPS.some(m => m.id === saved!.map) ? saved : structuredClone(DEFAULT_SETUP);
     this.wireMenus();
     this.wireSound(root);
     this.show('opening');
@@ -100,6 +103,7 @@ export class Hud {
         if (e.code === 'KeyJ' || (e.code === 'Escape' && this.menuOpen)) { e.preventDefault(); this.toggleGameMenu(); }
       }
     });
+    $('#mmCampaign').onclick = () => { audio.unlock(); this.onCampaign(); };
     $('#mmSkirmish').onclick = () => { this.hosting = false; this.renderSkirmish(); this.show('skirmish'); };
     $('#mmOnline').onclick = () => this.showOnline();
     $('#olHost').onclick = () => { this.saveName(); this.hosting = true; this.renderSkirmish(); this.show('skirmish'); };
@@ -161,13 +165,13 @@ export class Hud {
   private saveSetup() { try { localStorage.setItem('fa-setup', JSON.stringify(this.setup)); } catch { /* storage may be unavailable */ } }
 
   private renderSkirmish() {
-    const st = this.setup, map = MAPS.find(m => m.id === st.map) ?? MAPS[0];
+    const st = this.setup, map = SKIRMISH_MAPS.find(m => m.id === st.map) ?? SKIRMISH_MAPS[0];
     const n = map.players;
     const teams = n === 3 ? TEAMS[st.ally] : [0, 1];
     // map cards
     // every preview sits in the same-shaped frame (so the card text lines up), with the map letterboxed inside it
     const FR = 14 / 9;
-    $('#skMaps').innerHTML = MAPS.map(m => { const r = m.world.w / m.world.h, iw = r >= FR ? 100 : r / FR * 100, ih = r >= FR ? FR / r * 100 : 100; return `<button class="mapcard ${m.id === st.map ? 'on' : ''}" data-map="${m.id}" aria-pressed="${m.id === st.map}">
+    $('#skMaps').innerHTML = SKIRMISH_MAPS.map(m => { const r = m.world.w / m.world.h, iw = r >= FR ? 100 : r / FR * 100, ih = r >= FR ? FR / r * 100 : 100; return `<button class="mapcard ${m.id === st.map ? 'on' : ''}" data-map="${m.id}" aria-pressed="${m.id === st.map}">
       <span class="mpf"><span class="mp" style="width:${iw}%;height:${ih}%"><img src="${ASSETS['world_' + m.id]}" alt="">
       ${m.starts.map((s, i) => `<i style="left:${s.x / m.world.w * 100}%;top:${s.y / m.world.h * 100}%;background:${st.players[i].colour}"></i>`).join('')}
       ${m.posts.map(p => `<i class="post" style="left:${p.x / m.world.w * 100}%;top:${p.y / m.world.h * 100}%"></i>`).join('')}</span></span>
@@ -403,7 +407,7 @@ export class Hud {
   // ================================================================ attach a running game
   attach(s: Session) {
     this.s = s;
-    this.selKey = ''; this.resSig = ''; this.ended = false; this.menuOpen = false;
+    this.selKey = ''; this.resSig = ''; this.ended = false; this.menuOpen = false; this.openSecs.clear();
     const w = s.world, me = w.players[this.me];
     this.buildColourRe(w);
     $('#log').innerHTML = '';
@@ -421,7 +425,8 @@ export class Hud {
     $('#gmResume').onclick = () => this.closeGameMenu();
     $('#gmHelp').onclick = () => { $('#gmenu').hidden = true; this.helpBack = 'game'; this.show('helpScreen'); };
     $('#gmRestart').onclick = () => { if (this.lastGame) { this.menuOpen = false; audio.duck(false); this.launch(structuredClone(this.lastGame)); } };
-    $('#gmQuit').onclick = () => { this.menuOpen = false; $('#gmenu').hidden = true; audio.duck(false); this.quit(); this.show('mainMenu'); };
+    $('#gmQuit').onclick = () => { this.menuOpen = false; $('#gmenu').hidden = true; audio.duck(false); this.quit(); if (s.setup.mission && this.afterQuit) this.afterQuit(); else this.show('mainMenu'); };
+    $('#gmRestart').textContent = s.setup.mission ? 'Restart mission' : 'Restart skirmish';
     $$('[data-lf]').forEach(b => b.onclick = () => { this.logFilter = b.dataset.lf as Hud['logFilter']; this.logSig = ''; this.renderLog(); });
     $('#clogList').onclick = (ev) => {
       const b = (ev.target as HTMLElement).closest('[data-at]') as HTMLElement | null; if (!b) return;
@@ -697,7 +702,7 @@ export class Hud {
     $('#cmdTxt').textContent = `${used}/${cap}`;
     this.updateSel();
     this.drawMini();
-    if ((w.winner !== null || w.players[this.me].defeated) && !this.ended) { this.ended = true; if (this.menuOpen) this.closeGameMenu(); this.showEnd(w.winner !== null && w.victory); }
+    if (!s.director && (w.winner !== null || w.players[this.me].defeated) && !this.ended) { this.ended = true; if (this.menuOpen) this.closeGameMenu(); this.showEnd(w.winner !== null && w.victory); }
   }
 
   // ---------------------------------------------------------------- selected-ship card (compact, with a More fold)
@@ -981,9 +986,9 @@ const TEMPLATE = `
   <div class="mmc">
     <img class="midlogo" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
     <div class="mmp">
-      <div class="mmbar"><span class="l"></span><span class="t">MAIN MENU · STARCYCLE 2417.1</span><span class="r"></span></div>
+      <div class="mmbar"><span class="l"></span><span class="t">MAIN MENU · STARCYCLE 2240.1</span><span class="r"></span></div>
       <div class="mmbig">
-        <button class="mbtn campaign" id="mmCampaign" disabled aria-disabled="true" title="Coming soon"><span class="h">CAMPAIGN</span><span class="s">Coming soon · story mode is in development</span></button>
+        <button class="mbtn campaign" id="mmCampaign"><span class="h">CAMPAIGN</span><span class="s">Chapter 1 · Shining Fleet · the story begins</span></button>
         <button class="mbtn skirmish" id="mmSkirmish"><span class="h">SKIRMISH</span><span class="s">Battle the bots · choose species, colours and allies</span></button>
       </div>
       <button class="mbtn online" id="mmOnline"><span class="h">ONLINE</span><span class="s">Host a battle, or join friends with a room code or QR code</span></button>

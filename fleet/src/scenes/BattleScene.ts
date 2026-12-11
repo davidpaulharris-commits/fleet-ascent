@@ -66,7 +66,7 @@ export class BattleScene extends Phaser.Scene {
   scol(side: Side) { return side === NEUTRAL ? 0xffd27a : hex(this.s.world.players[side].sp.shield); }
 
   constructor() { super('battle'); }
-  init(data: { session: Session }) { this.s = data.session; this.parts = []; this.lastWT = 0; this.sprites.clear(); this.domes = []; this.planetSprites = []; this.moons = []; this.floaterTexts = []; this.labels = []; this.status = []; this.ownerTags = []; this.postStatus = new Map(); this.postLabels = new Map(); this.shroudVersion = -1; this.fogTimer = 0; this.mapId = data.session.world.map.id; }
+  init(data: { session: Session }) { this.s = data.session; this.parts = []; this.lastWT = 0; this.sprites.clear(); this.domes = []; this.planetSprites = []; this.moons = []; this.floaterTexts = []; this.labels = []; this.status = []; this.ownerTags = []; this.postStatus = new Map(); this.postLabels = new Map(); this.shroudVersion = -1; this.fogTimer = 0; this.mapId = data.session.world.map.id; this.markTexts = new Map(); this.glideFrom = null; }
 
   preload() {
     const id = this.mapId;
@@ -144,7 +144,7 @@ export class BattleScene extends Phaser.Scene {
     this.input.on('pointermove', this.onMove, this);
     this.input.on('pointerup', this.onUp, this);
     this.input.on('pointerupoutside', this.onUp, this);
-    this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => this.zoomStep(dy > 0 ? -1 : 1, p.x, p.y));
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => { if (!this.s.locked) this.zoomStep(dy > 0 ? -1 : 1, p.x, p.y); });
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('UP,DOWN,LEFT,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
     kb.on('keydown', (e: KeyboardEvent) => this.onKey(e));
@@ -153,6 +153,9 @@ export class BattleScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ input
   private worldAt(x: number, y: number) { const p = this.cameras.main.getWorldPoint(x, y); return { x: p.x, y: p.y }; }
+
+  glideFrom: { g: object; x: number; y: number; z: number; t: number } | null = null;
+  markTexts = new Map<string, Phaser.GameObjects.Text>();
 
   zoomStep(dir: number, sx?: number, sy?: number) {
     const cam = this.cameras.main;
@@ -169,6 +172,7 @@ export class BattleScene extends Phaser.Scene {
   private clampCam() { /* Phaser clamps scroll to the camera bounds itself */ }
 
   private onDown(p: Phaser.Input.Pointer) {
+    if (this.s.locked) return;
     const touch = p.wasTouch;
     this.ptrs.set(p.id, { id: p.id, x: p.x, y: p.y, sx: p.x, sy: p.y, t: this.time.now, button: p.button, moved: false, touch });
     if (this.ptrs.size === 2) {
@@ -192,6 +196,7 @@ export class BattleScene extends Phaser.Scene {
   private clearLongPress() { if (this.longPress !== null) { clearTimeout(this.longPress); this.longPress = null; } }
 
   private onMove(p: Phaser.Input.Pointer) {
+    if (this.s.locked) { this.ptrs.clear(); return; }
     this.hover = this.worldAt(p.x, p.y);
     const st = this.ptrs.get(p.id);
     if (!st) return;
@@ -216,6 +221,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private onUp(p: Phaser.Input.Pointer) {
+    if (this.s.locked) { this.ptrs.clear(); return; }
     const st = this.ptrs.get(p.id);
     this.ptrs.delete(p.id);
     this.clearLongPress();
@@ -331,6 +337,7 @@ export class BattleScene extends Phaser.Scene {
 
   private onKey(e: KeyboardEvent) {
     const s = this.s;
+    if (s.locked) return;
     if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
     const dm = /^Digit([1-9])$/.exec(e.code);
     if (dm) {
@@ -370,9 +377,23 @@ export class BattleScene extends Phaser.Scene {
     const s = this.s, w = s.world;
     s.tick();
     const cam = this.cameras.main;
-    if (s.requestCamera) { cam.centerOn(s.requestCamera.x, s.requestCamera.y); s.requestCamera = null; }
+    if (s.requestCamera) { cam.centerOn(s.requestCamera.x, s.requestCamera.y); s.requestCamera = null; this.glideFrom = null; }
+    if (s.glide) {
+      // campaign camera move: ease from where we are to the target over glide.dur seconds
+      const gl = s.glide;
+      if (!this.glideFrom || this.glideFrom.g !== gl) {
+        if (gl.zoom !== undefined) { const zi = ZOOMS.indexOf(gl.zoom); if (zi >= 0) { this.zoomIdx = zi; } }
+        this.glideFrom = { g: gl, x: cam.midPoint.x, y: cam.midPoint.y, z: cam.zoom, t: 0 };
+      }
+      const gf = this.glideFrom;
+      gf.t += delta / 1000;
+      const k = gl.dur <= 0 ? 1 : Math.min(1, gf.t / gl.dur), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      if (gl.zoom !== undefined) cam.setZoom(gf.z + (gl.zoom - gf.z) * e);
+      cam.centerOn(gf.x + (gl.x - gf.x) * e, gf.y + (gl.y - gf.y) * e);
+      if (k >= 1) { s.glide = null; this.glideFrom = null; }
+    }
     if (s.requestZoom !== null) { this.zoomStep(s.requestZoom); s.requestZoom = null; }
-    const pan = 420 * delta / 1000 / cam.zoom;
+    const pan = s.locked ? 0 : 420 * delta / 1000 / cam.zoom;
     if (this.keys.LEFT.isDown) cam.scrollX -= pan;
     if (this.keys.RIGHT.isDown) cam.scrollX += pan;
     if (this.keys.UP.isDown) cam.scrollY -= pan;
@@ -581,6 +602,7 @@ export class BattleScene extends Phaser.Scene {
       if (frozen) spr.setTint(Math.floor(t * 8) % 2 ? 0x9db6ff : 0xc8d8ff);
       else if (u.disabled) spr.setTint(0x6a6a6a);
       else if (big && hpf < 0.2 && Math.sin(t * (6 + (0.2 - hpf) * 60)) > 0.25) spr.setTint(0xff7a5a);
+      else if (u.def.tint) spr.setTint(hex(u.def.tint));
       else spr.clearTint();
       if (big && hpf < 0.7) this.damageFx(u, hpf, wdt, t);
       if (u.disabled && Math.floor(t * 1.5 + u.id) % 2 === 0) { f.fillStyle(0xff3030, 1); f.fillRect(Math.round(u.x), Math.round(u.y) - 1, 1, 1); }
@@ -609,6 +631,7 @@ export class BattleScene extends Phaser.Scene {
       if (u.cargo && selected) { f.fillStyle(u.cargo.kind === 'lumen' ? 0x8ce0ff : 0xd8b878, 1); f.fillRect(Math.round(u.x) + u.def.radius, Math.round(u.y) - 2, 2, 2); }
     }
     for (const [id, spr] of this.sprites) if (!alive.has(id)) { spr.destroy(); this.sprites.delete(id); }
+    this.drawMarks(t);
 
     // beams
     for (const b of w.fx.beams) {
@@ -733,6 +756,74 @@ export class BattleScene extends Phaser.Scene {
   private visPoint(x: number, y: number) { return this.s.world.isLive(x, y); }
 
   /** Station navigation lights: a ring of lights that twinkle in the owner's colour. */
+  /** Campaign markers: beacons, scan rings, detection rings, highlight rings round ships, the convoy lane. */
+  private drawMarks(t: number) {
+    const s = this.s, w = s.world, g = this.g, f = this.fxg, now = this.time.now / 1000;
+    const seen = new Set<string>();
+    for (const m of s.marks) {
+      let x = m.x, y = m.y;
+      if (m.unit !== undefined) { const u = w.get(m.unit); if (!u) continue; x = u.x; y = u.y; if (m.kind === 'detect' && !w.visibleTo(this.me, u)) continue; }
+      const col = m.col ?? 0xffcc66, blink = Math.floor(now * 3) % 2 === 0;
+      switch (m.kind) {
+        case 'beacon': {
+          const p = (now * 0.8) % 1;
+          g.lineStyle(1, col, 0.9); dashedCircle(g, x, y, m.r, 28, now * 0.3);
+          g.lineStyle(1, col, 0.6 * (1 - p)); g.strokeCircle(x, y, 4 + p * m.r);
+          f.fillStyle(col, blink ? 1 : 0.6);
+          f.fillTriangle(x, y - 6, x + 4, y, x, y + 6); f.fillTriangle(x, y - 6, x - 4, y, x, y + 6);
+          break;
+        }
+        case 'ring': g.lineStyle(1, col, 0.8); dashedCircle(g, x, y, m.r, 36, now * 0.2); break;
+        case 'scan': {
+          g.lineStyle(1, col, 0.55); dashedCircle(g, x, y, m.r, 40, -now * 0.15);
+          if (m.prog) arc(f, x, y, m.r + 3, Math.min(1, m.prog), col);
+          break;
+        }
+        case 'detect': {
+          f.fillStyle(0xff4a4a, 0.06); f.fillCircle(x, y, m.r);
+          f.lineStyle(1, 0xff4a4a, 0.55); dashedCircle(f, x, y, m.r, 30, now * 0.4);
+          break;
+        }
+        case 'unit': {
+          const u = m.unit !== undefined ? w.get(m.unit) : undefined, r = (u ? u.def.radius : 10) + 7 + Math.sin(now * 6) * 2;
+          f.lineStyle(2, col, 0.95); f.strokeCircle(x, y, r);
+          f.lineStyle(1, col, 0.4); f.strokeCircle(x, y, r + 5);
+          break;
+        }
+        case 'lane': {
+          const pts = m.pts ?? [];
+          for (let i = 1; i < pts.length; i++) {
+            const a = pts[i - 1], b = pts[i], L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.floor(L / 12);
+            for (let k = 0; k < n; k += 1) {
+              if ((k + Math.floor(now * 4)) % 3 === 0) continue;
+              const q = k / n;
+              f.fillStyle(col, 0.45); f.fillRect(Math.round(a.x + (b.x - a.x) * q), Math.round(a.y + (b.y - a.y) * q), 2, 2);
+            }
+          }
+          break;
+        }
+        case 'warp': {
+          const age = w.time - (m.t0 ?? 0);
+          if (age > 0.9 || age < 0) break;
+          const k = age / 0.9;
+          f.lineStyle(2, 0xffffff, 1 - k); f.lineBetween(x - 60 * (1 - k), y, x + 60 * (1 - k), y);
+          f.fillStyle(0xbfe6ff, 0.7 * (1 - k)); f.fillCircle(x, y, 3 + k * 14);
+          break;
+        }
+      }
+      if (m.label) {
+        seen.add(m.id);
+        let tx = this.markTexts.get(m.id);
+        if (!tx) { tx = this.add.text(0, 0, '', { fontFamily: '"Jersey 10"', fontSize: '10px', color: '#ffcc66', resolution: 4, backgroundColor: '#000000' }).setOrigin(0.5, 0).setDepth(31).setPadding(2, 1, 2, 0); this.markTexts.set(m.id, tx); }
+        const txt = m.prog !== undefined && m.kind === 'scan' ? `${m.label} ${Math.round(Math.min(1, m.prog) * 100)}%` : m.label;
+        if (tx.text !== txt) tx.setText(txt);
+        tx.setColor('#' + col.toString(16).padStart(6, '0')).setPosition(Math.round(x), Math.round(y + m.r + 4)).setVisible(true);
+      }
+    }
+    for (const [id, tx] of this.markTexts) if (!seen.has(id)) tx.setVisible(false);
+    void t;
+  }
+
   private navLights(u: Unit) {
     const f = this.fxg, now = this.time.now / 1000, c = this.pc(u.side);
     const n = u.def.key === 'n_post' ? 4 : 6, R = u.def.radius + 2;

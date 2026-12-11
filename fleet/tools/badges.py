@@ -78,7 +78,7 @@ def render(layers, pad=3):
 
 # ---------------------------------------------------------------- palettes
 PAL = {
-    "uesc": dict(name="UESC", full="United Earth Space Council", dark="#06081a",
+    "uesc": dict(name="UESC", full="United Earth Space Command", dark="#06081a",
                  main=[(0, "#e8f0ff"), (0.3, "#9db6ff"), (0.7, "#3d6be0"), (1, "#1d3a7a")],
                  gold=[(0, "#fff4c0"), (0.4, "#ffd877"), (1, "#b0782a")],
                  white=[(0, "#ffffff"), (0.5, "#dce4f4"), (1, "#8a94b0")],

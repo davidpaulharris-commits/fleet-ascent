@@ -5,7 +5,8 @@ import { BattleScene } from './scenes/BattleScene';
 import { Session } from './game/Session';
 import { Hud, type LaunchOpts } from './hud/hud';
 import { audio } from './audio/audio';
-import { MAPS, type Difficulty, type GameSetup, type SpeciesId } from './game/data';
+import { Campaign } from './campaign';
+import { SKIRMISH_MAPS as MAPS, type Difficulty, type GameSetup, type SpeciesId } from './game/data';
 
 let game: Phaser.Game | null = null;
 let session: Session | null = null;
@@ -13,16 +14,20 @@ const params = new URLSearchParams(location.search);
 
 (window as any).__faAudio = audio;
 const hud = new Hud(document.getElementById('app')!, (g, o) => launch(g, false, o), () => quit());
+const campaign = new Campaign(hud, (g) => launch(g), () => quit());
+hud.onCampaign = () => campaign.open();
+hud.afterQuit = () => campaign.toMap();
 
 function launch(g: GameSetup, autoplay = false, o: LaunchOpts = {}) {
   session?.net?.leave();
   session = new Session(g, autoplay, o.me ?? 0);
   if (o.net) session.net = o.net(session);
   if (params.has('speed')) session.speed = +params.get('speed')!;
+  if (g.mission) campaign.attach(session); else campaign.detach();
   document.body.classList.add('ingame');
   hud.attach(session);
   hookSound(session);
-  (window as any).__fa = { session, hud, audio, get game() { return game; } };
+  (window as any).__fa = { session, hud, audio, campaign, get game() { return game; } };
   const go = () => {
     const scene = game!.scene.getScene('battle') as BattleScene;
     hud.onHome = () => scene.home();
@@ -72,6 +77,7 @@ function hookSound(s: Session) {
 }
 
 function quit() {
+  campaign.detach();
   session?.net?.leave();
   if (game && game.scene.getScene('battle')) game.scene.stop('battle');
   hud.detach();

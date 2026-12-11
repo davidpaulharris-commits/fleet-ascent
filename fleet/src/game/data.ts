@@ -11,8 +11,12 @@ export interface MapDef {
   nodes: { kind: string; x: number; y: number }[];
   ion: { x: number; y: number; r: number }[];
   deco?: number[][];
+  campaign?: boolean;            // story maps: only the campaign uses them
+  bounds?: number[][];           // play area polygon [[x, y], ...]; outside it is a dust wall ships can't enter
 }
-export const MAPS: MapDef[] = (MAPS_JSON as { maps: MapDef[] }).maps;
+export const MAPS: MapDef[] = (MAPS_JSON as unknown as { maps: MapDef[] }).maps;
+/** The maps offered in skirmish and online games. */
+export const SKIRMISH_MAPS: MapDef[] = MAPS.filter(m => !m.campaign);
 /** Size of the map being played. Mutated by setMap() before a World is built. */
 export const WORLD = { w: 1400, h: 900 };
 export function setMap(m: MapDef) { WORLD.w = m.world.w; WORLD.h = m.world.h; }
@@ -58,6 +62,7 @@ export interface UnitDef {
   colonist?: boolean;
   crewless?: boolean;
   fighters?: { key: string; max: number; every: number };
+  tint?: string;          // livery tint drawn over the sprite (raiders, unknown contacts)
   blurb: string;
 }
 
@@ -65,7 +70,7 @@ const W = (kind: WeaponKind, dmg: number, cd: number, range: number, cost = 0): 
 const FREE = { alloy: 0, lumen: 0, crew: 0 };
 
 export const DEFS: Record<string, UnitDef> = {
-  // ---------------- UESC - United Earth Space Council
+  // ---------------- UESC - United Earth Space Command
   c_fighter: { key: 'c_fighter', species: 'uesc', name: 'Wasp fighter', role: 'fighter', sprite: 'c_fighter', icon: 'icon_fighter', cost: FREE, cmd: 0, build: 0,
     hull: 22, shield: 0, crew: 2, speed: 115, turn: 6, radius: 4, sensor: 120, weapons: [W('bolt', 3, 0.7, 55, 2)], energy: 24, eRegen: 0, blurb: 'Launched by carriers. Rearms at its carrier.' },
   c_escort: { key: 'c_escort', species: 'uesc', name: 'Blade-class interceptor', short: 'Interceptor', role: 'warship', sprite: 'c_escort', icon: 'icon_escort', cost: { alloy: 260, lumen: 0, crew: 40 }, cmd: 1, build: 12,
@@ -149,6 +154,28 @@ export const DEFS: Record<string, UnitDef> = {
   m_starbase: { key: 'm_starbase', species: 'mars', name: 'Tharsis Dock', role: 'station', sprite: 'm_starbase', icon: 'icon_mstarbase', cost: FREE, cmd: 0, build: 0,
     hull: 6400, shield: 1600, crew: 600, speed: 0, turn: 0, radius: 30, sensor: 300, weapons: [W('rail', 15, 1.9, 210), W('torp', 28, 4.5, 230)],
     blurb: 'Mars Free States shipyard. Rearms and repairs nearby ships. Launches laser buoys when attacked.' },
+  // ---------------- campaign-only ships
+  r_gunboat: { key: 'r_gunboat', species: 'mars', name: 'Dart gunboat', short: 'Raider', role: 'warship', sprite: 'm_escort', icon: 'icon_mescort', cost: FREE, cmd: 0, build: 0,
+    hull: 150, shield: 50, crew: 30, speed: 80, turn: 3.4, radius: 9, sensor: 200, weapons: [W('rail', 5, 1.2, 115, 2)], energy: 90, eRegen: 1.4, tint: '#a8a29a',
+    blurb: 'An old Dart-class gunboat in grey Belt raider paint. Raiders run once badly hurt.' },
+  u_drone: { key: 'u_drone', species: 'solace', name: 'Contact', short: 'Unknown', role: 'warship', sprite: 'k_raider', icon: 'icon_raider', cost: FREE, cmd: 0, build: 0,
+    hull: 150, shield: 70, crew: 1, speed: 72, turn: 3.2, radius: 9, sensor: 170, weapons: [W('beam', 6, 1.1, 115, 2)], energy: 90, eRegen: 2, crewless: true, tint: '#3c4652',
+    blurb: 'Black hull, no heat signature, no hail. Nothing aboard is breathing.' },
+  u_watcher: { key: 'u_watcher', species: 'solace', name: 'Contact', short: 'Unknown', role: 'warship', sprite: 'k_raider', icon: 'icon_raider', cost: FREE, cmd: 0, build: 0,
+    hull: 150, shield: 70, crew: 1, speed: 70, turn: 3, radius: 9, sensor: 150, weapons: [W('beam', 4, 1.5, 105, 2)], energy: 90, eRegen: 2, crewless: true, tint: '#3c4652',
+    blurb: 'A black hull on patrol. It sees a long way, and it does not hail.' },
+  c_hearthlight: { key: 'c_hearthlight', species: 'uesc', name: 'Colony freighter', short: 'Colony', role: 'support', sprite: 'c_colony', icon: 'icon_colony', cost: FREE, cmd: 0, build: 0,
+    hull: 560, shield: 150, crew: 100, speed: 34, turn: 1.8, radius: 12, sensor: 170, weapons: [],
+    blurb: 'A colony freighter carrying settlers home from the Belt.' },
+  c_tug: { key: 'c_tug', species: 'mars', name: 'Mining tug', short: 'Tug', role: 'support', sprite: 'm_freighter', icon: 'icon_mfreighter', cost: FREE, cmd: 0, build: 0,
+    hull: 160, shield: 0, crew: 20, speed: 30, turn: 2, radius: 9, sensor: 120, weapons: [], tint: '#b0a898',
+    blurb: 'A Kessler Deep mining tug. Dark and drifting.' },
+  c_evac: { key: 'c_evac', species: 'uesc', name: 'Evacuation transport', short: 'Evac', role: 'support', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
+    hull: 700, shield: 260, crew: 30, speed: 30, turn: 1.6, radius: 10, sensor: 170, weapons: [],
+    blurb: 'A UESC evacuation transport. It cannot jump out until its drives have spun up.' },
+  c_convoy: { key: 'c_convoy', species: 'uesc', name: 'Lumen freighter', short: 'Convoy', role: 'support', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
+    hull: 420, shield: 140, crew: 20, speed: 24, turn: 1.6, radius: 9, sensor: 160, weapons: [],
+    blurb: 'A Hauler-class freighter loaded with Lumen for Earth.' },
   // ---------------- neutral (Belt Trade Alliance)
   n_post: { key: 'n_post', species: 'neutral', name: 'Helix Station', role: 'station', sprite: 'n_post', icon: 'icon_post', cost: FREE, cmd: 0, build: 0,
     hull: 1200, shield: 600, crew: 100, speed: 0, turn: 0, radius: 18, sensor: 220, weapons: [W('beam', 12, 1.2, 150)],
@@ -171,7 +198,7 @@ export interface SpeciesDef {
 
 export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   uesc: {
-    id: 'uesc', name: 'United Earth Space Council', short: 'UESC', adj: 'UESC', playable: true, lockNote: '',
+    id: 'uesc', name: 'United Earth Space Command', short: 'UESC', adj: 'UESC', playable: true, lockNote: '',
     colour: '#9db6ff', weapon: { outer: '#ffc23a', core: '#fff3b8', torp: '#9de8ff' }, shield: '#8cc8ff',
     badge: 'badge_uesc', tagline: 'Balanced and defensive', traits: ['Stasis Lance cruisers', 'Warden minelayers', 'Temporal Snare from the starbase'],
     station: 'Olympus Station', prefix: 'UESC ',
@@ -315,6 +342,7 @@ export const EMERGENCY = { belowCmd: 3, alloyMult: 2.5, guardEvery: 40, firstGua
 export const FLEE = { threat: 170, clear: 260, wait: 4 };
 
 // ------------------------------------------------------------------ game setup (skirmish)
-export interface SetupPlayer { species: SpeciesId; colour: string; team: number; human: boolean }
-export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[] }
-export const VERSION = 'v0.9 alpha';
+export interface SetupPlayer { species: SpeciesId; colour: string; team: number; human: boolean; name?: string }
+/** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
+export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string }
+export const VERSION = 'v0.10.1 alpha';
