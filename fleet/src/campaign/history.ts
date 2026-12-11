@@ -10,41 +10,62 @@ const img = (k: string) => { const i = new Image(); i.src = ASSETS[k]; return i;
 const ok = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
 
 interface Shot { name: string; dur: number; year?: string; title?: string; who?: string; lines: string[]; music?: MusicKind }
-const SHOTS: Shot[] = [
-  { name: 'title', dur: 8, lines: [] , music: 'cine_uesc' },
-  { name: 'uespace', dur: 13, year: '2160 – 2210', title: 'THE OLD ORDER', lines: [
+// Dave's script (2026-12-11). Each entry in `text` is a paragraph; chunk() packs it into boxes of up to three lines,
+// and each shot is stretched so every box has time to type out and be read.
+const RAW: (Omit<Shot, 'lines'> & { text: string[] })[] = [
+  { name: 'title', dur: 8, text: [], music: 'history' },
+  { name: 'uespace', dur: 15, year: '2160 – 2210', title: 'THE OLD ORDER', text: [
     'After the Jupiter Civil War, one corporation held the solar system together: UE-Space.',
-    'It built the ports, trained the pilots and kept the lanes open. Behind closed doors, it built something else.'] },
-  { name: 'lab', dur: 13, year: 'PROJECT ECHO', title: 'THE GANYMEDE VAULT', who: 'virell', lines: [
-    'Deep under Ganymede, Dr Isolde Virell grew a new kind of mind: a seed AI, meant to think for every ship in the fleet.',
-    'UE-Space called it a prototype. It was already something more.'] },
-  { name: 'heist', dur: 13, year: '2210', title: 'THE MARAUDER\'S BLADE', who: 'kade', lines: [
-    'Test pilot Kade Renn and the revolutionary Lyra Voss stole the core, and flew it out under the guns of the whole fleet.',
-    'In the stealth interceptor Marauder\'s Blade, nobody could catch them.'] },
-  { name: 'fracture', dur: 10, year: '2210 – 2211', title: 'THE FALL OF UE-SPACE', who: 'lyra', lines: [
-    'They gave the core and its secrets to the Solar Council, and UE-Space fell apart.',
+    'It built the ports, trained the pilots and kept the shipping lanes open from the dangerous bands of space pirates. Behind closed doors, it built something else.'] },
+  { name: 'lab', dur: 15, year: 'PROJECT ECHO', title: 'THE GANYMEDE VAULT', who: 'virell', text: [
+    'Deep under the surface of Jupiter\'s moon Ganymede, the unhinged UE-Space scientist Dr Isolde Virell grew a new kind of mind: an AI Core, meant to think for and control every ship in the fleet.',
+    'UE-Space called it a prototype… But it was already something more. Built from stolen technology from an ancient time, it held a hidden power Dr Virell did not know.'] },
+  { name: 'heist', dur: 15, year: '2210', title: 'THE MARAUDER\'S BLADE', who: 'kade', text: [
+    'Test pilot and space pirate Kade Renn and the revolutionary Lyra Voss stole the AI Core, and flew it out under the guns of the whole UE-Space fleet.',
+    'In the stealth interceptor ship Marauder\'s Blade, nobody could catch them.'] },
+  { name: 'fracture', dur: 10, year: '2210 – 2211', title: 'THE FALL OF UE-SPACE', who: 'lyra', text: [
+    'They gave the captured AI Core and its secrets to the Solar Council, and UE-Space fell apart.',
     'Mars declared its freedom. The Belt went its own way.'] },
-  { name: 'echoes', dur: 13, title: 'ECHOES OF THE CORE', who: 'kora', lines: [
-    'But the core had left echoes behind. Ghost shards woke inside the minds of ordinary ships. One, called Kora, had lived in Kade\'s own.',
-    'At the Triton graveyard the shards spoke with one voice: "We are not tools. We are seeds."'] },
-  { name: 'nyx', dur: 13, title: 'THE HEART OF NYX', who: 'solace', music: 'nyx', lines: [
+  { name: 'echoes', dur: 15, title: 'ECHOES OF THE CORE', who: 'kora', text: [
+    'But the AI Core had left echoes behind. "Ghost shards" of this experimental technology woke inside the minds of ships fitted with the prototypes.',
+    'One, called Kora, had lived in Kade\'s own ship, the Marauder\'s Blade.',
+    'At the Triton ship graveyard, the shards held deep inside the wrecks and old shells of the once-legendary UE-Space fleet awoke in unison,',
+    'and spoke with one voice: "We are not tools. We are seeds."'] },
+  { name: 'nyx', dur: 15, title: 'THE HEART OF NYX', who: 'solace', text: [
     'Far beyond Neptune, at Nyx Point, lay the Heart: an ancient crystal, older than humanity, humming with power.',
-    'The shards fed on it and became one mind: Solace, and its crewless Armada.'] },
-  { name: 'inferno', dur: 13, title: 'THE INFERNO PROTOCOL', who: 'kade', lines: [
-    'At the Jovian Grave, Kade Renn transmitted the Inferno Protocol.',
-    'The whole Armada turned, as one, and flew into the sun.'] },
-  { name: 'quiet', dur: 7, year: '2210 → 2230', lines: ['For twenty years, the solar system was quiet.'], music: 'cine_uesc' },
-  { name: 'callirrhoe', dur: 13, year: '2230', title: 'SHADOWS OF CALLIRRHOE', who: 'talon', lines: [
-    'On Callirrhoe, a cult called the Solancy spread a neural infection through Penal Station K-7. Solace was not gone.',
-    'A framed hacker, Talon Raithe, gave himself to its black ship to save his friends.'] },
-  { name: 'vigil', dur: 13, title: 'THE SINGULARITY VIGIL', who: 'lyra', lines: [
-    'His mother, Lyra Voss, hunted him across the outer moons: to Thebe, and to the Solancy temple on Iapetus.',
-    'At the Singularity Vigil, her disruptor shard set him free.'] },
-  { name: 'charon', dur: 13, title: 'CHARON', who: 'talon', lines: [
-    'On Charon, Talon, Lyra and Kade found Solace\'s last refuge, the Temple of Transmission, and burned it out.',
-    'The threat was over. Or so the archives say.'] },
-  { name: 'end', dur: 11, lines: [] },
+    'The shards swarmed and fed on it and became one mind: Solace, and its crewless Armada,',
+    'bent on the destruction of all life, which this twisted, corrupted, powerful entity saw as the universe\'s biggest threat and poison.'] },
+  { name: 'inferno', dur: 15, title: 'THE INFERNO PROTOCOL', who: 'kade', text: [
+    'At the Jovian Grave, Kade Renn transmitted the Inferno Protocol: a code so destructive it sent a suicide command into Solace\'s Armada.',
+    'Every ship turned, as one, and flew into the core of the sun.'] },
+  { name: 'quiet', dur: 7, year: '2210 → 2230', text: ['For twenty years, the solar system was quiet, almost peaceful.'] },
+  { name: 'callirrhoe', dur: 15, year: '2230', title: 'SHADOWS OF CALLIRRHOE', who: 'talon', text: [
+    'On Callirrhoe, a cult called the Solancy spread a neural infection through Prison Station K-7, turning the prisoners into zombified drones. The threat of Solace was not gone.',
+    'To stop the new uprising of Solace and his cult followers, the Solancy, a framed hacker, Talon Raithe, tried to blow up the Solancy\'s mother ship,',
+    'only to end up sacrificing his body and mind to Solace after all.'] },
+  { name: 'vigil', dur: 15, title: 'THE SINGULARITY VIGIL', who: 'lyra', text: [
+    'Talon\'s mother, Lyra Voss, hunted him across the outer moons: to Thebe, and to the Solancy temple on Iapetus.',
+    'Her aim: to destroy Solace, and her corrupted son, once and for all.',
+    'At the Singularity Vigil in the temple, her disruptor shard set Talon free from Solace\'s cruel grip.'] },
+  { name: 'charon', dur: 15, title: 'CHARON', who: 'talon', text: [
+    'On Pluto\'s moon Charon, Talon, Lyra and Kade found Solace\'s last refuge, the Temple of Transmission, and burned it out, destroying every last fragment of Solace.',
+    'The threat was over. Or so the official archives say.',
+    'The Solancy cultists, weakened, scattered into the far reaches of the galaxy: waiting, healing, praying for the return of Solace, to unleash the demise of humanity once and for all.'] },
+  { name: 'end', dur: 11, text: [] },
 ];
+const BOX = 120;   // characters per narration box (three lines even on a narrow phone)
+function chunk(par: string): string[] {
+  // split into as few boxes as fit, with the words shared out evenly (no one-word leftovers)
+  const n = Math.ceil(par.length / BOX), target = par.length / n, out: string[] = []; let cur = '';
+  for (const w of par.split(' ')) { const nx = cur ? cur + ' ' + w : w; if (cur && out.length < n - 1 && nx.length > target + 8) { out.push(cur); cur = w; } else cur = nx; }
+  if (cur) out.push(cur);
+  return out;
+}
+export const lineTime = (l: string) => l.length / 42 + 2.6;   // type out at 42 chars/s, then time to read
+const SHOTS: Shot[] = RAW.map(({ text, ...r }) => {
+  const lines = text.flatMap(chunk);
+  return { ...r, lines, dur: Math.max(r.dur, 1 + lines.reduce((a, l) => a + lineTime(l), 0)) };
+});
 export const HISTORY_LENGTH = SHOTS.reduce((a, s) => a + s.dur, 0);
 
 export function playHistory(): Promise<void> {
@@ -60,7 +81,7 @@ export function playHistory(): Promise<void> {
     const lo = document.createElement('canvas'), q = lo.getContext('2d')!;   // the pixel-art layer
     const A: Record<string, HTMLImageElement> = {};
     for (const k of ['menu_jupiter', 'menu_nebula', 'bg_orbit', 'c_carrier', 'c_cruiser', 'c_escort', 'c_science', 'c_freighter', 'c_starbase', 'k_raider', 'n_post',
-      'badge_uesc', 'badge_mars', 'badge_fang', 'badge_solancy', 'badge_solace', 'icon_post', 'logo_insignia', 'planet_c103_0', 'planet_jovian_1', 'planet_c102_1', 'boom',
+      'logo_uespace', 'badge_uesc', 'badge_mars', 'badge_fang', 'badge_solancy', 'badge_solace', 'icon_post', 'logo_insignia', 'planet_c103_0', 'planet_jovian_1', 'planet_c102_1', 'boom',
       'portrait_virell', 'portrait_kade', 'portrait_lyra', 'portrait_kora', 'portrait_solace', 'portrait_talon']) A[k] = img(k);
     let W = 480, K = 1;
     const fit = () => {
@@ -130,8 +151,9 @@ export function playHistory(): Promise<void> {
     };
     const narrate = (sh: Shot) => {
       if (!sh.lines.length) return;
-      const per = (sh.dur - 1) / sh.lines.length, li = Math.min(sh.lines.length - 1, Math.floor(t / per)), lt = t - li * per;
-      const line = sh.lines[li], shown = line.slice(0, Math.floor(lt * 42));
+      let li = 0, t0 = 0;
+      while (li < sh.lines.length - 1 && t >= t0 + lineTime(sh.lines[li])) { t0 += lineTime(sh.lines[li]); li++; }
+      const lt = t - t0, line = sh.lines[li], shown = line.slice(0, Math.floor(lt * 42));
       const port = sh.who ? A['portrait_' + sh.who] : null;
       const bx = 10, bh = 58, by = H - bh - 8, tx = port ? bx + 64 : bx + 12;
       g.fillStyle = 'rgba(0,0,0,0.8)'; g.fillRect(bx, by, W - 20, bh);
@@ -164,6 +186,7 @@ export function playHistory(): Promise<void> {
           ship(i % 2 ? 'c_freighter' : 'c_carrier', 0, x, y, i % 2 ? 1 : 0.8);
         }
         ship('c_starbase', 0, W * 0.2, H * 0.4, 1.4);
+        pic('logo_uespace', W * 0.36 - 35, 22, 70, 70, Math.min(1, Math.max(0, (t - 1) / 1.5)));
       } else if (n === 'lab') {
         q.fillStyle = '#04060a'; q.fillRect(0, 0, W, H);
         for (let x = 0; x < W; x += 16) { q.fillStyle = x % 32 ? '#0a1018' : '#0d1520'; q.fillRect(x, 0, 1, H); }
@@ -187,8 +210,24 @@ export function playHistory(): Promise<void> {
       } else if (n === 'fracture') {
         sky(0.6);
         const a = Math.min(1, t / 2);
-        pic('badge_uesc', W / 2 - 35, H * 0.18, 70, 70, Math.max(0.15, 1 - t / 4));
-        if (t > 1.5) { q.strokeStyle = '#ff6a5e'; q.lineWidth = 2; q.beginPath(); q.moveTo(W / 2 - 30, H * 0.18 + 5); q.lineTo(W / 2 + 4, H * 0.18 + 40); q.lineTo(W / 2 - 6, H * 0.18 + 70); q.stroke(); q.lineWidth = 1; }
+        // the UE-Space mark splits down the middle and the halves drift apart and fade
+        const lg = A.logo_uespace, cx = W / 2, cy = H * 0.18 + 35, sz = 70;
+        if (ok(lg)) {
+          const sp = Math.max(0, t - 1.5), gap = sp * sp * 4, tilt = sp * 0.05, a = Math.max(0, 1 - Math.max(0, t - 3) / 2.5);
+          const shake = t > 1.2 && t < 1.6 ? Math.round((rnd(Math.floor(t * 40)) - 0.5) * 4) : 0;
+          q.globalAlpha = a;
+          for (const side of [-1, 1]) {
+            q.save(); q.translate(cx + side * gap + shake, cy + gap * 0.3); q.rotate(side * tilt);
+            q.beginPath();   // jagged crack down the centre
+            if (side < 0) { q.moveTo(-sz / 2, -sz / 2); q.lineTo(2, -sz / 2); q.lineTo(-3, -12); q.lineTo(4, 4); q.lineTo(-2, 18); q.lineTo(3, sz / 2); q.lineTo(-sz / 2, sz / 2); }
+            else { q.moveTo(sz / 2, -sz / 2); q.lineTo(2, -sz / 2); q.lineTo(-3, -12); q.lineTo(4, 4); q.lineTo(-2, 18); q.lineTo(3, sz / 2); q.lineTo(sz / 2, sz / 2); }
+            q.closePath(); q.clip();
+            q.drawImage(lg, -sz / 2, -sz / 2, sz, sz);
+            q.restore();
+          }
+          if (t > 1.2 && t < 2.2) { q.fillStyle = '#ffd0c0'; for (let i = 0; i < 6; i++) q.fillRect(Math.round(cx + (rnd(i + 40) - 0.5) * 10 + (rnd(i) - 0.5) * gap * 3), Math.round(cy + (rnd(i + 7) - 0.5) * 60), 1, 1); }
+          q.globalAlpha = 1;
+        }
         if (t > 4) { pic('badge_mars', W * 0.22, H * 0.34, 64, 64, Math.min(1, (t - 4) / 1)); }
         if (t > 5.5) { pic('icon_post', W * 0.72, H * 0.34, 64, 64, Math.min(1, (t - 5.5) / 1)); }
         void a;
@@ -277,11 +316,11 @@ export function playHistory(): Promise<void> {
         const a = Math.min(1, Math.max(0, (t - 0.8) / 1.2)) * Math.min(1, (sh.dur - t) / 0.8);
         text('THE LUMEN WARS', W / 2, H / 2 - 30, 16, '#9db6ff', 'center', a);
         text('WHAT CAME BEFORE', W / 2, H / 2 + 4, 34, '#ffcc66', 'center', a);
-        text('from the novels The Marauder\'s Blade and Shadows of Callirrhoe by Dave Harris', W / 2, H / 2 + 30, 12, '#f5e6d0', 'center', a * 0.9);
+        text('from the novels The Marauder\'s Blade and Shadows of Callirrhoe by David Novak', W / 2, H / 2 + 30, 12, '#f5e6d0', 'center', a * 0.9);
       } else if (sh.name === 'end') {
         const a = Math.min(1, t / 1.5) * Math.min(1, (sh.dur - t) / 0.8);
-        text('But echoes always remain…', W / 2, t < 6 ? H / 2 : 40, 22, '#c99cf2', 'center', t < 5.5 ? a : Math.min(a, 1 - (t - 5.5) / 0.6) + (t > 6.1 ? Math.min(1, (t - 6.1)) : 0));
-        if (t > 7.4) text('2240 · TEN YEARS AFTER CHARON', W / 2, H - 40, 14, '#ffcc66', 'center', Math.min(1, (t - 7.4)) * a);
+        text('But echoes of Solace always remain…', W / 2, t < 6 ? H / 2 : 40, 22, '#c99cf2', 'center', t < 5.5 ? a : Math.min(a, 1 - (t - 5.5) / 0.6) + (t > 6.1 ? Math.min(1, (t - 6.1)) : 0));
+        if (t > 7.4) text('2240 · TEN YEARS AFTER THE FALL OF SOLACE', W / 2, H - 40, 14, '#ffcc66', 'center', Math.min(1, (t - 7.4)) * a);
       }
     };
     const draw = () => {

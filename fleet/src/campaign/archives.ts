@@ -37,9 +37,15 @@ const CHARACTERS: { id: string; name: string; role: string; bio: string }[] = [
   { id: 'solace', name: 'Solace', role: 'Rogue intelligence', bio: 'Born from the ECHO shards and fed by the Heart of Nyx. Driven into the sun in 2210, burned out on Charon in 2230. The archives say it is gone.' },
 ];
 
+const ERAS: { year: string; title: string; note: string; ids: string[] }[] = [
+  { year: '2210', title: 'The Marauder\'s Blade', note: 'The fall of UE-Space and the first war against Solace.', ids: ['kade', 'lyra', 'virell', 'kora', 'solace'] },
+  { year: '2230', title: 'Shadows of Callirrhoe', note: 'Twenty years on: Penal Station K-7, Callirrhoe and the burning of Charon. Lyra Voss returns.', ids: ['talon', 'nico'] },
+  { year: '2240', title: 'The Lumen Wars', note: 'The present day. A new Earth fleet, a new alien people, and the Heart of Nyx.', ids: ['calder', 'hale', 'korrath'] },
+];
+
 const POWERS: { badge: string; name: string; col: string; text: string }[] = [
   { badge: 'badge_uesc', name: 'United Earth Space Command', col: '#9db6ff', text: 'Founded in 2231 from the ruins of UE-Space by the Solar Council. Patrols, rescue, science and defence: the shield of humanity, and the keeper of the Lumen programme.' },
-  { badge: 'insignia_small', name: 'UE-Space (dissolved)', col: '#a89a86', text: 'The corporation that held the system together after the Jupiter Civil War. Its secret AI experiments gave birth to Solace. Broken up in 2210.' },
+  { badge: 'badge_uespace', name: 'UE-Space (dissolved)', col: '#ff5a44', text: 'The corporation that held the system together after the Jupiter Civil War. Its secret AI experiments gave birth to Solace. Broken up in 2210.' },
   { badge: 'badge_mars', name: 'Mars Free States', col: '#ff9e5e', text: 'Independent since 2211. Proud, prickly and armed with railguns. Trades with Earth, trusts it rather less.' },
   { badge: 'icon_post', name: 'Belt Trade Alliance', col: '#e0c890', text: 'Free colonies scattered among the asteroids, with their own ports and their own rules.' },
   { badge: 'badge_fang', name: 'Black Fang', col: '#ff6a5e', text: 'A smuggling syndicate in the Belt. To the UESC, criminals. To the Belt, sometimes the only ones who answer a call.' },
@@ -95,8 +101,10 @@ export class Archives {
           : `<div class="ac locked"><span class="pl">?</span><b>${esc(c.title.replace(/[A-Za-z]/g, '█').slice(0, 22))}</b><span>Locked · ${esc(c.sub)}</span></div>`).join('')}</div>`;
       body.querySelectorAll<HTMLButtonElement>('[data-ci]').forEach(b => b.onclick = () => list[+b.dataset.ci!].play());
     } else if (this.tab === 'people') {
-      body.innerHTML = `<div class="apeople">${CHARACTERS.map(c => `<div class="acard"><span class="cport" style="background-image:url(${ASSETS['portrait_' + c.id]})"></span>
-        <div><h3>${esc(c.name)}</h3><p class="tg">${esc(c.role)}</p><p>${esc(c.bio)}</p></div></div>`).join('')}</div>`;
+      const card = (c: typeof CHARACTERS[number]) => `<div class="acard"><span class="cport" style="background-image:url(${ASSETS['portrait_' + c.id]})"></span>
+        <div><h3>${esc(c.name)}</h3><p class="tg">${esc(c.role)}</p><p>${esc(c.bio)}</p></div></div>`;
+      body.innerHTML = ERAS.map(e => `<div class="aera"><h3 class="ah"><span class="yr">${esc(e.year)}</span> ${esc(e.title)}</h3><p class="anote">${esc(e.note)}</p>
+        <div class="apeople">${e.ids.map(id => CHARACTERS.find(c => c.id === id)!).map(card).join('')}</div></div>`).join('');
     } else if (this.tab === 'powers') {
       body.innerHTML = `<div class="apeople">${POWERS.map(f => `<div class="acard pw"><img src="${ASSETS[f.badge]}" alt="">
         <div><h3 style="color:${f.col}">${esc(f.name)}</h3><p>${esc(f.text)}</p></div></div>`).join('')}</div>`;

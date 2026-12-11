@@ -1,5 +1,6 @@
 // Chapter 1: Shining Fleet. Four UESC missions that teach the game and sell UESC as the heroes.
 // Each mission: who is in the battle, a briefing scene, a setup (spawns, before the map is drawn) and a script.
+import { audio } from '../audio/audio';
 import type { SetupPlayer } from '../game/data';
 import type { Unit } from '../game/World';
 import type { Director } from './director';
@@ -217,7 +218,7 @@ const m101: MissionDef = {
     void (async () => {
       await d.until(() => !w.get(rD.id) || rD.hull < rD.def.hull * 0.75);
       if (w.get(rD.id)) { rD.hull = Math.min(rD.hull, rD.def.hull * 0.29); }
-      await d.say('raider', 'You took our claims, you—', 1.2);
+      await d.beat('RAIDER GUNBOAT · LAST TRANSMISSION', [['raider', 'You took our claims, you—'], ['calder', 'Claims? What claims? …Signal\'s gone.']], w.get(rD.id) ? { x: rD.x, y: rD.y } : null);
       d.w.log('Signal lost.', 'note');
       d.unmark('rD');
     })().catch(() => {});
@@ -333,11 +334,11 @@ const m102: MissionDef = {
         scanT += dt / 6;
         if (!d.getMark('core')) d.mark({ id: 'core', kind: 'scan', x: post.x, y: post.y, r: 90, col: 0xc99cf2, label: 'SCANNING CORE', prog: 0 });
         const m = d.getMark('core'); if (m) m.prog = scanT;
-        if (scanT >= 1) { d.complete('scan'); d.unmark('core'); d.radio('calder', 'The core\'s… resonating. Like it\'s listening to something.'); }
+        if (scanT >= 1) { d.complete('scan'); d.unmark('core'); d.beatLater('KESSLER DEEP · CORE SCAN', [['calder', 'The core\'s… resonating. Like it\'s listening to something.']], { x: post.x, y: post.y }); }
       }
       if (saved > 0 && !firstSaid) {
         firstSaid = true;
-        d.chatter([['foreman', 'It was the crystal. It started singing at night. Then the tugs stopped answering.'], ['calder', 'Singing?'], ['foreman', 'You\'ll think I\'m mad. You\'d have heard it too.']]);
+        d.beatLater('FIRST SURVIVORS ABOARD', [['foreman', 'It was the crystal. It started singing at night. Then the tugs stopped answering.'], ['calder', 'Singing?'], ['foreman', 'You\'ll think I\'m mad. You\'d have heard it too.']], { x: post.x, y: post.y });
       }
     });
     d.failIf(() => saved + (4 - done.size) * 15 < 40, 'Too few miners are left alive to reach forty.');
@@ -347,7 +348,7 @@ const m102: MissionDef = {
     const wave = (pts: [number, number][]) => { for (const [x, y] of pts) { const u = d.spawn('u_drone', 1, x, y, 0, undefined, true); u.order = { t: 'amove', x: 1450, y: 850 }; } };
     wave([[2280, 470], [2330, 560]]);
     w.explore(2300, 510, 140);
-    await d.say('calder', 'Contacts, bearing zero-four-zero. No transponders. They\'re not answering hails.');
+    await d.beat('UNKNOWN CONTACTS', [['calder', 'Contacts, bearing zero-four-zero. No transponders. They\'re not answering hails.']], { x: 2300, y: 520 });
     d.prompt('Unknown ships! Keep your warships between them and the Grace. The Grace mends hulls and crews near her.');
     await d.wait(10); d.prompt(null);
     await d.until(() => saved >= 40);
@@ -355,9 +356,18 @@ const m102: MissionDef = {
     const ev = d.spawn('c_evac', 2, 2300, 900, Math.PI, 'Lifeline', true);
     d.hero(ev, 'The Lifeline');
     w.explore(2300, 900, 200);
-    await d.say('lifeline', 'Lifeline on station. Send the survivors over. Our drives need three minutes to spin up for the jump.');
-    d.objective('evac', 'Protect the Lifeline until it jumps');
     d.mark({ id: 'ev', kind: 'ring', x: 0, y: 0, r: 40, unit: ev.id, col: 0x9db6ff, label: 'LIFELINE' });
+    // cutscene: fly the camera out to the Lifeline on the far right, so the player knows where she is and what to guard
+    const back = { x: d.s.view.x + d.s.view.w / 2, y: d.s.view.y + d.s.view.h / 2 };
+    d.cinema(true, 'EVACUATION SHIP LIFELINE');
+    await d.camera(2300, 900, 2.4, 2);
+    await d.say('lifeline', 'Lifeline on station. Send the survivors over. Our drives need three minutes to spin up for the jump.');
+    await d.say('calder', 'That\'s our ride home. She sits out here on the eastern edge until she jumps. Nothing touches her.');
+    await d.camera(back.x, back.y, 1.8);
+    d.cinema(false);
+    d.objective('evac', 'Protect the Lifeline until it jumps');
+    d.prompt('The <b>Lifeline</b> waits on the far right of the map, in the blue ring. Keep your warships near her until the jump timer runs out.');
+    d.waitReal(10).then(() => d.prompt(null), () => { /* mission over */ });
     d.timer = { end: w.time + 180, label: 'Jump in' };
     await d.wait(20);
     wave([[1400, 260], [1480, 240], [1560, 270]]);
@@ -372,9 +382,7 @@ const m102: MissionDef = {
     await d.say('lifeline', 'Jumping. Every miner you saved is aboard. Thank you, Resolute.');
     // the drones simply leave
     for (const u of w.units) if (u.side === 1 && !u.dead) vanish(d, u);
-    await d.say('calder', 'Admiral, those ships had no crews. Nothing human was flying them.');
-    await d.say('hale', 'Storm interference and shock, Commander. Log it and move on.');
-    await d.say('calder', '…Aye, Admiral.');
+    await d.beat('UESC COMMAND CHANNEL', [['calder', 'Admiral, those ships had no crews. Nothing human was flying them.'], ['hale', 'Storm interference and shock, Commander. Log it and move on.'], ['calder', '…Aye, Admiral.']], R() ? { x: R()!.x, y: R()!.y } : null);
     await d.waitReal(0.6);
     d.win(saved >= 60 && d.isDone('scan') ? 3 : saved >= 50 ? 2 : 1, `${saved} of the 60 miners are safe aboard the Lifeline.`);
   },
@@ -383,9 +391,9 @@ const m102: MissionDef = {
 // ================================================================== 1.03 Survey Sweep
 const m103: MissionDef = {
   id: '1.03', chapter: 1, title: 'Survey Sweep', map: 'c103', place: 'jupiter',
-  blurb: 'The signal from Kessler Deep never stopped. Send the scout Lantern through the Jovian moons and find where it is coming from.',
+  blurb: 'The signal from Kessler Deep never stopped. Send the scout ship UESC Lantern through the Jovian moons, drop sensor buoys at three probe points, and find where it is coming from.',
   teaches: 'Scanning, sensor buoys as probes, and staying out of sight',
-  rules: '1 star: finish. 2 stars: the Lantern is never spotted. 3 stars: that, and the derelict\'s log recovered.',
+  rules: '1 star: finish. 2 stars: the UESC Lantern is never spotted. 3 stars: that, and the derelict\'s log recovered.',
   players: [
     { species: 'uesc', colour: UESC, team: 0, human: true },
     { species: 'solace', colour: UNKNOWN, team: 1, human: false, name: 'Unidentified' },
@@ -395,8 +403,8 @@ const m103: MissionDef = {
     bg: 'bridge', loc: 'UESC RESOLUTE · BRIDGE · JOVIAN SURVEY ZONE', left: 'calder', right: 'hale', lines: [
       { who: 'calder', text: 'Admiral, the signal from Kessler Deep didn\'t stop when the drones did. It\'s still transmitting. From somewhere past Jupiter.' },
       { who: 'hale', text: '…Then find it. Quietly.' },
-      { who: 'hale', text: 'Keep the Resolute at the edge of the survey zone. Send the scout Lantern in, remotely. Whatever is out there doesn\'t need to see a cruiser.' },
-      { who: 'calder', text: 'Scan the four great moons, drop probes to triangulate, and bring her home. Understood.' },
+      { who: 'hale', text: 'Keep the Resolute at the edge of the survey zone. Take our scout ship, the UESC Lantern, in yourself. Whatever is out there doesn\'t need to see a cruiser.' },
+      { who: 'calder', text: 'I\'ll beam across and take her in myself. Scan the four great moons, and drop a sensor buoy at each of the three probe points so we can triangulate. Then bring her home. Understood.' },
     ],
   },
   setup(d) {
@@ -404,7 +412,7 @@ const m103: MissionDef = {
     w.epoch = 2240.150; w.buildLimit = []; w.researchLimit = []; w.epochRate = 0.00002;
     const r = d.spawn('c_cruiser', 2, 270, 800, 0, 'UESC Resolute');
     r.stance = 'hold';
-    const l = d.spawn('c_science', 0, 380, 800, 0, 'Lantern');
+    const l = d.spawn('c_science', 0, 380, 800, 0, 'UESC Lantern');
     l.buoys = 5; l.power = 'speed';
     d.flags.resolute = r.id; d.flags.lantern = l.id;
     const der = d.spawn('c_tug', 2, 2700, 1190, 2.2, 'UE-Space Wayfarer');
@@ -427,7 +435,7 @@ const m103: MissionDef = {
     const der = w.get(d.flags.derelict as number)!;
     const derAt = { x: der.x, y: der.y };
     d.every(() => { der.x = derAt.x; der.y = derAt.y; });
-    d.hero(L()!, 'The Lantern');
+    d.hero(L()!, 'The UESC Lantern');
     const DET = 110;
     for (const u of drones) d.mark({ id: 'det' + u.id, kind: 'detect', x: 0, y: 0, r: DET, unit: u.id });
     let spotted = 0; const chase = new Map<number, number>();
@@ -449,17 +457,39 @@ const m103: MissionDef = {
       }
     });
     await d.wait(0.5);
-    await d.say('calder', 'Lantern, you have the helm. Nice and quiet.');
+    // Calder beams across from the Resolute to the Lantern: from here on, the player is flying her
+    {
+      const l = L()!;
+      d.cinema(true, 'UESC RESOLUTE · TRANSPORTER ROOM');
+      await d.camera((res.x + l.x) / 2, l.y, 1.2, 3);
+      await d.say('calder', 'Number One, you have the Resolute. Hold her here at the edge of the zone. I\'m taking the Lantern in myself.');
+      await d.say('calder', 'Transporter room. One to beam across. Energise.');
+      w.fx.transfers.push({ from: res.id, to: l.id, t: w.time, side: 0 });
+      audio.play('transfer');
+      await d.waitReal(1.6);
+      w.fx.floaters.push({ x: l.x, y: l.y - l.def.radius - 10, t: w.time, text: 'CALDER ABOARD', color: '#9dffb0' });
+      await d.waitReal(0.8);
+      await d.say('calder', 'Calder aboard the UESC Lantern. I have the helm. Nice and quiet, everyone.');
+      d.cinema(false);
+      d.s.select([l.id]);
+    }
+    await d.say('lantern', 'Lantern here. Five sensor buoys aboard. Drop one on each probe point and we can triangulate the signal.');
     // scans and probes
     const moons = w.planets.map((p, i) => ({ i, p, prog: 0 }));
     const probes = [{ x: 1250, y: 750 }, { x: 1850, y: 800 }, { x: 2350, y: 650 }].map((p, i) => ({ ...p, i, done: false }));
     d.objective('scan', 'Scan the four great moons'); d.count('scan', '0/4');
-    d.objective('probe', 'Drop sensor buoys at the three probe points'); d.count('probe', '0/3');
-    d.objective('quiet', 'Never let the Lantern be spotted', true);
+    d.objective('probe', 'Drop a sensor buoy on each of the 3 probe points'); d.count('probe', '0/3');
+    d.objective('quiet', 'Never let the UESC Lantern be spotted', true);
     for (const m of moons) d.mark({ id: 'moon' + m.i, kind: 'scan', x: m.p.x, y: m.p.y, r: m.p.r + 70, col: 0x8ce0ff, label: `SCAN ${m.p.name.toUpperCase()}`, prog: 0 });
-    for (const p of probes) d.mark({ id: 'probe' + p.i, kind: 'beacon', x: p.x, y: p.y, r: 28, col: 0x9db6ff, label: 'PROBE POINT' });
+    for (const p of probes) d.mark({ id: 'probe' + p.i, kind: 'beacon', x: p.x, y: p.y, r: 28, col: 0x9db6ff, label: 'PROBE POINT · DROP BUOY' });
     d.timer = { end: w.time + 480, label: 'Signal window' };
-    d.prompt(`Fly the <b>Lantern</b> into each moon's scan ring and stay there. Keep clear of the red detection rings. Her power is set to Engines, so she can outrun them if she's seen.`);
+    // first, show the player the three probe points, so the buoy job is clear from the start
+    d.cinema(true, 'PROBE POINTS');
+    for (const p of probes) { await d.camera(p.x, p.y, 1.3, 2); await d.waitReal(0.5); }
+    await d.say('calder', 'Three probe points, marked in blue. Fly the Lantern onto each one and drop a sensor buoy. Scan the moons on the way.');
+    await d.camera(L()!.x + 200, L()!.y, 1.6);
+    d.cinema(false);
+    d.prompt(`Your two jobs: fly the <b>UESC Lantern</b> into each moon's <b>scan ring</b> and stay there, and drop a <b>sensor buoy</b> on each blue <b>probe point</b> (${touch() ? 'tap <b>Buoy</b> on her ship card' : 'press <kbd>B</kbd>'}). Keep clear of the red detection rings.`, '[data-k="buoyBtn"]');
     let foundDer = false, derT = 0, saidProbe = false;
     d.every(dt => {
       const l = L(); if (!l) return;
@@ -474,41 +504,39 @@ const m103: MissionDef = {
       d.count('scan', `${moons.filter(m => m.prog >= 1).length}/4`);
       for (const p of probes) {
         if (p.done) continue;
-        if (w.units.some(u => u.side === 0 && u.def.role === 'buoy' && Math.hypot(u.x - p.x, u.y - p.y) < 48)) { p.done = true; d.unmark('probe' + p.i); w.log('Probe in place.', 'good'); }
+        if (w.units.some(u => u.side === 0 && u.def.role === 'buoy' && Math.hypot(u.x - p.x, u.y - p.y) < 48)) { p.done = true; d.unmark('probe' + p.i); w.log('Probe in place.', 'good'); saidProbe = false; d.prompt(null); }
       }
       d.count('probe', `${probes.filter(p => p.done).length}/3`);
       if (!saidProbe && Math.min(...probes.filter(p => !p.done).map(p => Math.hypot(l.x - p.x, l.y - p.y)), 999) < 90) {
         saidProbe = true;
-        d.prompt(touch() ? 'Stop on the probe point, then tap <b>Buoy</b> on the Lantern\'s ship card.' : 'Stop on the probe point, then press <kbd>B</kbd> (or Buoy on the ship card) to drop a sensor buoy.');
+        d.prompt(touch() ? 'Probe point! Stop on it, then tap <b>Buoy</b> on the UESC Lantern\'s ship card to drop a sensor buoy.' : 'Probe point! Stop on it, then press <kbd>B</kbd> (or <b>Buoy</b> on the ship card) to drop a sensor buoy.', '[data-k="buoyBtn"]');
       }
-      if (!foundDer && w.visibleTo(0, der)) {
+      if (!foundDer && Math.hypot(l.x - der.x, l.y - der.y) < l.def.sensor) {   // the derelict counts as friendly, so test the Lantern's own sensor range
         foundDer = true;
         d.objective('der', 'Scan the old derelict hidden in the rocks', true);
         d.mark({ id: 'der', kind: 'scan', x: der.x, y: der.y, r: 60, col: 0xf5c77e, label: 'DERELICT', prog: 0 });
-        d.radio('lantern', 'Faint return in the rocks. Old hull. UE-Space registry. Thirty years cold.');
+        d.beatLater('UNKNOWN RETURN', [['lantern', 'Faint return in the rocks. Old hull. UE-Space registry. Thirty years cold.']], { x: der.x, y: der.y });
       }
       if (foundDer && !d.isDone('der') && Math.hypot(l.x - der.x, l.y - der.y) < 60) {
         derT += dt / 4; const mk = d.getMark('der'); if (mk) mk.prog = derT;
         if (derT >= 1) {
           d.complete('der'); d.unmark('der');
-          d.chatter([['lantern', 'Nav log recovered. Last destination: UE-Space deepwatch station, NYX POINT.'], ['calder', 'Nyx Point. Where we found the Lumen. Thirty years before we found it.']]);
+          d.beatLater('UE-SPACE WAYFARER · NAV LOG', [['lantern', 'Nav log recovered. Last destination: UE-Space deepwatch station, NYX POINT.'], ['calder', 'Nyx Point. Where we found the Lumen. Thirty years before we found it.']], { x: der.x, y: der.y });
         }
       }
     });
     d.failIf(() => !!d.timer && w.time > d.timer.end, 'The signal window closed before the sweep was done.');
     await d.until(() => moons.every(m => m.prog >= 1) && probes.every(p => p.done));
     d.timer = null; d.complete('scan'); d.complete('probe'); d.prompt(null);
-    await d.say('lantern', 'Triangulation complete. Source: beyond the orbit of Neptune. Catalogue match: NYX POINT.');
-    await d.say('calder', 'Whatever was talking at Kessler Deep, it\'s talking from out there.');
-    await d.say('hale', 'Nyx Point. Good work, Commander. That area is now restricted. I\'ll take it from here.');
-    d.objective('home', 'Bring the Lantern home to the Resolute');
+    await d.beat('SIGNAL TRIANGULATED', [['lantern', 'Triangulation complete. Source: beyond the orbit of Neptune. Catalogue match: NYX POINT.'], ['calder', 'Whatever was talking at Kessler Deep, it\'s talking from out there.'], ['hale', 'Nyx Point. Good work, Commander. That area is now restricted. I\'ll take it from here.']], L() ? { x: L()!.x, y: L()!.y } : null);
+    d.objective('home', 'Bring the UESC Lantern home to the Resolute');
     d.mark({ id: 'home', kind: 'beacon', x: res.x, y: res.y, r: 80, col: 0x7dff7a, label: 'RESOLUTE' });
     await d.until(() => d.near(L(), res.x, res.y, 95));
     d.complete('home'); d.unmark('home');
     if (!spotted) d.complete('quiet'); else d.failObj('quiet');
-    await d.say('calder', 'Lantern\'s aboard. Restricted, he says. Restricted from who?');
+    await d.beat('UESC RESOLUTE', [['calder', 'Lantern\'s docked, and I\'m back aboard the Resolute. Restricted, he says. Restricted from who?']], { x: res.x, y: res.y });
     await d.waitReal(0.6);
-    d.win(1 + (spotted ? 0 : 1) + (!spotted && d.isDone('der') ? 1 : 0), spotted ? 'The signal is traced to Nyx Point, though the Lantern was seen.' : 'The signal is traced to Nyx Point, and nobody saw you coming.');
+    d.win(1 + (spotted ? 0 : 1) + (!spotted && d.isDone('der') ? 1 : 0), spotted ? 'The signal is traced to Nyx Point, though the UESC Lantern was seen.' : 'The signal is traced to Nyx Point, and nobody saw you coming.');
   },
 };
 
@@ -630,8 +658,7 @@ const m104: MissionDef = {
     chase(d, cv, () => convoy.find(c => !c.dead && c.side === 2));
     w.explore(1700, 600, 360);
     d.mark({ id: 'half', kind: 'ring', x: 1700, y: 600, r: 300, col: 0xe8636a, label: 'AMBUSH' });
-    await d.say('convoy', 'Contacts north and south of the halfway beacon! That\'s a Vigil-class cruiser with them!');
-    await d.say('calder', 'One of ours? …They must have taken it off a scrapyard. Same guns, same Stasis Lance. Watch yourselves.');
+    await d.beat('AMBUSH AT THE HALFWAY BEACON', [['convoy', 'Contacts north and south of the halfway beacon! That\'s a Vigil-class cruiser with them!'], ['calder', 'One of ours? …They must have taken it off a scrapyard. Same guns, same Stasis Lance. Watch yourselves.']], { x: 1680, y: 620 }, 0.65);
     await d.until(() => gone(d, [...amb2.map(u => u.id), cv.id]));
     d.unmark('half'); halt = false; issued = -1;
     await d.say('convoy', 'Lane\'s clear. Earth is in sight. Oh, look at her.');

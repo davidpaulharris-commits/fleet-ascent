@@ -19,7 +19,7 @@ export const CAST: Record<string, Speaker> = {
   raider: { name: 'Raider', title: 'unregistered gunboat', tone: 'raider', static: 'NO ID' },
   foreman: { name: 'Foreman Dace', title: 'Kessler Deep', tone: 'civil', static: 'AUDIO ONLY' },
   lifeline: { name: 'Lifeline', title: 'evacuation transport', tone: 'uesc', static: 'AUDIO ONLY' },
-  lantern: { name: 'Lantern', title: 'remote telemetry', tone: 'uesc', static: 'TELEMETRY' },
+  lantern: { name: 'UESC Lantern', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
   engineer: { name: 'Engineering', title: 'UESC Resolute', tone: 'uesc', static: 'INTERNAL' },
   olympus: { name: 'Olympus Control', title: 'Earth orbit', tone: 'uesc', static: 'OLYMPUS' },
   convoy: { name: 'Convoy lead', title: 'Lumen freighter Dawnward', tone: 'civil', static: 'AUDIO ONLY' },

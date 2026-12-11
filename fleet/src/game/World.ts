@@ -645,6 +645,8 @@ export class World {
     this.onCondition?.(c, V);
   }
 
+  /** Temporary sight lines, e.g. a campaign cutscene showing the player where enemies are. */
+  peeks: { x: number; y: number; r: number; side: Side }[] = [];
   computeVis(quiet = false) {
     const teams = new Map<number, { x: number; y: number; r: number }[]>();
     for (const u of this.units) {
@@ -654,6 +656,7 @@ export class World {
       teams.get(t)!.push({ x: u.x, y: u.y, r: u.disabled ? Math.min(60, u.def.sensor) : u.def.sensor });
     }
     for (const p of this.planets) if (p.owner !== NEUTRAL) { const t = this.team(p.owner); if (!teams.has(t)) teams.set(t, []); teams.get(t)!.push({ x: p.x, y: p.y, r: 170 }); }
+    for (const k of this.peeks) { const t = this.team(k.side); if (!teams.has(t)) teams.set(t, []); teams.get(t)!.push({ x: k.x, y: k.y, r: k.r }); }
     const sets = new Map<number, Set<number>>();
     for (const [t, eyes] of teams) {
       const set = new Set<number>();

@@ -653,7 +653,7 @@ export class Hud {
     $('#spdPause').classList.toggle('on', w.paused);
     $$('[data-spd]').forEach(b => b.classList.toggle('on', !w.paused && +b.dataset.spd! === s.speed));
     // pause box
-    const showPause = w.paused && w.winner === null && !this.menuOpen && !$('.screen.show');
+    const showPause = w.paused && !s.locked && w.winner === null && !this.menuOpen && !$('.screen.show');
     $('#pausebox').style.display = showPause ? 'flex' : 'none';
     // mode banner
     const sp = p.sp;

@@ -177,9 +177,9 @@ export function playIntro(): Promise<void> {
         if (ok(A.orbit)) { g.globalAlpha = 0.35; g.drawImage(A.orbit, (W - 320 * sc) / 2, (H - 180 * sc) / 2, 320 * sc, 180 * sc); g.globalAlpha = 1; }
         const a = Math.min(1, t / 0.8);
         if (ok(A.badge)) { g.globalAlpha = a; g.drawImage(A.badge, W / 2 - 35, 46, 70, 70); g.globalAlpha = 1; }
-        text('EPISODE 1', W / 2, 142, 16, '#9db6ff', 'center', a);
-        text('SHINING FLEET', W / 2, 176, 40, '#ffcc66', 'center', Math.min(1, Math.max(0, (t - 0.6) / 0.8)));
-        text('Mission 1.01 · First Command', W / 2, 200, 13, '#f5e6d0', 'center', Math.min(1, Math.max(0, (t - 1.6) / 0.8)));
+        text('CHAPTER 1: SHINING FLEET', W / 2, 142, 16, '#9db6ff', 'center', a);
+        text('FIRST COMMAND', W / 2, 176, 40, '#ffcc66', 'center', Math.min(1, Math.max(0, (t - 0.6) / 0.8)));
+        text('Episode 1 · Mission 1.01', W / 2, 200, 13, '#f5e6d0', 'center', Math.min(1, Math.max(0, (t - 1.6) / 0.8)));
         fade(1 - t / 0.6);
         fade((t - (s.dur - 1)) / 1);
       }

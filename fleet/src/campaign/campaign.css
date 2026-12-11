@@ -36,6 +36,7 @@
 .m-prompt .t kbd { font: inherit; color: #000; background: var(--tan); border-radius: 5px; padding: 0 5px; }
 @keyframes pin { from { transform: translateY(-12px); opacity: 0; } }
 body.mission #log { display: none; }
+body.mission #super { display: none; }   /* no superweapon in story missions */
 .tut-hl { outline: 3px solid var(--gold) !important; outline-offset: 2px; animation: tuthl 0.8s steps(1) infinite; position: relative; z-index: 5; }
 @keyframes tuthl { 50% { outline-color: #fff; } }
 
@@ -179,6 +180,9 @@ body.cine .m-skip { display: block; }
 #archives .ac b { font-size: 19px; } #archives .ac span:last-child { color: var(--dim); font-size: 15px; }
 #archives .ac.locked { background: #000; border-color: #2a2432; cursor: default; color: #3a3442; }
 #archives .ac.locked .pl, #archives .ac.locked span:last-child { color: #3a3442; }
+#archives .aera .ah .yr { color: var(--blue); margin-right: 6px; }
+#archives .aera .anote { margin: -2px 0 8px; font-size: 17px; opacity: .8; }
+#archives .aera:first-child .ah { margin-top: 0; }
 #archives .apeople { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 #archives .acard { display: flex; gap: 12px; background: #0b0f1c; border: 2px solid #2a3458; border-radius: 16px; padding: 10px 12px; }
 #archives .acard .cport { width: 96px; height: 96px; flex: none; }

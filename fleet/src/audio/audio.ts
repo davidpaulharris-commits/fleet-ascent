@@ -3,18 +3,18 @@
 // effects packed in src/assets/sfx.json. A recorded effect falls back to its synth version until it has loaded.
 // Browsers only allow sound after the first tap or key press, so nothing plays until unlock() runs.
 
-export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'none';
+export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
 import SFX_JSON from '../assets/sfx.json';
 const SFX = SFX_JSON as Record<string, string>;   // recorded effects, packed as data URLs (tools/pack_sfx.py)
-const TRACKS = { menu: ['music/menu.mp3'], nyx: ['music/nyx.mp3'], cine_uesc: ['music/cine_uesc.mp3'], cine_kharr: ['music/cine_kharr.mp3'],
+const TRACKS = { menu: ['music/menu.mp3'], nyx: ['music/nyx.mp3'], cine_uesc: ['music/cine_uesc.mp3'], cine_kharr: ['music/cine_kharr.mp3'], history: ['music/history.mp3'],
   battle_kharr: ['music/battle_kharr.mp3'], battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3'] };
 // recorded effects: sound name -> one or more files (picked at random), each with its own gain so they sit level
 // with each other and with the synth sounds. Loaded once audio is unlocked.
 type Sample = { f: string; g: number };
 const SAMPLES: Record<string, Sample[]> = {
-  red: [{ f: SFX.red_alert, g: 0.6 }],
+  red: [{ f: SFX.red_alert, g: 0.45 }],   // a touch quieter (Dave, v0.11.2)
   transfer: [{ f: SFX.teleport, g: 0.55 }],
   board: [{ f: SFX.teleport, g: 0.55 }],
   beam_uesc: [{ f: SFX.beam_uesc, g: 0.6 }],

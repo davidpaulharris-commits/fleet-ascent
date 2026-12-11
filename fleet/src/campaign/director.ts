@@ -127,6 +127,33 @@ export class Director {
     this.ui.captionText(caption ?? null);
   }
   get skipped() { return this.skipping; }
+  private beatChain: Promise<void> = Promise.resolve();
+  /** A story beat as a short cutscene: the battle pauses, the bars come down, the camera visits `at`,
+   *  the lines play, and the camera comes back to where the player was. Beats queue, never overlap. */
+  beat(caption: string, lines: [string, string][], at?: { x: number; y: number } | null, zoom?: number): Promise<void> {
+    const run = async () => {
+      if (this.over) return;
+      const back = { x: this.s.view.x + this.s.view.w / 2, y: this.s.view.y + this.s.view.h / 2, z: this.s.view.zoom };
+      const was = this.w.paused, sel = [...this.s.selected]; this.w.paused = true;
+      this.cinema(true, caption);
+      const peek = at ? { x: at.x, y: at.y, r: 440, side: this.w.me } : null;
+      if (peek) { this.w.peeks.push(peek); this.w.computeVis(true); }
+      try {
+        if (at) await this.camera(at.x, at.y, 1.4, zoom);
+        for (const [who, text] of lines) await this.say(who, text);
+        await this.waitReal(0.3);
+        if (at) await this.camera(back.x, back.y, 1.2, zoom ? back.z : undefined);
+      } finally {
+        if (peek) { this.w.peeks = this.w.peeks.filter(k => k !== peek); this.w.computeVis(true); }
+        if (!this.over) { this.cinema(false); if (!was) this.w.paused = false; this.s.select(sel.filter(id => this.w.get(id))); }
+      }
+    };
+    const p = this.beatChain.then(run);
+    this.beatChain = p.catch(() => {});
+    return p;
+  }
+  /** Fire-and-forget beat, for use inside every() callbacks. */
+  beatLater(caption: string, lines: [string, string][], at?: { x: number; y: number } | null, zoom?: number) { this.beat(caption, lines, at, zoom).catch(() => {}); }
 
   // ---------------------------------------------------------------- the end
   win(stars: number, reason: string) { this.end({ win: true, reason, stars, objectives: this.objs }); }

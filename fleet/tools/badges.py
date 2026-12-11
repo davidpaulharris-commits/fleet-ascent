@@ -373,7 +373,7 @@ def solancy(p):
 
 SPECIES = [("uesc", uesc), ("kharr", kharr), ("mars", mars), ("fang", fang), ("solace", solace), ("solancy", solancy)]
 
-if __name__ == "__main__" and "--round2" not in sys.argv:
+if __name__ == "__main__" and "--round2" not in sys.argv and "--uespace" not in sys.argv:
     for key, fn in SPECIES:
         p = PAL[key]
         for i, (name, layers) in enumerate(fn(p).items(), 1):
@@ -552,3 +552,141 @@ if __name__ == "__main__" and "--round2" in sys.argv:
     for j, im in enumerate(ims):
         sheet.alpha_composite(im.resize((210, 210), Image.NEAREST), ((j % 5) * 210, (j // 5) * 210))
     sheet.save("/tmp/r2.png")
+
+
+# ---------------------------------------------------------------------------------------------- UE-Space logo
+# The old corporation's mark (red "UE" in a square frame, "SPACE" underneath, on black), for the Archives card and
+# the history cinematic. Hand-built pixel letters, shaded like the badges above. Run:
+#     python3 tools/badges.py --uespace art_build      (then python3 tools/pack_assets.py)
+# Writes badge_uespace.png (70x70) and logo_uespace.png (140x140, same design at 2x).
+def uespace_logo(out_dir):
+    BAY = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 + 1 / 32
+
+    # Glyphs on a cell grid. '#' = filled cell, '/' '\' = chamfered corner cell.
+    UE = {
+        "U": ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "\\###/"],
+        "E": ["####", "#...", "#...", "#...", "###.", "#...", "#...", "#...", "#...", "####"],
+    }
+    SM = {
+        "S": ["/###", "#...", "####", "...#", "###/"],
+        "P": ["###\\", "#..#", "###/", "#...", "#..."],
+        "A": ["/##\\", "#..#", "####", "#..#", "#..#"],
+        "C": ["/###", "#...", "#...", "#...", "\\###"],
+        "E": ["####", "#...", "###.", "#...", "####"],
+    }
+    # For the chamfers: '/' at top-left keeps the bottom-right triangle, etc. We decide which
+    # triangle to keep from the cell's position in the glyph (it always faces outward).
+
+
+    def glyph(rows, cell):
+        h, w = len(rows), len(rows[0])
+        m = np.zeros((h * cell, w * cell), bool)
+        for r, line in enumerate(rows):
+            for c, ch in enumerate(line):
+                if ch == ".":
+                    continue
+                blk = np.ones((cell, cell), bool)
+                if ch in "/\\":
+                    yy, xx = np.mgrid[0:cell, 0:cell]
+                    top, left = r < h / 2, c < w / 2
+                    # cut the outward corner along a diagonal
+                    if top and left:
+                        blk = xx + yy >= cell - 1
+                    elif top and not left:
+                        blk = (cell - 1 - xx) + yy >= cell - 1
+                    elif not top and left:
+                        blk = xx + (cell - 1 - yy) >= cell - 1
+                    else:
+                        blk = (cell - 1 - xx) + (cell - 1 - yy) >= cell - 1
+                m[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] = blk
+        return m
+
+
+    def word(font, text, cell, gap):
+        gs = [glyph(font[ch], cell) for ch in text]
+        h = gs[0].shape[0]
+        w = sum(g.shape[1] for g in gs) + gap * (len(gs) - 1)
+        m = np.zeros((h, w), bool)
+        x = 0
+        for g in gs:
+            m[:, x:x + g.shape[1]] = g
+            x += g.shape[1] + gap
+        return m
+
+
+    def hx(h):
+        h = h.lstrip("#")
+        return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
+
+
+    RED_TOP, RED_MID, RED_BOT = hx("#ff5a44"), hx("#e3201b"), hx("#8a0c10")
+    HILITE, SHADE, DROP = hx("#ffa58a"), hx("#5c070b"), hx("#250203")
+    PLATE_IN, PLATE_OUT, RIM, RIM_HI = hx("#0a0a0c"), hx("#000000"), hx("#2b2b31"), hx("#4a4a54")
+
+
+    def build(k=1):
+        """k=1 -> 70x70 badge; k=2 -> 140x140, same layout with finer 1px shading."""
+        S = 70 * k
+        ink = np.zeros((S, S), bool)
+        # square frame
+        fo, fb = 42 * k, 3 * k
+        fx, fy = (S - fo) // 2, 6 * k
+        ink[fy:fy + fo, fx:fx + fo] = True
+        ink[fy + fb:fy + fo - fb, fx + fb:fx + fo - fb] = False
+        # UE monogram, centred in the frame
+        ue = word(UE, "UE", 3 * k, 3 * k)
+        uy, ux = fy + (fo - ue.shape[0]) // 2, fx + (fo - ue.shape[1]) // 2
+        ink[uy:uy + ue.shape[0], ux:ux + ue.shape[1]] |= ue
+        # SPACE underneath
+        sp = word(SM, "SPACE", 2 * k, 2 * k)
+        sy, sx = fy + fo + 5 * k, (S - sp.shape[1]) // 2
+        ink[sy:sy + sp.shape[0], sx:sx + sp.shape[1]] |= sp
+
+        img = np.zeros((S, S, 4), float)
+        yy, xx = np.mgrid[0:S, 0:S]
+        # black plate with soft rounded corners and a charcoal rim
+        r = 6 * k
+        cx = np.clip(xx, r, S - 1 - r); cy = np.clip(yy, r, S - 1 - r)
+        plate = (xx - cx) ** 2 + (yy - cy) ** 2 <= r * r
+        inner = np.zeros_like(plate)
+        rr = r - 2 * k
+        cx2 = np.clip(xx, 2 * k + rr, S - 1 - 2 * k - rr); cy2 = np.clip(yy, 2 * k + rr, S - 1 - 2 * k - rr)
+        inner = ((xx - cx2) ** 2 + (yy - cy2) ** 2 <= rr * rr) & (xx >= 2 * k) & (xx < S - 2 * k) & (yy >= 2 * k) & (yy < S - 2 * k)
+        t = yy / (S - 1)
+        base = PLATE_IN * (1 - t[..., None]) + PLATE_OUT * t[..., None]
+        img[..., :3] = base
+        rim = plate & ~inner
+        img[rim, :3] = RIM
+        img[rim & (yy < 4 * k), :3] = RIM_HI  # light from above
+        img[..., 3] = plate * 255
+
+        # drop shadow (1px per k down-right)
+        sh = np.zeros_like(ink)
+        sh[k:, k:] = ink[:-k, :-k]
+        img[sh & ~ink & inner, :3] = DROP
+
+        # red gradient across the whole ink block, dithered between three stops
+        y0 = fy; y1 = sy + sp.shape[0]
+        tt = np.clip((yy - y0) / max(1, y1 - y0), 0, 1)
+        band = tt * 2
+        lo = np.where(band < 1, 0, 1)
+        f = band - lo
+        stops = np.stack([RED_TOP, RED_MID, RED_BOT])
+        pick = lo + (f > BAY[yy % 4, xx % 4])
+        col = stops[np.clip(pick, 0, 2)]
+        img[ink, :3] = col[ink]
+        # edge lighting: highlight on top edges, shade on bottom edges (1px, any scale)
+        up = np.zeros_like(ink); up[1:] = ink[:-1]
+        dn = np.zeros_like(ink); dn[:-1] = ink[1:]
+        img[ink & ~up, :3] = HILITE
+        img[ink & ~dn & up, :3] = SHADE
+        return Image.fromarray(img.clip(0, 255).astype(np.uint8), "RGBA")
+    os.makedirs(out_dir, exist_ok=True)
+    for name, k in (("badge_uespace", 1), ("logo_uespace", 2)):
+        im = build(k)
+        im.save(os.path.join(out_dir, name + ".png"), optimize=True)
+        print(name, im.size)
+
+
+if __name__ == "__main__" and "--uespace" in sys.argv:
+    uespace_logo(sys.argv[sys.argv.index("--uespace") + 1] if len(sys.argv) > sys.argv.index("--uespace") + 1 else "art_build")

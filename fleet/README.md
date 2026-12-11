@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.11.1 alpha)
+# Fleet Ascent: The Lumen Wars (v0.11.7 alpha)
 
 A slow-paced, top-down 16-bit space strategy game in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -26,6 +26,11 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.10.5: story music. UESC cinematic theme under UESC story scenes and the Archive briefing; Kharr cinematic theme for Kharr chapters (chapter 3 on); Kharr battle music in playable Kharr missions (public/music: cine_uesc, cine_kharr, battle_kharr)
 - v0.11.0: Archives on the main menu (replaces Fleet Codex): the "What came before" cinematic retelling both novels, the Archive briefing, a timeline, a cinematics gallery (locked until reached in the campaign), character files, races and powers, the Fleet Codex, and the novels shelf. Mission 1.01 now teaches scrolling, zooming and the minimap. Recorded effects packed into src/assets/sfx.json (tools/pack_sfx.py)
 - v0.11.1: both novels in the Archives: an in-game reader (contents, text size, remembers your place) and PDF downloads. Text in src/assets/books.json (loaded only when a book is opened); PDFs in public/books
+- v0.11.2: UE-Space logo (Archives card, history cinematic); red alert siren a little quieter; no Temporal Snare in story missions; 1.02 Dead Air flies the camera out to the Lifeline when she arrives
+- v0.11.4: 1.03 Survey Sweep: Calder beams across to the UESC Lantern in an opening cutscene and flies her himself; an opening fly-by of the three probe points, clearer buoy objective, prompts and labels, and the scout is named the UESC Lantern throughout; Archives characters grouped by era (2210 The Marauder's Blade, 2230 Shadows of Callirrhoe, 2240 The Lumen Wars).
+- v0.11.5: the "What came before" history cinematic has its own music track (public/music/history.mp3, Dave's "Wait for the Future"), playing under the whole film.
+- v0.11.6: story beats inside missions play as short cutscenes (Director.beat): the battle pauses, bars come down, the camera visits the moment (briefly revealing it), the lines play, then the camera returns and your selection is kept. Used for the raider's last words (1.01); the core scan, the foreman's "singing crystal", the first unknown contacts and Hale's cover-up (1.02); the derelict, its nav log, the triangulation and "restricted from who?" (1.03); the captured Vigil ambush (1.04). Ordinary comms stay as pop-ups.
+- v0.11.7: history cinematic rewritten to Dave's script (credit "by David Novak"; narration split into balanced three-line boxes; main shots at least 15 s and stretched so each box can be read; about 3.5 minutes). Labels made consistent: episode card reads "Chapter 1: Shining Fleet / First Command / Episode 1 · Mission 1.01"; mission card on the galaxy map shows "Chapter N · Episode N".
 - The first time you choose Campaign, the episode opens like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the Archive briefing (8 panels in the UESC Information Office's voice). Everything is skippable
@@ -138,7 +143,7 @@ src/
   net/sync.ts            per-player snapshots: what each seat can see
   net/transport.ts       Supabase Realtime channels (or same-computer BroadcastChannel)
   net/config.ts          Supabase project URL and anon key
-public/music/            the music tracks (menu, three battle, Kharr battle, UESC and Kharr story themes, Nyx theme)
+public/music/            the music tracks (menu, three battle, Kharr battle, UESC and Kharr story themes, Nyx theme, history cinematic)
 src/assets/sfx.json      recorded effects as data URLs (red alert, transporter, weapons, explosions); rebuild with tools/pack_sfx.py
   style.css              the Bridge Console look
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)
@@ -148,6 +153,7 @@ tools/
   pack_assets.py         packs art_build/*.png into src/assets/art.json
   pack_sfx.py            packs recorded effects (tools/sfx_src/*.mp3) into src/assets/sfx.json
   render.py, badges.py, logos.py, menu_art.py   art direction modules
+  badges.py --uespace art_build   the UE-Space logo (badge_uespace, logo_uespace)
   sim/*.ts               headless tests: bot matches (sim), sieges (siege), ship duels (duel)
   uitest.py, autoshot.py browser walk-throughs with screenshots
 ```

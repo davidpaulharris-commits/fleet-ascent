@@ -126,7 +126,7 @@ export class GalaxyMap {
     this.el.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { const x = MISSIONS.find(y => y.id === b.dataset.m)!; this.select(x); });
     const pl = SYSTEMS[0].places.find(x => x.id === m.place)!;
     const can = unlocked(p, m);
-    this.el.querySelector('#gmCard')!.innerHTML = `<div class="card"><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${esc(pl.name.toUpperCase())} · ${esc(pl.note)}</div>
+    this.el.querySelector('#gmCard')!.innerHTML = `<div class="card"><div class="loc">CHAPTER ${m.chapter} · EPISODE ${MISSIONS.filter(x => x.chapter === m.chapter).indexOf(m) + 1}</div><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${esc(pl.name.toUpperCase())} · ${esc(pl.note)}</div>
       <p>${esc(m.blurb)}</p><p style="color:var(--dim);font-size:17px">Teaches: ${esc(m.teaches)}</p>
       <button class="pill peach big" id="gmGo" ${can ? '' : 'disabled'}>${can ? (p.stars[m.id] ? 'Play again' : 'Launch mission') : 'Finish the mission before'}</button></div>`;
     (this.el.querySelector('#gmGo') as HTMLButtonElement).onclick = () => { if (can) this.onLaunch(m); };
