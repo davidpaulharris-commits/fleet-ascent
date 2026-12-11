@@ -345,4 +345,4 @@ export const FLEE = { threat: 170, clear: 260, wait: 4 };
 export interface SetupPlayer { species: SpeciesId; colour: string; team: number; human: boolean; name?: string }
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string }
-export const VERSION = 'v0.10.5 alpha';
+export const VERSION = 'v0.11.1 alpha';

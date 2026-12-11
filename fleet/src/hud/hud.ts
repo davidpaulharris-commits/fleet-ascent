@@ -57,6 +57,7 @@ export class Hud {
   lastGame: GameSetup | null = null;
   /** Campaign hooks: the Campaign button, and where Quit goes from a mission. */
   onCampaign: () => void = () => {};
+  onArchives: () => void = () => {};
   afterQuit: (() => void) | null = null;
   private colourRe: { re: RegExp; map: Map<string, string> } | null = null;
 
@@ -112,7 +113,7 @@ export class Hud {
     $('#lbStart').onclick = () => this.hostStart();
     $('#lbLeave').onclick = () => this.leaveLobby();
     $('#lbCopy').onclick = () => { navigator.clipboard?.writeText(this.lobbyLink).then(() => { $('#lbCopy').textContent = 'Copied'; setTimeout(() => { $('#lbCopy').textContent = 'Copy link'; }, 1500); }).catch(() => {}); };
-    $('#mmCodex').onclick = () => { this.renderCodex(); this.show('codex'); };
+    $('#mmCodex').onclick = () => { audio.unlock(); this.onArchives(); };
     $('#mmHelp').onclick = () => { this.helpBack = 'mainMenu'; this.show('helpScreen'); };
     $('#mmCredits').onclick = () => this.show('credits');
     $$('[data-back]').forEach(b => b.onclick = () => this.show(b.dataset.back!));
@@ -358,8 +359,8 @@ export class Hud {
     this.show('end');
   }
 
-  private renderCodex() {
-    $('#codexList').innerHTML = SPECIES_ORDER.map(id => {
+  codexHtml() {
+    return SPECIES_ORDER.map(id => {
       const sp = SPECIES[id];
       if (!sp.playable) return `<div class="cx locked"><img src="${ASSETS[sp.badge]}" alt=""><div><h3>${sp.name}</h3><p class="tg">Locked</p><p>${sp.lockNote}.</p></div></div>`;
       const ships = sp.buildable.map(k => `<span class="cs" title="${esc(DEFS[k].blurb)}"><img src="${ASSETS[DEFS[k].icon]}" alt="">${shortName(k)}</span>`).join('');
@@ -993,7 +994,7 @@ const TEMPLATE = `
       </div>
       <button class="mbtn online" id="mmOnline"><span class="h">ONLINE</span><span class="s">Host a battle, or join friends with a room code or QR code</span></button>
       <div class="mmrow">
-        <button class="mpill lilac" id="mmCodex">FLEET CODEX</button>
+        <button class="mpill lilac" id="mmCodex">ARCHIVES</button>
         <button class="mpill blue" id="mmHelp">HOW TO PLAY</button>
         <button class="mpill tan" id="mmCredits">CREDITS</button>
       </div>

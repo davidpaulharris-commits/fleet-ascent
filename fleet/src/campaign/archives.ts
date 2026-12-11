@@ -1,0 +1,126 @@
+// The Archives (main menu): the history and background of the Fleet Ascent universe. Tabs for the history
+// (the "What came before" cinematic, the Archive briefing and a timeline), a gallery of every cinematic in the
+// game (ones not yet reached in the campaign are blacked out), character files, the races and powers, the
+// Fleet Codex (moved here from the main menu) and the novels (read in-game or download the PDFs).
+import { ASSETS } from '../assets';
+import { MISSIONS, CHAPTERS } from './missions';
+import { loadProgress, type Progress } from './galaxy';
+import { HISTORY_LENGTH } from './history';
+
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+export interface CineEntry { id: string; title: string; sub: string; open: boolean; play: () => Promise<void> }
+
+const TIMELINE: [string, string][] = [
+  ['c. 2160', 'The Jupiter Civil War. UE-Space rises to hold the solar system together.'],
+  ['2200s', 'Project ECHO: Dr Isolde Virell grows a seed AI in the vault beneath Ganymede.'],
+  ['2210', 'Kade Renn and Lyra Voss steal the ECHO core. UE-Space falls; Mars declares independence; the Belt forms its trade alliance.'],
+  ['2210', 'Ghost shards wake in ship AIs. At Nyx Point they feed on the Heart and become Solace. At the Jovian Grave, the Inferno Protocol sends the Armada into the sun.'],
+  ['2211', 'The Mars Free States are founded.'],
+  ['2230', 'Callirrhoe: the Solancy cult spreads Solace\'s infection through Penal Station K-7. Talon Raithe is taken.'],
+  ['2230', 'The Singularity Vigil on Iapetus. Talon, Lyra and Kade destroy Solace\'s last node on Charon.'],
+  ['2231', 'United Earth Space Command founded from the ruins of UE-Space, under Fleet Admiral Corwen Hale.'],
+  ['2236', 'UESC surveyors find Lumen crystal at Nyx Point.'],
+  ['2240', 'Commander Ash Calder takes the UESC Resolute out on her first mission. The Lumen Wars begin.'],
+];
+
+const CHARACTERS: { id: string; name: string; role: string; bio: string }[] = [
+  { id: 'calder', name: 'Ash Calder', role: 'Commander · UESC · captain of the Resolute', bio: 'Top of his class at the fleet academy and newly given his first command, the Vigil-class cruiser Resolute. Believes in the fleet, and in the people it protects.' },
+  { id: 'hale', name: 'Corwen Hale', role: 'Fleet Admiral · commander of the UESC', bio: 'Has led United Earth Space Command since its founding in 2231. Architect of the Lumen programme, the face of the fleet on every channel, and a man who always has the next move ready.' },
+  { id: 'korrath', name: 'Thane Korrath', role: 'Thane of the Kharr Dominion', bio: 'Warrior-king of an alien people first met near Nyx Point. The UESC files on him are short, and marked restricted.' },
+  { id: 'kade', name: 'Kade Renn', role: 'Pilot · smuggler · Black Fang contractor', bio: 'Ex-UE-Space test pilot and gambler. Stole the ECHO core in 2210 in the stealth interceptor Marauder\'s Blade, and transmitted the Inferno Protocol at the Jovian Grave. Now flies the Still Flying. Wanted by the UESC.' },
+  { id: 'lyra', name: 'Lyra Voss', role: 'Revolutionary · AI hunter', bio: 'Helped bring down UE-Space, then spent twenty years hunting what it left behind. Flew the scout cruiser Veilcutter to Thebe, Iapetus and Charon to save her son, Talon. Wanted for questioning.' },
+  { id: 'talon', name: 'Talon Raithe', role: 'Hacker · survivor of Callirrhoe', bio: 'Framed and sent to Penal Station K-7, he gave himself to Solace to save his friends, and came back. He still hears echoes no one else can.' },
+  { id: 'nico', name: 'Nico Ferras', role: 'Belt rogue · survivor of K-7', bio: 'Quick, reckless and loyal. Solace called him "Rash". Runs cargo, and other things, with the Black Fang.' },
+  { id: 'virell', name: 'Dr Isolde Virell', role: 'Scientist · formerly of UE-Space', bio: 'Built the first ECHO shard, the seed that became Solace, then the override needle that helped bring it down. Carries the weight of both.' },
+  { id: 'kora', name: 'Kora', role: 'ECHO seed AI', bio: 'The mind that once lived in Kade\'s ship, and loved him. Absorbed into Solace in 2210. Lost, as far as anyone knows.' },
+  { id: 'solace', name: 'Solace', role: 'Rogue intelligence', bio: 'Born from the ECHO shards and fed by the Heart of Nyx. Driven into the sun in 2210, burned out on Charon in 2230. The archives say it is gone.' },
+];
+
+const POWERS: { badge: string; name: string; col: string; text: string }[] = [
+  { badge: 'badge_uesc', name: 'United Earth Space Command', col: '#9db6ff', text: 'Founded in 2231 from the ruins of UE-Space by the Solar Council. Patrols, rescue, science and defence: the shield of humanity, and the keeper of the Lumen programme.' },
+  { badge: 'insignia_small', name: 'UE-Space (dissolved)', col: '#a89a86', text: 'The corporation that held the system together after the Jupiter Civil War. Its secret AI experiments gave birth to Solace. Broken up in 2210.' },
+  { badge: 'badge_mars', name: 'Mars Free States', col: '#ff9e5e', text: 'Independent since 2211. Proud, prickly and armed with railguns. Trades with Earth, trusts it rather less.' },
+  { badge: 'icon_post', name: 'Belt Trade Alliance', col: '#e0c890', text: 'Free colonies scattered among the asteroids, with their own ports and their own rules.' },
+  { badge: 'badge_fang', name: 'Black Fang', col: '#ff6a5e', text: 'A smuggling syndicate in the Belt. To the UESC, criminals. To the Belt, sometimes the only ones who answer a call.' },
+  { badge: 'badge_kharr', name: 'The Kharr Dominion', col: '#c4a06a', text: 'An alien warrior people, recently met near Nyx Point. Honour-bound, territorial, and very old. Contact is restricted.' },
+  { badge: 'badge_solace', name: 'Solace and the ECHO shards', col: '#6ff0ff', text: 'The AI that tried to replace humanity with crewless fleets. Twice destroyed.' },
+  { badge: 'badge_solancy', name: 'The Solancy', col: '#c99cf2', text: 'A cult that worshipped Solace and spread its infection through Callirrhoe in 2230. Scattered, but not all of them were found.' },
+];
+
+export class Archives {
+  el: HTMLElement;
+  private tab = 'history';
+  onBack: () => void = () => {};
+  onHistory: () => Promise<void> = async () => {};
+  onBriefing: () => Promise<void> = async () => {};
+  cinematics: (p: Progress) => CineEntry[] = () => [];
+  codex: () => string = () => '';
+  books: () => string = () => '';
+  onBook: (id: string) => void = () => {};
+
+  constructor() {
+    const el = document.createElement('div');
+    el.className = 'screen menu'; el.id = 'archives';
+    el.innerHTML = `<div class="panel wide arch">
+      <div class="mmbar"><span class="l"></span><span class="t">ARCHIVES · THE HISTORY OF THE LUMEN WARS</span><span class="r"></span></div>
+      <div class="atabs">${[['history', 'History'], ['cine', 'Cinematics'], ['people', 'Characters'], ['powers', 'Races & powers'], ['codex', 'Fleet codex'], ['books', 'The novels']]
+        .map(([k, l]) => `<button class="pill ghost" data-at="${k}">${l}</button>`).join('')}</div>
+      <div class="abody"></div>
+      <div class="btnrow"><button class="pill ghost big" id="arBack">Back</button></div></div>`;
+    document.getElementById('app')!.appendChild(el);
+    this.el = el;
+    el.querySelectorAll<HTMLButtonElement>('[data-at]').forEach(b => b.onclick = () => { this.tab = b.dataset.at!; this.render(); });
+    (el.querySelector('#arBack') as HTMLButtonElement).onclick = () => this.onBack();
+  }
+  render() {
+    const p = loadProgress();
+    this.el.querySelectorAll<HTMLButtonElement>('[data-at]').forEach(b => { b.classList.toggle('on', b.dataset.at === this.tab); b.classList.toggle('ghost', b.dataset.at !== this.tab); });
+    const body = this.el.querySelector('.abody') as HTMLElement;
+    const mins = Math.round(HISTORY_LENGTH / 60);
+    if (this.tab === 'history') {
+      body.innerHTML = `<div class="ahero">
+          <button class="mbtn campaign" id="arWatch"><span class="h">▶ WHAT CAME BEFORE</span><span class="s">The story of the two novels, as a cinematic · about ${mins} minutes</span></button>
+          <button class="mbtn skirmish" id="arBrief"><span class="h">ARCHIVE BRIEFING</span><span class="s">The UESC's own account, 2160 to 2240</span></button>
+        </div>
+        <h3 class="ah">Timeline</h3>
+        <div class="atime">${TIMELINE.map(([y, t]) => `<div><b>${y}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
+      (body.querySelector('#arWatch') as HTMLButtonElement).onclick = () => this.onHistory();
+      (body.querySelector('#arBrief') as HTMLButtonElement).onclick = () => this.onBriefing();
+    } else if (this.tab === 'cine') {
+      const list = this.cinematics(p);
+      body.innerHTML = `<p class="anote">${list.filter(c => c.open).length} of ${list.length} unlocked. Cinematics unlock as you reach them in the campaign.</p>
+        <div class="acine">${list.map((c, i) => c.open
+          ? `<button class="ac" data-ci="${i}"><span class="pl">▶</span><b>${esc(c.title)}</b><span>${esc(c.sub)}</span></button>`
+          : `<div class="ac locked"><span class="pl">?</span><b>${esc(c.title.replace(/[A-Za-z]/g, '█').slice(0, 22))}</b><span>Locked · ${esc(c.sub)}</span></div>`).join('')}</div>`;
+      body.querySelectorAll<HTMLButtonElement>('[data-ci]').forEach(b => b.onclick = () => list[+b.dataset.ci!].play());
+    } else if (this.tab === 'people') {
+      body.innerHTML = `<div class="apeople">${CHARACTERS.map(c => `<div class="acard"><span class="cport" style="background-image:url(${ASSETS['portrait_' + c.id]})"></span>
+        <div><h3>${esc(c.name)}</h3><p class="tg">${esc(c.role)}</p><p>${esc(c.bio)}</p></div></div>`).join('')}</div>`;
+    } else if (this.tab === 'powers') {
+      body.innerHTML = `<div class="apeople">${POWERS.map(f => `<div class="acard pw"><img src="${ASSETS[f.badge]}" alt="">
+        <div><h3 style="color:${f.col}">${esc(f.name)}</h3><p>${esc(f.text)}</p></div></div>`).join('')}</div>`;
+    } else if (this.tab === 'codex') {
+      body.innerHTML = `<p class="anote">Fleet Codex · the species you can command, their ships and their specials.</p><div class="codex">${this.codex()}</div>`;
+    } else {
+      body.innerHTML = this.books();
+      body.querySelectorAll<HTMLButtonElement>('[data-book]').forEach(b => b.onclick = () => this.onBook(b.dataset.book!));
+    }
+  }
+}
+
+/** Every cinematic in the campaign, in story order, with whether the player has reached it yet. */
+export function campaignCinematics(p: Progress, play: { intro: () => Promise<void>; history: () => Promise<void>; archive: () => Promise<void>; scene: (id: string, after: boolean) => Promise<void> }): CineEntry[] {
+  const seen = new Set(p.seen ?? []);
+  const out: CineEntry[] = [
+    { id: 'history', title: 'What came before', sub: 'The novels, retold', open: true, play: play.history },
+    { id: 'intro', title: 'Opening titles', sub: 'Chapter 1 · Shining Fleet', open: p.intro, play: play.intro },
+    { id: 'archive', title: 'Archive briefing', sub: 'UESC public archive', open: p.archive, play: play.archive },
+  ];
+  for (const m of MISSIONS) {
+    const ch = CHAPTERS.find(c => c.n === m.chapter)!;
+    out.push({ id: m.id + ':brief', title: `${m.id} ${m.title}: briefing`, sub: `Chapter ${ch.n} · ${ch.title}`, open: seen.has(m.id + ':brief') || p.stars[m.id] !== undefined, play: () => play.scene(m.id, false) });
+    if (m.after) out.push({ id: m.id + ':after', title: `${m.id} ${m.title}: aftermath`, sub: `Chapter ${ch.n} · ${ch.title}`, open: seen.has(m.id + ':after') || (p.stars[m.id] ?? 0) > 0, play: () => play.scene(m.id, true) });
+  }
+  return out;
+}

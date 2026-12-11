@@ -86,7 +86,7 @@ body.cine .m-skip { display: block; }
 /* ---------- episode intro */
 #intro { position: fixed; inset: 0; z-index: 26; background: #000; display: none; }
 #intro.show { display: block; }
-#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 #intro .skip, #story .skip { position: absolute; right: 14px; top: 12px; z-index: 3; }
 #intro .tap { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #555; font-size: 16px; }
 
@@ -155,3 +155,57 @@ body.cine .m-skip { display: block; }
 #intro .start .play { font-size: 26px; padding: 12px 30px; }
 #intro .start .sub { color: #a89a86; font-size: 16px; letter-spacing: 1px; }
 #intro:not(.running) .tap { display: none; }
+/* "What came before" history cinematic */
+#history { position: fixed; inset: 0; z-index: 26; background: #000; display: none; }
+#history.show { display: block; }
+#history canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; object-fit: contain; }
+#history .skip { position: absolute; right: 14px; top: 12px; z-index: 3; }
+#history .tap { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; color: #555; font-size: 14px; pointer-events: none; }
+/* the Archives (main menu) */
+#archives .arch { display: flex; flex-direction: column; gap: 10px; }
+#archives .atabs { display: flex; flex-wrap: wrap; gap: 6px; }
+#archives .atabs .pill { flex: 1; min-width: 120px; }
+#archives .abody { min-height: 50vh; }
+#archives .ahero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#archives .ah { color: var(--gold); margin: 14px 0 6px; font-size: 22px; letter-spacing: 1px; }
+#archives .atime > div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 5px 0; border-bottom: 1px solid #1c2440; font-size: 18px; }
+#archives .atime b { color: var(--peach); }
+#archives .anote { color: var(--dim); font-size: 17px; margin: 4px 0 8px; }
+#archives .acine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#archives .ac { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left;
+  background: #0b0f1c; border: 2px solid var(--lilac); border-radius: 14px; padding: 9px 12px; color: var(--text); font: inherit; cursor: pointer; }
+#archives .ac:hover { border-color: var(--gold); }
+#archives .ac .pl { grid-row: 1 / 3; font-size: 24px; color: var(--gold); text-align: center; }
+#archives .ac b { font-size: 19px; } #archives .ac span:last-child { color: var(--dim); font-size: 15px; }
+#archives .ac.locked { background: #000; border-color: #2a2432; cursor: default; color: #3a3442; }
+#archives .ac.locked .pl, #archives .ac.locked span:last-child { color: #3a3442; }
+#archives .apeople { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#archives .acard { display: flex; gap: 12px; background: #0b0f1c; border: 2px solid #2a3458; border-radius: 16px; padding: 10px 12px; }
+#archives .acard .cport { width: 96px; height: 96px; flex: none; }
+#archives .acard.pw img { width: 72px; height: 72px; flex: none; image-rendering: pixelated; object-fit: contain; }
+#archives .acard h3 { margin: 0; color: var(--gold); font-size: 22px; }
+#archives .acard .tg { color: var(--blue); font-size: 16px; margin: 2px 0 4px; }
+#archives .acard p { margin: 0 0 4px; font-size: 17px; line-height: 1.15; }
+#archives .acard.book { border-color: var(--peach); }
+#archives .acard .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+@media (max-width: 760px) {
+  #archives .ahero, #archives .apeople { grid-template-columns: 1fr; }
+  #archives .acine { grid-template-columns: 1fr; }
+  #archives .acard .cport { width: 72px; height: 72px; }
+}
+/* the novels reader */
+#reader { position: fixed; inset: 0; z-index: 27; background: #05060a; display: none; flex-direction: column; }
+#reader.show { display: flex; }
+#reader .rbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-bottom: 4px solid var(--peach); background: #000; }
+#reader .rt { display: flex; flex-direction: column; margin-right: auto; min-width: 0; }
+#reader .rt b { color: var(--gold); font-size: 22px; } #reader .rt span { color: var(--dim); font-size: 15px; }
+#reader select { background: #0b0f1c; color: var(--text); border: 2px solid var(--lilac); border-radius: 12px; padding: 5px 8px; font: inherit; font-size: 17px; max-width: 280px; }
+#reader a.pill { text-decoration: none; }
+#reader .rpage { flex: 1; overflow-y: auto; padding: 20px 16px 60px; touch-action: pan-y; }
+#reader article { max-width: 720px; margin: 0 auto; font-family: Georgia, 'Times New Roman', serif; line-height: 1.55; color: #ece2d2; }
+#reader article h2 { font-family: 'Jersey 10', system-ui, sans-serif; color: var(--lilac); font-size: 1.5em; letter-spacing: 1px; margin: 0.4em 0 0.8em; line-height: 1.1; }
+#reader article p { margin: 0 0 0.9em; }
+#reader .rcredit { color: var(--dim); font-size: 0.8em; font-family: 'Jersey 10', system-ui, sans-serif; }
+#reader .rnav { display: flex; justify-content: space-between; gap: 10px; margin-top: 2em; font-family: 'Jersey 10', system-ui, sans-serif; }
+#reader .rend { color: var(--gold); font-size: 22px; }
+@media (max-width: 760px) { #reader .rt { flex-basis: 100%; order: -1; } #reader select { max-width: 40vw; } }

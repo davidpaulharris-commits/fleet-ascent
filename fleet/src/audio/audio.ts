@@ -1,30 +1,32 @@
 // Sound for Fleet Ascent. Music: four royalty-free MP3s in public/music, crossfaded so loops have no seam.
-// Effects: chiptune-style sounds synthesised live with Web Audio, so they suit the 16-bit look, plus a few recorded
-// effects in public/sfx (red alert, crew transporter). A recorded effect falls back to its synth version until it has loaded.
+// Effects: chiptune-style sounds synthesised live with Web Audio, so they suit the 16-bit look, plus recorded
+// effects packed in src/assets/sfx.json. A recorded effect falls back to its synth version until it has loaded.
 // Browsers only allow sound after the first tap or key press, so nothing plays until unlock() runs.
 
 export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
+import SFX_JSON from '../assets/sfx.json';
+const SFX = SFX_JSON as Record<string, string>;   // recorded effects, packed as data URLs (tools/pack_sfx.py)
 const TRACKS = { menu: ['music/menu.mp3'], nyx: ['music/nyx.mp3'], cine_uesc: ['music/cine_uesc.mp3'], cine_kharr: ['music/cine_kharr.mp3'],
   battle_kharr: ['music/battle_kharr.mp3'], battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3'] };
 // recorded effects: sound name -> one or more files (picked at random), each with its own gain so they sit level
 // with each other and with the synth sounds. Loaded once audio is unlocked.
 type Sample = { f: string; g: number };
 const SAMPLES: Record<string, Sample[]> = {
-  red: [{ f: 'sfx/red_alert.mp3', g: 0.6 }],
-  transfer: [{ f: 'sfx/teleport.mp3', g: 0.55 }],
-  board: [{ f: 'sfx/teleport.mp3', g: 0.55 }],
-  beam_uesc: [{ f: 'sfx/beam_uesc.mp3', g: 0.6 }],
-  torp_uesc: [{ f: 'sfx/torp_uesc.mp3', g: 0.63 }],
-  bolt_kharr: [{ f: 'sfx/bolt_kharr.mp3', g: 0.15 }],
-  torp_kharr: [{ f: 'sfx/torp_kharr.mp3', g: 0.6 }],
-  beam_alien: [{ f: 'sfx/beam_alien.mp3', g: 0.32 }],
-  torp_alien: [{ f: 'sfx/torp_alien.mp3', g: 0.37 }],
-  blast: [{ f: 'sfx/bigshot1.mp3', g: 0.6 }, { f: 'sfx/bigshot2.mp3', g: 0.38 }],
-  rail_heavy: [{ f: 'sfx/bigshot1.mp3', g: 0.6 }, { f: 'sfx/bigshot2.mp3', g: 0.38 }],
-  boom_l: [{ f: 'sfx/ship_critical.mp3', g: 0.45 }],
-  stationboom: [{ f: 'sfx/ship_critical.mp3', g: 0.55 }],
+  red: [{ f: SFX.red_alert, g: 0.6 }],
+  transfer: [{ f: SFX.teleport, g: 0.55 }],
+  board: [{ f: SFX.teleport, g: 0.55 }],
+  beam_uesc: [{ f: SFX.beam_uesc, g: 0.6 }],
+  torp_uesc: [{ f: SFX.torp_uesc, g: 0.63 }],
+  bolt_kharr: [{ f: SFX.bolt_kharr, g: 0.15 }],
+  torp_kharr: [{ f: SFX.torp_kharr, g: 0.6 }],
+  beam_alien: [{ f: SFX.beam_alien, g: 0.32 }],
+  torp_alien: [{ f: SFX.torp_alien, g: 0.37 }],
+  blast: [{ f: SFX.bigshot1, g: 0.6 }, { f: SFX.bigshot2, g: 0.38 }],
+  rail_heavy: [{ f: SFX.bigshot1, g: 0.6 }, { f: SFX.bigshot2, g: 0.38 }],
+  boom_l: [{ f: SFX.ship_critical, g: 0.45 }],
+  stationboom: [{ f: SFX.ship_critical, g: 0.55 }],
 };
 const FADE = 2.5;   // crossfade seconds between tracks / loops
 

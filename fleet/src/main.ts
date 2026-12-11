@@ -16,6 +16,7 @@ const params = new URLSearchParams(location.search);
 const hud = new Hud(document.getElementById('app')!, (g, o) => launch(g, false, o), () => quit());
 const campaign = new Campaign(hud, (g) => launch(g), () => quit());
 hud.onCampaign = () => campaign.open();
+hud.onArchives = () => campaign.openArchives();
 hud.afterQuit = () => campaign.toMap();
 
 function launch(g: GameSetup, autoplay = false, o: LaunchOpts = {}) {

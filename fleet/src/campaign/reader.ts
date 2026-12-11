@@ -1,0 +1,63 @@
+// The novels, readable in the game: a simple book reader over everything else, one part per page, with a
+// contents list, text size, and a PDF download. The text lives in src/assets/books.json (loaded only when a
+// book is opened); the original PDFs are in public/books. Your place in each book is remembered.
+type Book = { title: string; by: string; parts: { title: string; paras: string[] }[] };
+export const BOOKS: { id: 'marauder' | 'callirrhoe'; title: string; year: string; blurb: string; pdf: string; file: string }[] = [
+  { id: 'marauder', title: 'The Marauder\'s Blade', year: '2210', pdf: 'books/marauders-blade.pdf', file: 'The Marauders Blade - Dave Harris.pdf',
+    blurb: 'Kade Renn, a disgraced test pilot running jobs for the Black Fang, and Lyra Voss steal a prototype AI core from the Ganymede Vault. It breaks UE-Space, and wakes the ghost shards that become Solace.' },
+  { id: 'callirrhoe', title: 'Shadows of Callirrhoe', year: '2230', pdf: 'books/shadows-of-callirrhoe.pdf', file: 'Shadows of Callirrhoe - Dave Harris.pdf',
+    blurb: 'Twenty years later, in Penal Station K-7 on Callirrhoe, a framed hacker called Talon Raithe finds that Solace is not gone, and that a cult is waiting to give it a body.' },
+];
+
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+const KEY = 'fa-books';
+type Saved = { size: number; at: Record<string, { part: number; scroll: number }> };
+const load = (): Saved => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.at) return s; } catch { /* none */ } return { size: 21, at: {} }; };
+const save = (s: Saved) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* none */ } };
+
+let cache: Record<string, Book> | null = null;
+
+export async function openBook(id: 'marauder' | 'callirrhoe'): Promise<void> {
+  if (!cache) cache = (await import('../assets/books.json')).default as unknown as Record<string, Book>;
+  const book = cache[id], meta = BOOKS.find(b => b.id === id)!;
+  return new Promise(res => {
+    let el = document.getElementById('reader');
+    if (!el) { el = document.createElement('div'); el.id = 'reader'; document.body.appendChild(el); }
+    const root = el, st = load();
+    let part = Math.min(book.parts.length - 1, st.at[id]?.part ?? 0);
+    root.innerHTML = `<div class="rbar">
+        <button class="pill ghost" data-r="close">Close</button>
+        <div class="rt"><b>${esc(book.title)}</b><span>by ${esc(book.by)}</span></div>
+        <select aria-label="Contents">${book.parts.map((p, i) => `<option value="${i}">${esc(p.title)}</option>`).join('')}</select>
+        <button class="pill ghost" data-r="smaller" aria-label="Smaller text">A−</button><button class="pill ghost" data-r="bigger" aria-label="Bigger text">A+</button>
+        <a class="pill blue" href="${meta.pdf}" download="${esc(meta.file)}">PDF</a></div>
+      <div class="rpage"><article></article></div>`;
+    const page = root.querySelector('.rpage') as HTMLElement, art = root.querySelector('article') as HTMLElement, sel = root.querySelector('select') as HTMLSelectElement;
+    const keep = () => { st.at[id] = { part, scroll: page.scrollTop }; save(st); };
+    const show = (i: number, scroll = 0) => {
+      part = i; sel.value = String(i);
+      const p = book.parts[i];
+      art.style.fontSize = st.size + 'px';
+      art.innerHTML = (i === 0 ? `<p class="rcredit">${esc(book.title)} · written by ${esc(book.by)}</p>` : '')
+        + `<h2>${esc(p.title)}</h2>${p.paras.map(t => `<p>${esc(t)}</p>`).join('')}
+        <div class="rnav">${i > 0 ? `<button class="pill ghost" data-r="prev">← ${esc(book.parts[i - 1].title)}</button>` : '<span></span>'}
+        ${i < book.parts.length - 1 ? `<button class="pill" data-r="next">${esc(book.parts[i + 1].title)} →</button>` : '<span class="rend">The end</span>'}</div>`;
+      page.scrollTop = scroll; keep();
+    };
+    const close = () => { keep(); root.classList.remove('show'); document.removeEventListener('keydown', key); res(); };
+    const key = (e: KeyboardEvent) => { if (e.code === 'Escape') close(); };
+    root.onclick = (e) => {
+      const r = (e.target as HTMLElement).closest('[data-r]') as HTMLElement | null; if (!r) return;
+      const a = r.dataset.r;
+      if (a === 'close') close();
+      else if (a === 'prev') show(part - 1);
+      else if (a === 'next') show(part + 1);
+      else if (a === 'bigger' || a === 'smaller') { st.size = Math.max(14, Math.min(32, st.size + (a === 'bigger' ? 2 : -2))); art.style.fontSize = st.size + 'px'; keep(); }
+    };
+    sel.onchange = () => show(+sel.value);
+    let t = 0; page.onscroll = () => { clearTimeout(t); t = window.setTimeout(keep, 300); };
+    document.addEventListener('keydown', key);
+    root.classList.add('show');
+    show(part, st.at[id]?.part === part ? st.at[id].scroll : 0);
+  });
+}

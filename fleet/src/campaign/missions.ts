@@ -127,6 +127,29 @@ const m101: MissionDef = {
     d.prompt(`Now ${order()} the beacon to fly there.`);
     await d.until(() => d.near(R(), 1800, 640, 70));
     d.complete('beacon'); d.unmark('beacon'); d.prompt(null);
+    // 1b. finding your way around: pan, zoom out, zoom in, the minimap
+    await d.say('calder', 'On station. Helm, hold here. Let\'s get a proper look at the neighbourhood.');
+    d.objective('nav', 'Learn to look around the map');
+    const V = () => d.s.view, mid = () => ({ x: V().x + V().w / 2, y: V().y + V().h / 2 });
+    const step = (cond: () => boolean, secs = 30) => Promise.race([d.until(cond), d.waitReal(secs)]);
+    let p0 = mid();
+    d.prompt(touch() ? '<b>Look around.</b> Drag the map with one finger to scroll.' : '<b>Look around.</b> Drag with the right mouse button, or use the <kbd>arrow keys</kbd>, to scroll the map.');
+    await step(() => Math.hypot(mid().x - p0.x, mid().y - p0.y) > 260);
+    let z0 = V().zoom;
+    d.prompt(touch() ? '<b>Zoom out</b> to see more of space: pinch two fingers together, or tap <b>−</b>.' : '<b>Zoom out</b> to see more of space: scroll the mouse wheel down, press <kbd>−</kbd>, or click <b>−</b>.', '#tZout');
+    await step(() => V().zoom < z0 - 0.01);
+    await d.waitReal(0.6);
+    z0 = V().zoom;
+    d.prompt(touch() ? '<b>Zoom in</b> for a close look at your ships: spread two fingers apart, or tap <b>+</b>.' : '<b>Zoom in</b> for a close look: scroll the wheel up, press <kbd>+</kbd>, or click <b>+</b>.', '#tZin');
+    await step(() => V().zoom > z0 + 0.01);
+    await d.waitReal(0.6);
+    p0 = mid();
+    d.prompt(`The <b>minimap</b> shows the whole area. ${pick()} anywhere on it to jump the view there.`, '#mini');
+    await step(() => Math.hypot(mid().x - p0.x, mid().y - p0.y) > 400, 25);
+    d.prompt(`Good. ${touch() ? 'Tap' : 'Click'} the minimap near the <b>Resolute</b> to come back to her.`, '#mini');
+    await step(() => { const r = R(); return !!r && Math.hypot(mid().x - r.x, mid().y - r.y) < 300; }, 20);
+    d.complete('nav'); d.prompt(null);
+    await d.waitReal(0.5);
     // 2. distress call
     const hl = d.spawn('c_hearthlight', 2, 1350, 560, Math.PI, 'Hearthlight');
     hl.order = { t: 'idle' };
@@ -143,10 +166,6 @@ const m101: MissionDef = {
     await d.camera(R()!.x, R()!.y, 1.4);
     d.cinema(false);
     d.objective('save', 'Save the Hearthlight from the raiders');
-    // look around
-    d.prompt(touch() ? 'Drag to look around the map. Pinch to zoom in and out.' : 'Drag the map, or use the arrow keys, to look around. Scroll to zoom.');
-    const v0 = { ...d.s.view };
-    await Promise.race([d.until(() => Math.hypot(d.s.view.x - v0.x, d.s.view.y - v0.y) > 120 || d.s.view.zoom !== v0.zoom || R()!.target >= 0), d.waitReal(9)]);
     // 3. attack
     d.prompt(`Select the Resolute, then ${order()} a raider to attack it. Shields (blue) soak damage first, then the hull (orange).`);
     d.mark({ id: 'rA', kind: 'unit', x: 0, y: 0, r: 0, unit: rA.id, col: 0xe8636a });

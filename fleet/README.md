@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.10.5 alpha)
+# Fleet Ascent: The Lumen Wars (v0.11.1 alpha)
 
 A slow-paced, top-down 16-bit space strategy game in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -24,6 +24,8 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.10.3: new recorded sound effects in public/sfx: a red alert alarm, and a transporter sound whenever crew beam between ships (transfers, rescues and boarding)
 - v0.10.4: recorded weapon and explosion sounds in public/sfx: UESC beams and torpedoes, Kharr beams and torpedoes, alien (Solace) beams and torpedoes, two "big shot" sounds for the Kharr dreadnought blast and Mars siege rail, a critical explosion for capital ships and stations; the Nyx Crystal theme (public/music/nyx.mp3) plays when the crystal stirs at the end of 1.04
 - v0.10.5: story music. UESC cinematic theme under UESC story scenes and the Archive briefing; Kharr cinematic theme for Kharr chapters (chapter 3 on); Kharr battle music in playable Kharr missions (public/music: cine_uesc, cine_kharr, battle_kharr)
+- v0.11.0: Archives on the main menu (replaces Fleet Codex): the "What came before" cinematic retelling both novels, the Archive briefing, a timeline, a cinematics gallery (locked until reached in the campaign), character files, races and powers, the Fleet Codex, and the novels shelf. Mission 1.01 now teaches scrolling, zooming and the minimap. Recorded effects packed into src/assets/sfx.json (tools/pack_sfx.py)
+- v0.11.1: both novels in the Archives: an in-game reader (contents, text size, remembers your place) and PDF downloads. Text in src/assets/books.json (loaded only when a book is opened); PDFs in public/books
 - The first time you choose Campaign, the episode opens like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the Archive briefing (8 panels in the UESC Information Office's voice). Everything is skippable
@@ -127,20 +129,24 @@ src/
   campaign/ui.ts         comms box, portraits, prompts, cinema bars, story scenes, debrief
   campaign/intro.ts      the episode opening (cold open, titles, cast, episode card)
   campaign/galaxy.ts     galaxy map and the Archive briefing
+  campaign/history.ts    "What came before": the cinematic retelling of the two novels
+  campaign/archives.ts   the Archives screen: history, cinematics gallery, characters, races and powers, codex, novels
+  campaign/reader.ts     the in-game novel reader (text in src/assets/books.json, PDFs in public/books)
   campaign/campaign.css  campaign styles
-  audio/audio.ts         music player, synthesised sound effects and the recorded ones in public/sfx
+  audio/audio.ts         music player, synthesised sound effects and the recorded ones (src/assets/sfx.json)
   net/online.ts          lobby (room codes, QR), host and client links
   net/sync.ts            per-player snapshots: what each seat can see
   net/transport.ts       Supabase Realtime channels (or same-computer BroadcastChannel)
   net/config.ts          Supabase project URL and anon key
 public/music/            the music tracks (menu, three battle, Kharr battle, UESC and Kharr story themes, Nyx theme)
-public/sfx/              recorded effects (red alert, transporter, weapons, capital-ship explosion); mapped to sound names in audio.ts SAMPLES
+src/assets/sfx.json      recorded effects as data URLs (red alert, transporter, weapons, explosions); rebuild with tools/pack_sfx.py
   style.css              the Bridge Console look
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)
 tools/
   gen_assets.py          regenerates ships (16 headings), stations, every map, icons into art_build/
   story_art.py           campaign portraits (64x64, 4 frames) and story backdrops (320x180)
   pack_assets.py         packs art_build/*.png into src/assets/art.json
+  pack_sfx.py            packs recorded effects (tools/sfx_src/*.mp3) into src/assets/sfx.json
   render.py, badges.py, logos.py, menu_art.py   art direction modules
   sim/*.ts               headless tests: bot matches (sim), sieges (siege), ship duels (duel)
   uitest.py, autoshot.py browser walk-throughs with screenshots

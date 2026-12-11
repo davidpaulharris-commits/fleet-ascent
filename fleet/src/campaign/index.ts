@@ -6,7 +6,10 @@ import type { GameSetup } from '../game/data';
 import { audio } from '../audio/audio';
 import { Director, type EndResult } from './director';
 import { MISSIONS, CHAPTERS, missionById, type MissionDef } from './missions';
-import { GalaxyMap, loadProgress, saveProgress, playArchive } from './galaxy';
+import { GalaxyMap, loadProgress, saveProgress, playArchive, markSeen } from './galaxy';
+import { Archives, campaignCinematics } from './archives';
+import { playHistory } from './history';
+import { BOOKS, openBook } from './reader';
 import { playIntro } from './intro';
 import { playScene, showDebrief } from './ui';
 import type { MusicKind } from '../audio/audio';
@@ -15,10 +18,18 @@ import type { MusicKind } from '../audio/audio';
 const storyMusic = (m: MissionDef): MusicKind => CHAPTERS.find(c => c.n === m.chapter)?.side.toLowerCase() === 'kharr' ? 'cine_kharr' : 'cine_uesc';
 import './campaign.css';
 
+/** The novels shelf in the Archives: read in the game, or download the PDFs. */
+function booksHtml() {
+  return `<p class="anote">The two novels by Dave Harris that the Lumen Wars follow on from. Read them here, or download the PDFs.</p><div class="apeople">${BOOKS.map(b => `
+    <div class="acard book"><div><h3>${b.title}</h3><p class="tg">by Dave Harris · set in ${b.year}</p><p>${b.blurb}</p>
+      <div class="row"><button class="pill" data-book="${b.id}">Read</button><a class="pill blue" href="${b.pdf}" download="${b.file}" style="text-decoration:none">Download PDF</a></div></div></div>`).join('')}</div>`;
+}
+
 export class Campaign {
   private map: GalaxyMap;
   private dir: Director | null = null;
   private busy = false;
+  archives: Archives;
 
   constructor(private hud: Hud, private launch: (g: GameSetup) => void, private quit: () => void) {
     this.map = new GalaxyMap();
@@ -26,8 +37,23 @@ export class Campaign {
     this.map.onBack = () => this.hud.show('mainMenu');
     this.map.onArchive = async () => { await playArchive(); audio.music('menu'); };
     this.map.onIntro = async () => { await playIntro(); this.toMap(); };
+    this.archives = new Archives();
+    this.archives.onBack = () => this.hud.show('mainMenu');
+    const back = () => { this.hud.show('archives'); this.archives.render(); };
+    const watch = (f: () => Promise<void>) => async () => { this.hud.show(null); await f(); back(); };
+    this.archives.onHistory = watch(playHistory);
+    this.archives.onBriefing = watch(playArchive);
+    this.archives.codex = () => this.hud.codexHtml();
+    this.archives.books = () => booksHtml();
+    this.archives.onBook = (id) => { void openBook(id as 'marauder' | 'callirrhoe'); };
+    this.archives.cinematics = (p) => campaignCinematics(p, {
+      history: watch(playHistory), intro: watch(playIntro), archive: watch(playArchive),
+      scene: (id, after) => watch(async () => { const m = missionById(id)!; for (const sc of after ? m.after ?? [] : [m.brief]) await playScene(sc, storyMusic(m)); })(),
+    });
   }
 
+  /** Main menu → Archives. */
+  openArchives() { this.hud.show('archives'); this.archives.render(); }
   /** Main menu → Campaign. The first time, the full opening: titles, the Archive briefing, then mission 1.01. */
   async open() {
     if (this.busy) return;
@@ -55,6 +81,7 @@ export class Campaign {
   async play(m: MissionDef) {
     if (this.busy) return;
     this.busy = true;
+    markSeen(m.id + ':brief');
     await playScene(m.brief, storyMusic(m));
     this.busy = false;
     this.start(m);
@@ -97,7 +124,7 @@ export class Campaign {
         onContinue: async () => {
           this.quit(); this.detach();
           this.hud.show(null);
-          if (r.win && m.after) for (const sc of m.after) await playScene(sc, storyMusic(m));
+          if (r.win && m.after) { markSeen(m.id + ':after'); for (const sc of m.after) await playScene(sc, storyMusic(m)); }
           if (r.win && next) { this.toMap(); this.map.select(next); }
           else this.toMap();
         },

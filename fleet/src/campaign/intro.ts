@@ -42,7 +42,7 @@ export function playIntro(): Promise<void> {
     const fit = () => {
       W = Math.max(360, Math.round(H * innerWidth / Math.max(1, innerHeight)));
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      K = Math.max(1, Math.round(innerHeight * dpr / H * 4) / 4);
+      K = Math.max(1, Math.round(Math.min(innerHeight, innerWidth * H / W) * dpr / H * 4) / 4);   // fits the screen; tall screens get letterboxed
       cv.width = Math.round(W * K); cv.height = Math.round(H * K); g.imageSmoothingEnabled = false;
     };
     fit();

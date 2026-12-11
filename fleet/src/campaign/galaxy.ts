@@ -25,7 +25,9 @@ export const SYSTEMS: StarSystem[] = [
 ];
 
 // ------------------------------------------------------------------ progress
-export interface Progress { stars: Record<string, number>; intro: boolean; archive: boolean; last?: string }
+export interface Progress { stars: Record<string, number>; intro: boolean; archive: boolean; last?: string; seen?: string[] }
+/** Remember a cinematic as seen, so the Archives gallery unlocks it. */
+export function markSeen(id: string) { const p = loadProgress(); p.seen = [...new Set([...(p.seen ?? []), id])]; saveProgress(p); }
 export function loadProgress(): Progress {
   try { const p = JSON.parse(localStorage.getItem('fa-campaign') || 'null'); if (p && p.stars) return p; } catch { /* no storage */ }
   return { stars: {}, intro: false, archive: false };
