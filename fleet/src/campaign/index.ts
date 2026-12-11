@@ -5,10 +5,14 @@ import type { Session } from '../game/Session';
 import type { GameSetup } from '../game/data';
 import { audio } from '../audio/audio';
 import { Director, type EndResult } from './director';
-import { MISSIONS, missionById, type MissionDef } from './missions';
+import { MISSIONS, CHAPTERS, missionById, type MissionDef } from './missions';
 import { GalaxyMap, loadProgress, saveProgress, playArchive } from './galaxy';
 import { playIntro } from './intro';
 import { playScene, showDebrief } from './ui';
+import type { MusicKind } from '../audio/audio';
+
+/** Story scenes play the theme of the side the chapter is told from: Kharr chapters get the Kharr theme, the rest the UESC one. */
+const storyMusic = (m: MissionDef): MusicKind => CHAPTERS.find(c => c.n === m.chapter)?.side.toLowerCase() === 'kharr' ? 'cine_kharr' : 'cine_uesc';
 import './campaign.css';
 
 export class Campaign {
@@ -20,7 +24,7 @@ export class Campaign {
     this.map = new GalaxyMap();
     this.map.onLaunch = (m) => this.play(m);
     this.map.onBack = () => this.hud.show('mainMenu');
-    this.map.onArchive = async () => { await playArchive(); };
+    this.map.onArchive = async () => { await playArchive(); audio.music('menu'); };
     this.map.onIntro = async () => { await playIntro(); this.toMap(); };
   }
 
@@ -51,7 +55,7 @@ export class Campaign {
   async play(m: MissionDef) {
     if (this.busy) return;
     this.busy = true;
-    await playScene(m.brief);
+    await playScene(m.brief, storyMusic(m));
     this.busy = false;
     this.start(m);
   }
@@ -93,7 +97,7 @@ export class Campaign {
         onContinue: async () => {
           this.quit(); this.detach();
           this.hud.show(null);
-          if (r.win && m.after) for (const sc of m.after) await playScene(sc);
+          if (r.win && m.after) for (const sc of m.after) await playScene(sc, storyMusic(m));
           if (r.win && next) { this.toMap(); this.map.select(next); }
           else this.toMap();
         },

@@ -725,7 +725,9 @@ for MAP in MAPS:
         pl.append({"frame": S, "n": 48})
     meta["maps"][mid] = {"planets": pl, "stars": TWINKLE}
     print("map", mid, len(TWINKLE), "stars")
-# campaign intro: the UESC Resolute (a Vigil-class cruiser) drawn large for the title sequence
-build_rot("cruiser", "concord", 0, 7.0).save(f"{OUT}/hero_resolute.png", optimize=True)
+# campaign intro: the UESC Resolute (a Vigil-class cruiser) drawn large for the title sequence and the archive.
+# It is the in-game cruiser sprite itself (heading 0), blown up with hard pixels, so it matches the ships in play.
+_cr = Image.open(f"{OUT}/c_cruiser.png"); _h = _cr.size[1]
+_cr.crop((0, 0, _h, _h)).resize((_h * 6, _h * 6), Image.NEAREST).save(f"{OUT}/hero_resolute.png", optimize=True)
 json.dump(meta, open(f"{OUT}/meta.json", "w"))
 print('done')

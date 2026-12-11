@@ -987,7 +987,7 @@ export class World {
     if (amt <= 0) { this.tell(u.side, `${u.name} can't spare any more crew.`, 'note'); done(); return; }
     u.crew -= amt; u.transferCd = S.cd;
     this.fx.transfers.push({ from: u.id, to: t.id, t: this.time, side: u.side });
-    this.sfx(own ? 'transfer' : 'capture', t.x, t.y, u.side);
+    this.sfx(own ? 'transfer' : 'board', t.x, t.y, u.side);   // the transporter, whether crew go to a friend or board a derelict
     if (own) {
       const was = t.disabled;
       t.crew = Math.min(t.def.crew, t.crew + amt);
@@ -1072,9 +1072,9 @@ export class World {
       }
       u.wcd[i] = w.cd / this.rateMult(u) * (0.9 + Math.random() * 0.2);
       const dmg = w.dmg * this.weaponMult(u);
-      const sp = u.side === NEUTRAL ? 'neutral' : this.players[u.side].species;
-      this.sfx(u.def.role === 'fighter' ? 'fshot' : w.kind === 'torp' ? 'torp' : w.kind === 'blast' ? 'blast' : w.kind === 'rail' ? (w.dmg >= 50 ? 'rail_heavy' : 'rail_mars')
-        : sp === 'kharr' || w.kind === 'bolt' ? 'bolt_kharr' : sp === 'mars' ? 'rail_mars' : sp === 'neutral' ? 'beam_neutral' : 'beam_uesc', u.x, u.y, u.side);
+      const sp = u.def.species === 'solace' ? 'solace' : u.side === NEUTRAL ? 'neutral' : this.players[u.side].species;
+      this.sfx(u.def.role === 'fighter' ? 'fshot' : w.kind === 'torp' ? (sp === 'kharr' ? 'torp_kharr' : sp === 'solace' ? 'torp_alien' : 'torp_uesc') : w.kind === 'blast' ? 'blast' : w.kind === 'rail' ? (w.dmg >= 50 ? 'rail_heavy' : 'rail_mars')
+        : sp === 'kharr' || w.kind === 'bolt' ? 'bolt_kharr' : sp === 'mars' ? 'rail_mars' : sp === 'solace' ? 'beam_alien' : sp === 'neutral' ? 'beam_neutral' : 'beam_uesc', u.x, u.y, u.side);
       if (w.kind === 'beam') {
         this.fx.beams.push({ x1: u.x, y1: u.y, x2: t.x + (Math.random() - 0.5) * t.def.radius, y2: t.y + (Math.random() - 0.5) * t.def.radius, side: u.side, t: this.time });
         this.damage(t, dmg, u);

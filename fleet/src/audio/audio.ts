@@ -1,11 +1,31 @@
 // Sound for Fleet Ascent. Music: four royalty-free MP3s in public/music, crossfaded so loops have no seam.
-// Effects: chiptune-style sounds synthesised live with Web Audio (no sound files), so they suit the 16-bit look.
+// Effects: chiptune-style sounds synthesised live with Web Audio, so they suit the 16-bit look, plus a few recorded
+// effects in public/sfx (red alert, crew transporter). A recorded effect falls back to its synth version until it has loaded.
 // Browsers only allow sound after the first tap or key press, so nothing plays until unlock() runs.
 
-export type MusicKind = 'menu' | 'battle' | 'none';
+export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
-const TRACKS = { menu: ['music/menu.mp3'], battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3'] };
+const TRACKS = { menu: ['music/menu.mp3'], nyx: ['music/nyx.mp3'], cine_uesc: ['music/cine_uesc.mp3'], cine_kharr: ['music/cine_kharr.mp3'],
+  battle_kharr: ['music/battle_kharr.mp3'], battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3'] };
+// recorded effects: sound name -> one or more files (picked at random), each with its own gain so they sit level
+// with each other and with the synth sounds. Loaded once audio is unlocked.
+type Sample = { f: string; g: number };
+const SAMPLES: Record<string, Sample[]> = {
+  red: [{ f: 'sfx/red_alert.mp3', g: 0.6 }],
+  transfer: [{ f: 'sfx/teleport.mp3', g: 0.55 }],
+  board: [{ f: 'sfx/teleport.mp3', g: 0.55 }],
+  beam_uesc: [{ f: 'sfx/beam_uesc.mp3', g: 0.6 }],
+  torp_uesc: [{ f: 'sfx/torp_uesc.mp3', g: 0.63 }],
+  bolt_kharr: [{ f: 'sfx/bolt_kharr.mp3', g: 0.15 }],
+  torp_kharr: [{ f: 'sfx/torp_kharr.mp3', g: 0.6 }],
+  beam_alien: [{ f: 'sfx/beam_alien.mp3', g: 0.32 }],
+  torp_alien: [{ f: 'sfx/torp_alien.mp3', g: 0.37 }],
+  blast: [{ f: 'sfx/bigshot1.mp3', g: 0.6 }, { f: 'sfx/bigshot2.mp3', g: 0.38 }],
+  rail_heavy: [{ f: 'sfx/bigshot1.mp3', g: 0.6 }, { f: 'sfx/bigshot2.mp3', g: 0.38 }],
+  boom_l: [{ f: 'sfx/ship_critical.mp3', g: 0.45 }],
+  stationboom: [{ f: 'sfx/ship_critical.mp3', g: 0.55 }],
+};
 const FADE = 2.5;   // crossfade seconds between tracks / loops
 
 type Deck = { el: HTMLAudioElement; gain: GainNode; track: string };
@@ -17,6 +37,7 @@ class AudioSys {
   private sfxBus!: GainNode;
   private duckBus!: GainNode;
   private noiseBuf!: AudioBuffer;
+  private buffers = new Map<string, { buf: AudioBuffer; g: number }[]>();
   settings: Settings = { music: 0.55, sfx: 0.75, muted: false };
   private want: MusicKind = 'none';
   private decks: Deck[] = [];
@@ -68,7 +89,17 @@ class AudioSys {
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.applySettings();
+    this.loadSamples();
     const want = this.want; this.want = 'none'; this.music(want);
+  }
+
+  private loadSamples() {
+    const ctx = this.ctx!, byFile = new Map<string, Promise<AudioBuffer>>();
+    for (const [name, list] of Object.entries(SAMPLES)) for (const { f, g } of list) {
+      if (!byFile.has(f)) byFile.set(f, fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); })
+        .then(b => new Promise<AudioBuffer>((ok, bad) => ctx.decodeAudioData(b, ok, bad))));
+      byFile.get(f)!.then(buf => { const l = this.buffers.get(name) ?? []; l.push({ buf, g }); this.buffers.set(name, l); }).catch(() => { /* keep the synth version */ });
+    }
   }
 
   /** A track that the browser refused to start (no gesture yet) gets another go. */
@@ -104,7 +135,7 @@ class AudioSys {
     this.next(1.5);
   }
   private pick() {
-    const list = TRACKS[this.want as 'menu' | 'battle'];
+    const list = TRACKS[this.want as Exclude<MusicKind, 'none'>];
     if (!this.order.length) {
       this.order = list.slice().sort(() => Math.random() - 0.5);
       if (this.order.length > 1 && this.live && this.order[0] === this.live.track) this.order.push(this.order.shift()!);
@@ -173,7 +204,7 @@ class AudioSys {
   // ---------------------------------------------------------------- effects: building blocks
   private ok(name: string, gap: number) {
     if (!this.ctx || this.settings.muted || this.settings.sfx <= 0 || this.ctx.state !== 'running') return false;
-    const now = this.ctx.currentTime, last = this.lastPlay.get(name) ?? -1;
+    const now = this.ctx.currentTime, last = this.lastPlay.get(name) ?? -Infinity;
     if (now - last < gap || this.voices > 28) return false;
     this.lastPlay.set(name, now);
     return true;
@@ -218,6 +249,13 @@ class AudioSys {
     const S = SOUNDS[name];
     if (!S || vol < 0.04 || !this.ok(name, S.gap)) return;
     this.played[name] = (this.played[name] ?? 0) + 1;
+    const bl = this.buffers.get(name);
+    if (bl?.length && this.ctx) {
+      const { buf, g } = bl[Math.floor(Math.random() * bl.length)];
+      const dst = this.out(vol * g, pan, buf.duration);
+      const src = this.ctx.createBufferSource(); src.buffer = buf; src.connect(dst); src.start();
+      return;
+    }
     const dst = this.out(vol * S.vol, pan, S.dur);
     S.make(this, dst);
   }
@@ -235,12 +273,16 @@ const boom = (len: number, low: number): Maker => (a, d) => {
 };
 const SOUNDS: Record<string, { vol: number; gap: number; dur: number; make: Maker }> = {
   // weapon fire, one voice per species
-  beam_uesc: { vol: 0.16, gap: 0.05, dur: 0.2, make: (a, d) => { a._t(d, 'square', 1900, 700, 0, 0.13, 0.5); a._t(d, 'sine', 3800, 2600, 0, 0.08, 0.25); } },
+  beam_uesc: { vol: 0.16, gap: 0.1, dur: 0.2, make: (a, d) => { a._t(d, 'square', 1900, 700, 0, 0.13, 0.5); a._t(d, 'sine', 3800, 2600, 0, 0.08, 0.25); } },
   beam_neutral: { vol: 0.12, gap: 0.08, dur: 0.2, make: (a, d) => { a._t(d, 'triangle', 1400, 800, 0, 0.12, 0.6); } },
   bolt_kharr: { vol: 0.17, gap: 0.05, dur: 0.22, make: (a, d) => { a._t(d, 'sawtooth', 520, 150, 0, 0.16, 0.5); a._n(d, 'bandpass', 1200, 400, 0, 0.12, 0.35, 2); } },
   rail_mars: { vol: 0.2, gap: 0.05, dur: 0.2, make: (a, d) => { a._n(d, 'highpass', 5000, 2500, 0, 0.05, 0.6); a._t(d, 'triangle', 2600, 900, 0, 0.07, 0.6); a._t(d, 'square', 140, 80, 0, 0.09, 0.3); } },
   rail_heavy: { vol: 0.34, gap: 0.2, dur: 0.6, make: (a, d) => { a._n(d, 'highpass', 4000, 1500, 0, 0.1, 0.8); a._t(d, 'triangle', 1800, 300, 0, 0.25, 0.6); a._t(d, 'sine', 110, 40, 0, 0.45, 0.8); } },
+  beam_alien: { vol: 0.14, gap: 0.08, dur: 0.25, make: (a, d) => { a._t(d, 'sine', 2600, 400, 0, 0.2, 0.5); a._t(d, 'triangle', 1300, 300, 0.02, 0.18, 0.3); } },
   fshot: { vol: 0.07, gap: 0.06, dur: 0.08, make: (a, d) => { a._t(d, 'square', 1600, 1100, 0, 0.04, 0.5); } },
+  torp_uesc: { vol: 0.2, gap: 0.12, dur: 0.45, make: (a, d) => SOUNDS.torp.make(a, d) },
+  torp_kharr: { vol: 0.2, gap: 0.12, dur: 0.45, make: (a, d) => SOUNDS.torp.make(a, d) },
+  torp_alien: { vol: 0.2, gap: 0.12, dur: 0.45, make: (a, d) => SOUNDS.torp.make(a, d) },
   torp: { vol: 0.2, gap: 0.12, dur: 0.45, make: (a, d) => { a._n(d, 'bandpass', 300, 1800, 0, 0.38, 0.8, 3, 0.05); a._t(d, 'sine', 320, 140, 0, 0.3, 0.3); } },
   blast: { vol: 0.42, gap: 0.3, dur: 0.9, make: (a, d) => { a._t(d, 'sine', 160, 35, 0, 0.75, 0.9); a._n(d, 'lowpass', 900, 80, 0, 0.6, 0.7); a._t(d, 'sawtooth', 70, 40, 0, 0.4, 0.25); } },
   // hits
@@ -258,6 +300,7 @@ const SOUNDS: Record<string, { vol: number; gap: number; dur: number; make: Make
   // specials
   stasis: { vol: 0.25, gap: 0.2, dur: 0.8, make: (a, d) => { a._t(d, 'sine', 1600, 300, 0, 0.7, 0.6); a._t(d, 'triangle', 800, 150, 0.05, 0.65, 0.3); } },
   repair: { vol: 0.2, gap: 0.3, dur: 0.7, make: (a, d) => { a._s(d, 'triangle', [330, 440, 554, 660], 0.09, 0.14, 0.5); a._n(d, 'highpass', 3000, 6000, 0, 0.4, 0.15); } },
+  board: { vol: 0.3, gap: 0.3, dur: 0.9, make: (a, d) => { a._s(d, 'square', [392, 523, 659, 784], 0.1, 0.2, 0.25); } },
   transfer: { vol: 0.24, gap: 0.2, dur: 1.0, make: (a, d) => { a._s(d, 'sine', [660, 880, 990, 1320, 1760, 1320, 1760], 0.07, 0.16, 0.4); a._n(d, 'highpass', 5000, 8000, 0, 0.6, 0.1); } },
   capture: { vol: 0.3, gap: 0.3, dur: 0.9, make: (a, d) => { a._s(d, 'square', [392, 523, 659, 784], 0.1, 0.2, 0.25); } },
   buoys: { vol: 0.2, gap: 0.3, dur: 0.4, make: (a, d) => { a._s(d, 'square', [1200, 1600, 1200], 0.08, 0.06, 0.35); } },
@@ -267,7 +310,7 @@ const SOUNDS: Record<string, { vol: number; gap: number; dur: number; make: Make
   barrageboom: { vol: 0.75, gap: 0.5, dur: 2, make: (a, d) => { for (let i = 0; i < 5; i++) boom(0.7, 70 + i * 15)(a, d); a._n(d, 'lowpass', 1500, 60, 0.15, 1.6, 0.6); } },
   // bridge alerts and notices (not positional)
   yellow: { vol: 0.4, gap: 2, dur: 1.4, make: (a, d) => { a._s(d, 'triangle', [659, 880, 659, 880], 0.28, 0.26, 0.6); } },
-  red: { vol: 0.42, gap: 3, dur: 2.4, make: (a, d) => { for (let i = 0; i < 3; i++) { a._t(d, 'sawtooth', 440, 880, i * 0.75, 0.6, 0.45, 0.02); a._t(d, 'square', 220, 440, i * 0.75, 0.6, 0.15, 0.02); } } },
+  red: { vol: 0.42, gap: 6, dur: 2.4, make: (a, d) => { for (let i = 0; i < 3; i++) { a._t(d, 'sawtooth', 440, 880, i * 0.75, 0.6, 0.45, 0.02); a._t(d, 'square', 220, 440, i * 0.75, 0.6, 0.15, 0.02); } } },
   green: { vol: 0.28, gap: 2, dur: 0.8, make: (a, d) => { a._s(d, 'sine', [523, 659, 784], 0.12, 0.3, 0.5); } },
   ready: { vol: 0.2, gap: 0.4, dur: 0.35, make: (a, d) => { a._s(d, 'square', [880, 1320], 0.09, 0.09, 0.35); } },
   research: { vol: 0.28, gap: 0.5, dur: 0.8, make: (a, d) => { a._s(d, 'triangle', [784, 988, 1175, 1568], 0.08, 0.3, 0.5); } },

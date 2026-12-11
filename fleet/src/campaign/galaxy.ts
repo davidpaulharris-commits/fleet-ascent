@@ -52,6 +52,7 @@ export class GalaxyMap {
     const el = document.createElement('div');
     el.id = 'campMap'; el.className = 'screen';
     el.innerHTML = `<div class="gm"><canvas></canvas>
+      <div class="gzoom"><button class="pill ghost" id="gmIn" title="Zoom in">+</button><button class="pill ghost" id="gmOut" title="Zoom out">−</button><button class="pill ghost" id="gmFit" title="Whole system">Fit</button></div>
       <div class="ghead"><span class="gt">GALAXY MAP · SOL SYSTEM · 2240</span><span class="sys">${SYSTEMS.map(s => `<button class="pill ${s.charted ? 'on' : 'ghost'}" ${s.charted ? '' : 'disabled'}>${s.charted ? s.name.toUpperCase() : 'UNCHARTED'}</button>`).join('')}</span></div>
       <div class="side"><div id="gmCard"></div><div id="gmChapters"></div>
       <div class="foot"><button class="pill blue" id="gmArchive">Archive briefing</button><button class="pill tan" id="gmIntro">Watch the opening</button><button class="pill ghost" id="gmBack">Main menu</button></div></div></div>`;
@@ -62,11 +63,41 @@ export class GalaxyMap {
     (el.querySelector('#gmBack') as HTMLButtonElement).onclick = () => this.onBack();
     (el.querySelector('#gmArchive') as HTMLButtonElement).onclick = () => this.onArchive();
     (el.querySelector('#gmIntro') as HTMLButtonElement).onclick = () => this.onIntro();
-    this.cv.onpointerdown = (e) => {
-      const r = this.cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * this.bw, y = (e.clientY - r.top) / r.height * this.bh;
-      const hit = this.nodes.find(n => Math.hypot(n.x - x, n.y - y) < 14);
+    // click a mission marker to select it; wheel or pinch to zoom, drag to pan, double-click to zoom in there
+    const pts = new Map<number, { x: number; y: number }>();
+    let moved = 0, pinch = 0;
+    this.cv.onpointerdown = (e) => { this.cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } };
+    this.cv.onpointermove = (e) => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      const r = this.cv.getBoundingClientRect(), sc = this.bw / r.width;
+      if (pts.size === 1) {
+        const dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy);
+        this.cx -= dx * sc / this.z; this.cy -= dy * sc / this.z; this.clampView();
+      }
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch > 0) { const w = this.toWorld({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }); this.zoomAt(d / pinch, w.lx, w.ly); }
+        pinch = d; moved = 99;
+      }
+    };
+    const up = (e: PointerEvent) => {
+      const had = pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
+      if (!had || moved > 6 || pts.size) return;
+      const w = this.toWorld(e);
+      const hit = this.nodes.find(n => Math.hypot(n.x - w.x, n.y - w.y) < 14 / this.z);
       if (hit) { this.select(hit.m); audio.play('click'); }
     };
+    this.cv.onpointerup = up; this.cv.onpointercancel = (e) => { pts.delete(e.pointerId); pinch = 0; };
+    this.cv.onwheel = (e) => { e.preventDefault(); const w = this.toWorld(e); this.zoomAt(Math.exp(-e.deltaY * 0.0015), w.lx, w.ly); };
+    this.cv.ondblclick = (e) => { const w = this.toWorld(e); this.zoomAt(2, w.lx, w.ly); };
+    (el.querySelector('#gmIn') as HTMLButtonElement).onclick = () => {
+      // zoom in towards the selected mission, so its planet stays in view
+      const n = this.nodes.find(x => x.m === this.sel);
+      if (n) this.zoomAt(1.6, (n.x - this.cx) * this.z + this.bw / 2, (n.y - this.cy) * this.z + this.bh / 2); else this.zoomAt(1.6);
+    };
+    (el.querySelector('#gmOut') as HTMLButtonElement).onclick = () => this.zoomAt(1 / 1.6);
+    (el.querySelector('#gmFit') as HTMLButtonElement).onclick = () => { this.z = 1; this.cx = this.bw / 2; this.cy = this.bh / 2; };
   }
   open() {
     this.prog = loadProgress();
@@ -98,59 +129,99 @@ export class GalaxyMap {
       <button class="pill peach big" id="gmGo" ${can ? '' : 'disabled'}>${can ? (p.stars[m.id] ? 'Play again' : 'Launch mission') : 'Finish the mission before'}</button></div>`;
     (this.el.querySelector('#gmGo') as HTMLButtonElement).onclick = () => { if (can) this.onLaunch(m); };
   }
+  // view: z is the zoom (1 = whole system), (cx, cy) the world point at the centre of the screen
+  private z = 1; private cx = -1; private cy = -1; private k = 1;
+  private toWorld(e: { clientX: number; clientY: number }) {
+    const r = this.cv.getBoundingClientRect();
+    const lx = (e.clientX - r.left) / r.width * this.bw, ly = (e.clientY - r.top) / r.height * this.bh;
+    return { x: (lx - this.bw / 2) / this.z + this.cx, y: (ly - this.bh / 2) / this.z + this.cy, lx, ly };
+  }
+  private clampView() {
+    this.z = Math.max(1, Math.min(8, this.z));
+    const hw = this.bw / 2 / this.z, hh = this.bh / 2 / this.z;
+    this.cx = Math.max(hw, Math.min(this.bw - hw, this.cx)); this.cy = Math.max(hh, Math.min(this.bh - hh, this.cy));
+  }
+  zoomAt(f: number, lx = this.bw / 2, ly = this.bh / 2) {
+    const wx = (lx - this.bw / 2) / this.z + this.cx, wy = (ly - this.bh / 2) / this.z + this.cy;
+    this.z *= f; this.clampView();
+    const z = this.z; this.cx = wx - (lx - this.bw / 2) / z; this.cy = wy - (ly - this.bh / 2) / z; this.clampView();
+  }
   private draw() {
     const cv = this.cv, g = this.g;
     const r = cv.getBoundingClientRect();
+    // the map is laid out in a small logical space (360 tall) but drawn at full screen resolution, so text stays sharp
     const bh = r.height < 500 ? 240 : 360, bw = Math.max(320, Math.round(bh * r.width / Math.max(1, r.height)));
-    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
-    this.bw = bw; this.bh = bh;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const pw = Math.max(1, Math.round(r.width * dpr)), ph = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    if (this.cx < 0 || this.bw !== bw || this.bh !== bh) { this.bw = bw; this.bh = bh; if (this.cx < 0) { this.cx = bw / 2; this.cy = bh / 2; } this.clampView(); }
+    const k = ph / bh; this.k = k;
+    const z = this.z, ox = bw / 2 - this.cx * z, oy = bh / 2 - this.cy * z;
+    const world = () => g.setTransform(k * z, 0, 0, k * z, k * ox, k * oy);
+    const screen = () => g.setTransform(k, 0, 0, k, 0, 0);
+    const S = (x: number, y: number) => ({ x: x * z + ox, y: y * z + oy });
+    const u = 1 / z;   // one logical pixel, in world units
     g.imageSmoothingEnabled = false;
+    screen();
     g.fillStyle = '#02030a'; g.fillRect(0, 0, bw, bh);
     for (const s of this.stars) { const tw = Math.sin(this.t * (0.5 + s.b) + s.b * 20) > 0.7; g.fillStyle = s.b > 0.8 || tw ? '#c8d0ff' : '#3a4060'; g.fillRect(Math.floor(s.x * bw), Math.floor(s.y * bh), 1, 1); }
+    world();
     // the sun, half off the left edge
     const sx = -bw * 0.02, sy = bh * 0.56, span = bw * 1.0;
     const grd = g.createRadialGradient(sx, sy, 2, sx, sy, bh * 0.4);
     grd.addColorStop(0, 'rgba(255,230,160,0.9)'); grd.addColorStop(0.2, 'rgba(255,170,60,0.35)'); grd.addColorStop(1, 'rgba(255,120,0,0)');
-    g.fillStyle = grd; g.fillRect(0, 0, bw, bh);
+    g.fillStyle = grd; g.fillRect(sx - bh * 0.4, sy - bh * 0.4, bh * 0.8, bh * 0.8);
     g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(sx, sy, bh * 0.08, 0, Math.PI * 2); g.fill();
     const pos = (p: Place) => ({ x: sx + Math.cos(p.ang) * p.orbit * span, y: sy + Math.sin(p.ang) * p.orbit * span });
+    const label = (txt: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign) => {
+      screen(); g.font = `${size}px "Jersey 10", monospace`; g.textAlign = align; g.textBaseline = 'alphabetic';
+      g.fillStyle = 'rgba(2,3,10,0.85)'; g.fillText(txt, x + 0.6, y + 0.6);
+      g.fillStyle = col; g.fillText(txt, x, y); world();
+    };
+    const fs = Math.round(13 + Math.min(5, (z - 1) * 1.5));   // labels grow a little as you zoom in
     this.nodes = [];
     for (const p of SYSTEMS[0].places) {
       const R = p.orbit * span;
       // orbit line (dotted)
       g.fillStyle = p.belt ? '#4a4438' : '#1c2440';
-      const n = Math.floor(R * 0.9);
+      const n = Math.floor(R * 0.9 * Math.min(3, z));
       for (let i = 0; i < n; i++) {
         const a = -1.2 + i / n * 2.4; if (!p.belt && i % 3) continue;
         const x = sx + Math.cos(a) * (R + (p.belt ? ((i * 7) % 9) - 4 : 0)), y = sy + Math.sin(a) * (R + (p.belt ? ((i * 13) % 9) - 4 : 0));
-        if (x >= 0 && x < bw && y >= 0 && y < bh) g.fillRect(Math.round(x), Math.round(y), 1, 1);
+        g.fillRect(x, y, u, u);
       }
       const { x, y } = pos(p);
-      if (p.ring) { g.strokeStyle = '#a89868'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, p.r * 1.9, p.r * 0.6, -0.3, 0, Math.PI * 2); g.stroke(); }
+      if (p.ring) { g.strokeStyle = '#a89868'; g.lineWidth = u; g.beginPath(); g.ellipse(x, y, p.r * 1.9, p.r * 0.6, -0.3, 0, Math.PI * 2); g.stroke(); }
       g.fillStyle = p.col; g.beginPath(); g.arc(x, y, p.r, 0, Math.PI * 2); g.fill();
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + p.r * 0.35, y, p.r * 0.85, -Math.PI / 2, Math.PI / 2); g.fill();
-      if (p.id === 'nyx') { const pu = 0.5 + 0.5 * Math.sin(this.t * 2); g.strokeStyle = `rgba(201,156,242,${0.3 + pu * 0.5})`; g.beginPath(); g.arc(x, y, p.r + 3 + pu * 3, 0, Math.PI * 2); g.stroke(); }
-      g.font = '10px "Jersey 10", monospace'; g.textAlign = 'center'; g.fillStyle = p.id === 'nyx' ? '#c99cf2' : '#8a94b8';
-      g.fillText(p.id === 'nyx' ? 'NYX POINT ?' : p.name.toUpperCase(), Math.round(x), Math.round(y + p.r + 10));
+      if (z > 2.2) {   // close up: a little surface banding so planets read as worlds
+        g.save(); g.beginPath(); g.arc(x, y, p.r, 0, Math.PI * 2); g.clip();
+        g.fillStyle = 'rgba(255,255,255,0.08)'; for (let b = -2; b <= 2; b++) g.fillRect(x - p.r, y + b * p.r * 0.38, p.r * 2, p.r * 0.12);
+        g.restore();
+      }
+      if (p.id === 'nyx') { const pu = 0.5 + 0.5 * Math.sin(this.t * 2); g.strokeStyle = `rgba(201,156,242,${0.3 + pu * 0.5})`; g.lineWidth = u; g.beginPath(); g.arc(x, y, p.r + (3 + pu * 3) * u, 0, Math.PI * 2); g.stroke(); }
+      const L = S(x, y + p.r);
+      label(p.id === 'nyx' ? 'NYX POINT ?' : p.name.toUpperCase(), L.x, L.y + fs, fs, p.id === 'nyx' ? '#c99cf2' : '#aab4d8', 'center');
     }
-    // mission nodes
+    // mission nodes: placed off their planet at a fixed screen distance, so they never sit on top of it
     const pr = this.prog;
     const byPlace = new Map<string, number>();
     for (const m of MISSIONS) {
       const p = SYSTEMS[0].places.find(x => x.id === m.place)!;
-      const { x, y } = pos(p), k = byPlace.get(p.id) ?? 0; byPlace.set(p.id, k + 1);
+      const { x, y } = pos(p), k2 = byPlace.get(p.id) ?? 0; byPlace.set(p.id, k2 + 1);
       const below = p.id === 'ceres' || p.id === 'jupiter';
-      const nx = Math.round(x + 14 + k * 12), ny = Math.round(below ? y + p.r + 22 : y - p.r - 12);
+      const nx = x + (p.r * 0.6) + (14 + k2 * 12) * u, ny = below ? y + p.r + 22 * u + fs * 0.6 * u : y - p.r - 12 * u;
       this.nodes.push({ m, x: nx, y: ny });
       const open = unlocked(pr, m), done = (pr.stars[m.id] ?? 0) > 0, on = m === this.sel;
-      g.strokeStyle = on ? '#ffcc66' : '#5a6488'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
-      const s = on ? 6 + Math.sin(this.t * 6) : 5;
+      g.strokeStyle = on ? '#ffcc66' : '#5a6488'; g.lineWidth = u; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+      const s = (on ? 6 + Math.sin(this.t * 6) : 5) * u;
       g.fillStyle = !open ? '#3a3242' : done ? '#7dff7a' : '#ff9e5e';
       g.beginPath(); g.moveTo(nx, ny - s); g.lineTo(nx + s, ny); g.lineTo(nx, ny + s); g.lineTo(nx - s, ny); g.closePath(); g.fill();
-      if (on) { g.strokeStyle = '#ffcc66'; g.beginPath(); g.arc(nx, ny, 10 + (this.t * 8) % 6, 0, Math.PI * 2); g.stroke(); }
-      g.font = '10px "Jersey 10", monospace'; g.textAlign = 'left'; g.fillStyle = on ? '#ffcc66' : open ? '#f5e6d0' : '#5a5466';
-      g.fillText(`${m.id} ${m.title.toUpperCase()}`, nx + 9, ny + 3);
+      if (on) { g.strokeStyle = '#ffcc66'; g.beginPath(); g.arc(nx, ny, (10 + (this.t * 8) % 6) * u, 0, Math.PI * 2); g.stroke(); }
+      const N = S(nx, ny);
+      label(`${m.id} ${m.title.toUpperCase()}`, N.x + 9, N.y + fs * 0.35, fs, on ? '#ffcc66' : open ? '#f5e6d0' : '#6a6476', 'left');
     }
+    screen();
   }
 }
 
@@ -176,6 +247,7 @@ const PANELS: Panel[] = [
 ];
 
 export function playArchive(): Promise<void> {
+  audio.music('cine_uesc');   // the archive is UESC's own story of itself
   return new Promise(res => {
     let el = document.getElementById('archive');
     if (!el) {

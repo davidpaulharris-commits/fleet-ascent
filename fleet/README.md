@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.10.1 alpha)
+# Fleet Ascent: The Lumen Wars (v0.10.5 alpha)
 
 A slow-paced, top-down 16-bit space strategy game in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -20,6 +20,10 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 
 **Campaign: Chapter 1, Shining Fleet (new in v0.10)**
 - v0.10.1: UESC is the United Earth Space Command everywhere; the Starcycle clock (menus and skirmish) now runs from the story year, 2240
+- v0.10.2: the opening episode starts from a Play button and can no longer stall on its first frame; in-mission cutscenes use the full screen and keep the comms box clear of the letterbox bars; the galaxy map zooms (wheel, pinch, double-click or the + / − / Fit buttons), pans by dragging, and draws sharper, larger labels
+- v0.10.3: new recorded sound effects in public/sfx: a red alert alarm, and a transporter sound whenever crew beam between ships (transfers, rescues and boarding)
+- v0.10.4: recorded weapon and explosion sounds in public/sfx: UESC beams and torpedoes, Kharr beams and torpedoes, alien (Solace) beams and torpedoes, two "big shot" sounds for the Kharr dreadnought blast and Mars siege rail, a critical explosion for capital ships and stations; the Nyx Crystal theme (public/music/nyx.mp3) plays when the crystal stirs at the end of 1.04
+- v0.10.5: story music. UESC cinematic theme under UESC story scenes and the Archive briefing; Kharr cinematic theme for Kharr chapters (chapter 3 on); Kharr battle music in playable Kharr missions (public/music: cine_uesc, cine_kharr, battle_kharr)
 - The first time you choose Campaign, the episode opens like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the Archive briefing (8 panels in the UESC Information Office's voice). Everything is skippable
@@ -124,12 +128,13 @@ src/
   campaign/intro.ts      the episode opening (cold open, titles, cast, episode card)
   campaign/galaxy.ts     galaxy map and the Archive briefing
   campaign/campaign.css  campaign styles
-  audio/audio.ts         music player and synthesised sound effects
+  audio/audio.ts         music player, synthesised sound effects and the recorded ones in public/sfx
   net/online.ts          lobby (room codes, QR), host and client links
   net/sync.ts            per-player snapshots: what each seat can see
   net/transport.ts       Supabase Realtime channels (or same-computer BroadcastChannel)
   net/config.ts          Supabase project URL and anon key
-public/music/            the four music tracks (copied into the build as music/)
+public/music/            the music tracks (menu, three battle, Kharr battle, UESC and Kharr story themes, Nyx theme)
+public/sfx/              recorded effects (red alert, transporter, weapons, capital-ship explosion); mapped to sound names in audio.ts SAMPLES
   style.css              the Bridge Console look
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)
 tools/

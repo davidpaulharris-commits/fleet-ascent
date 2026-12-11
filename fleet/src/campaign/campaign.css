@@ -42,9 +42,10 @@ body.mission #log { display: none; }
 .m-bar { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 13; transition: height 0.7s ease; pointer-events: none; }
 .m-bar.top { top: 0; } .m-bar.bot { bottom: 0; }
 body.cine .m-bar { height: 11vh; }
-body.cine #top, body.cine #side, body.cine #tools, body.cine #sel, body.cine #log, body.cine #banner, body.cine #pausebox { visibility: hidden; }
+body.cine #top, body.cine #side { display: none; }
+body.cine #tools, body.cine #sel, body.cine #log, body.cine #banner, body.cine #pausebox { visibility: hidden; }
 body.cine .m-obj, body.cine .m-prompt { display: none; }
-body.cine .m-comms { bottom: calc(11vh - 40px); right: auto; left: 50%; transform: translateX(-50%); width: min(640px, calc(100% - 20px)); }
+body.cine .m-comms { bottom: calc(11vh + 8px); right: auto; left: 50%; transform: translateX(-50%); width: min(640px, calc(100% - 20px)); }
 .m-caption { position: fixed; left: 50%; top: 3vh; transform: translateX(-50%); z-index: 14; color: var(--tan); font-size: 22px; letter-spacing: 3px; opacity: 0; transition: opacity 0.8s; pointer-events: none; text-align: center; white-space: nowrap; }
 .m-caption.show { opacity: 1; }
 .m-skip { position: fixed; right: 14px; top: 12px; z-index: 30; display: none; pointer-events: auto; }
@@ -85,14 +86,17 @@ body.cine .m-skip { display: block; }
 /* ---------- episode intro */
 #intro { position: fixed; inset: 0; z-index: 26; background: #000; display: none; }
 #intro.show { display: block; }
-#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #intro .skip, #story .skip { position: absolute; right: 14px; top: 12px; z-index: 3; }
 #intro .tap { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #555; font-size: 16px; }
 
 /* ---------- galaxy map */
 #campMap { padding: 0; background: #000; }
 #campMap .gm { position: relative; flex: 1; display: flex; min-height: 0; }
-#campMap canvas { flex: 1; min-width: 0; width: 100%; height: 100%; image-rendering: pixelated; cursor: pointer; touch-action: none; }
+#campMap canvas { flex: 1; min-width: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#campMap canvas:active { cursor: grabbing; }
+#campMap .gzoom { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; z-index: 2; }
+#campMap .gzoom .pill { min-width: 44px; font-size: 20px; padding: 4px 10px; }
 #campMap .ghead { position: absolute; left: 12px; top: 10px; right: 360px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
 #campMap .ghead > * { pointer-events: auto; }
 #campMap .gt { color: var(--peach); font-size: 28px; letter-spacing: 2px; background: rgba(0, 0, 0, 0.7); padding: 2px 10px; border-radius: 10px; }
@@ -118,6 +122,7 @@ body.cine .m-skip { display: block; }
 #campMap .foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
 #campMap .foot .pill { flex: 1; }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  #campMap .gzoom { bottom: auto; top: calc(44vh - 54px); }
   #campMap .gm { flex-direction: column; }
   #campMap canvas { flex: none; height: 44vh; }
   #campMap .side { width: auto; border-left: 0; border-top: 6px solid var(--peach); border-radius: 22px 22px 0 0; flex: 1; }
@@ -145,3 +150,8 @@ body.cine .m-skip { display: block; }
 #archive .pan.in { animation: arcin 0.7s ease-out; }
 @keyframes arcin { from { transform: translate(-50%, -40%); opacity: 0; } }
 #archive .pic .cport { width: auto; height: 70%; border-width: 2px; }
+#intro .start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(0,0,0,0.55); z-index: 2; }
+#intro.running .start { display: none; }
+#intro .start .play { font-size: 26px; padding: 12px 30px; }
+#intro .start .sub { color: #a89a86; font-size: 16px; letter-spacing: 1px; }
+#intro:not(.running) .tap { display: none; }

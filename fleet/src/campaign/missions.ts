@@ -634,7 +634,7 @@ const m104: MissionDef = {
       { who: 'hale', text: 'Today the dark between the worlds got a little smaller. Lumen: light for every world.' },
       { who: 'calder', text: '(quietly) Half the system cheering. I could get used to this.' },
     ] },
-    { bg: 'hold', loc: 'FREIGHTER DAWNWARD · CARGO HOLD · 0300 HOURS', left: 'calder', lines: [
+    { bg: 'hold', loc: 'FREIGHTER DAWNWARD · CARGO HOLD · 0300 HOURS', left: 'calder', music: 'nyx', lines: [
       { who: 'engineer', text: 'Commander, the cargo\'s drawing power spikes. There\'s nothing in the hold that could make them.' },
       { who: 'calder', text: 'Log it. We\'ll look in the morning.' },
       { who: '', text: 'In the dark of the hold, a single crystal pulses once. Then again. As if something inside it were waking.' },

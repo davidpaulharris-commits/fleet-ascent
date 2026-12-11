@@ -1,7 +1,7 @@
 // Campaign screens and overlays: animated comms portraits, the in-mission comms box, objectives, tutorial prompts,
 // cinema bars, visual-novel story scenes and the debrief. Plain DOM over the game, styled in campaign.css.
 import { ASSETS } from '../assets';
-import { audio } from '../audio/audio';
+import { audio, type MusicKind } from '../audio/audio';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 export const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -171,13 +171,20 @@ export class MissionUI {
     if (sel) { this.hl = document.querySelector(sel); this.hl?.classList.add('tut-hl'); }
   }
 
-  cinema(on: boolean) { document.body.classList.toggle('cine', on); if (!on) this.captionText(null); }
+  cinema(on: boolean) {
+    if (document.body.classList.contains('cine') !== on) {
+      document.body.classList.toggle('cine', on);
+      // the side panel leaves the layout, so let the game canvas take the full width straight away
+      requestAnimationFrame(() => dispatchEvent(new Event('resize')));
+    }
+    if (!on) this.captionText(null);
+  }
   captionText(t: string | null) { if (t) this.caption.textContent = t; this.caption.classList.toggle('show', !!t); }
 }
 
 // ------------------------------------------------------------------ story scenes
 export interface StoryLine { who: string; text: string }
-export interface Scene { bg: 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars'; loc: string; left?: string; right?: string; lines: StoryLine[] }
+export interface Scene { bg: 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars'; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind }
 
 let bgImgs: Record<string, HTMLImageElement> = {};
 function bgImage(k: string) {
@@ -222,7 +229,7 @@ export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: nu
 }
 
 /** Play a visual-novel scene. Resolves when the last line has been read or the scene is skipped. */
-export function playScene(sc: Scene): Promise<void> {
+export function playScene(sc: Scene, music?: MusicKind): Promise<void> {
   return new Promise(res => {
     let el = document.getElementById('story');
     if (!el) {
@@ -239,6 +246,7 @@ export function playScene(sc: Scene): Promise<void> {
     const who = $('.who', root), txt = $('.txt', root), more = $('.more', root);
     const typer = new Typer(txt, 38);
     $('.loc', root).textContent = sc.loc;
+    const mu = sc.music ?? music; if (mu) audio.music(mu);   // the side's story theme, or a scene's own (the Nyx theme when the crystal stirs)
     let left = sc.left ?? null, right = sc.right ?? null;
     const setActors = () => {
       L.set(left); R.set(right);

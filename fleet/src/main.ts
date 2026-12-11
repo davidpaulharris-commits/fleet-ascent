@@ -55,7 +55,8 @@ function launch(g: GameSetup, autoplay = false, o: LaunchOpts = {}) {
 const BRIDGE = new Set(['ready', 'research', 'underattack']);
 function hookSound(s: Session) {
   const w = s.world;
-  audio.music('battle');
+  // playable Kharr missions have their own battle music; everything else uses the shared battle tracks
+  audio.music(s.setup.mission && s.world.players[s.me]?.species === 'kharr' ? 'battle_kharr' : 'battle');
   audio.duck(false);
   w.onSfx = (name, x, y, side) => {
     // bridge sounds (ship ready, research, alerts, an ally's war cry) are only for the seat they concern
@@ -70,7 +71,7 @@ function hookSound(s: Session) {
   };
   w.onCondition = (c, viewer) => {
     if (viewer !== s.me) return;
-    if (c === 'red') { audio.play('red'); audio.duck(true, 0.55); setTimeout(() => { if (!document.querySelector('#gmenu:not([hidden])')) audio.duck(false); }, 2600); }
+    if (c === 'red') { audio.play('red'); audio.duck(true, 0.55); setTimeout(() => { if (!document.querySelector('#gmenu:not([hidden])')) audio.duck(false); }, 6000); }
     else if (c === 'yellow') audio.play('yellow');
     else audio.play('green');
   };
