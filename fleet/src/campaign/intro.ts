@@ -199,7 +199,7 @@ export function playIntro(): Promise<void> {
     const loop = (now: number) => { step(performance.now()); void now; if (!done) raf = requestAnimationFrame(loop); };
     let started = false, timer = 0;
     const begin = () => {
-      if (started) return; started = true; root.classList.add('running');
+      if (started) return; started = true; root.classList.add('running'); if (!themeOn) { themeOn = true; audio.music('menu'); }   // the theme starts the moment Play is pressed
       last = performance.now();
       raf = requestAnimationFrame(loop);
       timer = window.setInterval(() => { if (performance.now() - last > 120) step(performance.now()); }, 50);

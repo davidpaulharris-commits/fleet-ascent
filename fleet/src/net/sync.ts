@@ -105,7 +105,7 @@ export class SnapReader {
       pp.queue = pr.q.map(([key, prog]) => ({ key, prog }));
       pp.research = new Set(pr.r);
       pp.rq = pr.rq ? { key: pr.rq[0], prog: pr.rq[1] } : null;
-      pp.superCd = pr.sc; pp.warcryUntil = sn.t + pr.wc; pp.stats = pr.st; pp.rally = pr.ra; pp.emergency = !!pr.em;
+      pp.superCd = pr.sc; pp.warcryUntil = sn.t + pr.wc; pp.stats = { lumen: 0, ...pr.st }; pp.rally = pr.ra; pp.emergency = !!pr.em;
     });
     sn.pl.forEach(([o, cs, ct], i) => { const pl = w.planets[i]; pl.owner = o; pl.capture = cs >= 0 ? { side: cs, t: ct } : null; });
     // units: create, update, and drop whatever is no longer in sight (or gone)

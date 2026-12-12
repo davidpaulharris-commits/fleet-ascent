@@ -5,6 +5,7 @@ import type { SetupPlayer } from '../game/data';
 import type { Unit } from '../game/World';
 import type { Director } from './director';
 import type { Scene } from './ui';
+import { CHAPTER2 } from './chapter2';
 
 export interface MissionDef {
   id: string; chapter: number; title: string; map: string;
@@ -23,7 +24,7 @@ const pick = () => touch() ? 'Tap' : 'Click';
 
 // ------------------------------------------------------------------ shared behaviours
 /** Remove a ship without a wreck: it jumped out, docked or fled. */
-function vanish(d: Director, u: Unit) {
+export function vanish(d: Director, u: Unit) {
   if (u.dead) return;
   d.released.add(u.id);
   d.mark({ id: 'warp' + u.id, kind: 'warp', x: u.x, y: u.y, r: 0, t0: d.w.time });
@@ -31,7 +32,7 @@ function vanish(d: Director, u: Unit) {
   d.s.selected.delete(u.id);
 }
 /** Belt raiders: fight until badly hurt, then run for the nearest exit and jump out. */
-function raiderBrains(d: Director, side: number, exits: { x: number; y: number }[], onFlee?: (u: Unit) => void) {
+export function raiderBrains(d: Director, side: number, exits: { x: number; y: number }[], onFlee?: (u: Unit) => void) {
   const fleeing = new Set<number>();
   d.every(() => {
     for (const u of d.w.units) {
@@ -53,7 +54,7 @@ function raiderBrains(d: Director, side: number, exits: { x: number; y: number }
   return fleeing;
 }
 /** Idle attackers go looking for the nearest target every few seconds. */
-function hunt(d: Director, side: number, targets: () => Unit[]) {
+export function hunt(d: Director, side: number, targets: () => Unit[]) {
   let t = 0;
   d.every(dt => {
     t -= dt; if (t > 0) return; t = 2.5;
@@ -68,7 +69,7 @@ function hunt(d: Director, side: number, targets: () => Unit[]) {
   });
 }
 /** Send a ship after a target: attack it once its side can see it, otherwise fly at where it is. */
-function chase(d: Director, u: Unit, target: () => Unit | undefined) {
+export function chase(d: Director, u: Unit, target: () => Unit | undefined) {
   let t = 0;
   d.every(dt => {
     t -= dt; if (t > 0) return; t = 1;
@@ -78,8 +79,8 @@ function chase(d: Director, u: Unit, target: () => Unit | undefined) {
     else u.order = { t: 'amove', x: tg.x, y: tg.y };
   });
 }
-const gone = (d: Director, ids: number[]) => ids.every(i => !d.w.get(i));
-const warships = (d: Director) => d.w.units.filter(u => !u.dead && u.side === d.s.me && u.def.role === 'warship');
+export const gone = (d: Director, ids: number[]) => ids.every(i => !d.w.get(i));
+export const warships = (d: Director) => d.w.units.filter(u => !u.dead && u.side === d.s.me && u.def.role === 'warship');
 
 // ================================================================== 1.01 First Command
 const m101: MissionDef = {
@@ -688,7 +689,7 @@ const m104: MissionDef = {
   ],
 };
 
-export const MISSIONS: MissionDef[] = [m101, m102, m103, m104];
+export const MISSIONS: MissionDef[] = [m101, m102, m103, m104, ...CHAPTER2];
 export const missionById = (id: string) => MISSIONS.find(m => m.id === id);
 
 export interface ChapterDef { n: number; title: string; side: string; blurb: string }

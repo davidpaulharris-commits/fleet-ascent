@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.11.9 alpha)
+# Fleet Ascent: The Lumen Wars (v0.12.0 alpha)
 
 A slow-paced, top-down 16-bit space strategy game in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -33,6 +33,13 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.11.7: history cinematic rewritten to Dave's script (credit "by David Novak"; narration split into balanced three-line boxes; main shots at least 15 s and stretched so each box can be read; about 3.5 minutes). Labels made consistent: episode card reads "Chapter 1: Shining Fleet / First Command / Episode 1 · Mission 1.01"; mission card on the galaxy map shows "Chapter N · Episode N".
 - v0.11.8: history cinematic on Dave's third script; each shot's narration types into one box that grows to fit the whole paragraph (font steps down for long ones), at 26 characters a second, held 3.5 s after; film runs about 3 min 51 s inside the 4-minute track.
 - v0.11.9: Archives timeline and character bios brought in line with the history script (AI Core, Prison Station K-7, the Inferno Protocol at the death grounds of Jupiter, Charon and the scattering of the Solancy, ten years after the final fall of Solace).
+- v0.11.10: history script tweak (Marauder's Blade shot: "Thanks to Kade's brave and downright crazy piloting skills").
+- v0.11.11: opening titles start the theme the moment Play is pressed (it used to wait for the title zoom); history line now reads "brave and downright crazy".
+- v0.12.0: Chapter 2, First Contact: five playable missions in src/campaign/chapter2.ts (2.01 Envoy, 2.02 Deepwatch, 2.03 Shakedown, 2.04 Ghost Trigger, 2.05 Proteus Holds) on five new maps (c201-c205).
+  New systems: the Hold Fire stance (F key or the Hold fire button; ships only shoot at a target you order), watching sides that turn on you when hit, no-fire zones,
+  capturing a station by boarding, a line on the map the Kharr defend, an ally that turns rogue (disable, don't destroy), Kharr target priorities, and a choice that ends a fight without a kill.
+  New art: the Steadfast's Aurora-class prototype cruiser (tools/aurora.py), habitat domes and Lumen silos, three hand-drawn flashback backdrops (the Solancy hollow, Prison Station K-7, Charon burning).
+  Galaxy map: Proteus beside Neptune, Nyx Point charted, Erebus Hollow out in the Beyond. Map art for chosen maps only: tools/campaign_maps.py.
 - The first time you choose Campaign, the episode opens like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the Archive briefing (8 panels in the UESC Information Office's voice). Everything is skippable

@@ -354,6 +354,7 @@ export class BattleScene extends Phaser.Scene {
       case 'KeyK': s.deployTurrets(); break;
       case 'KeyA': if (s.ownSelected().length) s.setMode('amove'); break;
       case 'KeyS': s.stop(); break;
+      case 'KeyF': s.toggleHoldFire(); break;
       case 'KeyQ': s.selectArmy(); break;
       case 'KeyT': if (!s.setup.mission && s.world.superReady(this.me)) { if (s.world.superNeedsTarget(this.me)) s.setMode('super'); else s.send({ c: 'super', x: 0, y: 0 }); } break;
       case 'KeyC': if (s.canTransfer()) s.setMode('transfer'); break;

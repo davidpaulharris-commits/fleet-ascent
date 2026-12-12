@@ -142,6 +142,12 @@ export class Session {
     this.select(us.map(u => u.id));
   }
   setStance(st: Stance) { this.send({ c: 'stance', ids: this.ids(), stance: st }); }
+  /** Weapons hold on, or weapons free (back to Defend) if every selected warship already holds fire. */
+  toggleHoldFire() {
+    const ws = this.ownSelected().filter(u => u.def.role === 'warship'); if (!ws.length) return;
+    const st: Stance = ws.every(u => u.stance === 'holdfire') ? 'defensive' : 'holdfire';
+    this.send({ c: 'stance', ids: ws.map(u => u.id), stance: st });
+  }
   startPatrol(shape: PatrolShape) { if (this.ownSelected().length) this.setMode(('patrol-' + shape) as Mode); }
   layMines() { this.send({ c: 'mine', ids: this.ids() }); }
   deployTurrets() { this.send({ c: 'turret', ids: this.ids() }); }

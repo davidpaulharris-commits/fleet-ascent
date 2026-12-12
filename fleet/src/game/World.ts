@@ -69,6 +69,9 @@ export class Unit {
   repairUntil = -1;
   buoyCd = 0;            // stations: laser-buoy screen reload
   wasDerelict = false;
+  immortal = false;      // campaign: can be beaten down but never destroyed
+  hitBy = -1;            // side that last hit it
+  killedBy = -1;         // side that destroyed it
   constructor(id: number, def: UnitDef, side: Side, x: number, y: number, angle: number, name: string) {
     this.id = id; this.def = def; this.side = side; this.x = x; this.y = y; this.angle = angle;
     this.hull = def.hull; this.shield = def.shield; this.crew = def.crew; this.name = name;
@@ -92,7 +95,7 @@ export interface Player {
   research: Set<string>;
   rq: { key: string; prog: number } | null;
   superCd: number; warcryUntil: number;
-  stats: { built: number; lost: number; destroyed: number; mined: number };
+  stats: { built: number; lost: number; destroyed: number; mined: number; lumen: number };
   incomeMult: number;
   rally: { x: number; y: number; attack: boolean } | null;
   nameIdx: number;
@@ -211,7 +214,7 @@ export class World {
     this.players = setup.players.map((sp, side): Player => ({
       side, species: sp.species, sp: SPECIES[sp.species], colour: sp.colour, team: sp.team, human: sp.human, defeated: false,
       alloy: ECON.start.alloy, lumen: ECON.start.lumen, crew: ECON.start.crew, queue: [], research: new Set(), rq: null,
-      superCd: SPECIALS.snare.firstCd, warcryUntil: -1, stats: { built: 0, lost: 0, destroyed: 0, mined: 0 },
+      superCd: SPECIALS.snare.firstCd, warcryUntil: -1, stats: { built: 0, lost: 0, destroyed: 0, mined: 0, lumen: 0 },
       incomeMult: sp.human ? 1 : DIFFICULTY[setup.difficulty].income, rally: null, nameIdx: 0, emergency: false, guardTimer: 0,
     }));
     this.visCache = this.players.map(() => new Set<number>());
@@ -696,7 +699,7 @@ export class World {
       const side = p.side;
       const sb = this.starbase(side);
       const m = p.incomeMult;
-      this.emergencyCheck(p, sb, dt);
+      if (!this.setup.mission) this.emergencyCheck(p, sb, dt);   // campaign missions script their own fleets
       if (sb) { p.alloy += ECON.baseIncome.alloy * dt * m * (p.emergency ? EMERGENCY.alloyMult : 1); p.lumen += ECON.baseIncome.lumen * dt * m; p.crew += ECON.baseIncome.crew * dt * m; }
       for (const pl of this.planets) if (pl.owner === side) { p.alloy += ECON.colonyIncome.alloy * dt * m; p.lumen += ECON.colonyIncome.lumen * dt * m; p.crew += ECON.colonyIncome.crew * dt * m; }
       for (const u of this.units) if (!u.dead && u.side === side && u.def.key === 'n_post') { p.alloy += ECON.postIncome.alloy * dt * m; p.lumen += ECON.postIncome.lumen * dt * m; }
@@ -887,6 +890,9 @@ export class World {
       const look = o.t === 'move' || o.t === 'transfer' ? mr : o.t === 'idle' ? mr + STANCES[u.stance].look : mr + 70;
       target = this.findTarget(u, look);
     }
+    // Hold fire: never shoot, even when fired on, unless the captain names a target
+    const holdFire = u.stance === 'holdfire' && o.t !== 'attack';
+    if (holdFire) target = undefined;
     u.target = target ? target.id : -1;
 
     switch (u.order.t) {
@@ -951,7 +957,7 @@ export class World {
       }
     }
     if (target && this.hostile(u.side, target.side)) this.fireAt(u, target);
-    this.autoSpecials(u, target);
+    if (!holdFire) this.autoSpecials(u, target);
   }
 
   /** A ship with no crew drifts on its last heading and can do nothing until crew is beamed aboard. */
@@ -1063,8 +1069,12 @@ export class World {
     else { u.moving = false; this.face(u, t.x, t.y, dt); }
   }
 
+  /** Campaign no-fire zones: weapons stay offline inside them. */
+  noFire: { x: number; y: number; r: number }[] = [];
+  inNoFire(x: number, y: number) { return this.noFire.some(z => dist(x, y, z.x, z.y) < z.r); }
   private fireAt(u: Unit, t: Unit | undefined) {
     if (!t || u.disabled) return;
+    if (this.noFire.length && this.inNoFire(u.x, u.y)) return;
     const d = dist(u.x, u.y, t.x, t.y) - t.def.radius;
     const unlimited = u.def.role === 'station' || u.def.role === 'turret';
     u.def.weapons.forEach((w, i) => {
@@ -1117,7 +1127,7 @@ export class World {
     u.target = t ? t.id : -1;
     this.fireAt(u, t);
     // under attack: throw a ring of laser buoys around the station
-    if (t && this.time - u.lastHit < 1.5 && u.buoyCd <= 0) {
+    if (t && !u.def.noBuoys && this.time - u.lastHit < 1.5 && u.buoyCd <= 0) {
       const alive = this.units.filter(x => !x.dead && x.parent === u.id && x.def.role === 'turret').length;
       const n = Math.min(STATION.buoys, STATION.buoyMax - alive);
       if (n > 0) {
@@ -1204,7 +1214,7 @@ export class World {
       if (home) {
         if (this.steer(u, home.x, home.y, dt, home.def.radius + 14) && u.cargo) {
           if (u.cargo.kind === 'alloy') p.alloy += u.cargo.amt * p.incomeMult; else p.lumen += u.cargo.amt * p.incomeMult;
-          p.stats.mined += u.cargo.amt; u.cargo = null;
+          p.stats.mined += u.cargo.amt; if (u.cargo.kind === 'lumen') p.stats.lumen += u.cargo.amt; u.cargo = null;
         }
         if (threat(FLEE.clear)) u.fleeUntil = this.time + FLEE.wait;
         return;
@@ -1234,7 +1244,7 @@ export class World {
       if (!drop) return;
       if (this.steer(u, drop.x, drop.y, dt, drop.def.radius + 8)) {
         if (u.cargo.kind === 'alloy') p.alloy += u.cargo.amt * p.incomeMult; else p.lumen += u.cargo.amt * p.incomeMult;
-        p.stats.mined += u.cargo.amt;
+        p.stats.mined += u.cargo.amt; if (u.cargo.kind === 'lumen') p.stats.lumen += u.cargo.amt;
         u.cargo = null;
         // rebalance: keep roughly 1 lumen hauler for every 2 alloy haulers
         const mine = this.units.filter(x => !x.dead && x.side === u.side && x.def.cargo);
@@ -1332,6 +1342,7 @@ export class World {
   damage(t: Unit, amt: number, src?: Unit, from?: { x: number; y: number }, pierce = 0) {
     if (t.dead) return;
     t.lastHit = this.time;
+    if (src) t.hitBy = src.side;
     const o = from ?? src;
     const ang = o ? Math.atan2(o.y - t.y, o.x - t.x) : Math.random() * Math.PI * 2;
     const hullWas = t.hull;
@@ -1372,7 +1383,7 @@ export class World {
     if (hullWas >= crit && t.hull < crit && t.hull > 0 && (t.ship || t.def.role === 'station'))
       this.fx.floaters.push({ x: t.x, y: t.y - t.def.radius - 20, t: this.time, text: t.def.role === 'station' ? 'HULL CRITICAL' : 'CORE CRITICAL', color: '#ff6a4a' });
     if (t.hull <= 0) {
-      if (t.def.key === 'n_post') { t.hull = 1; return; }
+      if (t.def.key === 'n_post' || t.immortal) { t.hull = 1; return; }
       this.kill(t, src);
     }
   }
@@ -1380,6 +1391,7 @@ export class World {
   private kill(u: Unit, src?: Unit) {
     if (u.dead) return;
     u.dead = true;
+    u.killedBy = src ? src.side : -1;
     this.fx.booms.push({ x: u.x, y: u.y, size: u.def.radius, t: this.time });
     this.sfx(u.def.role === 'station' ? 'stationboom' : u.def.role === 'fighter' || u.def.role === 'buoy' || u.def.role === 'turret' ? 'pop'
       : u.def.role === 'mine' ? 'mine' : u.def.radius >= 22 ? 'boom_l' : u.def.radius >= 13 ? 'boom_m' : 'boom_s', u.x, u.y, u.side);

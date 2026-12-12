@@ -62,6 +62,7 @@ export interface UnitDef {
   colonist?: boolean;
   crewless?: boolean;
   fighters?: { key: string; max: number; every: number };
+  noBuoys?: boolean;      // a station that doesn't throw out laser buoys when attacked
   tint?: string;          // livery tint drawn over the sprite (raiders, unknown contacts)
   blurb: string;
 }
@@ -176,6 +177,28 @@ export const DEFS: Record<string, UnitDef> = {
   c_convoy: { key: 'c_convoy', species: 'uesc', name: 'Lumen freighter', short: 'Convoy', role: 'support', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
     hull: 420, shield: 140, crew: 20, speed: 24, turn: 1.6, radius: 9, sensor: 160, weapons: [],
     blurb: 'A Hauler-class freighter loaded with Lumen for Earth.' },
+  // chapter 2
+  c_aurora: { key: 'c_aurora', species: 'uesc', name: 'Aurora-class prototype cruiser', short: 'Prototype', role: 'warship', sprite: 'c_aurora', icon: 'icon_aurora', cost: FREE, cmd: 0, build: 0,
+    hull: 620, shield: 360, crew: 160, speed: 58, turn: 2.2, radius: 15, sensor: 260, weapons: [W('beam', 15, 1.2, 150, 5), W('torp', 40, 5.0, 210)], energy: 190, eRegen: 2.2, torps: 8,
+    blurb: 'UESC\'s first Lumen-powered ship. An experimental prototype with a Lumen core along her spine.' },
+  c_concord: { key: 'c_concord', species: 'uesc', name: 'Diplomatic ship', short: 'Envoy', role: 'support', sprite: 'c_colony', icon: 'icon_colony', cost: FREE, cmd: 0, build: 0,
+    hull: 600, shield: 240, crew: 60, speed: 36, turn: 1.8, radius: 12, sensor: 180, weapons: [], tint: '#f0e8ff',
+    blurb: 'An unarmed UESC diplomatic ship.' },
+  s_hulk: { key: 's_hulk', species: 'solace', name: 'Shard hulk', short: 'Hulk', role: 'warship', sprite: 'm_freighter', icon: 'icon_mfreighter', cost: FREE, cmd: 0, build: 0,
+    hull: 330, shield: 120, crew: 60, speed: 44, turn: 2, radius: 11, sensor: 200, weapons: [W('beam', 8, 1.3, 130, 3)], energy: 120, eRegen: 2, tint: '#5fd4e0',
+    blurb: 'An old prison hull, refitted with shard-light. Solancy cultists crew it.' },
+  s_templegun: { key: 's_templegun', species: 'solace', name: 'Temple gun', role: 'turret', sprite: 'c_laserbuoy', icon: 'icon_laserbuoy', cost: FREE, cmd: 0, build: 0,
+    hull: 700, shield: 260, crew: 1, speed: 0, turn: 0, radius: 9, sensor: 220, weapons: [W('beam', 11, 1.4, 190)], tint: '#5fd4e0',
+    blurb: 'A shard-light cannon guarding the Solancy spire.' },
+  d_starbase: { key: 'd_starbase', species: 'uesc', name: 'Old UE-Space station', role: 'station', sprite: 'c_starbase', icon: 'icon_starbase', cost: FREE, cmd: 0, build: 0,
+    hull: 4000, shield: 700, crew: 300, speed: 0, turn: 0, radius: 30, sensor: 280, weapons: [W('beam', 8, 1.8, 190)], tint: '#a4a0b4', noBuoys: true,
+    blurb: 'A UE-Space deepwatch station, decades old. Builds ships once it is ours again.' },
+  c_habdome: { key: 'c_habdome', species: 'uesc', name: 'Habitat domes', role: 'station', sprite: 'c_habdome', icon: 'icon_colony', cost: FREE, cmd: 0, build: 0,
+    hull: 1500, shield: 300, crew: 400, speed: 0, turn: 0, radius: 18, sensor: 180, weapons: [],
+    blurb: 'Where the people of Proteus live.' },
+  c_silo: { key: 'c_silo', species: 'uesc', name: 'Lumen silo', role: 'station', sprite: 'c_silo', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
+    hull: 900, shield: 200, crew: 20, speed: 0, turn: 0, radius: 12, sensor: 140, weapons: [],
+    blurb: 'Refined Lumen, waiting for the convoys.' },
   // ---------------- neutral (Belt Trade Alliance)
   n_post: { key: 'n_post', species: 'neutral', name: 'Helix Station', role: 'station', sprite: 'n_post', icon: 'icon_post', cost: FREE, cmd: 0, build: 0,
     hull: 1200, shield: 600, crew: 100, speed: 0, turn: 0, radius: 18, sensor: 220, weapons: [W('beam', 12, 1.2, 150)],
@@ -330,6 +353,7 @@ export const STANCES = {
   aggressive: { label: 'Attack', chase: 420, look: 160 },
   defensive: { label: 'Defend', chase: 320, look: 70 },
   hold: { label: 'Hold', chase: 0, look: 0 },
+  holdfire: { label: 'Hold fire', chase: 0, look: 0 },
 } as const;
 export type Stance = keyof typeof STANCES;
 export type PatrolShape = 'circle' | 'square' | 'eight';
@@ -345,4 +369,4 @@ export const FLEE = { threat: 170, clear: 260, wait: 4 };
 export interface SetupPlayer { species: SpeciesId; colour: string; team: number; human: boolean; name?: string }
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string }
-export const VERSION = 'v0.11.9 alpha';
+export const VERSION = 'v0.12.0 alpha';

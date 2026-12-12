@@ -24,6 +24,17 @@ export const CAST: Record<string, Speaker> = {
   olympus: { name: 'Olympus Control', title: 'Earth orbit', tone: 'uesc', static: 'OLYMPUS' },
   convoy: { name: 'Convoy lead', title: 'Lumen freighter Dawnward', tone: 'civil', static: 'AUDIO ONLY' },
   unknown: { name: '??????', title: 'unknown contact', tone: 'unknown', static: '- - -' },
+  osei: { name: 'Ambassador Osei', title: 'UESC Concord', tone: 'uesc', static: 'AUDIO ONLY' },
+  kofficer: { name: 'Kharr first officer', title: 'Thane Korrath\'s fleet', tone: 'raider', static: 'KHARR' },
+  kharr: { name: 'Kharr patrol', title: 'Kharr Dominion', tone: 'raider', static: 'KHARR' },
+  governor: { name: 'Governor', title: 'Proteus Colony', tone: 'civil', static: 'AUDIO ONLY' },
+  cantor: { name: 'The Cantor', title: 'the Solancy', tone: 'unknown', static: 'SHARD-LIGHT' },
+  helm: { name: 'Helm', title: 'UESC Steadfast', tone: 'uesc', static: 'INTERNAL' },
+  steng: { name: 'Engineering', title: 'UESC Steadfast', tone: 'uesc', static: 'INTERNAL' },
+  steadfast: { name: 'UESC Steadfast', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
+  deepwatch: { name: 'Station computer', title: 'Deepwatch Station', tone: 'uesc', static: 'TELEMETRY' },
+  log: { name: 'Weapons log', title: 'UESC Steadfast', tone: 'unknown', static: 'LOG' },
+  broadcast: { name: 'UESC News', title: 'all channels', tone: 'uesc', static: 'BROADCAST' },
 };
 
 /** An animated portrait (64x64 sheet with 4 frames: idle, blink, talk, open), drawn as a CSS sprite. */
@@ -184,7 +195,7 @@ export class MissionUI {
 
 // ------------------------------------------------------------------ story scenes
 export interface StoryLine { who: string; text: string }
-export interface Scene { bg: 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars'; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind }
+export interface Scene { bg: 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon'; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind }
 
 let bgImgs: Record<string, HTMLImageElement> = {};
 function bgImage(k: string) {
@@ -195,6 +206,7 @@ function bgImage(k: string) {
 /** Draw a 320x180 backdrop, with a little life in it. */
 export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: number) {
   g.imageSmoothingEnabled = false;
+  if (bg === 'hollow' || bg === 'k7' || bg === 'charon') { drawSolancy(g, bg, t); return; }
   if (bg === 'hold' || bg === 'stars') {
     g.fillStyle = '#030308'; g.fillRect(0, 0, 320, 180);
     for (let i = 0; i < 90; i++) {
@@ -226,6 +238,64 @@ export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: nu
   } else if (bg === 'orbit') {
     for (let i = 0; i < 24; i++) if (Math.floor(t * 1.2 + i * 0.7) % 4 === 0) { g.fillStyle = '#fff0b8'; g.fillRect((i * 53) % 320, 160 + (i * 7) % 18, 1, 1); }
   }
+}
+
+/** Chapter 2's Solancy backdrops, drawn by hand: the hollow under the spire, Prison Station K-7, and the Charon temple burning. */
+function drawSolancy(g: CanvasRenderingContext2D, bg: 'hollow' | 'k7' | 'charon', t: number) {
+  const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  if (bg === 'hollow') {
+    // inside a hollowed asteroid: rock walls, a cyan-lit spire, the Choir standing in rows
+    g.fillStyle = '#04080a'; g.fillRect(0, 0, 320, 180);
+    for (let i = 0; i < 60; i++) px(['#0c1a1e', '#12262c'][i % 2], (i * 53) % 320, (i * 29) % 70, 2, 1);
+    g.fillStyle = '#0a1316'; g.beginPath(); g.moveTo(0, 0); g.lineTo(70, 0); g.lineTo(40, 70); g.lineTo(55, 180); g.lineTo(0, 180); g.fill();
+    g.beginPath(); g.moveTo(320, 0); g.lineTo(250, 0); g.lineTo(285, 80); g.lineTo(262, 180); g.lineTo(320, 180); g.fill();
+    const p = 0.6 + 0.4 * Math.sin(t * 1.7);
+    const grd = g.createRadialGradient(160, 70, 2, 160, 70, 90);
+    grd.addColorStop(0, `rgba(120,240,255,${0.35 * p})`); grd.addColorStop(1, 'rgba(20,80,100,0)');
+    g.fillStyle = grd; g.fillRect(60, 0, 200, 180);
+    g.fillStyle = '#1a3a42'; g.beginPath(); g.moveTo(160, 8); g.lineTo(171, 126); g.lineTo(149, 126); g.closePath(); g.fill();
+    g.fillStyle = '#2c6470'; g.fillRect(159, 20, 2, 104);
+    px(p > 0.8 ? '#e8ffff' : '#7fe8f5', 158, 40, 4, 4); px('#5fd4e0', 159, 70, 2, 3); px('#5fd4e0', 159, 100, 2, 3);
+    g.fillStyle = '#0e1b1e'; g.fillRect(0, 124, 320, 56);
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 18; i++) {
+      const x = 22 + i * 16 + (r % 2) * 8, y = 112 + r * 7;
+      if (Math.abs(x - 160) < 18) continue;
+      px('#081013', x, y - 5, 3, 6); px(Math.floor(t * 2 + i + r) % 7 === 0 ? '#9ff6ff' : '#3fa8b8', x + 1, y - 6, 1, 1);
+    }
+    return;
+  }
+  if (bg === 'k7') {
+    // Prison Station K-7: a dark wheel of cells in the cold, most of the lights out
+    g.fillStyle = '#030308'; g.fillRect(0, 0, 320, 180);
+    for (let i = 0; i < 90; i++) px(['#2a2d3a', '#4a5060', '#8890a8'][(i * 37) % 3], (i * 97 + 13) % 320, (i * 61 + 7) % 180);
+    g.strokeStyle = '#2a2e3a'; g.lineWidth = 9; g.beginPath(); g.ellipse(160, 92, 96, 40, -0.12, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#3c4252'; g.lineWidth = 2; g.beginPath(); g.ellipse(160, 92, 96, 40, -0.12, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#1c2028'; g.fillRect(150, 52, 20, 80); g.fillStyle = '#2e3442'; g.fillRect(146, 84, 28, 16);
+    for (let i = 0; i < 36; i++) {
+      const a = i / 36 * Math.PI * 2, x = 160 + Math.cos(a) * 96, y = 92 + Math.sin(a) * 40 - Math.cos(a) * 11;
+      const lit = (i * 7) % 11 === 0 || (i === 5 && Math.floor(t * 1.3) % 2 === 0);
+      px(lit ? '#ffd890' : '#141820', x - 1, y - 1, 2, 2);
+    }
+    px('#ff4040', 160, 50, 1, 1);
+    g.fillStyle = 'rgba(200,210,255,0.06)'; g.fillRect(0, 0, 320, 180);
+    return;
+  }
+  // Charon, 2230: the temple burning, seen from below, ash falling
+  g.fillStyle = '#0a0404'; g.fillRect(0, 0, 320, 180);
+  const fl = 0.75 + 0.25 * Math.sin(t * 9) * Math.sin(t * 5.3);
+  const grd = g.createRadialGradient(160, 120, 4, 160, 120, 150);
+  grd.addColorStop(0, `rgba(255,150,60,${0.55 * fl})`); grd.addColorStop(0.5, 'rgba(160,50,20,0.25)'); grd.addColorStop(1, 'rgba(40,8,4,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 320, 180);
+  g.fillStyle = '#140808';
+  g.beginPath(); g.moveTo(90, 150); g.lineTo(110, 70); g.lineTo(130, 150); g.fill();
+  g.beginPath(); g.moveTo(190, 150); g.lineTo(210, 70); g.lineTo(230, 150); g.fill();
+  g.fillRect(120, 90, 80, 60); g.beginPath(); g.moveTo(115, 92); g.lineTo(160, 40); g.lineTo(205, 92); g.fill();
+  for (let i = 0; i < 26; i++) {
+    const x = 100 + ((i * 41) % 120), h = 10 + ((i * 13) % 26) * fl, y = 150 - h - ((i * 7) % 30);
+    px(i % 3 ? '#ff8a30' : '#ffd070', x, y + Math.sin(t * 6 + i) * 2, 2, h * 0.4);
+  }
+  g.fillStyle = '#1a0c08'; g.fillRect(0, 150, 320, 30);
+  for (let i = 0; i < 40; i++) px('#6a5a50', (i * 83 + t * 6 * (1 + i % 3)) % 320, (i * 47 + t * 14) % 180);
 }
 
 /** Play a visual-novel scene. Resolves when the last line has been read or the scene is skipped. */

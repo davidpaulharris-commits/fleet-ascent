@@ -51,7 +51,7 @@ export class Director {
       const left = Math.max(0, this.timer.end - this.w.time);
       this.ui.timerText = `${this.timer.label} ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
       if (Math.floor(left * 10) % 10 === 0) this.refreshObjectives();
-    } else this.ui.timerText = '';
+    } else if (this.ui.timerText) { this.ui.timerText = ''; this.refreshObjectives(); }
     const ready = this.waits.filter(x => x.pred());
     if (ready.length) { this.waits = this.waits.filter(x => !ready.includes(x)); for (const r of ready) r.res(); }
     this.ui.tick(realDt);

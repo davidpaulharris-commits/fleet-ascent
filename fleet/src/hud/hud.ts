@@ -628,7 +628,7 @@ export class Hud {
   // ---------------------------------------------------------------- refresh on events, update on a timer
   refresh() {
     const s = this.s; if (!s) return;
-    const key = [...s.selected].join(',') + '|' + s.mode + '|' + this.moreOpen;
+    const key = [...s.selected].join(',') + '|' + s.mode + '|' + this.moreOpen + '|' + s.selectedUnits().map(u => u.stance === 'holdfire' ? 1 : 0).join('');
     if (key !== this.selKey) { this.selKey = key; this.renderSel(); }
     this.update();
   }
@@ -714,7 +714,7 @@ export class Hud {
     if (!us.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
     box.classList.add('show');
     const orders = (cur: Stance | null) => `<div class="col"><span class="lab">Stance</span><div class="row">${(Object.keys(STANCES) as Stance[]).map(st =>
-      `<button class="pill ${st === cur ? 'on' : st === 'aggressive' ? 'peach' : st === 'defensive' ? 'blue' : 'tan'}" data-stance="${st}" title="${st === 'aggressive' ? 'Chase enemies well beyond their post' : st === 'defensive' ? 'Fight near their post, then return' : 'Never move to chase; fire only at what comes in range'}">${STANCES[st].label}</button>`).join('')}</div>
+      `<button class="pill ${st === cur ? 'on' : st === 'aggressive' ? 'peach' : st === 'defensive' ? 'blue' : st === 'holdfire' ? 'ghost' : 'tan'}" data-stance="${st}" title="${st === 'aggressive' ? 'Chase enemies well beyond their post' : st === 'defensive' ? 'Fight near their post, then return' : st === 'holdfire' ? 'Weapons hold: never shoot, even when fired on. Only fire at a target you order them to attack' : 'Never move to chase; fire only at what comes in range'}">${STANCES[st].label}</button>`).join('')}</div>
       <span class="lab">Patrol</span><div class="row">${(['circle', 'square', 'eight'] as PatrolShape[]).map(p => `<button class="pill ghost ${s.mode === 'patrol-' + p ? 'on' : ''}" data-patrol="${p}" title="Patrol: then choose the centre point">${p === 'eight' ? 'Figure 8' : p === 'circle' ? 'Circle' : 'Square'}</button>`).join('')}</div></div>`;
     const power = (cur: PowerMode | null) => `<div class="col"><span class="lab">Power</span><div class="row">${(Object.keys(POWER_MODES) as PowerMode[]).map(m =>
       `<button class="pill ${m === cur ? 'on' : m === 'attack' ? 'peach' : m === 'defend' ? 'blue' : m === 'speed' ? 'tan' : ''}" data-pow="${m}" title="${POWER_MODES[m].label}">${({ balanced: 'Balanced', attack: 'Weapons', defend: 'Shields', speed: 'Engines' } as Record<string, string>)[m]}</button>`).join('')}</div></div>`;
@@ -735,6 +735,7 @@ export class Hud {
         if (u.def.buoys) acts.push(act('buoy', 'Buoy', 'blue', 'buoyBtn', 'Drop a sensor buoy (B)'));
         if (u.def.cargo) acts.push(`<button class="pill tan" data-mine="alloy">Alloy</button><button class="pill blue" data-mine="lumen">Lumen</button>`);
         acts.push(act('transfer', 'Beam crew', 'lilac', 'trBtn', `Beam ${SPECIALS.transfer.crew} crew to one of our ships, or board a derelict (C)`));
+        if (u.def.role === 'warship') acts.push(u.stance === 'holdfire' ? act('hold', 'Weapons free', 'peach', 'holdBtn', 'Back to Defend: fire at enemies in range (F)') : act('hold', 'Hold fire', 'ghost', 'holdBtn', 'Weapons hold: never shoot, even when fired on, unless you order an attack (F)'));
         if (u.def.role === 'warship' && (u.def.energy || u.def.torps)) acts.push(act('rearm', 'Rearm', 'tan', '', 'Go to the nearest station or carrier to recharge and rearm (R)'));
         if (u.def.colonist) note = 'Tap a neutral planet to settle it.';
         else if (u.def.fighters) note = '<span data-k="fighters"></span>';
@@ -771,6 +772,8 @@ export class Hud {
       const pm = us.every(u => u.power === us[0].power) ? us[0].power : null;
       const sm = us.every(u => u.stance === us[0].stance) ? us[0].stance : null;
       const acts = [act('amove', 'A-move', 'peach'), act('stop', 'Stop'), act('rearm', 'Rearm', 'tan')];
+      const wsel = us.filter(u => u.def.role === 'warship' && u.side === this.me);
+      if (wsel.length) acts.push(wsel.every(u => u.stance === 'holdfire') ? act('hold', 'Weapons free', 'peach', 'holdBtn', 'Back to Defend (F)') : act('hold', 'Hold fire', 'ghost', 'holdBtn', 'Weapons hold: never shoot, even when fired on, unless you order an attack (F)'));
       if (us.some(u => u.def.special === 'stasis')) acts.push(act('stasis', 'Stasis', 'blue', 'spBtn'));
       if (us.some(u => u.def.special === 'repair')) acts.push(act('repair', 'Repairs', 'tan', 'spBtn'));
       if (us.some(u => u.def.special === 'stasis' || u.def.special === 'repair')) acts.push(act('auto', 'Auto', 'ghost', 'autoBtn'));
@@ -792,6 +795,7 @@ export class Hud {
       if (a === 'repair') s.repair();
       if (a === 'amove') s.setMode('amove');
       if (a === 'stop') s.stop();
+      if (a === 'hold') { s.toggleHoldFire(); this.selKey = ''; setTimeout(() => this.refresh(), 50); }
       if (a === 'rearm') s.rearm();
       if (a === 'buoy') s.dropBuoys();
       if (a === 'mine') s.layMines();

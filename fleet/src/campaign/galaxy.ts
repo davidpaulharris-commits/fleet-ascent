@@ -5,7 +5,7 @@ import { MISSIONS, CHAPTERS, type MissionDef } from './missions';
 import { esc } from './ui';
 
 // ------------------------------------------------------------------ places
-export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string }
+export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string; moon?: string; beyond?: boolean }
 export interface StarSystem { id: string; name: string; charted: boolean; places: Place[] }
 export const SYSTEMS: StarSystem[] = [
   { id: 'sol', name: 'Sol', charted: true, places: [
@@ -19,7 +19,9 @@ export const SYSTEMS: StarSystem[] = [
     { id: 'uranus', name: 'Uranus', orbit: 0.63, ang: 0.22, r: 6, col: '#9ae0e8', note: '' },
     { id: 'neptune', name: 'Neptune', orbit: 0.73, ang: -0.18, r: 6, col: '#5a78e8', note: '' },
     { id: 'charon', name: 'Charon', orbit: 0.81, ang: 0.36, r: 3, col: '#a09890', note: 'Where Solace burned in 2230.' },
-    { id: 'nyx', name: 'Nyx Point', orbit: 0.92, ang: -0.05, r: 4, col: '#c99cf2', note: 'Restricted. The source of Lumen.' },
+    { id: 'proteus', name: 'Proteus', orbit: 0.73, ang: -0.18, r: 2, col: '#b8a898', moon: 'neptune', note: 'UESC mining colony on Neptune\'s moon.' },
+    { id: 'nyx', name: 'Nyx Point', orbit: 0.92, ang: -0.05, r: 4, col: '#c99cf2', note: 'The Kharr stones. The source of Lumen.' },
+    { id: 'erebus', name: 'Erebus Hollow', orbit: 1.0, ang: 0.2, r: 3, col: '#5fd4e0', beyond: true, note: 'Beyond the charts. The Solancy\'s stronghold.' },
   ] },
   { id: 'deep', name: 'Beyond', charted: false, places: [] },
 ];
@@ -121,7 +123,7 @@ export class GalaxyMap {
       const ms = MISSIONS.filter(x => x.chapter === c.n);
       const open = ms.length > 0;
       return `<div class="ch ${open ? 'open' : 'locked'}"><div class="cn">CHAPTER ${c.n} · ${esc(c.side.toUpperCase())}</div><div class="ct">${esc(c.title)}</div>
-        ${open ? `<div class="ms">${ms.map(x => `<button class="mi ${x === m ? 'on' : ''}" data-m="${x.id}" ${unlocked(p, x) ? '' : 'disabled'}><span class="n">${x.id}</span>${esc(x.title)}<span class="st">${unlocked(p, x) ? stars(p.stars[x.id] ?? 0) : 'LOCKED'}</span></button>`).join('')}</div>` : `<div class="cn" style="color:#6a6276">${c.n === 2 ? 'Coming next' : 'Locked'}</div>`}</div>`;
+        ${open ? `<div class="ms">${ms.map(x => `<button class="mi ${x === m ? 'on' : ''}" data-m="${x.id}" ${unlocked(p, x) ? '' : 'disabled'}><span class="n">${x.id}</span>${esc(x.title)}<span class="st">${unlocked(p, x) ? stars(p.stars[x.id] ?? 0) : 'LOCKED'}</span></button>`).join('')}</div>` : `<div class="cn" style="color:#6a6276">${c.n === 3 ? 'Coming next' : 'Locked'}</div>`}</div>`;
     }).join('');
     this.el.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { const x = MISSIONS.find(y => y.id === b.dataset.m)!; this.select(x); });
     const pl = SYSTEMS[0].places.find(x => x.id === m.place)!;
@@ -174,7 +176,10 @@ export class GalaxyMap {
     grd.addColorStop(0, 'rgba(255,230,160,0.9)'); grd.addColorStop(0.2, 'rgba(255,170,60,0.35)'); grd.addColorStop(1, 'rgba(255,120,0,0)');
     g.fillStyle = grd; g.fillRect(sx - bh * 0.4, sy - bh * 0.4, bh * 0.8, bh * 0.8);
     g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(sx, sy, bh * 0.08, 0, Math.PI * 2); g.fill();
-    const pos = (p: Place) => ({ x: sx + Math.cos(p.ang) * p.orbit * span, y: sy + Math.sin(p.ang) * p.orbit * span });
+    const pos = (p: Place): { x: number; y: number } => {
+      if (p.moon) { const h = SYSTEMS[0].places.find(q => q.id === p.moon)!, b = pos(h); return { x: b.x + h.r + 5, y: b.y + h.r + 4 }; }
+      return { x: sx + Math.cos(p.ang) * p.orbit * span, y: sy + Math.sin(p.ang) * p.orbit * span };
+    };
     const label = (txt: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign) => {
       screen(); g.font = `${size}px "Jersey 10", monospace`; g.textAlign = align; g.textBaseline = 'alphabetic';
       g.fillStyle = 'rgba(2,3,10,0.85)'; g.fillText(txt, x + 0.6, y + 0.6);
@@ -182,8 +187,21 @@ export class GalaxyMap {
     };
     const fs = Math.round(13 + Math.min(5, (z - 1) * 1.5));   // labels grow a little as you zoom in
     this.nodes = [];
+    const ch2 = MISSIONS.some(m => m.chapter === 2 && unlocked(this.prog, m));
     for (const p of SYSTEMS[0].places) {
       const R = p.orbit * span;
+      if (p.moon || p.beyond) {
+        const { x, y } = pos(p);
+        if (p.beyond) {   // far outside the system: a dashed line out from Nyx Point
+          const nx = pos(SYSTEMS[0].places.find(q => q.id === 'nyx')!);
+          g.fillStyle = '#2a5058'; for (let i = 0; i < 14; i++) { const k = i / 14; if (i % 2) g.fillRect(nx.x + (x - nx.x) * k, nx.y + (y - nx.y) * k, u, u); }
+        }
+        if (p.beyond && !ch2) continue;
+        g.fillStyle = p.col; g.beginPath(); g.arc(x, y, p.r, 0, Math.PI * 2); g.fill();
+        if (p.beyond) { const pu = 0.5 + 0.5 * Math.sin(this.t * 1.6); g.strokeStyle = `rgba(95,212,224,${0.25 + pu * 0.4})`; g.lineWidth = u; g.beginPath(); g.arc(x, y, p.r + (3 + pu * 2) * u, 0, Math.PI * 2); g.stroke(); }
+        if (p.beyond || z > 1.6) { const L = S(x, y + p.r); label(p.beyond ? 'EREBUS HOLLOW · BEYOND' : p.name.toUpperCase(), L.x, L.y + fs, fs - 2, p.beyond ? '#5fd4e0' : '#8890a8', p.beyond ? 'right' : 'center'); }
+        continue;
+      }
       // orbit line (dotted)
       g.fillStyle = p.belt ? '#4a4438' : '#1c2440';
       const n = Math.floor(R * 0.9 * Math.min(3, z));
@@ -203,7 +221,7 @@ export class GalaxyMap {
       }
       if (p.id === 'nyx') { const pu = 0.5 + 0.5 * Math.sin(this.t * 2); g.strokeStyle = `rgba(201,156,242,${0.3 + pu * 0.5})`; g.lineWidth = u; g.beginPath(); g.arc(x, y, p.r + (3 + pu * 3) * u, 0, Math.PI * 2); g.stroke(); }
       const L = S(x, y + p.r);
-      label(p.id === 'nyx' ? 'NYX POINT ?' : p.name.toUpperCase(), L.x, L.y + fs, fs, p.id === 'nyx' ? '#c99cf2' : '#aab4d8', 'center');
+      label(p.id === 'nyx' && !ch2 ? 'NYX POINT ?' : p.name.toUpperCase(), L.x, L.y + fs, fs, p.id === 'nyx' ? '#c99cf2' : '#aab4d8', 'center');
     }
     // mission nodes: placed off their planet at a fixed screen distance, so they never sit on top of it
     const pr = this.prog;
@@ -212,7 +230,10 @@ export class GalaxyMap {
       const p = SYSTEMS[0].places.find(x => x.id === m.place)!;
       const { x, y } = pos(p), k2 = byPlace.get(p.id) ?? 0; byPlace.set(p.id, k2 + 1);
       const below = p.id === 'ceres' || p.id === 'jupiter';
-      const nx = x + (p.r * 0.6) + (14 + k2 * 12) * u, ny = below ? y + p.r + 22 * u + fs * 0.6 * u : y - p.r - 12 * u;
+      const right = p.orbit < 0.85;   // the outer places sit near the right edge: put their missions on the left
+      const nx = right ? x + p.r * 0.6 + 14 * u : x - p.r * 0.6 - 14 * u;
+      const lift = p.moon ? 58 * u : 0;   // a moon's missions sit well above, clear of the next place's stack
+      const ny = (below ? y + p.r + 22 * u + fs * 0.6 * u : y - p.r - 12 * u - lift) + (below ? 1 : -1) * k2 * (fs + 4) * u;
       this.nodes.push({ m, x: nx, y: ny });
       const open = unlocked(pr, m), done = (pr.stars[m.id] ?? 0) > 0, on = m === this.sel;
       g.strokeStyle = on ? '#ffcc66' : '#5a6488'; g.lineWidth = u; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
@@ -221,7 +242,7 @@ export class GalaxyMap {
       g.beginPath(); g.moveTo(nx, ny - s); g.lineTo(nx + s, ny); g.lineTo(nx, ny + s); g.lineTo(nx - s, ny); g.closePath(); g.fill();
       if (on) { g.strokeStyle = '#ffcc66'; g.beginPath(); g.arc(nx, ny, (10 + (this.t * 8) % 6) * u, 0, Math.PI * 2); g.stroke(); }
       const N = S(nx, ny);
-      label(`${m.id} ${m.title.toUpperCase()}`, N.x + 9, N.y + fs * 0.35, fs, on ? '#ffcc66' : open ? '#f5e6d0' : '#6a6476', 'left');
+      label(`${m.id} ${m.title.toUpperCase()}`, N.x + (right ? 9 : -9), N.y + fs * 0.35, fs, on ? '#ffcc66' : open ? '#f5e6d0' : '#6a6476', right ? 'left' : 'right');
     }
     screen();
   }
