@@ -1,6 +1,6 @@
-// The main menu's news and traffic ticker: Solar System News, Olympus Traffic Control, space weather and sport.
-export const TICKER: Record<'SSN' | 'OTC' | 'WEATHER' | 'SPORT', string[]> = {
-  SSN: [
+// The main menu's news and traffic ticker: Solar News Network, Olympus Traffic Control, space weather and sport.
+export const TICKER: Record<'SNN' | 'OTC' | 'WEATHER' | 'SPORT', string[]> = {
+  SNN: [
     'BREAKING: Ceres council votes to rename Main Street "Main Belt"',
     'Lumen prices up 4% after new Nyx Point survey',
     'Olympus Station opens its 12th noodle bar',
@@ -10,7 +10,7 @@ export const TICKER: Record<'SSN' | 'OTC' | 'WEATHER' | 'SPORT', string[]> = {
     'Mars Free States deny "railgun misfire" over Phobos',
     'Lumen streetlights switched on across all of Luna City',
     'Belt colonists petition for a second Ceres spaceport',
-    'SSN exclusive: inside the UESC academy\'s toughest exam',
+    'SNN exclusive: inside the UESC academy\'s toughest exam',
     'Titan methane surfers set new distance record',
     'Shipyards at Olympus hiring 4,000 welders',
     'Charon memorial reopens ten years after the fire',
@@ -81,8 +81,8 @@ export const TICKER: Record<'SSN' | 'OTC' | 'WEATHER' | 'SPORT', string[]> = {
     'Kharr spectators "puzzled but polite" at first soccer match',
   ],
 };
-export const TICKER_COLS: Record<string, string> = { SSN: '#c99cf2', OTC: '#9db6ff', WEATHER: '#7dff7a', SPORT: '#ff9e5e' };
-/** The headlines mixed into one long run: SSN, traffic, weather, sport, round and round. */
+export const TICKER_COLS: Record<string, string> = { SNN: '#c99cf2', OTC: '#9db6ff', WEATHER: '#7dff7a', SPORT: '#ff9e5e' };
+/** The headlines mixed into one long run: SNN, traffic, weather, sport, round and round. */
 export function tickerRun(seed = 0): { tag: string; text: string }[] {
   const cats = Object.keys(TICKER) as (keyof typeof TICKER)[];
   const out: { tag: string; text: string }[] = [];

@@ -512,16 +512,16 @@ def bg_mining():
 # ------------------------------------------------------------------ chapter 2 additions (v0.13)
 SKIN_BLUE = ramp('0e1a3a', '1e3470', '3456a8', '5a80d0', '8cb0ee')      # Cyrene: pale-blue alien skin
 HAIR_PURP = ramp('1e0830', '42125e', '6e2496', 'a040c8', 'd080f0')
-SSN_JKT = ramp('2a0c1a', '581838', '8a2a58', 'c04a80', 'ec80a8')
+SNN_JKT = ramp('2a0c1a', '581838', '8a2a58', 'c04a80', 'ec80a8')
 SKIN_DK = ramp('1c100a', '3a2214', '5a3620', '7a4c2e', '9a663e')      # deep brown
 ROBE = ramp('d0d4dc', 'e4e8ee', 'f2f4f8', 'ffffff')
 
 def cyrene(f):
-    """Cyrene Joo Joo Jamoon, SSN reporter: blue skin, purple hair, a little alien (fin-tipped ears, cheek dots)."""
+    """Cyrene Joo Joo Jamoon, SNN reporter: blue skin, purple hair, a little alien (fin-tipped ears, cheek dots)."""
     cv = Canvas(); background(cv, C('8a2a6a'), C('0a020a'))
-    body(cv, SSN_JKT, SKIN_BLUE)
-    cv.part(mask_poly([(18, 50), (27, 45), (32, 55), (37, 45), (46, 50), (43, 55), (37, 51), (32, 60), (27, 51), (21, 55)]), SSN_JKT, base=0.35)   # lapels
-    cv.px([(x, 58) for x in range(44, 51)] + [(x, 59) for x in range(44, 51)], C('ffcc66'))                    # SSN badge
+    body(cv, SNN_JKT, SKIN_BLUE)
+    cv.part(mask_poly([(18, 50), (27, 45), (32, 55), (37, 45), (46, 50), (43, 55), (37, 51), (32, 60), (27, 51), (21, 55)]), SNN_JKT, base=0.35)   # lapels
+    cv.px([(x, 58) for x in range(44, 51)] + [(x, 59) for x in range(44, 51)], C('ffcc66'))                    # SNN badge
     cv.px([(45, 58), (47, 58), (49, 58)], C('1a0a14'))
     cv.part(mask_ell(16, 57, 2, 2), STEEL, base=0.5); cv.px([(16, 54), (16, 55)], STEEL[3])                   # lapel mic
     # long purple hair behind the head

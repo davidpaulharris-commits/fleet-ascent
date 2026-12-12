@@ -54,7 +54,7 @@ const killedBy = (d: Director, units: Unit[]) => units.some(u => u.dead && u.kil
 // ================================================================== 2.01 Envoy
 const STONES = { x: 1700, y: 750, r: 330 };
 const m201: MissionDef = {
-  id: '2.01', chapter: 2, title: 'Envoy', map: 'c201', place: 'nyx',
+  id: '2.01', chapter: 2, title: 'Envoy', map: 'c201', place: 'nyx', music: 'ambient',
   blurb: 'First contact. Bring Ambassador Osei to Thane Korrath inside the ring of carved stones at Nyx Point. Show strength. Do not fire first.',
   teaches: 'Hold Fire, being watched, and no-fire zones',
   rules: '1 star: finish. 2 stars: no Kharr ship hit by your fleet. 3 stars: that, and the Concord keeps over half its hull.',
@@ -201,13 +201,20 @@ const m201: MissionDef = {
       { who: 'calder', text: 'He said "bones". He meant it.' },
       { who: 'osei', text: 'I know. That is what worries me. Admiral Hale has already asked for a survey team to go in anyway.' },
     ] },
+    { bg: 'ssn', loc: 'OLYMPUS STATION · SNN STUDIO · BREAKING NEWS', left: 'osei', right: 'cyrene', lines: [
+      { who: 'cyrene', text: 'Breaking news on SNN. For the first time in human history, we are not alone. And they have a name: the Kharr Dominion.' },
+      { who: 'cyrene', text: 'Ambassador Amara Osei met their leader, Thane Korrath, at Nyx Point today. The pictures you are seeing were cleared by UESC moments ago.' },
+      { who: 'cyrene', text: 'Ambassador, the question every world is asking: are they friendly?' },
+      { who: 'osei', text: 'They are proud, Cyrene, and they are careful. Today we talked instead of fighting. I call that a very good start.' },
+      { who: 'cyrene', text: 'A very good start. The whole solar system will be hoping you are right. This is Cyrene Joo Joo Jamoon, SNN, at Olympus Station.' },
+    ] },
   ],
 };
 
 // ================================================================== 2.02 Deepwatch
 const VAULT = { x: 2620, y: 700 }, BARRIER = 640, BAND = 40;
 const m202: MissionDef = {
-  id: '2.02', chapter: 2, title: 'Deepwatch', map: 'c202', place: 'nyx',
+  id: '2.02', chapter: 2, title: 'Deepwatch', map: 'c202', place: 'nyx', music: 'ambient',
   blurb: 'UESC digs in at Nyx Point. Reopen the old UE-Space deepwatch station from the Wayfarer\'s log, mine the Lumen that grows against the vault\'s barrier, and stay on our side of it.',
   teaches: 'Capturing a station, mining and building, science tasks, and lines you must not cross',
   rules: '1 star: finish. 2 stars: all three survey beacons found. 3 stars: that, and no ship ever crossed the stasis barrier.',
@@ -420,10 +427,10 @@ const m203: MissionDef = {
   ],
   pre: [
     { bg: 'shuttle', loc: 'NEPTUNE ORBIT · SHUTTLE APPROACH', left: 'calder', right: 'hale', music: 'nyx', lines: [
-      { who: '', text: 'Neptune orbit. Beside the Resolute floats something new: long, sleek, and glowing violet along her spine. The UESC Wildfire.' },
+      { who: '', text: 'Neptune Orbit - The UESC Resolute arrives in orbit to greet the newly built experimental star ship - the UESC Wildfire.' },
       { who: 'hale', text: 'She carries the first Lumen drive ever built, Commander. If the engineers are right, she will cross the solar system faster than any ship has ever travelled. Faster than anyone thought possible.' },
       { who: 'calder', text: 'And if they\'re wrong?' },
-      { who: 'hale', text: 'Then history will remember that you were brave. Your shuttle is cleared to dock.' },
+      { who: 'hale', text: 'Then history will remember that you were brave. Your shuttle is cleared to dock.', cue: true },
       { who: '', text: 'The shuttle crosses the gap between the two ships and settles into the Wildfire\'s bay.' },
       { who: 'calder', text: 'Commander Ash Calder, UESC. I\'m here to take command of this experimental first flight of the Wildfire.' },
       { who: 'helm', text: 'Welcome aboard, Commander. She\'s all yours.' },
@@ -513,6 +520,7 @@ const m203: MissionDef = {
       ['calder', 'Now.'],
     ]));
     // 3. break out
+    audio.music('battle');
     forced = false; st.immortal = false;
     st.crew = st.def.crew; st.hull = Math.max(st.hull, st.def.hull * 0.6); st.shield = st.def.shield * 0.5;
     w.paused = false;
@@ -592,7 +600,7 @@ const m203: MissionDef = {
 const WP = [{ x: 1600, y: 380 }, { x: 1600, y: 850 }, { x: 1600, y: 1300 }];
 const LINER = { x: 2450, y: 1200 };
 const m204: MissionDef = {
-  id: '2.04', chapter: 2, title: 'Ghost Trigger', map: 'c204', place: 'nyx', ship: 'UESC Resolute',
+  id: '2.04', chapter: 2, title: 'Ghost Trigger', map: 'c204', place: 'nyx', music: 'drums', ship: 'UESC Resolute',
   blurb: 'A joint patrol with the Kharr along the Accord Line, to prove the truce works. The Wildfire is back in service, and her glow is brighter than it was.',
   teaches: 'Fighting beside an ally, and disabling a ship instead of destroying it',
   rules: '1 star: finish. 2 stars: no Kharr ship destroyed. 3 stars: no ship on either side destroyed.',
@@ -681,19 +689,19 @@ const m204: MissionDef = {
     liner.order = { t: 'move', x: 250, y: 1250 };
     d.every(() => { if (!liner.dead && liner.x < 320 && !d.released.has(liner.id)) { d.released.add(liner.id); vanish(d, liner); } });
     for (const k of kharr()) { k.stance = 'holdfire'; }
-    // the photo-op: SSN covers it
+    // the photo-op: SNN covers it
     w.paused = true;
-    d.cinema(true, 'SSN · LIVE');
+    d.cinema(true, 'SNN · LIVE');
     await d.camera(LINER.x - 200, LINER.y - 80, 1.2, 1.1);
-    await playScene({ bg: 'ssn', loc: 'SSN · SOLAR SYSTEM NEWS · LIVE FROM THE ACCORD LINE', left: 'cyrene', right: 'kofficer', music: 'nyx', lines: [
-      { who: 'cyrene', text: 'Good evening, solar system. Cyrene Joo Joo Jamoon, SSN, live from the Accord Line, where something nobody believed possible has just happened.' },
+    await playScene({ bg: 'ssn', loc: 'SNN · SOLAR NEWS NETWORK · LIVE FROM THE ACCORD LINE', left: 'cyrene', right: 'kofficer', music: 'nyx', lines: [
+      { who: 'cyrene', text: 'Good evening, solar system. Cyrene Joo Joo Jamoon, SNN, live from the Accord Line, where something nobody believed possible has just happened.' },
       { who: 'cyrene', text: 'Human and Kharr warships, side by side, have saved the cruise liner Starlit Meridian from Red Dust pirates. Two thousand passengers. Not one lost.' },
       { who: 'kofficer', text: 'The humans fly well. For humans.' },
       { who: 'cyrene', text: 'Commander Calder, a word for our viewers? Is this the start of a real peace?' },
       { who: 'calder', text: 'It\'s a start. Today we were just two crews doing the right thing.' },
-      { who: 'cyrene', text: 'There you have it. Smiles, handshakes, and the first pictures of a joint patrol. Back to you on Olympus. This is SSN.' },
+      { who: 'cyrene', text: 'There you have it. Smiles, handshakes, and the first pictures of a joint patrol. Back to you on Olympus. This is SNN.' },
     ] });
-    d.cinema(false); w.paused = false;
+    d.cinema(false); w.paused = false; audio.music('drums');   // back to the mission's battle music after the news report
     // 3. the last leg
     wpi = 2; markWp(); kOrder();
     d.prompt(`One more waypoint. ${pick()} your fleet down the lane to <b>waypoint 3</b>.`);
@@ -804,7 +812,7 @@ const m204: MissionDef = {
 const DOMES = [{ x: 1050, y: 770 }, { x: 940, y: 1010 }, { x: 1165, y: 1010 }];
 const SILOS = [{ x: 1520, y: 520, n: 'Silo One' }, { x: 1560, y: 1280, n: 'Silo Two' }, { x: 430, y: 380, n: 'Silo Three' }, { x: 440, y: 1420, n: 'Silo Four' }];
 const m205: MissionDef = {
-  id: '2.05', chapter: 2, title: 'Proteus Holds', map: 'c205', place: 'proteus',
+  id: '2.05', chapter: 2, title: 'Proteus Holds', map: 'c205', place: 'proteus', music: 'drums',
   blurb: 'The Kharr strike back at Proteus, a UESC mining colony on Neptune\'s moon. Hold the colony through five waves, swarms and a dreadnought among them.',
   teaches: 'Full base defence, research, and choosing your targets',
   rules: '1 star: finish. 2 stars: every habitat dome survives. 3 stars: no dome damaged at all.',
@@ -969,7 +977,14 @@ const m205: MissionDef = {
     d.win(1 + (alive ? 1 : 0) + (alive && !domeHit ? 1 : 0), alive ? (domeHit ? 'Proteus held, and every dome still stands.' : 'Proteus held, and not one shot touched the domes.') : 'Proteus held, but not every dome survived.');
   },
   after: [
-    { bg: 'orbit', loc: 'EARTH · OLYMPUS STATION · UESC BROADCAST', left: 'calder', right: 'hale', lines: [
+    { bg: 'ssn', loc: 'OLYMPUS STATION · SNN STUDIO · LIVE', left: 'calder', right: 'cyrene', lines: [
+      { who: 'cyrene', text: 'Good evening, Solar System. Cyrene Joo Joo Jamoon for SNN. Our top story tonight: Proteus holds.' },
+      { who: 'cyrene', text: 'Kharr warships struck the Proteus colony at Neptune today, breaking the truce signed at the Accord Line barely a week ago.' },
+      { who: 'cyrene', text: 'UESC says every dome still stands, thanks to Commander Ash Calder and the crew of the Resolute. The Kharr Dominion has not answered our calls.' },
+      { who: 'cyrene', text: 'One question nobody at UESC Command will answer: why did the Kharr fly straight past the domes to reach the Lumen silos?' },
+      { who: 'cyrene', text: 'In a moment, we go live to the medal ceremony on Olympus Station. This is SNN.' },
+    ] },
+    { bg: 'orbit', loc: 'EARTH · OLYMPUS STATION · SNN LIVE', left: 'calder', right: 'hale', lines: [
       { who: 'broadcast', text: 'Live from Olympus Station: the Fleet Admiral honours the defender of Proteus.' },
       { who: 'hale', text: 'The Kharr broke the truce and struck at our people. Commander Calder held the line.' },
       { who: '', text: 'Hale pins the medal to Calder\'s chest. The crowd cheers. Calder\'s hand stays very still on the medal.' },

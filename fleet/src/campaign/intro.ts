@@ -50,7 +50,7 @@ export const TITLES: Record<number, Titles> = {
       { port: 'portrait_hale', role: 'FLEET ADMIRAL', name: 'CORWEN HALE', line: 'He hears something in the Lumen.' },
       { port: 'portrait_korrath', role: 'THANE OF THE KHARR', name: 'KORRATH', line: 'Keeper of the Heart. He remembers.' },
       { port: 'portrait_osei', role: 'AMBASSADOR', name: 'AMARA OSEI', line: 'Solar Council envoy. Words before weapons.' },
-      { port: 'portrait_cyrene', role: 'SSN REPORTER', name: 'CYRENE JOO JOO JAMOON', line: 'Solar System News. Always first on the scene.' },
+      { port: 'portrait_cyrene', role: 'SNN REPORTER', name: 'CYRENE JOO JOO JAMOON', line: 'Solar News Network. Always first on the scene.' },
     ],
     ships: [
       { key: 'c_cruiser', name: 'UESC RESOLUTE', sub: 'VIGIL-CLASS CRUISER · HULL NUMBER UC-114', rows: [], tag: 'The pride of the fleet' },

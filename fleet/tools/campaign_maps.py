@@ -155,7 +155,10 @@ if "c205" in sys.argv[1:]:
     for i, p in enumerate(MAPc["planets"]):
         if p["kind"] != "ice": continue
         sh, S = ice_frames(p["r"], p["seed"])
-        sh.save(f"{OUT}/planet_c205_{i}.png", optimize=True)
+        # 48 frames of 388 px are too wide for one GPU texture: lay them out 8 across, 6 down (Phaser reads spritesheets row by row)
+        grid = Image.new("RGBA", (S * 8, S * 6), (0, 0, 0, 0))
+        for f_ in range(48): grid.paste(sh.crop((f_ * S, 0, f_ * S + S, S)), ((f_ % 8) * S, (f_ // 8) * S))
+        grid.save(f"{OUT}/planet_c205_{i}.png", optimize=True)
         meta["maps"]["c205"]["planets"][i] = {"frame": S, "n": 48}
         # repaint the planet baked into the world image (and leave the dark under it), so no Earth shows through
         wimg = Image.open(f"{OUT}/world_c205.png").convert("RGBA")

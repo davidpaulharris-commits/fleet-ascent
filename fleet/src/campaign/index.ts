@@ -21,8 +21,8 @@ import './campaign.css';
 
 /** The novels shelf in the Archives: read in the game, or download the PDFs. */
 function booksHtml() {
-  return `<p class="anote">The two novels by Dave Harris that the Lumen Wars follow on from. Read them here, or download the PDFs.</p><div class="apeople">${BOOKS.map(b => `
-    <div class="acard book"><div><h3>${b.title}</h3><p class="tg">by Dave Harris · set in ${b.year}</p><p>${b.blurb}</p>
+  return `<p class="anote">The two novels by David Novak that the Lumen Wars follow on from. Read them here, or download the PDFs.</p><div class="apeople">${BOOKS.map(b => `
+    <div class="acard book"><div><h3>${b.title}</h3><p class="tg">by David Novak · set in ${b.year}</p><p>${b.blurb}</p>
       <div class="row"><button class="pill" data-book="${b.id}">Read</button><a class="pill blue" href="${b.pdf}" download="${b.file}" style="text-decoration:none">Download PDF</a></div></div></div>`).join('')}</div>`;
 }
 
@@ -63,18 +63,18 @@ export class Campaign {
 
   /** Main menu → Archives. */
   openArchives() { this.hud.show('archives'); this.archives.render(); }
-  /** Main menu → Campaign. The first time, the full opening: titles, the Archive briefing, then mission 1.01. */
+  /** Main menu → Campaign. The first time in a save slot, the Archive briefing only, then the galaxy map
+   *  (Chapter 1 Opening Titles play when the player starts 1.01). */
   async open() {
     if (this.busy) return;
     const p = loadProgress();
     if (!p.intro) {
       this.busy = true;
-      await playIntro();
-      p.intro = true; saveProgress(p); markSeen('ch1:titles');
+      this.hud.show(null);
       await playArchive();
-      p.archive = true; saveProgress(p);
+      const q = loadProgress(); q.intro = true; q.archive = true; saveProgress(q);
       this.busy = false;
-      await this.play(MISSIONS[0]);
+      this.toMap();
       return;
     }
     this.toMap();
@@ -116,9 +116,9 @@ export class Campaign {
   async play(m: MissionDef) {
     if (this.busy) return;
     this.busy = true;
-    // a new chapter opens with its own titles, the first time
+    // starting a chapter's first mission plays that chapter's Opening Titles (the first time in this save)
     const first = MISSIONS.find(x => x.chapter === m.chapter) === m;
-    if (first && m.chapter > 1 && !(loadProgress().seen ?? []).includes(`ch${m.chapter}:titles`)) {
+    if (first && !(loadProgress().seen ?? []).includes(`ch${m.chapter}:titles`)) {
       this.hud.show(null);
       await playIntro(m.chapter);
       markSeen(`ch${m.chapter}:titles`);
@@ -130,6 +130,8 @@ export class Campaign {
     this.busy = false;
     this.start(m);
   }
+  /** Test hook: start a mission straight away, without its scenes. */
+  startById(id: string) { const m = missionById(id); if (m) this.start(m); }
   private start(m: MissionDef) {
     const p = loadProgress(); p.last = m.id; saveProgress(p);
     const g: GameSetup = { map: m.map, difficulty: 'captain', players: structuredClone(m.players), mission: m.id };

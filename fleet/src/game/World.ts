@@ -2,7 +2,7 @@
 // Side 0 is always the human player; sides 1.. are bots. NEUTRAL owns trading posts and unsettled planets.
 import {
   DEFS, RESEARCH, CMD, ECON, EMERGENCY, FLEE, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, WORLD, FOG, STATION, SPECIES, MAPS, NEUTRAL, setMap,
-  STANCES, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape, type SpeciesId, type SpeciesDef,
+  STANCES, SENSOR_STEP, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape, type SpeciesId, type SpeciesDef,
   type GameSetup, type MapDef,
 } from './data';
 
@@ -300,6 +300,7 @@ export class World {
   /** live = inside the current sensor range of one of our (or an ally's) ships, stations, buoys or colonies */
   isLive(x: number, y: number, viewer = this.me) {
     const vw = this.views.get(viewer); if (!vw) return true;
+    if (this.fullSensors(viewer) && this.isExplored(x, y, viewer)) return true;
     for (const c of vw.liveCircles) { const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy <= c.r * c.r) return true; }
     return false;
   }
@@ -650,13 +651,18 @@ export class World {
 
   /** Temporary sight lines, e.g. a campaign cutscene showing the player where enemies are. */
   peeks: { x: number; y: number; r: number; side: Side }[] = [];
+  /** Sensor upgrade levels researched (0 to 4), and the range they give. */
+  sensorLevel(side: Side) { const r = this.players[side]?.research; let n = 0; if (r) for (let i = 1; i <= 4; i++) if (r.has(`scan${i}`)) n = i; return n; }
+  sensorMult(side: Side) { return 1 + SENSOR_STEP * this.sensorLevel(side); }
+  /** Sensor upgrade IV: everything this player has charted stays live. */
+  fullSensors(side: Side) { return this.sensorLevel(side) >= 4; }
   computeVis(quiet = false) {
     const teams = new Map<number, { x: number; y: number; r: number }[]>();
     for (const u of this.units) {
       if (u.dead || u.side === NEUTRAL) continue;
       const t = this.team(u.side);
       if (!teams.has(t)) teams.set(t, []);
-      teams.get(t)!.push({ x: u.x, y: u.y, r: u.disabled ? Math.min(60, u.def.sensor) : u.def.sensor });
+      teams.get(t)!.push({ x: u.x, y: u.y, r: u.disabled ? Math.min(60, u.def.sensor) : u.def.sensor * this.sensorMult(u.side) });
     }
     for (const p of this.planets) if (p.owner !== NEUTRAL) { const t = this.team(p.owner); if (!teams.has(t)) teams.set(t, []); teams.get(t)!.push({ x: p.x, y: p.y, r: 170 }); }
     for (const k of this.peeks) { const t = this.team(k.side); if (!teams.has(t)) teams.set(t, []); teams.get(t)!.push({ x: k.x, y: k.y, r: k.r }); }
@@ -671,6 +677,13 @@ export class World {
       sets.set(t, set);
     }
     this.players.forEach((p, side) => { this.visCache[side] = sets.get(p.team) ?? new Set(); });
+    // Sensor upgrade IV: enemies anywhere in charted space are seen
+    for (const vw of this.views.values()) {
+      if (!this.fullSensors(vw.side)) continue;
+      const set = new Set(this.visCache[vw.side]);
+      for (const u of this.units) if (!u.dead && this.team(u.side) !== this.players[vw.side].team && u.def.role !== 'mine' && this.isExplored(u.x, u.y, vw.side)) set.add(u.id);
+      this.visCache[vw.side] = set;
+    }
     for (const vw of this.views.values()) {
       const V = vw.side;
       vw.liveCircles = teams.get(this.players[V].team) ?? [];

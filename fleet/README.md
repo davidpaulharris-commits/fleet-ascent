@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.13.0 alpha)
+# Fleet Ascent: The Lumen Wars (v0.14.0 alpha)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -44,24 +44,41 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Menus: new bridge-console main menu (mockup A): Campaign panel shows Continue with the current chapter and mission, chapter progress pips and play time;
   three save slots (Continue, Restart with confirm, Delete, New campaign; an old save becomes slot 1); a Settings screen with Audio (vertical MASTER/MUSIC/EFFECTS bars
   like the HUD side bars, mute, quieter music under comms, red alert klaxon), Display (full screen, reduce motion), Gameplay (comms text speed, tutorial prompts) and
-  Controls (key reference) tabs (src/game/prefs.ts); a departures-board ticker of SSN news, Olympus traffic, space weather and sport (src/hud/ticker.ts, 18 headlines each).
+  Controls (key reference) tabs (src/game/prefs.ts); a departures-board ticker of SNN news, Olympus traffic, space weather and sport (src/hud/ticker.ts, 18 headlines each).
   Laptop/desktop only: phone layouts and long-press controls removed, all prompts say click/right-click.
   HUD: the selected-ships card is a slim single-row strip along the bottom; More opens a panel above it. Game menu volume uses the vertical bars too.
   Galaxy map: 16-bit pixel planets and sun (dithered, 4-step shading), Neptune as a banded ice giant with a faint ring; chapter groups collapse (only the current chapter open).
-  Archives: fixed sidebar of sections with a steady scrolling content area; character cards for Ambassador Amara Osei and SSN reporter Cyrene Joo Joo Jamoon;
+  Archives: fixed sidebar of sections with a steady scrolling content area; character cards for Ambassador Amara Osei and SNN reporter Cyrene Joo Joo Jamoon;
   cinematics gallery lists "Chapter 1 Opening Titles", "Chapter 2 Opening Titles" and mission openings.
   Opening titles: every chapter gets "Chapter N Opening Titles" (intro.ts TITLES); chapter 2's introduces Calder, Hale, Korrath, Osei, Cyrene, the Resolute and the Wildfire, and plays before 2.01.
   Story: the experimental ship is the UESC Wildfire everywhere. Calder's comms box shows the ship he commands in each mission (MissionDef.ship). Missions can open with
-  scenes before the briefing (MissionDef.pre): 1.04 opens on SSN with Cyrene, then Calder explains the Lumen from Nyx Point; 2.03 opens with Calder's shuttle crossing to the Wildfire.
+  scenes before the briefing (MissionDef.pre): 1.04 opens on SNN with Cyrene, then Calder explains the Lumen from Nyx Point; 2.03 opens with Calder's shuttle crossing to the Wildfire.
   1.04: more raider waves after the choke point, Earth closer to the station. 2.02: a stasis barrier round the vault (crossable, burns hulls), Lumen fields against it, Lantern science
   tasks (Relay 9 scan, two barrier sweeps), three more drone waves, map edges at the border. 2.03: Dave's script, the Erebus Hollow cave map with a cathedral temple and Lumen shard
-  resonance points, a new Solancy fleet. 2.04: joint UESC and Kharr patrol rescues the liner Starlit Meridian from Red Dust pirates, SSN covers it live, then the Wildfire fires on
+  resonance points, a new Solancy fleet. 2.04: joint UESC and Kharr patrol rescues the liner Starlit Meridian from Red Dust pirates, SNN covers it live, then the Wildfire fires on
   the Kharr in a cutscene. 2.05: five waves, including an eight-raider swarm and a Vorkhan dreadnought.
   New art (tools/solancy.py, tools/story_art.py, tools/campaign_maps.py): Solancy Choir, Psalm, Hulk, Litany and Requiem ships, temple guns and the temple; old UE-Space diamond
-  stations (Deepwatch, Relay 9); portraits of Cyrene and Osei; SSN studio, Neptune orbit and shuttle backdrops; habitat dome icon; Erebus Hollow and Neptune map art.
-- The first time you choose Campaign, the episode opens like a TV space drama: a cold open with the Commander's log
+  stations (Deepwatch, Relay 9); portraits of Cyrene and Osei; SNN studio, Neptune orbit and shuttle backdrops; habitat dome icon; Erebus Hollow and Neptune map art.
+- v0.14.0: the second playtest release (all of Dave's playtest 2 feedback).
+  Story: the news network is the Solar News Network (SNN) everywhere. Cyrene reports the big moments on SNN: after 1.02 (the Kessler Deep rescue), after 1.04 (the convoy home),
+  after 2.01 (first contact with the Kharr) and after 2.05 (Proteus holds, then the medal ceremony, which SNN now broadcasts). 2.03 opens with Dave's line "Neptune Orbit - The UESC
+  Resolute arrives in orbit to greet the newly built experimental star ship - the UESC Wildfire.", and Calder's shuttle only launches on "Your shuttle is cleared to dock" (StoryLine.cue).
+  History cinematic: the Ganymede Vault shot ends "...it held the essence of a hidden, dangerous power." Author credit is David Novak everywhere (novels shelf, reader, both PDFs' title pages and metadata).
+  Solace Armada merged into The Solancy (one faction: codex, skirmish list, Archives races; internal species id stays 'solace').
+  Campaign flow: a new save's first Campaign click plays the Archive briefing, then the galaxy map; starting a chapter's first mission plays its Opening Titles first (once per save).
+  Archives cinematics grouped under History, then Chapter 1 to Chapter 8 (chapters not yet built show as locked).
+  HUD: the active choice in a toggle group is bright with a thick white outline and a ▶ marker, the others dim; More ▲ / Less ▼; Hold fire is only the bottom-strip toggle (gone from
+  More > Stance); the pause menu sits in the centre of the screen; the top bar's ? button is gone and SND is a pixel speaker icon (red cross when muted).
+  Maps: the brown dust walls are gone. They were the campaign maps' irregular play-area polygons (maps.json "bounds") baked into the map art; every campaign map now uses its full
+  rectangle (only Erebus Hollow keeps its cave walls), and all maps were re-rendered. Ion storms come in four colours (maps.json ion "style": blue, green, violet, amber) and swirl and
+  drift in live space (BattleScene.buildIon / drawIon). Two new skirmish maps: Neptune Reach (Neptune and Proteus) and Deepwatch Barrier (the vault in its stasis storm); they reuse
+  the campaign planets' art (maps.json planets "art"). Neptune's frames are now a grid (8 x 6) so the texture fits on any GPU.
+  Research: Sensor upgrade I to IV (+15% sensor range a level; level IV keeps all charted space live, no fog over it).
+  Sound: red alert siren halved again; new music: "Battle Drums" (public/music/drums.mp3) in 1.04, 2.04 and 2.05, "Are We Alone" (public/music/ambient.mp3) in 1.03, 2.01 and 2.02,
+  and both in the skirmish shuffle (level-matched, 112 kbps). MissionDef.music picks a mission's track.
+- Chapter 1 Opening Titles (when you start 1.01) open like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
-  then the Archive briefing (8 panels in the UESC Information Office's voice). Everything is skippable
+  then the 1.01 briefing. The Archive briefing (8 panels in the UESC Information Office's voice) plays the first time you choose Campaign in a save. Everything is skippable
 - Galaxy map of the Sol system: every mission sits at its place (Ceres, Saturn, Jupiter, Earth), with chapters, locks and stars.
   Built for more systems later (an "Uncharted" tab is already there). Replay the opening or the Archive from the map
 - Visual-novel briefings with animated pixel portraits (blink and talk) over bridge, orbit, mining-post and cargo-hold backdrops
@@ -79,7 +96,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - Opening screen (Press Start) and main menu over an animated Olympus Station traffic scene; taglines in the bottom strip
 - Campaign, Skirmish, Online, Fleet Codex, How to play, Credits
 - Skirmish setup: choose the map, your species and colour, each bot's species and colour, the alliance (3-player maps) and bot difficulty.
-  Black Fang, Solace Armada and The Solancy are shown locked (dark silhouettes) until the campaign unlocks them
+  Black Fang and The Solancy (Solace Armada merged into it in v0.14) are shown locked (dark silhouettes) until the campaign unlocks them
 
 **Species (playable now)**
 - UESC: Stasis Lance cruisers, Warden minelayers, Temporal Snare superweapon (yellow beams)
@@ -88,7 +105,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Ares siege frigate; Rail Barrage superweapon (orange-white rail slugs)
 
 **Maps**
-- Skirmish: Jovian Reach (2 players), Saturn's Veil (2, corner to corner across ion storms), Belt Run (2, long asteroid run),
+- Skirmish: Jovian Reach (2 players), Saturn's Veil (2, corner to corner across ion storms), Belt Run (2, long asteroid run), Neptune Reach (2), Deepwatch Barrier (2),
   Trinity Expanse (3 players, large). Campaign maps (marked `campaign` in maps.json) don't appear in skirmish. Allies (3-player games only, one ally max) share sensors; last team with a starbase wins
 
 **Gameplay**
@@ -111,7 +128,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - Effects are synthesised live (no sound files): a different weapon sound per species, shield shimmer, shields-down warble, hull clangs,
   explosions by ship size, shockwaves, station death, specials and superweapons, yellow-alert chime and red-alert klaxon, ship ready and research chimes
 - Battle sounds come from where they happen (panned, quieter off-screen) and only for what your sensors can see
-- Volume sliders and mute in the main menu and the game menu; SND button in the top bar mutes
+- Volume sliders and mute in the main menu and the game menu; the speaker icon in the top bar mutes
 
 **Online play**
 - Main menu → Online. One player hosts: picks the map and alliance, and sets each other seat to Friend or Bot.
@@ -140,7 +157,7 @@ Laptop or desktop, mouse and keyboard (also listed in Settings → Controls):
 
 ## Uploading to GitHub
 
-The project is about 50 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
+The project is about 71 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
 Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebuilt automatically).
 
 ## Project layout
@@ -156,7 +173,7 @@ src/
   scenes/BattleScene.ts  drawing + mouse input
   hud/hud.ts             menus, skirmish setup and the Bridge Console overlay
   hud/menuScene.ts       animated menu background
-  hud/ticker.ts          main menu ticker headlines (SSN, traffic, weather, sport)
+  hud/ticker.ts          main menu ticker headlines (SNN, traffic, weather, sport)
   game/prefs.ts          Settings screen preferences (master volume, text speed, prompts, klaxon, reduce motion)
   campaign/index.ts      campaign flow: opening, archive, galaxy map, briefings, missions, debriefs, saved progress
   campaign/missions.ts   chapter list and the mission scripts (1.01-1.04)

@@ -213,7 +213,7 @@ export class Hud {
       });
       $$<HTMLInputElement>('[data-snd-mute]').forEach(i => { i.checked = st.muted; });
       $$('[data-snd="mute"]').forEach(b => { b.textContent = st.muted ? 'Sound off' : 'Sound on'; b.classList.toggle('on', !st.muted); b.setAttribute('aria-pressed', String(!st.muted)); });
-      const t = $('#sndBtn'); t.textContent = st.muted ? 'MUTE' : 'SND'; t.classList.toggle('ghost', st.muted); t.title = st.muted ? 'Sound is off (click to turn on)' : 'Sound is on (click to mute)';
+      const t = $('#sndBtn'); t.innerHTML = speakerIcon(st.muted); t.classList.toggle('ghost', st.muted); t.title = st.muted ? 'Sound is off (click to turn on)' : 'Sound is on (click to mute)';
     };
     // vertical volume bars like the HUD side bars: click or drag up and down a bar; arrow keys when focused
     const setVol = (k: string, x: number) => {
@@ -525,7 +525,6 @@ export class Hud {
     // top bar
     $('#spdPause').onclick = () => s.togglePause();
     $$('[data-spd]').forEach(b => b.onclick = () => s.setSpeed(+b.dataset.spd!));
-    $('#helpBtn').onclick = () => { this.openGameMenu(); $('#gmHelp').click(); };
     $('#resume').onclick = () => s.setPaused(false);
     // side
     $$('[data-tab]').forEach(b => b.onclick = () => { this.tab = b.dataset.tab as 'ships' | 'research'; this.buildTiles(); });
@@ -672,7 +671,8 @@ export class Hud {
       const list = w.researchFor(this.me);
       const secs: { id: string; name: string; items: ResearchDef[] }[] = [
         { id: 'ships', name: 'New ship classes', items: list.filter(r => r.unlocks) },
-        { id: 'upgrades', name: 'Upgrades', items: list.filter(r => !r.unlocks && !r.key.startsWith('academy')) },
+        { id: 'upgrades', name: 'Upgrades', items: list.filter(r => !r.unlocks && !r.key.startsWith('academy') && !r.key.startsWith('scan')) },
+        { id: 'scan', name: 'Sensor upgrade', items: list.filter(r => r.key.startsWith('scan')) },
         { id: 'academy', name: 'Officer academy', items: list.filter(r => r.key.startsWith('academy')) },
       ];
       for (const sec of secs) {
@@ -714,7 +714,7 @@ export class Hud {
   // ---------------------------------------------------------------- refresh on events, update on a timer
   refresh() {
     const s = this.s; if (!s) return;
-    const key = [...s.selected].join(',') + '|' + s.mode + '|' + this.moreOpen + '|' + s.selectedUnits().map(u => u.stance === 'holdfire' ? 1 : 0).join('');
+    const key = [...s.selected].join(',') + '|' + s.mode + '|' + this.moreOpen + '|' + s.selectedUnits().map(u => u.stance + ':' + u.power).join('');
     if (key !== this.selKey) { this.selKey = key; this.renderSel(); }
     this.update();
   }
@@ -799,12 +799,12 @@ export class Hud {
     const us = s.selectedUnits();
     if (!us.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
     box.classList.add('show');
-    const orders = (cur: Stance | null) => `<div class="col"><span class="lab">Stance</span><div class="row">${(Object.keys(STANCES) as Stance[]).map(st =>
+    const orders = (cur: Stance | null) => `<div class="col"><span class="lab">Stance</span><div class="row">${(Object.keys(STANCES) as Stance[]).filter(st => st !== 'holdfire').map((st: Stance) =>
       `<button class="pill ${st === cur ? 'on' : st === 'aggressive' ? 'peach' : st === 'defensive' ? 'blue' : st === 'holdfire' ? 'ghost' : 'tan'}" data-stance="${st}" title="${st === 'aggressive' ? 'Chase enemies well beyond their post' : st === 'defensive' ? 'Fight near their post, then return' : st === 'holdfire' ? 'Weapons hold: never shoot, even when fired on. Only fire at a target you order them to attack' : 'Never move to chase; fire only at what comes in range'}">${STANCES[st].label}</button>`).join('')}</div>
       <span class="lab">Patrol</span><div class="row">${(['circle', 'square', 'eight'] as PatrolShape[]).map(p => `<button class="pill ghost ${s.mode === 'patrol-' + p ? 'on' : ''}" data-patrol="${p}" title="Patrol: then choose the centre point">${p === 'eight' ? 'Figure 8' : p === 'circle' ? 'Circle' : 'Square'}</button>`).join('')}</div></div>`;
     const power = (cur: PowerMode | null) => `<div class="col"><span class="lab">Power</span><div class="row">${(Object.keys(POWER_MODES) as PowerMode[]).map(m =>
       `<button class="pill ${m === cur ? 'on' : m === 'attack' ? 'peach' : m === 'defend' ? 'blue' : m === 'speed' ? 'tan' : ''}" data-pow="${m}" title="${POWER_MODES[m].label}">${({ balanced: 'Balanced', attack: 'Weapons', defend: 'Shields', speed: 'Engines' } as Record<string, string>)[m]}</button>`).join('')}</div></div>`;
-    const moreBtn = `<button class="more pill ghost" data-act="more" aria-expanded="${this.moreOpen}">${this.moreOpen ? 'Less ▴' : 'More ▾'}</button>`;
+    const moreBtn = `<button class="more pill ghost" data-act="more" aria-expanded="${this.moreOpen}">${this.moreOpen ? 'Less ▼' : 'More ▲'}</button>`;   // the panel opens upwards
     const act = (a: string, label: string, cls = '', k = '', title = '') => `<button class="pill ${cls}" data-act="${a}" ${k ? `data-k="${k}"` : ''} ${title ? `title="${title}"` : ''}>${label}</button>`;
     if (us.length === 1) {
       const u = us[0];
@@ -821,7 +821,7 @@ export class Hud {
         if (u.def.buoys) acts.push(act('buoy', 'Buoy', 'blue', 'buoyBtn', 'Drop a sensor buoy (B)'));
         if (u.def.cargo) acts.push(`<button class="pill tan" data-mine="alloy">Alloy</button><button class="pill blue" data-mine="lumen">Lumen</button>`);
         acts.push(act('transfer', 'Beam crew', 'lilac', 'trBtn', `Beam ${SPECIALS.transfer.crew} crew to one of our ships, or board a derelict (C)`));
-        if (u.def.role === 'warship') acts.push(u.stance === 'holdfire' ? act('hold', 'Weapons free', 'peach', 'holdBtn', 'Back to Defend: fire at enemies in range (F)') : act('hold', 'Hold fire', 'ghost', 'holdBtn', 'Weapons hold: never shoot, even when fired on, unless you order an attack (F)'));
+        if (u.def.role === 'warship') acts.push(u.stance === 'holdfire' ? act('hold', 'Hold fire', 'ghost on', 'holdBtn', 'Hold fire is ON: click (or F) to go back to Defend and fire at enemies in range') : act('hold', 'Hold fire', 'ghost', 'holdBtn', 'Weapons hold: never shoot, even when fired on, unless you order an attack (F)'));
         if (u.def.role === 'warship' && (u.def.energy || u.def.torps)) acts.push(act('rearm', 'Rearm', 'tan', '', 'Go to the nearest station or carrier to recharge and rearm (R)'));
         if (u.def.colonist) note = 'Right-click a neutral planet to settle it.';
         else if (u.def.fighters) note = '<span data-k="fighters"></span>';
@@ -859,7 +859,7 @@ export class Hud {
       const sm = us.every(u => u.stance === us[0].stance) ? us[0].stance : null;
       const acts = [act('amove', 'A-move', 'peach'), act('stop', 'Stop'), act('rearm', 'Rearm', 'tan')];
       const wsel = us.filter(u => u.def.role === 'warship' && u.side === this.me);
-      if (wsel.length) acts.push(wsel.every(u => u.stance === 'holdfire') ? act('hold', 'Weapons free', 'peach', 'holdBtn', 'Back to Defend (F)') : act('hold', 'Hold fire', 'ghost', 'holdBtn', 'Weapons hold: never shoot, even when fired on, unless you order an attack (F)'));
+      if (wsel.length) acts.push(wsel.every(u => u.stance === 'holdfire') ? act('hold', 'Hold fire', 'ghost on', 'holdBtn', 'Hold fire is ON: click (or F) to go back to Defend') : act('hold', 'Hold fire', 'ghost', 'holdBtn', 'Weapons hold: never shoot, even when fired on, unless you order an attack (F)'));
       if (us.some(u => u.def.special === 'stasis')) acts.push(act('stasis', 'Stasis', 'blue', 'spBtn'));
       if (us.some(u => u.def.special === 'repair')) acts.push(act('repair', 'Repairs', 'tan', 'spBtn'));
       if (us.some(u => u.def.special === 'stasis' || u.def.special === 'repair')) acts.push(act('auto', 'Auto', 'ghost', 'autoBtn'));
@@ -1001,13 +1001,23 @@ export interface CampInfo {
 }
 const hm = (t: number) => `${Math.floor(t / 3600)} h ${String(Math.floor(t / 60) % 60).padStart(2, '0')} m`;
 const SEGS = Array.from({ length: 12 }, () => '<i></i>').join('');
-const TICKERBAR = `<div class="bcfoot"><span class="cap"></span><span class="tkr"><i class="dot blink"></i><b class="lbl">OLYMPUS TRAFFIC CONTROL · SSN</b><span class="tkw"><span class="tk">${(() => { const run = tickerRun(); const one = run.map(h => `<span class="it"><b style="background:${TICKER_COLS[h.tag]}">${h.tag}</b><span>${h.text}</span></span>`).join(''); return one + one; })()}</span></span></span><span class="ver">${VERSION}</span><span class="cap end"></span></div>`;
+const TICKERBAR = `<div class="bcfoot"><span class="cap"></span><span class="tkr"><i class="dot blink"></i><b class="lbl">SOLAR NEWS NETWORK (SNN) · OLYMPUS TRAFFIC CONTROL</b><span class="tkw"><span class="tk">${(() => { const run = tickerRun(); const one = run.map(h => `<span class="it"><b style="background:${TICKER_COLS[h.tag]}">${h.tag}</b><span>${h.text}</span></span>`).join(''); return one + one; })()}</span></span></span><span class="ver">${VERSION}</span><span class="cap end"></span></div>`;
 const KEYS: [string, string][] = [
   ['Left click', 'Select a ship · drag a box to select several'], ['Right click', 'Move · attack · seize · settle · mine'], ['Right drag', 'Scroll the map (or the arrow keys)'],
   ['Wheel / + −', 'Zoom'], ['Space', 'Pause'], [', .', 'Slower · faster'], ['A', 'Attack-move'], ['S', 'Stop'], ['Q', 'Select all warships'], ['F', 'Hold fire / weapons free'],
   ['L', 'Stasis Lance'], ['T', 'Superweapon'], ['C', 'Beam crew'], ['R', 'Rearm'], ['B', 'Sensor buoy'], ['M', 'Mine'], ['K', 'Laser buoy'], ['H', 'Home (camera to base)'],
   ['Shift+1–5', 'Save a control group'], ['1–5', 'Call up a group (twice: jump to it)'], ['J / Esc', 'Game menu and captain\'s log'],
 ];
+
+/** A pixel speaker for the top bar: sound waves when on, a red cross when muted. */
+function speakerIcon(muted: boolean) {
+  const px = (x: number, y: number, w: number, h: number, c = 'currentColor') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  const body = px(1, 5, 3, 4) + px(4, 4, 1, 6) + px(5, 3, 1, 8) + px(6, 2, 1, 10);
+  const extra = muted
+    ? [0, 1, 2, 3, 4].map(i => px(8 + i, 5 + i, 1, 1, '#ff5a5a') + px(12 - i, 5 + i, 1, 1, '#ff5a5a')).join('')
+    : px(8, 6, 1, 3) + px(9, 5, 1, 1) + px(9, 9, 1, 1) + px(10, 4, 1, 7) + px(11, 2, 1, 2) + px(11, 11, 1, 2) + px(12, 4, 1, 7);
+  return `<svg class="spk" viewBox="0 0 14 14" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">${body}${extra}</svg>`;
+}
 
 const TEMPLATE = `
 <canvas id="menuBg" aria-hidden="true"></canvas>
@@ -1026,8 +1036,7 @@ const TEMPLATE = `
     <button class="pill" data-spd="1" aria-label="Normal speed">1x</button>
     <button class="pill hideN" data-spd="2" aria-label="Double speed">2x</button>
     <button class="pill hideN" data-spd="4" aria-label="Quadruple speed">4x</button>
-    <button class="pill tan" id="sndBtn" aria-label="Sound on or off">SND</button>
-    <button class="pill blue" id="helpBtn" aria-label="Help">?</button>
+    <button class="pill tan icon" id="sndBtn" aria-label="Sound on or off">${speakerIcon(false)}</button>
   </div>
 </header>
 <div id="body">

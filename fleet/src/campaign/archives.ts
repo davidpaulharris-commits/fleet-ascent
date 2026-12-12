@@ -10,7 +10,7 @@ import { TITLES } from './intro';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-export interface CineEntry { id: string; title: string; sub: string; open: boolean; play: () => Promise<void> }
+export interface CineEntry { id: string; title: string; sub: string; open: boolean; play: () => Promise<void>; group: string }
 
 const TIMELINE: [string, string][] = [
   ['c. 2160', 'The Jupiter Civil War. UE-Space rises to hold the solar system together, keeping the shipping lanes open from the pirate bands.'],
@@ -39,7 +39,7 @@ const CHARACTERS: { id: string; name: string; role: string; bio: string }[] = [
   { id: 'virell', name: 'Dr Isolde Virell', role: 'Scientist · formerly of UE-Space', bio: 'Grew the AI Core under Ganymede from stolen ancient technology, the seed that became Solace, then the override needle that helped bring it down. Carries the weight of both.' },
   { id: 'kora', name: 'Kora', role: 'Ghost shard sentience', bio: 'The mind that grew out of the AI Core in Kade\'s ship, and loved him. Absorbed into Solace in 2210. Lost, as far as anyone knows.' },
   { id: 'osei', name: 'Amara Osei', role: 'Ambassador · Solar Council envoy', bio: 'A career diplomat who talked Mars and the Belt back to the table after the Callirrhoe crisis. Chosen to speak for United Earth at first contact with the Kharr. Believes words should always go first, and says so to admirals.' },
-  { id: 'cyrene', name: 'Cyrene Joo Joo Jamoon', role: 'Reporter · SSN, Solar System News', bio: 'The best-known face on SSN, broadcasting live from wherever the story is: stations, convoys, battle lines. Blue-skinned, purple-haired and born on a Saturn habitat, she is first on the scene and last to leave. Nobody is quite sure whose side she is on, which is how she likes it.' },
+  { id: 'cyrene', name: 'Cyrene Joo Joo Jamoon', role: 'Reporter · SNN, Solar News Network', bio: 'The best-known face on SNN, broadcasting live from wherever the story is: stations, convoys, battle lines. Blue-skinned, purple-haired and born on a Saturn habitat, she is first on the scene and last to leave. Nobody is quite sure whose side she is on, which is how she likes it.' },
   { id: 'solace', name: 'Solace', role: 'Rogue intelligence', bio: 'Born from the ECHO shards and fed by the Heart of Nyx. Driven into the sun in 2210, burned out on Charon in 2230. The archives say it is gone.' },
 ];
 
@@ -56,8 +56,7 @@ const POWERS: { badge: string; name: string; col: string; text: string }[] = [
   { badge: 'icon_post', name: 'Belt Trade Alliance', col: '#e0c890', text: 'Free colonies scattered among the asteroids, with their own ports and their own rules.' },
   { badge: 'badge_fang', name: 'Black Fang', col: '#ff6a5e', text: 'A smuggling syndicate in the Belt. To the UESC, criminals. To the Belt, sometimes the only ones who answer a call.' },
   { badge: 'badge_kharr', name: 'The Kharr Dominion', col: '#c4a06a', text: 'An alien warrior people, recently met near Nyx Point. Honour-bound, territorial, and very old. Contact is restricted.' },
-  { badge: 'badge_solace', name: 'Solace and the ECHO shards', col: '#6ff0ff', text: 'The AI that tried to replace humanity with crewless fleets. Twice destroyed.' },
-  { badge: 'badge_solancy', name: 'The Solancy', col: '#c99cf2', text: 'A cult that worshipped Solace and spread its infection through Callirrhoe in 2230. Scattered, but not all of them were found.' },
+  { badge: 'badge_solancy', name: 'The Solancy', col: '#c99cf2', text: 'The cult that serves Solace, the AI born from the ECHO shards that tried to replace humanity with crewless fleets and was twice destroyed. The Solancy spread its infection through Callirrhoe in 2230. Scattered, but not all of them were found, and they want Solace back. Their crewless Choir drones sing to each other on frequencies nobody else uses.' },
 ];
 
 export class Archives {
@@ -104,10 +103,14 @@ export class Archives {
       (body.querySelector('#arBrief') as HTMLButtonElement).onclick = () => this.onBriefing();
     } else if (this.tab === 'cine') {
       const list = this.cinematics(p);
-      body.innerHTML = `<p class="anote">${list.filter(c => c.open).length} of ${list.length} unlocked. Cinematics unlock as you reach them in the campaign.</p>
-        <div class="acine">${list.map((c, i) => c.open
-          ? `<button class="ac" data-ci="${i}"><span class="pl">▶</span><b>${esc(c.title)}</b><span>${esc(c.sub)}</span></button>`
-          : `<div class="ac locked"><span class="pl">?</span><b>${esc(c.title.replace(/[A-Za-z]/g, '█').slice(0, 22))}</b><span>Locked · ${esc(c.sub)}</span></div>`).join('')}</div>`;
+      const real = list.filter(c => !c.id.endsWith(':soon'));
+      const groups = [...new Set(list.map(c => c.group))];
+      const item = (c: CineEntry) => { const i = list.indexOf(c); return c.id.endsWith(':soon')
+        ? `<div class="ac locked soon"><span class="pl">?</span><b>Not yet recorded</b><span>${esc(c.sub)}</span></div>`
+        : c.open ? `<button class="ac" data-ci="${i}"><span class="pl">▶</span><b>${esc(c.title)}</b><span>${esc(c.sub)}</span></button>`
+        : `<div class="ac locked"><span class="pl">?</span><b>${esc(c.title.replace(/[A-Za-z]/g, '█').slice(0, 22))}</b><span>Locked · ${esc(c.sub)}</span></div>`; };
+      body.innerHTML = `<p class="anote">${real.filter(c => c.open).length} of ${real.length} unlocked. Cinematics unlock as you reach them in the campaign.</p>
+        ${groups.map(g => `<h3 class="ah">${esc(g)}</h3><div class="acine">${list.filter(c => c.group === g).map(item).join('')}</div>`).join('')}`;
       body.querySelectorAll<HTMLButtonElement>('[data-ci]').forEach(b => b.onclick = () => list[+b.dataset.ci!].play());
     } else if (this.tab === 'people') {
       const card = (c: typeof CHARACTERS[number]) => `<div class="acard"><span class="cport" style="background-image:url(${ASSETS['portrait_' + c.id]})"></span>
@@ -130,17 +133,18 @@ export class Archives {
 export function campaignCinematics(p: Progress, play: { intro: (chapter: number) => Promise<void>; history: () => Promise<void>; archive: () => Promise<void>; scene: (id: string, part: 'pre' | 'brief' | 'after') => Promise<void> }): CineEntry[] {
   const seen = new Set(p.seen ?? []);
   const out: CineEntry[] = [
-    { id: 'history', title: 'What came before', sub: 'The novels, retold', open: true, play: play.history },
-    { id: 'archive', title: 'Archive briefing', sub: 'UESC public archive', open: p.archive, play: play.archive },
+    { id: 'history', title: 'What came before', sub: 'The novels, retold', open: true, play: play.history, group: 'History' },
+    { id: 'archive', title: 'Archive briefing', sub: 'UESC public archive', open: p.archive, play: play.archive, group: 'History' },
   ];
   for (const ch of CHAPTERS) {
+    const group = `Chapter ${ch.n}: ${ch.title}`, sub = `Chapter ${ch.n} · ${ch.title}`;
     const first = MISSIONS.find(m => m.chapter === ch.n);
-    if (!first || !TITLES[ch.n]) continue;
-    out.push({ id: `ch${ch.n}:titles`, title: `Chapter ${ch.n} Opening Titles`, sub: `Chapter ${ch.n} · ${ch.title}`, open: (ch.n === 1 && p.intro) || seen.has(`ch${ch.n}:titles`) || p.stars[first.id] !== undefined, play: () => play.intro(ch.n) });
+    if (!first || !TITLES[ch.n]) { out.push({ id: `ch${ch.n}:soon`, title: '', sub: 'Coming in a later build', open: false, play: async () => {}, group }); continue; }
+    out.push({ id: `ch${ch.n}:titles`, title: `Chapter ${ch.n} Opening Titles`, sub, open: seen.has(`ch${ch.n}:titles`) || p.stars[first.id] !== undefined, play: () => play.intro(ch.n), group });
     for (const m of MISSIONS.filter(x => x.chapter === ch.n)) {
-      if (m.pre) out.push({ id: m.id + ':pre', title: `${m.id} ${m.title}: opening`, sub: `Chapter ${ch.n} · ${ch.title}`, open: seen.has(m.id + ':pre') || p.stars[m.id] !== undefined, play: () => play.scene(m.id, 'pre') });
-      out.push({ id: m.id + ':brief', title: `${m.id} ${m.title}: briefing`, sub: `Chapter ${ch.n} · ${ch.title}`, open: seen.has(m.id + ':brief') || p.stars[m.id] !== undefined, play: () => play.scene(m.id, 'brief') });
-      if (m.after) out.push({ id: m.id + ':after', title: `${m.id} ${m.title}: aftermath`, sub: `Chapter ${ch.n} · ${ch.title}`, open: seen.has(m.id + ':after') || (p.stars[m.id] ?? 0) > 0, play: () => play.scene(m.id, 'after') });
+      if (m.pre) out.push({ id: m.id + ':pre', title: `${m.id} ${m.title}: opening`, sub, open: seen.has(m.id + ':pre') || p.stars[m.id] !== undefined, play: () => play.scene(m.id, 'pre'), group });
+      out.push({ id: m.id + ':brief', title: `${m.id} ${m.title}: briefing`, sub, open: seen.has(m.id + ':brief') || p.stars[m.id] !== undefined, play: () => play.scene(m.id, 'brief'), group });
+      if (m.after) out.push({ id: m.id + ':after', title: `${m.id} ${m.title}: aftermath`, sub, open: seen.has(m.id + ':after') || (p.stars[m.id] ?? 0) > 0, play: () => play.scene(m.id, 'after'), group });
     }
   }
   return out;

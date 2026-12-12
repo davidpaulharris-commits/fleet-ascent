@@ -1,6 +1,6 @@
 // Chapter 1: Shining Fleet. Four UESC missions that teach the game and sell UESC as the heroes.
 // Each mission: who is in the battle, a briefing scene, a setup (spawns, before the map is drawn) and a script.
-import { audio } from '../audio/audio';
+import { audio, type MusicKind } from '../audio/audio';
 import type { SetupPlayer } from '../game/data';
 import type { Unit } from '../game/World';
 import type { Director } from './director';
@@ -13,8 +13,9 @@ export interface MissionDef {
   blurb: string; teaches: string; rules: string;
   players: SetupPlayer[];
   brief: Scene; after?: Scene[];
-  pre?: Scene[];            // story scenes played before the briefing (an SSN report, say)
+  pre?: Scene[];            // story scenes played before the briefing (an SNN report, say)
   ship?: string;            // the ship Calder commands in this mission (his speaker box shows it); default UESC Resolute
+  music?: MusicKind;        // in-mission music: 'drums' for big battles, 'ambient' for calm exploration (default: the battle shuffle)
   setup(d: Director): void;
   script(d: Director): Promise<void>;
 }
@@ -387,11 +388,19 @@ const m102: MissionDef = {
     await d.waitReal(0.6);
     d.win(saved >= 60 && d.isDone('scan') ? 3 : saved >= 50 ? 2 : 1, `${saved} of the 60 miners are safe aboard the Lifeline.`);
   },
+  after: [
+    { bg: 'ssn', loc: 'OLYMPUS STATION · SNN STUDIO · LIVE', left: 'calder', right: 'cyrene', lines: [
+      { who: 'cyrene', text: 'Good evening, Solar System. Cyrene Joo Joo Jamoon for SNN. Tonight, a rescue in the rings of Saturn.' },
+      { who: 'cyrene', text: 'When Kessler Deep went silent in an ion storm, the UESC Resolute went in. Miners we feared lost are now aboard the transport Lifeline, on their way home.' },
+      { who: 'cyrene', text: 'UESC says storm damage caused the blackout. But miners on the Lifeline tell SNN they saw ships in the storm. Ships with no lights at all.' },
+      { who: 'cyrene', text: 'UESC Command calls those reports "shock". We will keep asking. This is SNN.' },
+    ] },
+  ],
 };
 
 // ================================================================== 1.03 Survey Sweep
 const m103: MissionDef = {
-  id: '1.03', chapter: 1, title: 'Survey Sweep', map: 'c103', place: 'jupiter',
+  id: '1.03', chapter: 1, title: 'Survey Sweep', map: 'c103', place: 'jupiter', music: 'ambient',
   blurb: 'The signal from Kessler Deep never stopped. Send the scout ship UESC Lantern through the Jovian moons, drop sensor buoys at three probe points, and find where it is coming from.',
   teaches: 'Scanning, sensor buoys as probes, and staying out of sight',
   rules: '1 star: finish. 2 stars: the UESC Lantern is never spotted. 3 stars: that, and the derelict\'s log recovered.',
@@ -544,20 +553,20 @@ const m103: MissionDef = {
 // ================================================================== 1.04 Lights of Home
 const LANE = [{ x: 3150, y: 600 }, { x: 2680, y: 600 }, { x: 2400, y: 600 }, { x: 1980, y: 600 }, { x: 1700, y: 600 }, { x: 1000, y: 600 }, { x: 470, y: 620 }];
 const m104: MissionDef = {
-  id: '1.04', chapter: 1, title: 'Lights of Home', map: 'c104', place: 'earth',
+  id: '1.04', chapter: 1, title: 'Lights of Home', map: 'c104', place: 'earth', music: 'drums',
   blurb: 'The first Lumen convoy from Nyx Point comes home to Earth tonight. Half the system is watching. Get it there.',
   teaches: 'Escorting a convoy, building ships and your first research',
   rules: '1 star: 3 freighters home. 2 stars: all 4. 3 stars: all 4 with no warship lost.',
   pre: [
-    { bg: 'ssn', loc: 'OLYMPUS STATION · SSN STUDIO · LIVE', left: 'calder', right: 'cyrene', lines: [
-      { who: 'cyrene', text: 'Good evening, Solar System. Cyrene Joo Joo Jamoon for SSN, live from Olympus Station, where half the system is waiting up tonight.' },
+    { bg: 'ssn', loc: 'OLYMPUS STATION · SNN STUDIO · LIVE', left: 'calder', right: 'cyrene', lines: [
+      { who: 'cyrene', text: 'Good evening, Solar System. Cyrene Joo Joo Jamoon for SNN, live from Olympus Station, where half the system is waiting up tonight.' },
       { who: 'cyrene', text: 'The first Lumen convoy from Nyx Point is on its final run home. Four freighters, and enough crystal, they tell me, to light a city for a year.' },
       { who: 'cyrene', text: 'Guarding them, the UESC Resolute. Commander Calder joins us from the bridge. Commander, for anyone who has been living under a rock on Ceres: what exactly is Lumen?' },
       { who: 'calder', text: 'A crystal, Cyrene. We found it at Nyx Point, out past Neptune, four years ago. One shard holds more energy than a tanker full of fuel.' },
       { who: 'calder', text: 'Every crystal in those holds was mined at Nyx Point and carried home the long way. Tonight\'s the first full convoy. That\'s why we\'re out here.' },
       { who: 'cyrene', text: 'And the raiders? The Belt says they\'ve been circling all week.' },
       { who: 'calder', text: 'Then the Belt knows where to find us. Those freighters are getting home.' },
-      { who: 'cyrene', text: 'Brave words on a big night. Stay with SSN: we\'ll be live on the lane until the last freighter docks.' },
+      { who: 'cyrene', text: 'Brave words on a big night. Stay with SNN: we\'ll be live on the lane until the last freighter docks.' },
     ] },
   ],
   players: [
@@ -714,7 +723,12 @@ const m104: MissionDef = {
     d.win(arrived >= 4 ? (warLost ? 2 : 3) : 1, `${arrived} of 4 Lumen freighters are home. The night side of Earth is lit for them.`);
   },
   after: [
-    { bg: 'orbit', loc: 'EARTH ORBIT · ALL CHANNELS', left: 'calder', right: 'hale', lines: [
+    { bg: 'ssn', loc: 'OLYMPUS STATION · SNN STUDIO · LIVE', left: 'calder', right: 'cyrene', lines: [
+      { who: 'cyrene', text: 'They made it! Cyrene Joo Joo Jamoon, SNN, and you are looking live at the first Lumen convoy, safely docked at Olympus Station.' },
+      { who: 'cyrene', text: 'Raiders hit the lane twice tonight. Twice the Resolute turned them back. And look at the night side of Earth, lit up from pole to pole.' },
+      { who: 'cyrene', text: 'Stay with us: Fleet Admiral Hale is about to speak to every world. This is SNN.' },
+    ] },
+    { bg: 'orbit', loc: 'EARTH ORBIT · ALL CHANNELS · SNN LIVE', left: 'calder', right: 'hale', lines: [
       { who: 'hale', text: 'Citizens of every world. Tonight the first Lumen convoy came home, guarded by the crew of the UESC Resolute.' },
       { who: 'hale', text: 'Today the dark between the worlds got a little smaller. Lumen: light for every world.' },
       { who: 'calder', text: '(quietly) Half the system cheering. I could get used to this.' },

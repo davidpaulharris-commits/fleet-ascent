@@ -3,9 +3,9 @@
 // book is opened); the original PDFs are in public/books. Your place in each book is remembered.
 type Book = { title: string; by: string; parts: { title: string; paras: string[] }[] };
 export const BOOKS: { id: 'marauder' | 'callirrhoe'; title: string; year: string; blurb: string; pdf: string; file: string }[] = [
-  { id: 'marauder', title: 'The Marauder\'s Blade', year: '2210', pdf: 'books/marauders-blade.pdf', file: 'The Marauders Blade - Dave Harris.pdf',
+  { id: 'marauder', title: 'The Marauder\'s Blade', year: '2210', pdf: 'books/marauders-blade.pdf', file: 'The Marauders Blade - David Novak.pdf',
     blurb: 'Kade Renn, a disgraced test pilot running jobs for the Black Fang, and Lyra Voss steal a prototype AI core from the Ganymede Vault. It breaks UE-Space, and wakes the ghost shards that become Solace.' },
-  { id: 'callirrhoe', title: 'Shadows of Callirrhoe', year: '2230', pdf: 'books/shadows-of-callirrhoe.pdf', file: 'Shadows of Callirrhoe - Dave Harris.pdf',
+  { id: 'callirrhoe', title: 'Shadows of Callirrhoe', year: '2230', pdf: 'books/shadows-of-callirrhoe.pdf', file: 'Shadows of Callirrhoe - David Novak.pdf',
     blurb: 'Twenty years later, in Penal Station K-7 on Callirrhoe, a framed hacker called Talon Raithe finds that Solace is not gone, and that a cult is waiting to give it a body.' },
 ];
 

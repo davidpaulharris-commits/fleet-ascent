@@ -2,14 +2,22 @@
 import MAPS_JSON from './maps.json';
 
 // ------------------------------------------------------------------ maps
+/** Ion storm looks (v0.14): each storm has its own colour, and swirls and drifts in play. */
+export type IonStyle = 'blue' | 'green' | 'violet' | 'amber';
+export const ION_PALETTES: Record<IonStyle, string[]> = {
+  blue: ['#04101e', '#08223c', '#0e3c60', '#1e6e8c', '#50b4c8', '#b4f0ff'],
+  green: ['#06140c', '#0c2c18', '#165030', '#2a8050', '#60c088', '#c0ffd8'],
+  violet: ['#120620', '#26104a', '#441c78', '#7034a8', '#a868dc', '#ecc8ff'],
+  amber: ['#1a0c04', '#3a1c06', '#64340c', '#9a5a18', '#d89640', '#ffe0a0'],
+};
 export interface MapDef {
   id: string; name: string; blurb: string; players: number;
   world: { w: number; h: number };
   starts: { x: number; y: number }[];
   posts: { x: number; y: number; name: string }[];
-  planets: { name: string; x: number; y: number; r: number; kind: string; seed: number }[];
+  planets: { name: string; x: number; y: number; r: number; kind: string; seed: number; art?: string }[];   // art: reuse another map's planet frames
   nodes: { kind: string; x: number; y: number }[];
-  ion: { x: number; y: number; r: number }[];
+  ion: { x: number; y: number; r: number; style?: IonStyle }[];
   deco?: number[][];
   campaign?: boolean;            // story maps: only the campaign uses them
   bounds?: number[][];           // play area polygon [[x, y], ...]; outside it is a dust wall ships can't enter
@@ -24,7 +32,7 @@ export function setMap(m: MapDef) { WORLD.w = m.world.w; WORLD.h = m.world.h; }
 // ------------------------------------------------------------------ sides and species
 export type Side = number;            // 0 = the human player, 1.. = bots
 export const NEUTRAL = 9;             // Belt Trade Alliance stations and unsettled planets
-export type SpeciesId = 'uesc' | 'kharr' | 'mars' | 'fang' | 'solace' | 'solancy';
+export type SpeciesId = 'uesc' | 'kharr' | 'mars' | 'fang' | 'solace';   // 'solace' = The Solancy
 export type Role = 'warship' | 'fighter' | 'support' | 'station' | 'buoy' | 'mine' | 'turret';
 export type WeaponKind = 'beam' | 'torp' | 'bolt' | 'blast' | 'rail';
 export type SpecialKind = 'stasis' | 'boarding' | 'bloodoath' | 'repair';
@@ -285,22 +293,16 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
     station: 'the Black Fang den', prefix: 'BF ', names: [], buildable: [], starter: [],
     keys: { light: '', line: '', carrier: '', colony: '', freighter: '', support: '', heavy: '', starbase: '' }, superweapon: null, superName: '', superBlurb: '', dome: 'dome_k',
   },
+  // The Solancy: the cult that serves Solace (Solace Armada merged in, v0.14). Internal id stays 'solace' (its ships, alien weapon sounds).
   solace: {
-    id: 'solace', name: 'Solace Armada', short: 'Solace', adj: 'Solace', playable: false, lockNote: 'Unlocked by defeating them in the campaign',
-    colour: '#6ff0ff', weapon: { outer: '#6ff0ff', core: '#ffffff', torp: '#bff8ff' }, shield: '#bff8ff',
-    badge: 'badge_solace', tagline: 'AI hive fleet', traits: ['Crewless: immune to boarding', 'Self-repair', 'Hive Mother drone carrier'],
-    station: 'the Solace hive', prefix: '', names: [], buildable: [], starter: [],
-    keys: { light: '', line: '', carrier: '', colony: '', freighter: '', support: '', heavy: '', starbase: '' }, superweapon: null, superName: '', superBlurb: '', dome: 'dome_c',
-  },
-  solancy: {
-    id: 'solancy', name: 'The Solancy', short: 'Solancy', adj: 'Solancy', playable: false, lockNote: 'Unlocked by encountering them in the campaign',
+    id: 'solace', name: 'The Solancy', short: 'Solancy', adj: 'Solancy', playable: false, lockNote: 'Unlocked by encountering them in the campaign',
     colour: '#c99cf2', weapon: { outer: '#b46aff', core: '#f0dcff', torp: '#d8b8ff' }, shield: '#e0c8ff',
-    badge: 'badge_solancy', tagline: 'Lumen cult', traits: ['Lumen-powered shields', 'Turns enemy crews', 'Choir cathedral ship'],
-    station: 'the Choir spire', prefix: '', names: [], buildable: [], starter: [],
+    badge: 'badge_solancy', tagline: 'Lumen cult that serves Solace', traits: ['Crewless Choir drones: immune to boarding', 'Lumen-powered shields, self-repair', 'Requiem dreadnought and the Temple'],
+    station: 'the Temple', prefix: '', names: [], buildable: [], starter: [],
     keys: { light: '', line: '', carrier: '', colony: '', freighter: '', support: '', heavy: '', starbase: '' }, superweapon: null, superName: '', superBlurb: '', dome: 'dome_c',
   },
 };
-export const SPECIES_ORDER: SpeciesId[] = ['uesc', 'kharr', 'mars', 'fang', 'solace', 'solancy'];
+export const SPECIES_ORDER: SpeciesId[] = ['uesc', 'kharr', 'mars', 'fang', 'solace'];
 export const PLAYER_COLOURS = ['#9db6ff', '#7dff7a', '#ff9e5e', '#ff6a6a', '#c99cf2', '#6ff0ff', '#ffd23f', '#f0f0f0'];
 export const NEUTRAL_COLOUR = '#f5c77e';
 
@@ -309,6 +311,8 @@ export interface ResearchDef {
   unlocks?: Partial<Record<SpeciesId, string>>;   // ship class this unlocks, per species (absent = that species can't research it)
   needs?: string;                                  // another research that must be finished first
 }
+/** Sensor upgrade research: range bonus per level. */
+export const SENSOR_STEP = 0.15;
 export const RESEARCH: ResearchDef[] = [
   { key: 'colony', name: 'Colonial charter', alloy: 150, lumen: 80, time: 20, unlocks: { uesc: 'c_colony', kharr: 'k_colony', mars: 'm_colony' }, blurb: 'Unlocks colony ships to settle free planets.' },
   { key: 'medical', name: 'Field medicine', alloy: 120, lumen: 90, time: 20, unlocks: { uesc: 'c_hospital', mars: 'm_hospital' }, blurb: 'Unlocks hospital ships that restore crew and patch hulls.' },
@@ -320,6 +324,13 @@ export const RESEARCH: ResearchDef[] = [
   { key: 'shields', name: 'Shield harmonics', alloy: 0, lumen: 260, time: 35, blurb: '+25% shields on all ships.' },
   { key: 'weapons', name: 'Weapon focusing', alloy: 0, lumen: 300, time: 40, blurb: '+20% weapon damage.' },
   { key: 'mining', name: 'Deep-core mining', alloy: 150, lumen: 120, time: 30, blurb: 'Freighters carry 40% more.' },
+  // Sensor upgrade: four levels, each widening every ship's and station's vision; level 4 keeps all charted space live (no fog over it)
+  ...[1, 2, 3, 4].map((n): ResearchDef => ({
+    key: `scan${n}`, name: `Sensor upgrade ${['I', 'II', 'III', 'IV'][n - 1]}`, alloy: [0, 80, 150, 220][n - 1], lumen: [120, 180, 240, 320][n - 1], time: 25 + 10 * (n - 1),
+    needs: n > 1 ? `scan${n - 1}` : undefined,
+    blurb: n < 4 ? `+${SENSOR_STEP * 100}% sensor range for every ship and station (level ${n} of 4).`
+      : `+${SENSOR_STEP * 100}% sensor range, and every part of space you have charted stays live: no fog over it (level 4 of 4).`,
+  })),
   // Officer academy: five ranks, each +15 Command (30 at the start, up to 105)
   ...[1, 2, 3, 4, 5].map((n): ResearchDef => ({
     key: `academy${n}`, name: `Officer academy ${['I', 'II', 'III', 'IV', 'V'][n - 1]}`, alloy: 250 + 150 * (n - 1), lumen: 100 + 70 * (n - 1), time: 30 + 10 * (n - 1),
@@ -394,4 +405,4 @@ export const FLEE = { threat: 170, clear: 260, wait: 4 };
 export interface SetupPlayer { species: SpeciesId; colour: string; team: number; human: boolean; name?: string }
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string }
-export const VERSION = 'v0.13.0 alpha';
+export const VERSION = 'v0.14.0 alpha';

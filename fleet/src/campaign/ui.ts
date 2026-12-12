@@ -26,7 +26,7 @@ export const CAST: Record<string, Speaker> = {
   convoy: { name: 'Convoy lead', title: 'Lumen freighter Dawnward', tone: 'civil', static: 'AUDIO ONLY' },
   unknown: { name: '??????', title: 'unknown contact', tone: 'unknown', static: '- - -' },
   osei: { name: 'Ambassador Osei', title: 'UESC Concord', port: 'portrait_osei', tone: 'uesc' },
-  cyrene: { name: 'Cyrene Joo Joo Jamoon', title: 'SSN · Solar System News', port: 'portrait_cyrene', tone: 'civil' },
+  cyrene: { name: 'Cyrene Joo Joo Jamoon', title: 'SNN · Solar News Network', port: 'portrait_cyrene', tone: 'civil' },
   liner: { name: 'Starlit Meridian', title: 'cruise liner', tone: 'civil', static: 'MAYDAY' },
   pirate: { name: 'Red Dust pirates', title: 'no registry', tone: 'raider', static: 'NO ID' },
   kofficer: { name: 'Kharr first officer', title: 'Thane Korrath\'s fleet', tone: 'raider', static: 'KHARR' },
@@ -38,7 +38,7 @@ export const CAST: Record<string, Speaker> = {
   wildfire: { name: 'UESC Wildfire', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
   deepwatch: { name: 'Station computer', title: 'Deepwatch Station', tone: 'uesc', static: 'TELEMETRY' },
   log: { name: 'Weapons log', title: 'UESC Wildfire', tone: 'unknown', static: 'LOG' },
-  broadcast: { name: 'UESC News', title: 'all channels', tone: 'uesc', static: 'BROADCAST' },
+  broadcast: { name: 'SNN', title: 'Solar News Network · all channels', tone: 'civil', static: 'SNN LIVE' },
 };
 
 /** Calder's speaker box names the ship he commands in the mission being played (data-driven: MissionDef.ship). */
@@ -202,7 +202,7 @@ export class MissionUI {
 }
 
 // ------------------------------------------------------------------ story scenes
-export interface StoryLine { who: string; text: string }
+export interface StoryLine { who: string; text: string; cue?: boolean }   // cue: the backdrop's action starts on this line (the shuttle launches, say)
 export type Backdrop = 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle';
 export interface Scene { bg: Backdrop; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind }
 
@@ -213,10 +213,10 @@ function bgImage(k: string) {
 }
 
 /** Draw a 320x180 backdrop, with a little life in it. */
-export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: number) {
+export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: number, cue = -1) {
   g.imageSmoothingEnabled = false;
   if (bg === 'hollow' || bg === 'k7' || bg === 'charon') { drawSolancy(g, bg, t); return; }
-  if (bg === 'ssn' || bg === 'neptune' || bg === 'shuttle') { drawNews(g, bg, t); return; }
+  if (bg === 'ssn' || bg === 'neptune' || bg === 'shuttle') { drawNews(g, bg, t, cue); return; }
   if (bg === 'hold' || bg === 'stars') {
     g.fillStyle = '#030308'; g.fillRect(0, 0, 320, 180);
     for (let i = 0; i < 90; i++) {
@@ -308,7 +308,7 @@ function drawSolancy(g: CanvasRenderingContext2D, bg: 'hollow' | 'k7' | 'charon'
   for (let i = 0; i < 40; i++) px('#6a5a50', (i * 83 + t * 6 * (1 + i % 3)) % 320, (i * 47 + t * 14) % 180);
 }
 
-/** v0.13 backdrops: the SSN studio aboard Olympus Station, and Neptune orbit (with the Wildfire, and Calder's shuttle crossing to her). */
+/** v0.13 backdrops: the SNN studio aboard Olympus Station, and Neptune orbit (with the Wildfire, and Calder's shuttle crossing to her). */
 const sprImgs: Record<string, HTMLImageElement> = {};
 function sprite(k: string) { if (!sprImgs[k]) { const im = new Image(); im.src = ASSETS[k]; sprImgs[k] = im; } return sprImgs[k]; }
 function drawShip(g: CanvasRenderingContext2D, key: string, frame: number, x: number, y: number, sc = 1) {
@@ -316,10 +316,10 @@ function drawShip(g: CanvasRenderingContext2D, key: string, frame: number, x: nu
   if (!m || !im.complete || !im.naturalWidth) return;
   const f = m.frame; g.drawImage(im, (frame % 16) * f, 0, f, f, Math.round(x - f * sc / 2), Math.round(y - f * sc / 2), Math.round(f * sc), Math.round(f * sc));
 }
-function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle', t: number) {
+function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle', t: number, cue = -1) {
   const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   if (bg === 'ssn') {
-    // the studio: a wide window onto Earth, the anchor desk, the SSN wall and a scrolling chyron
+    // the studio: a wide window onto Earth, the anchor desk, the SNN wall and a scrolling chyron
     g.fillStyle = '#0a0612'; g.fillRect(0, 0, 320, 180);
     const orbit = bgImage('orbit');
     g.save(); g.beginPath(); g.rect(96, 18, 210, 104); g.clip();
@@ -327,11 +327,11 @@ function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle'
     g.restore();
     g.strokeStyle = '#3a2a4a'; g.lineWidth = 3; g.strokeRect(96, 18, 210, 104);
     for (let x = 166; x < 306; x += 70) px('#3a2a4a', x, 18, 2, 104);
-    // SSN wall panel
+    // SNN wall panel
     g.fillStyle = '#2a0c1a'; g.fillRect(10, 16, 76, 106);
     g.fillStyle = '#c04a80'; g.fillRect(14, 22, 68, 26);
-    g.font = '20px "Jersey 10", monospace'; g.textBaseline = 'alphabetic'; g.fillStyle = '#ffcc66'; g.fillText('SSN', 26, 43);
-    g.font = '8px "Jersey 10", monospace'; g.fillStyle = '#f5e6d0'; g.fillText('SOLAR SYSTEM NEWS', 15, 60);
+    g.font = '20px "Jersey 10", monospace'; g.textBaseline = 'alphabetic'; g.fillStyle = '#ffcc66'; g.fillText('SNN', 26, 43);
+    g.font = '8px "Jersey 10", monospace'; g.fillStyle = '#f5e6d0'; g.fillText('SOLAR NEWS NETWORK', 15, 60);
     for (let i = 0; i < 6; i++) px(i % 2 ? '#8a2a58' : '#581838', 16, 68 + i * 8, 64, 5);
     // LIVE light
     if (Math.floor(t * 1.6) % 2 === 0) { px('#ff3030', 270, 26, 4, 4); }
@@ -342,7 +342,7 @@ function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle'
     for (let i = 0; i < 10; i++) if (Math.floor(t * 2 + i * 1.3) % 4 === 0) px(['#ffcc66', '#9db6ff', '#c99cf2'][i % 3], 20 + i * 30, 140, 2, 1);
     // chyron
     g.fillStyle = '#c04a80'; g.fillRect(0, 164, 320, 12); g.fillStyle = '#ffcc66'; g.fillRect(0, 164, 46, 12);
-    g.font = '9px "Jersey 10", monospace'; g.fillStyle = '#1a0a14'; g.fillText('SSN LIVE', 4, 173);
+    g.font = '9px "Jersey 10", monospace'; g.fillStyle = '#1a0a14'; g.fillText('SNN LIVE', 4, 173);
     g.save(); g.beginPath(); g.rect(48, 164, 272, 12); g.clip();
     const msg = 'OLYMPUS STATION · CONVOY WATCH · LUMEN: LIGHT FOR EVERY WORLD · KHARR TALKS AT NYX POINT · ';
     g.fillStyle = '#fff4f8'; const off = (t * 28) % (msg.length * 4.4);
@@ -368,7 +368,7 @@ function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle'
   const p = 0.5 + 0.5 * Math.sin(t * 2.2); g.fillStyle = `rgba(200,150,255,${0.15 + p * 0.25})`; g.fillRect(122, 97 + bob, 58, 3);
   if (bg === 'shuttle') {
     // Calder's shuttle crosses from the Resolute to the Wildfire and docks
-    const k = Math.min(1, t / 7), e = k * k * (3 - 2 * k);
+    const k = cue < 0 ? 0 : Math.min(1, cue / 7), e = k * k * (3 - 2 * k);   // waits by the Resolute until the line that clears it to dock
     const sx = 76 + (140 - 76) * e, sy = 58 + (93 - 58) * e - Math.sin(e * Math.PI) * 12;
     if (k < 1) { for (let i = 1; i < 5; i++) px(`rgba(157,182,255,${0.5 - i * 0.1})`, sx - i * 3, sy + i * 0.8, 2, 1); }
     px('#e8eef8', sx - 2, sy - 1, 5, 3); px('#5674b8', sx - 2, sy + 1, 5, 1); px('#ffcc66', sx + 2, sy, 1, 1);
@@ -401,7 +401,7 @@ export function playScene(sc: Scene, music?: MusicKind): Promise<void> {
       $('.actor.l', root).classList.toggle('on', !!left); $('.actor.r', root).classList.toggle('on', !!right);
     };
     setActors();
-    let i = -1, raf = 0, last = performance.now(), t = 0, done = false;
+    let i = -1, raf = 0, last = performance.now(), t = 0, done = false, cueT = -1;
     const finish = () => {
       if (done) return; done = true; cancelAnimationFrame(raf); root.classList.remove('show');
       document.removeEventListener('keydown', key); res();
@@ -415,6 +415,7 @@ export function playScene(sc: Scene, music?: MusicKind): Promise<void> {
       who.textContent = sp ? (sp.title ? `${sp.name} · ${sp.title}` : sp.name) : ln.who;
       $('.actor.l', root).classList.toggle('dim', ln.who !== left);
       $('.actor.r', root).classList.toggle('dim', ln.who !== right);
+      if (ln.cue && cueT < 0) cueT = t;
       typer.start(ln.text);
       audio.play('click', 0.5);
     };
@@ -429,7 +430,7 @@ export function playScene(sc: Scene, music?: MusicKind): Promise<void> {
     ($('.skip', root) as HTMLButtonElement).onclick = finish;
     const loop = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000); last = now; t += dt;
-      drawBackdrop(g, sc.bg, t);
+      drawBackdrop(g, sc.bg, t, cueT < 0 ? -1 : t - cueT);
       typer.tick(dt);
       const speaking = typer.done ? null : sc.lines[i]?.who;
       L.talking = !!speaking && speaking === left; R.talking = !!speaking && speaking === right;

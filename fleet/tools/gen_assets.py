@@ -12,6 +12,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render as R  # palettes, part definitions, noise helpers
 
 ST = R.STYLES["bridge"]
+_ART = None
+def _art():
+    global _ART
+    if _ART is None: _ART = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "assets", "art.json")))
+    return _ART
+def ART_IMAGE(key):
+    return Image.open(io.BytesIO(base64.b64decode(_art()["images"][key].split(",", 1)[1])))
+def ART_META_PLANET(key):   # "planet_c205_1" -> that planet's frame size and count
+    mid, i = key[len("planet_"):].rsplit("_", 1)
+    return _art()["meta"]["maps"][mid]["planets"][int(i)]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art_build")   # then run tools/pack_assets.py
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(OUT, exist_ok=True)
@@ -444,6 +454,13 @@ for k, (dn, sc) in {"mescort": ("mescort", 1.15), "mcruiser": ("mcruiser", 0.85)
 MAPS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "game", "maps.json")))["maps"]
 WW, WH = 1400, 900
 MAP = MAPS[0]
+def _hx(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+ION_PALS = {   # the same palettes as ION_PALETTES in src/game/data.ts
+    "blue": [_hx(h) for h in ['#04101e', '#08223c', '#0e3c60', '#1e6e8c', '#50b4c8']],
+    "green": [_hx(h) for h in ['#06140c', '#0c2c18', '#165030', '#2a8050', '#60c088']],
+    "violet": [_hx(h) for h in ['#120620', '#26104a', '#441c78', '#7034a8', '#a868dc']],
+    "amber": [_hx(h) for h in ['#1a0c04', '#3a1c06', '#64340c', '#9a5a18', '#d89640']],
+}
 def world_bg():
     yy, xx = np.mgrid[0:WH, 0:WW]
     base = np.zeros((WH, WW, 3), np.uint8); base[:] = ST["bg"]
@@ -455,13 +472,14 @@ def world_bg():
     n2 = R.fbm(WW, WH, 19, 60, 4)
     ion = np.zeros((WH, WW))
     for c in MAP["ion"]:
+        # v0.14: each storm in its own colours (maps.json "style"); the game swirls a brighter copy over it in live space
         d = np.hypot(xx - c["x"], yy - c["y"]) / c["r"]
-        ion = np.maximum(ion, np.clip((1.05 - d) * 1.3 + (n2 - 0.5) * 1.1, 0, 1))
-    ion = np.clip(ion, 0, 1) ** 1.3
-    b2 = base.copy()
-    sel = ion > 0.16 + BAYER[yy % 4, xx % 4] * 0.12
-    R.quant(b2, sel, ion, ST["neb2"], ST["dither"])
-    base[sel] = b2[sel]
+        one = np.clip((1.05 - d) * 1.3 + (n2 - 0.5) * 1.1, 0, 1) ** 1.3
+        ion = np.maximum(ion, one)
+        b2 = base.copy()
+        sel = one > 0.16 + BAYER[yy % 4, xx % 4] * 0.12
+        R.quant(b2, sel, one * 0.8, ION_PALS.get(c.get("style", "blue"), ST["neb2"]), ST["dither"])
+        base[sel] = b2[sel]
     img = Image.fromarray(base, "RGB").convert("RGBA")
     d = ImageDraw.Draw(img)
     rnd = random.Random(11 + MAPS.index(MAP))
@@ -674,8 +692,7 @@ def neb_glow():
     hi = np.array(ST["neb"][4], np.uint8)
     a[sel, :3] = col; a[sel, 3] = 255
     a[sel & (NEB > 0.55), :3] = hi
-    ions = (ION > 0.25) & (BAYER[yy % 4, xx % 4] + 0.47 < (ION - 0.25) * 1.6)
-    a[ions, :3] = np.array(ST["neb2"][3], np.uint8); a[ions, 3] = 255
+    # (ion storms are animated by the game itself since v0.14)
     return Image.fromarray(a, "RGBA")
 
 meta["maps"] = {}
@@ -686,6 +703,10 @@ for MAP in MAPS:
     img, NEB, ION = world_bg()
     ROCKS = []
     for p in MAP["planets"]:
+        if p.get("art"):   # reuse another map's planet: bake its first frame in
+            _f = ART_META_PLANET(p["art"]); _sh = ART_IMAGE(p["art"]).convert("RGBA").crop((0, 0, _f["frame"], _f["frame"]))
+            img = img.convert("RGBA"); img.alpha_composite(_sh, (int(p["x"] - _f["frame"] / 2), int(p["y"] - _f["frame"] / 2)))
+            continue
         oc, ld = kinds(p)
         img = planet(img, p["x"], p["y"], p["r"], oc, ld, p["seed"])
     for n in MAP["nodes"]:
@@ -719,6 +740,8 @@ for MAP in MAPS:
     neb_glow().save(f"{OUT}/neb_{mid}.png", optimize=True)
     pl = []
     for i, p in enumerate(MAP["planets"]):
+        if p.get("art"):
+            pl.append(ART_META_PLANET(p["art"])); continue
         oc, ld = kinds(p)
         sh, S = planet_frames(p["r"], oc, ld, p["seed"])
         sh.save(f"{OUT}/planet_{mid}_{i}.png", optimize=True)

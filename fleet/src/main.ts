@@ -7,6 +7,7 @@ import { Hud, type LaunchOpts } from './hud/hud';
 import { audio } from './audio/audio';
 import { prefs } from './game/prefs';
 import { Campaign } from './campaign';
+import { missionById } from './campaign/missions';
 import { SKIRMISH_MAPS as MAPS, type Difficulty, type GameSetup, type SpeciesId } from './game/data';
 
 let game: Phaser.Game | null = null;
@@ -22,6 +23,7 @@ hud.campInfo = (n) => campaign.info(n);
 hud.onContinue = () => { void campaign.continueCampaign(); };
 hud.onSlot = (n, a) => campaign.slot(n, a);
 hud.afterQuit = () => campaign.toMap();
+(window as any).__fa = { hud, audio, campaign };   // test hook (replaced with the live session once a battle starts)
 
 function launch(g: GameSetup, autoplay = false, o: LaunchOpts = {}) {
   session?.net?.leave();
@@ -61,7 +63,8 @@ const BRIDGE = new Set(['ready', 'research', 'underattack']);
 function hookSound(s: Session) {
   const w = s.world;
   // playable Kharr missions have their own battle music; everything else uses the shared battle tracks
-  audio.music(s.setup.mission && s.world.players[s.me]?.species === 'kharr' ? 'battle_kharr' : 'battle');
+  const mdef = s.setup.mission ? missionById(s.setup.mission) : undefined;
+  audio.music(mdef?.music ?? (s.setup.mission && s.world.players[s.me]?.species === 'kharr' ? 'battle_kharr' : 'battle'));
   audio.duck(false);
   w.onSfx = (name, x, y, side) => {
     // bridge sounds (ship ready, research, alerts, an ally's war cry) are only for the seat they concern

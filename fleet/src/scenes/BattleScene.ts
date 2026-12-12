@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Session } from '../game/Session';
 import type { Unit, Order } from '../game/World';
-import { WORLD, SPECIALS, FOG, NEUTRAL, NEUTRAL_COLOUR, SPECIES, STATION, type Side } from '../game/data';
+import { WORLD, SPECIALS, FOG, NEUTRAL, NEUTRAL_COLOUR, SPECIES, STATION, MAPS, ION_PALETTES, type Side } from '../game/data';
 import { ASSETS, META } from '../assets';
 
 const hex = (s: string) => parseInt(s.slice(1), 16);
@@ -68,10 +68,59 @@ export class BattleScene extends Phaser.Scene {
   constructor() { super('battle'); }
   init(data: { session: Session }) { this.s = data.session; this.parts = []; this.lastWT = 0; this.sprites.clear(); this.domes = []; this.planetSprites = []; this.moons = []; this.floaterTexts = []; this.labels = []; this.status = []; this.ownerTags = []; this.postStatus = new Map(); this.postLabels = new Map(); this.shroudVersion = -1; this.fogTimer = 0; this.mapId = data.session.world.map.id; this.markTexts = new Map(); this.glideFrom = null; }
 
+  /** A planet's frames: its own, or (skirmish maps built from campaign art) another map's. */
+  private planetKey(i: number) { return MAPS.find(m => m.id === this.mapId)?.planets[i]?.art ?? `planet_${this.mapId}_${i}`; }
+  /** Ion storms (v0.14): two pixel cloud layers per storm, in the storm's own colours, that swirl and drift in live space. */
+  private ionLayers: { c: { x: number; y: number; r: number }; layers: HTMLCanvasElement[]; ph: number }[] = [];
+  private buildIon() {
+    this.ionLayers = [];
+    const def = MAPS.find(m => m.id === this.mapId);
+    (def?.ion ?? []).forEach((c, k) => {
+      const pal = ION_PALETTES[c.style ?? 'blue'];
+      const layers = [0, 1].map(L => {
+        const P = 2, S = Math.ceil(c.r * 2.5 / P), cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+        const g = cv.getContext('2d')!, img = g.createImageData(S, S);
+        const seed = (c.x * 13 + c.y * 7 + L * 101 + k * 31) | 0;
+        const hash = (x: number, y: number) => { let h = (x * 374761393 + y * 668265263 + seed * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+        const vn = (x: number, y: number) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+          const a = hash(xi, yi), b = hash(xi + 1, yi), c2 = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * sx + (c2 - a) * sy + (a - b - c2 + d) * sx * sy; };
+        const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+          const dx = (x - S / 2) / (S / 2), dy = (y - S / 2) / (S / 2), r = Math.hypot(dx, dy);
+          if (r > 1) continue;
+          const ang = Math.atan2(dy, dx) + r * (L ? -2.4 : 2.8);   // spiral arms: the swirl
+          const u = Math.cos(ang) * r * 4 + 9, v = Math.sin(ang) * r * 4 + 9;
+          const n = vn(u, v) * 0.6 + vn(u * 2.1, v * 2.1) * 0.3 + vn(u * 4.3, v * 4.3) * 0.1;
+          let val = n * (1 - r * r) * (L ? 1.15 : 1.35) - 0.12 + (B[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 0.12;
+          if (val < 0.12) continue;
+          const ci = Math.min(pal.length - 1, 1 + Math.floor(val * (pal.length - 1) * 1.3)), hx = pal[ci];
+          const i = (y * S + x) * 4;
+          img.data[i] = parseInt(hx.slice(1, 3), 16); img.data[i + 1] = parseInt(hx.slice(3, 5), 16); img.data[i + 2] = parseInt(hx.slice(5, 7), 16); img.data[i + 3] = 255;
+        }
+        g.putImageData(img, 0, 0);
+        return cv;
+      });
+      this.ionLayers.push({ c, layers, ph: k * 1.9 });
+    });
+  }
+  private drawIon(ctx: CanvasRenderingContext2D, now: number) {
+    for (const { c, layers, ph } of this.ionLayers) {
+      layers.forEach((cv, L) => {
+        const S = cv.width * 2;
+        ctx.save();
+        ctx.translate(Math.round(c.x + Math.sin(now * 0.09 + ph + L) * c.r * 0.12), Math.round(c.y + Math.cos(now * 0.07 + ph * 1.3 + L) * c.r * 0.09));
+        ctx.rotate((L ? -1 : 1) * now * (0.05 + L * 0.03) + ph);
+        ctx.globalAlpha = (L ? 0.45 : 0.6) + 0.12 * Math.sin(now * 0.4 + ph + L * 2);
+        ctx.drawImage(cv, -S / 2, -S / 2, S, S);
+        ctx.restore();
+      });
+    }
+  }
+
   preload() {
     const id = this.mapId;
     for (const k of [`world_${id}`, `world_sensor_${id}`, `neb_${id}`]) if (!this.textures.exists(k)) this.load.image(k, ASSETS[k]);
-    META.maps[id].planets.forEach((m, i) => { const k = `planet_${id}_${i}`; if (!this.textures.exists(k)) this.load.spritesheet(k, ASSETS[k], { frameWidth: m.frame, frameHeight: m.frame }); });
+    META.maps[id].planets.forEach((m, i) => { const k = this.planetKey(i); if (!this.textures.exists(k)) this.load.spritesheet(k, ASSETS[k], { frameWidth: m.frame, frameHeight: m.frame }); });
     for (const [k, m] of Object.entries(META.ships)) this.load.spritesheet(k, ASSETS[k], { frameWidth: m.frame, frameHeight: m.frame });
     for (const k of Object.keys(META.static)) this.load.image(k, ASSETS[k]);
     for (const [k, m] of Object.entries(META.rot)) this.load.spritesheet(k + '_rot', ASSETS[k + '_rot'], { frameWidth: m.frame, frameHeight: m.frame });
@@ -90,6 +139,7 @@ export class BattleScene extends Phaser.Scene {
     this.fogCanvas.width = WORLD.w; this.fogCanvas.height = WORLD.h;
     this.fogCtx = this.fogCanvas.getContext('2d')!;
     this.fogCtx.imageSmoothingEnabled = false;
+    this.buildIon();
     this.shroud = document.createElement('canvas');
     this.shroud.width = this.s.world.exW; this.shroud.height = this.s.world.exH;
     if (this.textures.exists('fogworld')) this.textures.remove('fogworld');
@@ -114,7 +164,7 @@ export class BattleScene extends Phaser.Scene {
     // living map: planets turn, little moons orbit, stars twinkle
     this.twinkleG = this.add.graphics().setDepth(1);
     this.s.world.planets.forEach((p, i) => {
-      this.planetSprites.push(this.add.sprite(Math.round(p.x), Math.round(p.y), `planet_${this.mapId}_${i}`, 0).setDepth(3).setVisible(false));
+      this.planetSprites.push(this.add.sprite(Math.round(p.x), Math.round(p.y), this.planetKey(i), 0).setDepth(3).setVisible(false));
       const a = p.r + 16 + i * 4;
       this.moons.push({ spr: this.add.image(0, 0, i % 2 ? 'moonlet_b' : 'moonlet_a').setVisible(false), p: i, a, b: a * 0.42, speed: (Math.PI * 2) / (38 + i * 11) * (i % 2 ? -1 : 1), ph: i * 2.1 });
     });
@@ -413,11 +463,12 @@ export class BattleScene extends Phaser.Scene {
     const grid = this.textures.get(`world_sensor_${this.mapId}`).getSourceImage() as HTMLImageElement;
     const neb = this.textures.get(`neb_${this.mapId}`).getSourceImage() as HTMLImageElement;
     ctx.drawImage(grid, 0, 0);
-    const cs = w.liveCircles;
-    if (cs.length) {
+    const cs = w.liveCircles, full = w.fullSensors(w.me);   // Sensor upgrade IV: all charted space is live (the shroud still hides the uncharted)
+    if (cs.length || full) {
       ctx.save();
       ctx.beginPath();
-      for (const c of cs) { ctx.moveTo(c.x + c.r, c.y); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); }
+      if (full) ctx.rect(0, 0, WORLD.w, WORLD.h);
+      else for (const c of cs) { ctx.moveTo(c.x + c.r, c.y); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); }
       ctx.clip();
       ctx.drawImage(real, 0, 0);
       // the brighter wisps of the nebula drift slowly over the map (real time, so it moves while paused)
@@ -427,6 +478,8 @@ export class BattleScene extends Phaser.Scene {
       ctx.globalAlpha = 0.18;
       ctx.drawImage(neb, Math.round(-Math.sin(now * 0.031) * 9), Math.round(Math.sin(now * 0.027) * 6 + 3));
       ctx.globalAlpha = 1;
+      ctx.imageSmoothingEnabled = false;
+      this.drawIon(ctx, now);
       ctx.restore();
       // dotted sensor perimeter: only the outer edge of the combined sensor bubble
       ctx.fillStyle = 'rgba(120, 220, 255, 0.6)';
