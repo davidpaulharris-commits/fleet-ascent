@@ -6,12 +6,13 @@ import type { GameSetup } from '../game/data';
 import { audio } from '../audio/audio';
 import { Director, type EndResult } from './director';
 import { MISSIONS, CHAPTERS, missionById, type MissionDef } from './missions';
-import { GalaxyMap, loadProgress, saveProgress, playArchive, markSeen } from './galaxy';
+import { GalaxyMap, loadProgress, saveProgress, playArchive, markSeen, nextMission, setSlot, clearSlot, readSlot, activeSlot, unlocked } from './galaxy';
+import type { CampInfo } from '../hud/hud';
 import { Archives, campaignCinematics } from './archives';
 import { playHistory } from './history';
 import { BOOKS, openBook } from './reader';
 import { playIntro } from './intro';
-import { playScene, showDebrief } from './ui';
+import { playScene, showDebrief, setCommandShip } from './ui';
 import type { MusicKind } from '../audio/audio';
 
 /** Story scenes play the theme of the side the chapter is told from: Kharr chapters get the Kharr theme, the rest the UESC one. */
@@ -25,6 +26,9 @@ function booksHtml() {
       <div class="row"><button class="pill" data-book="${b.id}">Read</button><a class="pill blue" href="${b.pdf}" download="${b.file}" style="text-decoration:none">Download PDF</a></div></div></div>`).join('')}</div>`;
 }
 
+/** Missions planned for the whole campaign (eight chapters), for the progress line on the main menu. */
+const PLANNED = 28;
+
 export class Campaign {
   private map: GalaxyMap;
   private dir: Director | null = null;
@@ -36,7 +40,7 @@ export class Campaign {
     this.map.onLaunch = (m) => this.play(m);
     this.map.onBack = () => this.hud.show('mainMenu');
     this.map.onArchive = async () => { await playArchive(); audio.music('menu'); };
-    this.map.onIntro = async () => { await playIntro(); this.toMap(); };
+    this.map.onIntro = async (n?: number) => { await playIntro(n ?? 1); this.toMap(); };
     this.archives = new Archives();
     this.archives.onBack = () => this.hud.show('mainMenu');
     const back = () => { this.hud.show('archives'); this.archives.render(); };
@@ -47,8 +51,13 @@ export class Campaign {
     this.archives.books = () => booksHtml();
     this.archives.onBook = (id) => { void openBook(id as 'marauder' | 'callirrhoe'); };
     this.archives.cinematics = (p) => campaignCinematics(p, {
-      history: watch(playHistory), intro: watch(playIntro), archive: watch(playArchive),
-      scene: (id, after) => watch(async () => { const m = missionById(id)!; for (const sc of after ? m.after ?? [] : [m.brief]) await playScene(sc, storyMusic(m)); })(),
+      history: watch(playHistory), intro: (n) => watch(() => playIntro(n))(), archive: watch(playArchive),
+      scene: (id, part) => watch(async () => {
+        const m = missionById(id)!;
+        setCommandShip(m.ship);
+        for (const sc of part === 'after' ? m.after ?? [] : part === 'pre' ? m.pre ?? [] : [m.brief]) await playScene(sc, storyMusic(m));
+        setCommandShip();
+      })(),
     });
   }
 
@@ -61,7 +70,7 @@ export class Campaign {
     if (!p.intro) {
       this.busy = true;
       await playIntro();
-      p.intro = true; saveProgress(p);
+      p.intro = true; saveProgress(p); markSeen('ch1:titles');
       await playArchive();
       p.archive = true; saveProgress(p);
       this.busy = false;
@@ -69,6 +78,32 @@ export class Campaign {
       return;
     }
     this.toMap();
+  }
+  /** Main menu → Continue: straight to the next mission's briefing in the active save. */
+  async continueCampaign() {
+    const p = loadProgress();
+    if (!p.intro) return this.open();
+    await this.play(nextMission(p));
+  }
+  /** What a save slot holds, for the main menu's campaign panel and the save slots screen (the active slot by default). */
+  info(slot?: number): CampInfo {
+    const act = activeSlot(), n = slot ?? act, p = readSlot(n);
+    const prog = p ?? { stars: {}, intro: false, archive: false };
+    const next = nextMission(prog), ch = CHAPTERS.find(c => c.n === next.chapter)!;
+    const done = MISSIONS.filter(m => (prog.stars[m.id] ?? 0) > 0).length;
+    return {
+      slot: n, active: n === act, empty: !p, fresh: !prog.intro, chapter: next.chapter, chapterTitle: ch.title, mission: next.id, missionTitle: next.title, blurb: next.blurb,
+      chapters: CHAPTERS.filter(c => MISSIONS.some(m => m.chapter === c.n) && (c.n <= next.chapter || MISSIONS.some(m => m.chapter === c.n && unlocked(prog, m))))
+        .map(c => { const ms = MISSIONS.filter(m => m.chapter === c.n); return { n: c.n, total: ms.length, done: ms.filter(m => (prog.stars[m.id] ?? 0) > 0).length }; }),
+      done, planned: PLANNED, time: prog.time ?? 0, saved: prog.saved,
+    };
+  }
+  /** Save slots: continue one, start a new campaign in an empty one, wipe one back to 1.01, or delete it. */
+  slot(n: number, act: 'play' | 'restart' | 'delete' | 'new') {
+    if (act === 'delete') { clearSlot(n); if (activeSlot() === n) setSlot(n); return; }
+    if (act === 'restart' || act === 'new') clearSlot(n);
+    setSlot(n);
+    void this.continueCampaign();
   }
   toMap() {
     this.detach();
@@ -81,6 +116,15 @@ export class Campaign {
   async play(m: MissionDef) {
     if (this.busy) return;
     this.busy = true;
+    // a new chapter opens with its own titles, the first time
+    const first = MISSIONS.find(x => x.chapter === m.chapter) === m;
+    if (first && m.chapter > 1 && !(loadProgress().seen ?? []).includes(`ch${m.chapter}:titles`)) {
+      this.hud.show(null);
+      await playIntro(m.chapter);
+      markSeen(`ch${m.chapter}:titles`);
+    }
+    if (m.pre) { markSeen(m.id + ':pre'); for (const sc of m.pre) await playScene(sc, storyMusic(m)); }
+    setCommandShip(m.ship);
     markSeen(m.id + ':brief');
     await playScene(m.brief, storyMusic(m));
     this.busy = false;
@@ -101,15 +145,17 @@ export class Campaign {
     if (!m) return;
     const d = new Director(s);
     this.dir = d;
+    setCommandShip(m.ship);
     m.setup(d);
     s.world.computeVis();
     d.onEnd = (r) => this.ended(m, r);
     d.run(m.script);
   }
-  detach() { this.dir?.destroy(); this.dir = null; }
+  detach() { this.dir?.destroy(); this.dir = null; setCommandShip(); }
 
   private ended(m: MissionDef, r: EndResult) {
     const p = loadProgress();
+    p.time = (p.time ?? 0) + (this.dir?.w.time ?? 0);
     if (r.win) p.stars[m.id] = Math.max(p.stars[m.id] ?? 0, r.stars);
     saveProgress(p);
     audio.music('none');
@@ -124,7 +170,7 @@ export class Campaign {
         onContinue: async () => {
           this.quit(); this.detach();
           this.hud.show(null);
-          if (r.win && m.after) { markSeen(m.id + ':after'); for (const sc of m.after) await playScene(sc, storyMusic(m)); }
+          if (r.win && m.after) { markSeen(m.id + ':after'); setCommandShip(m.ship); for (const sc of m.after) await playScene(sc, storyMusic(m)); setCommandShip(); }
           if (r.win && next) { this.toMap(); this.map.select(next); }
           else this.toMap();
         },

@@ -13,14 +13,16 @@ export interface MissionDef {
   blurb: string; teaches: string; rules: string;
   players: SetupPlayer[];
   brief: Scene; after?: Scene[];
+  pre?: Scene[];            // story scenes played before the briefing (an SSN report, say)
+  ship?: string;            // the ship Calder commands in this mission (his speaker box shows it); default UESC Resolute
   setup(d: Director): void;
   script(d: Director): Promise<void>;
 }
 
 const UESC = '#9db6ff', RAIDER = '#a8a29a', UNKNOWN = '#5fd4e0', ALLY = '#d8e4ff';
-const touch = () => window.matchMedia('(pointer: coarse)').matches;
-const order = () => touch() ? 'tap' : 'right-click';
-const pick = () => touch() ? 'Tap' : 'Click';
+// laptop and desktop only: mouse words throughout
+const order = () => 'right-click';
+const pick = () => 'Click';
 
 // ------------------------------------------------------------------ shared behaviours
 /** Remove a ship without a wreck: it jumped out, docked or fled. */
@@ -135,20 +137,20 @@ const m101: MissionDef = {
     const V = () => d.s.view, mid = () => ({ x: V().x + V().w / 2, y: V().y + V().h / 2 });
     const step = (cond: () => boolean, secs = 30) => Promise.race([d.until(cond), d.waitReal(secs)]);
     let p0 = mid();
-    d.prompt(touch() ? '<b>Look around.</b> Drag the map with one finger to scroll.' : '<b>Look around.</b> Drag with the right mouse button, or use the <kbd>arrow keys</kbd>, to scroll the map.');
+    d.prompt('<b>Look around.</b> Drag with the right mouse button, or use the <kbd>arrow keys</kbd>, to scroll the map.');
     await step(() => Math.hypot(mid().x - p0.x, mid().y - p0.y) > 260);
     let z0 = V().zoom;
-    d.prompt(touch() ? '<b>Zoom out</b> to see more of space: pinch two fingers together, or tap <b>−</b>.' : '<b>Zoom out</b> to see more of space: scroll the mouse wheel down, press <kbd>−</kbd>, or click <b>−</b>.', '#tZout');
+    d.prompt('<b>Zoom out</b> to see more of space: scroll the mouse wheel down, press <kbd>−</kbd>, or click <b>−</b>.', '#tZout');
     await step(() => V().zoom < z0 - 0.01);
     await d.waitReal(0.6);
     z0 = V().zoom;
-    d.prompt(touch() ? '<b>Zoom in</b> for a close look at your ships: spread two fingers apart, or tap <b>+</b>.' : '<b>Zoom in</b> for a close look: scroll the wheel up, press <kbd>+</kbd>, or click <b>+</b>.', '#tZin');
+    d.prompt('<b>Zoom in</b> for a close look: scroll the wheel up, press <kbd>+</kbd>, or click <b>+</b>.', '#tZin');
     await step(() => V().zoom > z0 + 0.01);
     await d.waitReal(0.6);
     p0 = mid();
     d.prompt(`The <b>minimap</b> shows the whole area. ${pick()} anywhere on it to jump the view there.`, '#mini');
     await step(() => Math.hypot(mid().x - p0.x, mid().y - p0.y) > 400, 25);
-    d.prompt(`Good. ${touch() ? 'Tap' : 'Click'} the minimap near the <b>Resolute</b> to come back to her.`, '#mini');
+    d.prompt(`Good. ${'Click'} the minimap near the <b>Resolute</b> to come back to her.`, '#mini');
     await step(() => { const r = R(); return !!r && Math.hypot(mid().x - r.x, mid().y - r.y) < 300; }, 20);
     d.complete('nav'); d.prompt(null);
     await d.waitReal(0.5);
@@ -182,8 +184,7 @@ const m101: MissionDef = {
     w.explore(2000, 300, 160);
     d.mark({ id: 'rC', kind: 'unit', x: 0, y: 0, r: 0, unit: rC.id, col: 0xe8636a });
     await d.say('calder', 'Another one, coming in fast from the north-east!');
-    d.prompt(touch() ? 'Freeze it with the <b>Stasis Lance</b>: select the Resolute, tap <b>Stasis</b> on its ship card, then tap the raider.'
-      : 'Freeze it with the <b>Stasis Lance</b>: select the Resolute, press <kbd>L</kbd> (or Stasis on its ship card), then click the raider.');
+    d.prompt('Freeze it with the <b>Stasis Lance</b>: select the Resolute, press <kbd>L</kbd> (or Stasis on its ship card), then click the raider.');
     await d.until(() => !w.get(rC.id) || w.isFrozen(rC));
     if (w.get(rC.id)) { d.prompt('Frozen for three seconds, and it takes extra damage. Finish it!'); await d.say('calder', 'Got it. All guns!'); }
     await d.until(() => !w.get(rC.id));
@@ -194,8 +195,7 @@ const m101: MissionDef = {
     const b1 = d.spawn('c_escort', 0, 1700, 450, Math.PI, 'UESC Sabre', true), b2 = d.spawn('c_escort', 0, 1700, 800, Math.PI, 'UESC Arrow', true);
     await d.say('hale', 'Well flown, Commander. The Blades Sabre and Arrow are yours. Bring the Hearthlight in.');
     d.objective('group', 'Put your three warships in control group 1');
-    d.prompt(touch() ? 'Select all three warships (long-press, then drag a box round them). Then long-press group button <b>1</b> to save them.'
-      : 'Select all three warships: drag a box round them, or press <kbd>Q</kbd>. Then press <kbd>Shift</kbd>+<kbd>1</kbd> to save them as group 1.', '[data-grp="1"]');
+    d.prompt('Select all three warships: drag a box round them, or press <kbd>Q</kbd>. Then press <kbd>Shift</kbd>+<kbd>1</kbd> to save them as group 1.', '[data-grp="1"]');
     await d.until(() => d.s.groupUnits(1).filter(u => u.def.role === 'warship').length >= Math.min(3, warships(d).length));
     d.complete('group');
     // 6. escort
@@ -490,7 +490,7 @@ const m103: MissionDef = {
     await d.say('calder', 'Three probe points, marked in blue. Fly the Lantern onto each one and drop a sensor buoy. Scan the moons on the way.');
     await d.camera(L()!.x + 200, L()!.y, 1.6);
     d.cinema(false);
-    d.prompt(`Your two jobs: fly the <b>UESC Lantern</b> into each moon's <b>scan ring</b> and stay there, and drop a <b>sensor buoy</b> on each blue <b>probe point</b> (${touch() ? 'tap <b>Buoy</b> on her ship card' : 'press <kbd>B</kbd>'}). Keep clear of the red detection rings.`, '[data-k="buoyBtn"]');
+    d.prompt(`Your two jobs: fly the <b>UESC Lantern</b> into each moon's <b>scan ring</b> and stay there, and drop a <b>sensor buoy</b> on each blue <b>probe point</b> (${'press <kbd>B</kbd>'}). Keep clear of the red detection rings.`, '[data-k="buoyBtn"]');
     let foundDer = false, derT = 0, saidProbe = false;
     d.every(dt => {
       const l = L(); if (!l) return;
@@ -510,7 +510,7 @@ const m103: MissionDef = {
       d.count('probe', `${probes.filter(p => p.done).length}/3`);
       if (!saidProbe && Math.min(...probes.filter(p => !p.done).map(p => Math.hypot(l.x - p.x, l.y - p.y)), 999) < 90) {
         saidProbe = true;
-        d.prompt(touch() ? 'Probe point! Stop on it, then tap <b>Buoy</b> on the UESC Lantern\'s ship card to drop a sensor buoy.' : 'Probe point! Stop on it, then press <kbd>B</kbd> (or <b>Buoy</b> on the ship card) to drop a sensor buoy.', '[data-k="buoyBtn"]');
+        d.prompt('Probe point! Stop on it, then press <kbd>B</kbd> (or <b>Buoy</b> on the ship card) to drop a sensor buoy.', '[data-k="buoyBtn"]');
       }
       if (!foundDer && Math.hypot(l.x - der.x, l.y - der.y) < l.def.sensor) {   // the derelict counts as friendly, so test the Lantern's own sensor range
         foundDer = true;
@@ -548,6 +548,18 @@ const m104: MissionDef = {
   blurb: 'The first Lumen convoy from Nyx Point comes home to Earth tonight. Half the system is watching. Get it there.',
   teaches: 'Escorting a convoy, building ships and your first research',
   rules: '1 star: 3 freighters home. 2 stars: all 4. 3 stars: all 4 with no warship lost.',
+  pre: [
+    { bg: 'ssn', loc: 'OLYMPUS STATION · SSN STUDIO · LIVE', left: 'calder', right: 'cyrene', lines: [
+      { who: 'cyrene', text: 'Good evening, Solar System. Cyrene Joo Joo Jamoon for SSN, live from Olympus Station, where half the system is waiting up tonight.' },
+      { who: 'cyrene', text: 'The first Lumen convoy from Nyx Point is on its final run home. Four freighters, and enough crystal, they tell me, to light a city for a year.' },
+      { who: 'cyrene', text: 'Guarding them, the UESC Resolute. Commander Calder joins us from the bridge. Commander, for anyone who has been living under a rock on Ceres: what exactly is Lumen?' },
+      { who: 'calder', text: 'A crystal, Cyrene. We found it at Nyx Point, out past Neptune, four years ago. One shard holds more energy than a tanker full of fuel.' },
+      { who: 'calder', text: 'Every crystal in those holds was mined at Nyx Point and carried home the long way. Tonight\'s the first full convoy. That\'s why we\'re out here.' },
+      { who: 'cyrene', text: 'And the raiders? The Belt says they\'ve been circling all week.' },
+      { who: 'calder', text: 'Then the Belt knows where to find us. Those freighters are getting home.' },
+      { who: 'cyrene', text: 'Brave words on a big night. Stay with SSN: we\'ll be live on the lane until the last freighter docks.' },
+    ] },
+  ],
   players: [
     { species: 'uesc', colour: UESC, team: 0, human: true },
     { species: 'mars', colour: RAIDER, team: 1, human: false, name: 'Belt raider' },
@@ -650,6 +662,32 @@ const m104: MissionDef = {
       await d.wait(14); d.prompt(null);
     })().catch(() => {});
     void st;
+    // more raiders now the convoy is through the choke: waves from the rocks, from behind, and near the end of the lane
+    const wave = (pts: [number, number][], ang = Math.PI) => pts.map(([x, y]) => { const u = d.spawn('r_gunboat', 1, x, y, ang, undefined, true); u.order = { t: 'amove', x: 1980, y: 600 }; return u; });
+    let waves = 0;
+    void (async () => {
+      await d.until(() => wp >= 3);
+      wave([[1980, 250], [2040, 230], [1920, 270]], Math.PI / 2); waves++;
+      w.explore(1980, 260, 160);
+      await d.beat('RAIDERS · NORTH ROCKS', [['convoy', 'More of them, coming out of the rocks to the north!'], ['calder', 'They were waiting for us to clear the choke. Olympus, we need more ships on this lane.']], { x: 1980, y: 330 }, 0.7);
+      d.prompt(`More raiders are coming. Select <b>Olympus Station</b> and build <b>Interceptors</b>: the more ships on the lane, the safer the convoy. ${'Right-click'} the lane to send new ships up it.`, '.tile[data-key="c_escort"]');
+      void d.wait(14).then(() => d.prompt(null)).catch(() => {});
+      await d.wait(32);
+      wave([[2950, 420], [3000, 780], [2980, 600]]); waves++;
+      w.explore(2950, 600, 200);
+      d.radio('calder', 'Contacts behind us, at the far end of the lane! They\'re chasing the convoy down!');
+    })().catch(() => {});
+    void (async () => {
+      await d.until(() => wp >= 5);
+      wave([[1050, 1080], [1120, 1060], [980, 190], [1060, 170]], Math.PI / 2); waves++;
+      w.explore(1050, 1060, 160); w.explore(1020, 190, 160);
+      d.radio('convoy', 'Raiders north and south of the lane! They\'re trying to box us in!');
+      await d.until(() => wp >= 6);
+      wave([[700, 170], [780, 160], [860, 190], [620, 1090]], Math.PI / 2); waves++;
+      w.explore(740, 180, 180);
+      await d.beat('THE LAST MILE', [['olympus', 'Olympus Control. Raiders inbound on the approach. Earth defence grid is offline for the convoy window.'], ['calder', 'Then we\'re the defence grid. Everyone, form up on the freighters.']], { x: 720, y: 360 }, 0.7);
+    })().catch(() => {});
+    void waves;
     // ambush 2 at the halfway beacon, with a captured Vigil cruiser
     await d.until(() => wp >= 4);
     halt = true;

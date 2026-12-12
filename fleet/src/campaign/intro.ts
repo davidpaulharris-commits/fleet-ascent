@@ -11,31 +11,78 @@ const img = (k: string) => { const i = new Image(); i.src = ASSETS[k]; return i;
 const ok = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
 
 interface Shot { name: string; dur: number }
-const SHOTS: Shot[] = [
+
+/** One chapter's opening titles: the cold open, the title sweep, the cast and ships, the episode card. */
+interface Credit { port: string; role: string; name: string; line: string; starring?: boolean }
+interface ShipCredit { key: string; name: string; sub: string; rows: string[]; tag: string }
+interface Titles {
+  n: number; word: string; mission: string; chapter: string; episode: string;
+  place: string; log: string[]; fleet: [string, number][]; hero: string;
+  cast: Credit[]; ships: ShipCredit[];
+}
+export const TITLES: Record<number, Titles> = {
+  1: {
+    n: 1, word: 'O N E', mission: '1.01', chapter: 'SHINING FLEET', episode: 'FIRST COMMAND',
+    place: 'UESC RESOLUTE · DEPARTING OLYMPUS STATION',
+    log: [
+      'Commander\'s log, Starcycle 2240.112.',
+      'Thirty years after the Solace crisis, the lanes between the worlds are busy again, and Lumen lights every one of them.',
+      'Today I take command of the UESC Resolute. A Vigil-class cruiser, a hundred and twenty crew, and a name to live up to.',
+    ],
+    fleet: [['c_cruiser', 2], ['c_escort', 1.4], ['c_escort', 1.4]], hero: 'hero_resolute',
+    cast: [
+      { port: 'portrait_calder', role: 'COMMANDER', name: 'ASH CALDER', line: 'Captain of the Resolute. Top of his class.', starring: true },
+      { port: 'portrait_hale', role: 'FLEET ADMIRAL', name: 'CORWEN HALE', line: 'Commander of the UESC. Architect of Lumen.' },
+    ],
+    ships: [{ key: 'c_cruiser', name: 'UESC RESOLUTE', sub: 'VIGIL-CLASS CRUISER · HULL NUMBER UC-114', rows: [], tag: 'The pride of the fleet' }],
+  },
+  2: {
+    n: 2, word: 'T W O', mission: '2.01', chapter: 'FIRST CONTACT', episode: 'ENVOY',
+    place: 'UESC RESOLUTE · OUTBOUND FOR NYX POINT',
+    log: [
+      'Commander\'s log, Starcycle 2240.201.',
+      'Beyond Neptune, past the last beacon, someone has been waiting for us. They call themselves the Kharr.',
+      'The Council wants a handshake. The Admiral wants the Lumen. I want to bring everyone home.',
+    ],
+    fleet: [['c_cruiser', 2], ['c_aurora', 1.6], ['c_escort', 1.4]], hero: 'c_aurora',
+    cast: [
+      { port: 'portrait_calder', role: 'COMMANDER', name: 'ASH CALDER', line: 'Captain of the Resolute. Sent to make first contact.', starring: true },
+      { port: 'portrait_hale', role: 'FLEET ADMIRAL', name: 'CORWEN HALE', line: 'He hears something in the Lumen.' },
+      { port: 'portrait_korrath', role: 'THANE OF THE KHARR', name: 'KORRATH', line: 'Keeper of the Heart. He remembers.' },
+      { port: 'portrait_osei', role: 'AMBASSADOR', name: 'AMARA OSEI', line: 'Solar Council envoy. Words before weapons.' },
+      { port: 'portrait_cyrene', role: 'SSN REPORTER', name: 'CYRENE JOO JOO JAMOON', line: 'Solar System News. Always first on the scene.' },
+    ],
+    ships: [
+      { key: 'c_cruiser', name: 'UESC RESOLUTE', sub: 'VIGIL-CLASS CRUISER · HULL NUMBER UC-114', rows: [], tag: 'The pride of the fleet' },
+      { key: 'c_aurora', name: 'UESC WILDFIRE', sub: 'AURORA-CLASS PROTOTYPE · LUMEN DRIVE', rows: ['The first ship with a Lumen core', 'Faster than any ship has ever flown', 'Her core sings'], tag: 'The future of the fleet' },
+    ],
+  },
+};
+const shotsFor = (T: Titles): Shot[] => [
   { name: 'cold', dur: 14 },
   { name: 'title', dur: 12 },
-  { name: 'cast', dur: 13.5 },
+  { name: 'cast', dur: 4.5 * (T.cast.length + T.ships.length) },
   { name: 'card', dur: 6 },
 ];
 
-const LOG = [
-  'Commander\'s log, Starcycle 2240.112.',
-  'Thirty years after the Solace crisis, the lanes between the worlds are busy again, and Lumen lights every one of them.',
-  'Today I take command of the UESC Resolute. A Vigil-class cruiser, a hundred and twenty crew, and a name to live up to.',
-];
-
-export function playIntro(): Promise<void> {
+export function playIntro(chapter = 1): Promise<void> {
+  const T = TITLES[chapter] ?? TITLES[1], SHOTS = shotsFor(T), LOG = T.log;
   return new Promise(res => {
     let el = document.getElementById('intro');
     if (!el) {
       el = document.createElement('div'); el.id = 'intro';
-      el.innerHTML = `<canvas></canvas><button class="pill ghost skip">Skip intro</button><div class="tap">tap to skip ahead</div><div class="start"><button class="pill play">▶ Play episode</button><div class="sub">Shining Fleet · Mission 1.01</div></div>`;
+      el.innerHTML = `<canvas></canvas><button class="pill ghost skip">Skip intro</button><div class="tap">click to skip ahead</div><div class="start"><button class="pill play">▶ Play episode</button><div class="sub"></div></div>`;
       document.body.appendChild(el);
     }
+    (el.querySelector('.start .sub') as HTMLElement).textContent = `Chapter ${T.n} Opening Titles · then Mission ${T.mission}`;
     const root = el;
     const cv = root.querySelector('canvas') as HTMLCanvasElement, g = cv.getContext('2d')!;
-    const A = { orbit: img('bg_orbit'), hero: img('hero_resolute'), cruiser: img('c_cruiser'), station: img('c_starbase'), logo: img('logo_insignia'),
-      calder: img('portrait_calder'), hale: img('portrait_hale'), escort: img('c_escort'), badge: img('badge_uesc') };
+    const A = { orbit: img('bg_orbit'), hero: img(T.hero), logo: img('logo_insignia'), badge: img('badge_uesc'), calder: img('portrait_calder') };
+    const IM: Record<string, HTMLImageElement> = {};
+    const im = (k: string) => IM[k] ??= img(k);
+    for (const c of T.cast) im(c.port);
+    for (const [k] of T.fleet) im(k);
+    for (const sh of T.ships) im(sh.key);
     let W = 480;
     // laid out on a 270-tall logical stage, but drawn at the screen's real resolution so text and edges stay sharp
     let K = 1;
@@ -113,9 +160,8 @@ export function playIntro(): Promise<void> {
         const sx = W * 0.12 + k * W * 0.95, sy = H * 0.48 - k * 30;
         // engine glow trail
         for (let i = 1; i < 8; i++) { g.fillStyle = `rgba(157,182,255,${0.12 - i * 0.012})`; g.fillRect(Math.round(sx - 20 - i * 6), Math.round(sy - 1), 6, 3); }
-        ship(A.cruiser, 'c_cruiser', 15, sx, sy, 2);
-        ship(A.escort, 'c_escort', 15, sx - 70 + k * 10, sy + 34, 1.4);
-        ship(A.escort, 'c_escort', 15, sx - 60 + k * 6, sy - 38, 1.4);
+        const off = [[0, 0], [-70 + k * 10, 34], [-60 + k * 6, -38]];
+        T.fleet.forEach(([key, sc2], i) => ship(im(key), key, 15, sx + off[i % 3][0], sy + off[i % 3][1], sc2));
         bars();
         // the log, typed over the bottom
         const li = Math.min(LOG.length - 1, Math.floor(t / 4.4)), lt = t - li * 4.4;
@@ -125,7 +171,7 @@ export function playIntro(): Promise<void> {
         portrait(A.calder, mouth(talking, t), 14, H - 70, 44);
         text('COMMANDER\'S LOG', 66, H - 60, 12, '#ffcc66', 'left');
         wrap(LOG[li], 66, H - 47, W - 84, 12, '#f5e6d0', Math.floor(lt * 30));
-        text('UESC RESOLUTE · DEPARTING OLYMPUS STATION', 12, 16, 12, '#9db6ff', 'left', Math.min(1, t / 2));
+        text(T.place, 12, 16, 12, '#9db6ff', 'left', Math.min(1, t / 2));
         fade(1 - t / 1.5);
         fade((t - (s.dur - 0.8)) / 0.8);
       } else if (s.name === 'title') {
@@ -137,37 +183,40 @@ export function playIntro(): Promise<void> {
           const sc = 0.04 + e * 0.85, x = W / 2 + e * W * 0.6, y = H / 2 + e * H * 0.2;
           const sz = 228 * sc;   // the in-game cruiser sprite, never blown past ~5x so it stays readable
           g.save(); g.translate(x, y); g.rotate(e * 0.35);
-          g.drawImage(A.hero, -sz / 2, -sz / 2, sz, sz);
+          const hm = META.ships[T.hero];
+          if (hm) g.drawImage(A.hero, 12 * hm.frame, 0, hm.frame, hm.frame, -sz / 2, -sz / 2, sz, sz);   // a ship sheet: the frame facing us
+          else g.drawImage(A.hero, -sz / 2, -sz / 2, sz, sz);
           g.restore();
         }
         if (t > 5.6) {
           const a = Math.min(1, (t - 5.6) / 1.4);
           if (ok(A.logo)) { g.globalAlpha = a; const lw = Math.min(W - 20, 390); g.drawImage(A.logo, Math.round(W / 2 - lw / 2), Math.round(H / 2 - lw * 160 / 390 / 2 - 8), lw, Math.round(lw * 160 / 390)); g.globalAlpha = 1; }
         }
-        if (t > 8.4) text('C H A P T E R   O N E', W / 2, H - 34, 14, '#ff9e5e', 'center', Math.min(1, (t - 8.4) / 1));
+        if (t > 8.4) text(`C H A P T E R   ${T.word}`, W / 2, H - 34, 14, '#ff9e5e', 'center', Math.min(1, (t - 8.4) / 1));
         flash(1 - t / 0.5);
         fade((t - (s.dur - 0.8)) / 0.8);
       } else if (s.name === 'cast') {
         starfield(0.3, 0);
-        const card = Math.min(2, Math.floor(t / 4.5)), ct = t - card * 4.5;
+        const nCards = T.cast.length + T.ships.length;
+        const card = Math.min(nCards - 1, Math.floor(t / 4.5)), ct = t - card * 4.5;
         const a = Math.min(1, ct / 0.6) * Math.min(1, (4.5 - ct) / 0.5);
         g.globalAlpha = Math.max(0, a);
-        if (card === 0 || card === 1) {
-          const who = card === 0 ? A.calder : A.hale;
-          text(card === 0 ? 'STARRING' : '', W / 2, 40, 12, '#9db6ff');
-          portrait(who, mouth(false, t + card), Math.round(W / 2 - 150), 70, 112);
-          text(card === 0 ? 'COMMANDER' : 'FLEET ADMIRAL', W / 2 - 22, 112, 16, '#9db6ff', 'left');
-          text(card === 0 ? 'ASH CALDER' : 'CORWEN HALE', W / 2 - 22, 140, 30, '#ffcc66', 'left');
-          text(card === 0 ? 'Captain of the Resolute. Top of his class.' : 'Commander of the UESC. Architect of Lumen.', W / 2 - 22, 160, 12, '#f5e6d0', 'left');
+        if (card < T.cast.length) {
+          const c = T.cast[card];
+          text(c.starring ? 'STARRING' : card === T.cast.length - 1 && card > 1 ? 'WITH' : '', W / 2, 40, 12, '#9db6ff');
+          portrait(im(c.port), mouth(false, t + card), Math.round(W / 2 - 150), 70, 112);
+          text(c.role, W / 2 - 22, 112, 16, '#9db6ff', 'left');
+          text(c.name, W / 2 - 22, 140, c.name.length > 14 ? 22 : 30, '#ffcc66', 'left');
+          text(c.line, W / 2 - 22, 160, 12, '#f5e6d0', 'left');
         } else {
-          text('AND THE', W / 2, 36, 12, '#9db6ff');
-          const d = DEFS.c_cruiser;
-          ship(A.cruiser, 'c_cruiser', Math.floor(t * 4) % 16, W / 2 - 110, 128, 3.4);
-          text('UESC RESOLUTE', W / 2 - 30, 98, 30, '#ffcc66', 'left');
-          text('VIGIL-CLASS CRUISER · HULL NUMBER UC-114', W / 2 - 30, 116, 11, '#9db6ff', 'left');
-          const rows = [`Crew ${d.crew}`, `Hull ${d.hull} · Shields ${d.shield}`, 'Beam banks · torpedo tubes', 'Stasis Lance: freezes a ship in its tracks'];
+          const sh = T.ships[card - T.cast.length], d = DEFS[sh.key];
+          text(card === T.cast.length ? 'AND THE' : 'AND INTRODUCING THE', W / 2, 36, 12, '#9db6ff');
+          ship(im(sh.key), sh.key, Math.floor(t * 4) % 16, W / 2 - 110, 128, sh.key === 'c_aurora' ? 2.6 : 3.4);
+          text(sh.name, W / 2 - 30, 98, 30, '#ffcc66', 'left');
+          text(sh.sub, W / 2 - 30, 116, 11, '#9db6ff', 'left');
+          const rows = sh.rows.length ? sh.rows : [`Crew ${d.crew}`, `Hull ${d.hull} · Shields ${d.shield}`, 'Beam banks · torpedo tubes', 'Stasis Lance: freezes a ship in its tracks'];
           rows.forEach((r, i) => text(r, W / 2 - 30, 136 + i * 14, 12, '#f5e6d0', 'left'));
-          text('The pride of the fleet', W / 2 - 30, 200, 12, '#ff9e5e', 'left');
+          text(sh.tag, W / 2 - 30, 200, 12, '#ff9e5e', 'left');
         }
         g.globalAlpha = 1;
         fade((t - (s.dur - 0.6)) / 0.6);
@@ -177,9 +226,9 @@ export function playIntro(): Promise<void> {
         if (ok(A.orbit)) { g.globalAlpha = 0.35; g.drawImage(A.orbit, (W - 320 * sc) / 2, (H - 180 * sc) / 2, 320 * sc, 180 * sc); g.globalAlpha = 1; }
         const a = Math.min(1, t / 0.8);
         if (ok(A.badge)) { g.globalAlpha = a; g.drawImage(A.badge, W / 2 - 35, 46, 70, 70); g.globalAlpha = 1; }
-        text('CHAPTER 1: SHINING FLEET', W / 2, 142, 16, '#9db6ff', 'center', a);
-        text('FIRST COMMAND', W / 2, 176, 40, '#ffcc66', 'center', Math.min(1, Math.max(0, (t - 0.6) / 0.8)));
-        text('Episode 1 · Mission 1.01', W / 2, 200, 13, '#f5e6d0', 'center', Math.min(1, Math.max(0, (t - 1.6) / 0.8)));
+        text(`CHAPTER ${T.n}: ${T.chapter}`, W / 2, 142, 16, '#9db6ff', 'center', a);
+        text(T.episode, W / 2, 176, 40, '#ffcc66', 'center', Math.min(1, Math.max(0, (t - 0.6) / 0.8)));
+        text(`Episode 1 · Mission ${T.mission}`, W / 2, 200, 13, '#f5e6d0', 'center', Math.min(1, Math.max(0, (t - 1.6) / 0.8)));
         fade(1 - t / 0.6);
         fade((t - (s.dur - 1)) / 1);
       }

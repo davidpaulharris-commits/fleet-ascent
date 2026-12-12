@@ -5,9 +5,11 @@ import {
   DEFS, RESEARCH, POWER_MODES, SPECIALS, WORLD, DIFFICULTY, STANCES, SPECIES, SPECIES_ORDER, PLAYER_COLOURS, MAPS, SKIRMISH_MAPS, NEUTRAL, NEUTRAL_COLOUR, VERSION,
   type Difficulty, type PowerMode, type Stance, type PatrolShape, type GameSetup, type SpeciesId, type ResearchDef,
 } from '../game/data';
+import { TICKER_COLS, tickerRun } from './ticker';
 import { ASSETS } from '../assets';
 import { MenuBg } from './menuScene';
 import { audio } from '../audio/audio';
+import { prefs } from '../game/prefs';
 import QRCode from 'qrcode';
 import { HostLobby, ClientLobby, HostNet, ClientNet, newCode, joinLink, myPid, type LobbyState, type Seat } from '../net/online';
 import { onlineReady } from '../net/transport';
@@ -20,7 +22,6 @@ const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode =
 const fmt = (n: number) => n >= 10000 ? (n / 1000).toFixed(1) + 'k' : Math.floor(n).toLocaleString('en-GB');
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const shortName = (key: string) => DEFS[key].short ?? DEFS[key].name;
-const isPhone = () => window.matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)').matches;
 
 /** What the skirmish setup screen remembers between games. */
 interface SetupState {
@@ -81,6 +82,53 @@ export class Hud {
     $('#menuBg').style.display = menu ? 'block' : 'none';
     if (menu) this.bg.start(); else this.bg.stop();
     if (menu) audio.music('menu');
+    if (id === 'mainMenu') this.renderCampPanel();
+    if (id === 'saveSlots') this.renderSlots();
+  }
+
+  // ================================================================ bridge console: campaign panel, save slots, settings
+  /** Filled in by the campaign: what the active save (or a given slot) holds. */
+  campInfo: (slot?: number) => CampInfo | null = () => null;
+  onContinue: () => void = () => {};
+  onSlot: (n: number, act: 'play' | 'restart' | 'delete' | 'new') => void = () => {};
+  private confirmSlot = 0;
+  private renderCampPanel() {
+    const c = this.campInfo(), el = $('#mmCamp');
+    if (!c) { el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="k1">CAMPAIGN · SAVE ${c.slot} · CDR ASH CALDER</div>
+      <div class="k2">Chapter ${c.chapter} · ${esc(c.chapterTitle)}</div>
+      <h1>Mission ${c.mission} · ${esc(c.missionTitle)}</h1>
+      <p>${esc(c.blurb)}</p>
+      ${c.chapters.map(ch => `<div class="pips"><span class="pl">CHAPTER ${ch.n}</span>${Array.from({ length: ch.total }, (_, i) => `<i class="${i < ch.done ? 'done' : i === ch.done && ch.n === c.chapter ? 'cur blink' : ''}"></i>`).join('')}${ch.n === c.chapter ? `<span class="sum">${c.done} of ${c.planned} missions${c.time ? ' · ' + hm(c.time) : ''}</span>` : ''}</div>`).join('')}
+      <div class="bcbtns"><button class="go" id="mmContinue">${c.fresh ? 'BEGIN' : 'CONTINUE'}</button><button class="alt" id="mmSlots">SAVE SLOTS</button></div>`;
+    $('#mmContinue').onclick = () => { audio.unlock(); this.onContinue(); };
+    $('#mmSlots').onclick = () => this.show('saveSlots');
+  }
+  private renderSlots() {
+    const el = $('#slotList'), cols = ['#ffcc66', '#9db6ff', '#c99cf2'];
+    el.innerHTML = [1, 2, 3].map(n => {
+      const c = this.campInfo(n), conf = this.confirmSlot === n;
+      if (!c || c.empty) return `<div class="slot empty"><span class="tab" style="background:${cols[n - 1]}">SAVE ${n}</span><div class="info"><b>Empty slot</b><span>Start the campaign from Chapter 1</span></div><div class="acts"><button class="go" data-slot="${n}" data-sa="new">NEW CAMPAIGN</button></div></div>`;
+      const when = c.saved ? new Date(c.saved) : null;
+      const ago = when ? (when.toDateString() === new Date().toDateString() ? `today ${when.toTimeString().slice(0, 5)}` : when.toLocaleDateString()) : '';
+      return `<div class="slot ${c.active ? 'active' : ''}"><span class="tab" style="background:${cols[n - 1]}">SAVE ${n}</span>
+        <div class="info"><b>Cdr Ash Calder${c.active ? ' · <em>playing</em>' : ''}</b><span>Chapter ${c.chapter} · ${esc(c.chapterTitle)} · Next: ${c.mission} ${esc(c.missionTitle)}</span><span class="dim">${c.done} of ${c.planned} missions${c.time ? ' · ' + hm(c.time) : ''}${ago ? ' · ' + ago : ''}</span></div>
+        <div class="acts"><button class="go" data-slot="${n}" data-sa="play">CONTINUE</button><button class="red" data-slot="${n}" data-sa="restart">${conf ? 'CONFIRM?' : 'RESTART'}</button><button class="blue" data-slot="${n}" data-sa="delete">${this.confirmSlot === -n ? 'CONFIRM?' : 'DELETE'}</button></div></div>`;
+    }).join('');
+    el.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach(b => b.onclick = () => {
+      const n = +b.dataset.slot!, a = b.dataset.sa as 'play' | 'restart' | 'delete' | 'new';
+      if (a === 'restart' && this.confirmSlot !== n) { this.confirmSlot = n; this.renderSlots(); return; }
+      if (a === 'delete' && this.confirmSlot !== -n) { this.confirmSlot = -n; this.renderSlots(); return; }
+      this.confirmSlot = 0;
+      audio.unlock(); this.onSlot(n, a);
+      if (a === 'delete') this.renderSlots();
+    });
+  }
+  private renderSettings() {
+    const p = prefs.get();
+    $$<HTMLInputElement>('[data-pref]').forEach(i => { i.checked = !!(p as unknown as Record<string, unknown>)[i.dataset.pref!]; });
+    $$<HTMLButtonElement>('[data-speed]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.speed! - p.textSpeed) < 0.01));
+    $$<HTMLInputElement>('[data-full]').forEach(i => { i.checked = !!document.fullscreenElement; });
   }
 
   private wireMenus() {
@@ -116,6 +164,20 @@ export class Hud {
     $('#mmCodex').onclick = () => { audio.unlock(); this.onArchives(); };
     $('#mmHelp').onclick = () => { this.helpBack = 'mainMenu'; this.show('helpScreen'); };
     $('#mmCredits').onclick = () => this.show('credits');
+    $('#mmSettings').onclick = () => { this.renderSettings(); this.show('settings'); };
+    $$<HTMLButtonElement>('[data-stab]').forEach(b => b.onclick = () => {
+      $$('[data-stab]').forEach(x => x.classList.toggle('on', x === b));
+      $$('[data-spage]').forEach(pg => { pg.hidden = pg.dataset.spage !== b.dataset.stab; });
+    });
+    $$<HTMLInputElement>('[data-pref]').forEach(i => i.onchange = () => prefs.set({ [i.dataset.pref!]: i.checked }));
+    $$<HTMLButtonElement>('[data-speed]').forEach(b => b.onclick = () => { prefs.set({ textSpeed: +b.dataset.speed! }); this.renderSettings(); });
+    $$<HTMLInputElement>('[data-full]').forEach(i => i.onchange = () => {
+      if (i.checked) document.documentElement.requestFullscreen?.().catch(() => { i.checked = false; });
+      else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    });
+    // the bridge-console screens are laid out at 1280 x 720 and scaled to fit the window
+    const fitStage = () => document.body.style.setProperty('--bcs', String(Math.min(innerWidth / 1280, innerHeight / 720)));
+    addEventListener('resize', fitStage); fitStage();
     $$('[data-back]').forEach(b => b.onclick = () => this.show(b.dataset.back!));
     $('#skLaunch').onclick = () => this.go();
     $('#helpClose').onclick = () => {
@@ -142,13 +204,37 @@ export class Hud {
     root.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && !(b as HTMLButtonElement).disabled && b.id !== 'pressStart') audio.play('click'); });
     const sync = () => {
       const st = audio.settings;
-      $$<HTMLInputElement>('[data-snd="music"]').forEach(i => { i.value = String(Math.round(st.music * 100)); });
-      $$<HTMLInputElement>('[data-snd="sfx"]').forEach(i => { i.value = String(Math.round(st.sfx * 100)); });
+      const lv: Record<string, number> = { master: prefs.get().master, music: st.music, sfx: st.sfx };
+      $$('.vbar').forEach(v => {
+        const x = lv[v.dataset.vol!] ?? 0, n = Math.round(x * 12);
+        (v.querySelector('.vv') as HTMLElement).textContent = String(Math.round(x * 100));
+        v.querySelectorAll('i').forEach((seg, i) => seg.classList.toggle('on', 11 - i < n));
+        v.classList.toggle('muted', st.muted);
+      });
+      $$<HTMLInputElement>('[data-snd-mute]').forEach(i => { i.checked = st.muted; });
       $$('[data-snd="mute"]').forEach(b => { b.textContent = st.muted ? 'Sound off' : 'Sound on'; b.classList.toggle('on', !st.muted); b.setAttribute('aria-pressed', String(!st.muted)); });
-      const t = $('#sndBtn'); t.textContent = st.muted ? 'MUTE' : 'SND'; t.classList.toggle('ghost', st.muted); t.title = st.muted ? 'Sound is off (tap to turn on)' : 'Sound is on (tap to mute)';
+      const t = $('#sndBtn'); t.textContent = st.muted ? 'MUTE' : 'SND'; t.classList.toggle('ghost', st.muted); t.title = st.muted ? 'Sound is off (click to turn on)' : 'Sound is on (click to mute)';
     };
-    $$<HTMLInputElement>('[data-snd="music"]').forEach(i => i.oninput = () => audio.set({ music: +i.value / 100, muted: false }));
-    $$<HTMLInputElement>('[data-snd="sfx"]').forEach(i => { i.oninput = () => audio.set({ sfx: +i.value / 100, muted: false }); i.onchange = () => audio.play('ready'); });
+    // vertical volume bars like the HUD side bars: click or drag up and down a bar; arrow keys when focused
+    const setVol = (k: string, x: number) => {
+      x = Math.max(0, Math.min(1, Math.round(x * 12) / 12));
+      if (k === 'master') { prefs.set({ master: x }); if (x > 0 && audio.settings.muted) audio.set({ muted: false }); }
+      else audio.set({ [k]: x, muted: false } as Partial<typeof audio.settings>);
+      sync();
+    };
+    $$('.vbar').forEach(v => {
+      const box = v.querySelector('.vbox') as HTMLElement, k = v.dataset.vol!;
+      v.tabIndex = 0; v.setAttribute('role', 'slider'); v.setAttribute('aria-label', `${k} volume`);
+      const at = (e: PointerEvent) => { const r = box.getBoundingClientRect(); setVol(k, 1 - (e.clientY - r.top) / r.height); };
+      box.onpointerdown = (e) => { box.setPointerCapture(e.pointerId); at(e); box.onpointermove = (m) => at(m); };
+      box.onpointerup = () => { box.onpointermove = null; audio.play('ready'); };
+      v.onkeydown = (e) => {
+        const cur = k === 'master' ? prefs.get().master : (audio.settings as unknown as Record<string, number>)[k];
+        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); setVol(k, cur + 1 / 12); }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); setVol(k, cur - 1 / 12); }
+      };
+    });
+    $$<HTMLInputElement>('[data-snd-mute]').forEach(i => i.onchange = () => audio.set({ muted: i.checked }));
     $$('[data-snd="mute"]').forEach(b => b.onclick = () => audio.set({ muted: !audio.settings.muted }));
     $('#sndBtn').onclick = () => audio.set({ muted: !audio.settings.muted });
     // title screen hint while the browser is holding the music back
@@ -250,7 +336,7 @@ export class Hud {
     ($('#olName') as HTMLInputElement).value = this.myName();
     ($('#olCode') as HTMLInputElement).value = code;
     $('#olMsg').textContent = '';
-    $('#olNote').innerHTML = onlineReady() ? 'One player hosts: their device runs the battle. Friends join with the room code, the link or the QR code. Phones and laptops can play together.'
+    $('#olNote').innerHTML = onlineReady() ? 'One player hosts: their device runs the battle. Friends join with the room code, the link or the QR code. Laptops and desktops can play together.'
       : '<b>Online play isn\'t connected to a game server yet</b>, so for now it only links tabs open on this same device (handy for testing).';
     this.show('online');
     if (code) ($('#olJoin') as HTMLButtonElement).focus();
@@ -449,7 +535,7 @@ export class Hud {
       let lp = 0, fired = false;
       b.onclick = (e) => { if (fired) { fired = false; return; } if (e.shiftKey || e.ctrlKey) s.assignGroup(n); else s.recallGroup(n); };
       b.oncontextmenu = (e) => { e.preventDefault(); s.assignGroup(n); };
-      b.onpointerdown = (e) => { if (e.pointerType === 'touch') lp = window.setTimeout(() => { fired = true; s.assignGroup(n); navigator.vibrate?.(20); }, 550); };
+      b.onpointerdown = () => {};
       b.onpointerup = () => clearTimeout(lp);
       b.onpointerleave = () => clearTimeout(lp);
     });
@@ -565,7 +651,7 @@ export class Hud {
         const b = document.createElement('button');
         const lock = !w.unlocked(this.me, key) ? w.unlockFor(this.me, key)! : null;
         b.className = 'tile' + (lock ? ' locked' : ''); b.dataset.key = key;
-        b.title = lock ? `${d.name}: locked\nResearch ${lock.name} to build it.` : `${d.name} · ${d.cmd ? `uses ${d.cmd} Command` : 'uses no Command'}\n${d.blurb}\nRight-click (or long-press) to cancel one.`;
+        b.title = lock ? `${d.name}: locked\nResearch ${lock.name} to build it.` : `${d.name} · ${d.cmd ? `uses ${d.cmd} Command` : 'uses no Command'}\n${d.blurb}\nRight-click to cancel one.`;
         b.innerHTML = `<img src="${ASSETS[d.icon]}" alt=""><span class="nm">${shortName(key)}</span>
           <span class="cost">${lock ? '<span class="lk">Research</span>' : `${d.cost.alloy}${d.cost.lumen ? ` · <span class="l">${d.cost.lumen}</span>` : ''}`}</span>
           <span class="badge"></span><span class="prog"><b></b></span>`;
@@ -576,7 +662,7 @@ export class Hud {
         };
         b.oncontextmenu = (e) => { e.preventDefault(); s.send({ c: 'cancel', key }); this.update(); };
         let lp = 0;
-        b.onpointerdown = (e) => { if (e.pointerType === 'touch') lp = window.setTimeout(() => { s.send({ c: 'cancel', key }); lp = -1; this.update(); }, 550); };
+        b.onpointerdown = () => {};
         b.onpointerup = (e) => { if (lp > 0) clearTimeout(lp); if (lp === -1) { e.preventDefault(); } };
         b.onpointerleave = () => { if (lp > 0) clearTimeout(lp); };
         box.appendChild(b);
@@ -599,7 +685,7 @@ export class Hud {
         h.innerHTML = `<span class="ar">${open ? '▾' : '▸'}</span><span class="hn">${sec.name}</span><span class="hc">${done}/${sec.items.length}</span><span class="hb"><b style="width:${sec.items.length ? done / sec.items.length * 100 : 0}%"></b></span>`;
         h.onclick = () => {
           if (open) this.openSecs.delete(sec.id);
-          else { if (isPhone()) this.openSecs.clear(); this.openSecs.add(sec.id); }
+          else this.openSecs.add(sec.id);
           this.buildTiles();
         };
         box.appendChild(h);
@@ -662,8 +748,8 @@ export class Hud {
       : s.mode === 'super' ? `${sp.superName}: choose the target area`
       : s.mode === 'stasis' ? 'Stasis Lance: choose an enemy ship'
       : s.mode === 'amove' ? 'Attack-move: choose a destination'
-      : s.mode === 'transfer' ? 'Beam crew: tap one of our ships, or a derelict to board it'
-      : s.mode === 'rally' ? 'Rally point: tap the map (or an enemy to attack-move there)' : '';
+      : s.mode === 'transfer' ? 'Beam crew: click one of our ships, or a derelict to board it'
+      : s.mode === 'rally' ? 'Rally point: right-click the map (or an enemy to attack-move there)' : '';
     bn.style.display = msg ? 'block' : 'none'; bn.textContent = msg + (msg ? '  ·  Esc cancels' : '');
     // tiles
     const q = p.queue;
@@ -726,7 +812,7 @@ export class Hud {
       const owner = u.side === NEUTRAL ? null : w.players[u.side];
       const acts: string[] = [];
       let note = '';
-      if (own && u.disabled) note = 'Adrift with no crew. Select another ship, then tap this one to beam crew across.';
+      if (own && u.disabled) note = 'Adrift with no crew. Select another ship, then right-click this one to beam crew across.';
       else if (own && u.ship) {
         if (u.def.special === 'stasis') acts.push(act('stasis', 'Stasis', 'blue', 'spBtn', 'Stasis Lance (L)'), act('auto', 'Auto', 'ghost', 'autoBtn', 'Fires on its own when switched on'));
         if (u.def.special === 'repair') acts.push(act('repair', 'Repairs', 'tan', 'spBtn', 'Emergency Repairs: patch the hull'), act('auto', 'Auto', 'ghost', 'autoBtn', 'Fires on its own when switched on'));
@@ -737,17 +823,17 @@ export class Hud {
         acts.push(act('transfer', 'Beam crew', 'lilac', 'trBtn', `Beam ${SPECIALS.transfer.crew} crew to one of our ships, or board a derelict (C)`));
         if (u.def.role === 'warship') acts.push(u.stance === 'holdfire' ? act('hold', 'Weapons free', 'peach', 'holdBtn', 'Back to Defend: fire at enemies in range (F)') : act('hold', 'Hold fire', 'ghost', 'holdBtn', 'Weapons hold: never shoot, even when fired on, unless you order an attack (F)'));
         if (u.def.role === 'warship' && (u.def.energy || u.def.torps)) acts.push(act('rearm', 'Rearm', 'tan', '', 'Go to the nearest station or carrier to recharge and rearm (R)'));
-        if (u.def.colonist) note = 'Tap a neutral planet to settle it.';
+        if (u.def.colonist) note = 'Right-click a neutral planet to settle it.';
         else if (u.def.fighters) note = '<span data-k="fighters"></span>';
         else if (u.def.cargo) note = '<span data-k="cargo"></span>';
         else if (u.def.heal) note = 'Restores crew and patches hulls of ships close by.';
       } else if (own && u.def.key.endsWith('starbase')) {
-        acts.push(act('rally', 'Set rally point', 'peach', '', 'Then tap the map. New warships gather there; set it on an enemy to attack-move'));
+        acts.push(act('rally', 'Set rally point', 'peach', '', 'Then right-click the map. New warships gather there; set it on an enemy to attack-move'));
         if (w.players[this.me].rally) acts.push(act('clearRally', 'Clear rally', 'ghost'));
-        note = 'Right-click (or tap the map) to set the rally point. Launches laser buoys when attacked.';
+        note = 'Right-click to set the rally point. Launches laser buoys when attacked.';
       } else if (u.def.key === 'n_post') {
-        note = u.side === this.me ? 'Ours: income, a freighter drop-off and a rearming point.' : `${u.side === NEUTRAL ? 'Neutral Belt Trade Alliance port.' : 'Enemy held: knock its shields below 25% first.'} Select warships, then tap it to seize it.`;
-      } else if (!own && u.disabled && w.hostile(this.me, u.side)) note = 'A derelict. Select a ship with spare crew, then tap it to board and capture it (shields must be down).';
+        note = u.side === this.me ? 'Ours: income, a freighter drop-off and a rearming point.' : `${u.side === NEUTRAL ? 'Neutral Belt Trade Alliance port.' : 'Enemy held: knock its shields below 25% first.'} Select warships, then right-click it to seize it.`;
+      } else if (!own && u.disabled && w.hostile(this.me, u.side)) note = 'A derelict. Select a ship with spare crew, then right-click it to board and capture it (shields must be down).';
       else note = u.def.blurb;
       const ownerLine = owner ? `<img class="ob" src="${ASSETS[owner.sp.badge]}" alt="" title="${owner.sp.name}">` : '';
       const ship = u.def.role !== 'station' && u.def.role !== 'buoy' && u.def.role !== 'turret' && u.def.role !== 'mine';
@@ -909,6 +995,20 @@ function orderText(u: Unit) {
 
 const STRIP = `<div class="strip"><span class="sl"></span><span class="sm">© 2027 Harvak Systems</span><span class="sm dim">Created by David Novak</span><span class="sm ver">${VERSION}</span><span class="sr"></span></div>`;
 
+export interface CampInfo {
+  slot: number; active: boolean; empty: boolean; fresh: boolean; chapter: number; chapterTitle: string; mission: string; missionTitle: string; blurb: string;
+  chapters: { n: number; done: number; total: number }[]; done: number; planned: number; time: number; saved?: number;
+}
+const hm = (t: number) => `${Math.floor(t / 3600)} h ${String(Math.floor(t / 60) % 60).padStart(2, '0')} m`;
+const SEGS = Array.from({ length: 12 }, () => '<i></i>').join('');
+const TICKERBAR = `<div class="bcfoot"><span class="cap"></span><span class="tkr"><i class="dot blink"></i><b class="lbl">OLYMPUS TRAFFIC CONTROL · SSN</b><span class="tkw"><span class="tk">${(() => { const run = tickerRun(); const one = run.map(h => `<span class="it"><b style="background:${TICKER_COLS[h.tag]}">${h.tag}</b><span>${h.text}</span></span>`).join(''); return one + one; })()}</span></span></span><span class="ver">${VERSION}</span><span class="cap end"></span></div>`;
+const KEYS: [string, string][] = [
+  ['Left click', 'Select a ship · drag a box to select several'], ['Right click', 'Move · attack · seize · settle · mine'], ['Right drag', 'Scroll the map (or the arrow keys)'],
+  ['Wheel / + −', 'Zoom'], ['Space', 'Pause'], [', .', 'Slower · faster'], ['A', 'Attack-move'], ['S', 'Stop'], ['Q', 'Select all warships'], ['F', 'Hold fire / weapons free'],
+  ['L', 'Stasis Lance'], ['T', 'Superweapon'], ['C', 'Beam crew'], ['R', 'Rearm'], ['B', 'Sensor buoy'], ['M', 'Mine'], ['K', 'Laser buoy'], ['H', 'Home (camera to base)'],
+  ['Shift+1–5', 'Save a control group'], ['1–5', 'Call up a group (twice: jump to it)'], ['J / Esc', 'Game menu and captain\'s log'],
+];
+
 const TEMPLATE = `
 <canvas id="menuBg" aria-hidden="true"></canvas>
 <header id="top">
@@ -951,7 +1051,7 @@ const TEMPLATE = `
   <aside id="side">
     <canvas id="mini" width="266" height="171"></canvas>
     <div class="tabs"><button class="pill" data-tab="ships">Ships</button><button class="pill" data-tab="research">Research</button></div>
-    <div class="groups" title="Control groups: Shift+number (or right-click / long-press a button) assigns the selected ships; number (or tap) calls them up; press twice to jump the camera">${[1, 2, 3, 4, 5].map(n => `<button class="pill ghost" data-grp="${n}">${n}</button>`).join('')}</div>
+    <div class="groups" title="Control groups: Shift+number (or right-click a button) assigns the selected ships; number (or click) calls them up; press twice to jump the camera">${[1, 2, 3, 4, 5].map(n => `<button class="pill ghost" data-grp="${n}">${n}</button>`).join('')}</div>
     <div id="tiles"></div>
     <div class="sidefoot">
       <button class="pill blue" id="super">Superweapon</button>
@@ -973,8 +1073,9 @@ const TEMPLATE = `
     <button class="pill blue big" id="gmHelp">How to play</button>
     <button class="pill tan big" id="gmRestart">Restart skirmish</button>
     <button class="pill red big" id="gmQuit">Quit to main menu</button>
-    <div class="sound"><label><span>Music</span><input type="range" min="0" max="100" data-snd="music" aria-label="Music volume"></label><label><span>Effects</span><input type="range" min="0" max="100" data-snd="sfx" aria-label="Sound effects volume"></label><button class="pill ghost" data-snd="mute">Sound on</button></div>
-    <div class="gmn">Tap a log entry to jump to it on the map.</div>
+    <div class="vbars small"><div class="vbar" data-vol="master"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MASTER</span></div><div class="vbar" data-vol="music"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MUSIC</span></div><div class="vbar" data-vol="sfx"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">EFFECTS</span></div></div>
+    <button class="pill ghost" data-snd="mute">Sound on</button>
+    <div class="gmn">Click a log entry to jump to it on the map.</div>
   </div>
 </div>
 
@@ -982,31 +1083,73 @@ const TEMPLATE = `
   <div class="openc">
     <img class="biglogo" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
     <button class="press" id="pressStart">PRESS START</button>
-    <div class="shint" id="soundHint" hidden>♪ Tap anywhere for sound</div>
+    <div class="shint" id="soundHint" hidden>♪ Click anywhere for sound</div>
   </div>
   ${STRIP}
 </div>
 
-<div class="screen menu" id="mainMenu">
-  <div class="mmc">
-    <img class="midlogo" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
-    <div class="mmp">
-      <div class="mmbar"><span class="l"></span><span class="t">MAIN MENU · STARCYCLE 2240.1</span><span class="r"></span></div>
-      <div class="mmbig">
-        <button class="mbtn campaign" id="mmCampaign"><span class="h">CAMPAIGN</span><span class="s">Chapter 1 · Shining Fleet · the story begins</span></button>
-        <button class="mbtn skirmish" id="mmSkirmish"><span class="h">SKIRMISH</span><span class="s">Battle the bots · choose species, colours and allies</span></button>
-      </div>
-      <button class="mbtn online" id="mmOnline"><span class="h">ONLINE</span><span class="s">Host a battle, or join friends with a room code or QR code</span></button>
-      <div class="mmrow">
-        <button class="mpill lilac" id="mmCodex">ARCHIVES</button>
-        <button class="mpill blue" id="mmHelp">HOW TO PLAY</button>
-        <button class="mpill tan" id="mmCredits">CREDITS</button>
-      </div>
-      <div class="sound"><label><span>Music</span><input type="range" min="0" max="100" data-snd="music" aria-label="Music volume"></label><label><span>Effects</span><input type="range" min="0" max="100" data-snd="sfx" aria-label="Sound effects volume"></label><button class="pill ghost" data-snd="mute">Sound on</button></div>
-      <div class="traffic"><i></i><span>OLYMPUS TRAFFIC CONTROL · departures cleared · Europa shuttle on final approach</span></div>
-    </div>
+<div class="screen menu bc" id="mainMenu">
+  <div class="bcstage">
+    <img class="bclogo" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
+    <nav class="bcnav">
+      <div class="bchdr"><span></span><span>MAIN MENU</span></div>
+      <button class="el" style="background:#ffcc66" id="mmCampaign"><span>CAMPAIGN</span><i>▶</i></button>
+      <button class="el" style="background:#9db6ff" id="mmSkirmish"><span>SKIRMISH</span></button>
+      <button class="el" style="background:#c99cf2" id="mmOnline"><span>ONLINE</span></button>
+      <button class="el" style="background:#c99cf2" id="mmCodex"><span>ARCHIVES</span></button>
+      <button class="el" style="background:#9db6ff" id="mmHelp"><span>HOW TO PLAY</span></button>
+      <button class="el" style="background:#f5c77e" id="mmSettings"><span>SETTINGS</span></button>
+      <button class="el" style="background:#f5c77e" id="mmCredits"><span>CREDITS</span></button>
+    </nav>
+    <section class="bcpanel" id="mmCamp"></section>
   </div>
-  ${STRIP}
+  ${TICKERBAR}
+</div>
+
+<div class="screen menu bc" id="saveSlots">
+  <div class="bcstage">
+    <img class="bclogo" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
+    <div class="bctitle"><span class="cap"></span><span class="t">CAMPAIGN · SAVE SLOTS</span><button class="el back" data-back="mainMenu">BACK</button></div>
+    <div class="slots" id="slotList"></div>
+    <p class="slotnote">Restart wipes that slot back to 1.01 First Command. Asks you to confirm first.</p>
+  </div>
+  ${TICKERBAR}
+</div>
+
+<div class="screen menu bc" id="settings">
+  <div class="bcstage">
+    <img class="bclogo" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
+    <div class="bctitle"><span class="cap tan"></span><span class="t">SETTINGS</span><button class="el back" data-back="mainMenu">BACK</button></div>
+    <section class="setpanel">
+      <div class="stabs">${['audio', 'display', 'gameplay', 'controls'].map((t, i) => `<button class="el ${i ? '' : 'on'}" data-stab="${t}">${t.toUpperCase()}</button>`).join('')}</div>
+      <div class="spage" data-spage="audio">
+        <div class="vbars"><div class="vbar" data-vol="master"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MASTER</span></div><div class="vbar" data-vol="music"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MUSIC</span></div><div class="vbar" data-vol="sfx"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">EFFECTS</span></div></div>
+        <div class="toggles">
+          <label class="tg"><input type="checkbox" data-snd-mute><span class="sw"></span>Mute all sound</label>
+          <label class="tg"><input type="checkbox" data-pref="duckComms"><span class="sw"></span>Quieter music under comms</label>
+          <label class="tg"><input type="checkbox" data-pref="klaxon"><span class="sw"></span>Red alert klaxon</label>
+        </div>
+      </div>
+      <div class="spage" data-spage="display" hidden>
+        <div class="toggles">
+          <label class="tg"><input type="checkbox" data-full><span class="sw"></span>Full screen</label>
+          <label class="tg"><input type="checkbox" data-pref="reduceMotion"><span class="sw"></span>Reduce motion (stop tickers and blinking)</label>
+        </div>
+        <p class="snote">Fleet Ascent is built for laptops and desktops: a mouse or trackpad and a keyboard. Wider than 1280 × 720 looks best.</p>
+      </div>
+      <div class="spage" data-spage="gameplay" hidden>
+        <div class="srow"><span class="k">Comms text speed</span>${[['Slow', 0.6], ['Normal', 1], ['Fast', 1.8]].map(([l, v]) => `<button class="el sm" data-speed="${v}">${String(l).toUpperCase()}</button>`).join('')}</div>
+        <div class="toggles">
+          <label class="tg"><input type="checkbox" data-pref="prompts"><span class="sw"></span>Tutorial prompts in missions</label>
+        </div>
+        <p class="snote">Campaign saves live in three slots on this computer: Main menu → Campaign panel → Save slots.</p>
+      </div>
+      <div class="spage" data-spage="controls" hidden>
+        <div class="keys">${KEYS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
+      </div>
+    </section>
+  </div>
+  ${TICKERBAR}
 </div>
 
 <div class="screen menu" id="skirmish">
@@ -1087,13 +1230,12 @@ const TEMPLATE = `
   <div class="panel">
     <div class="subtitle">How to play</div>
     <div class="help">
-      <div><h4>Economy</h4><ul><li>Freighters mine Alloy (asteroids) and Lumen (crystal moons) on their own</li><li>Settle neutral planets with a colony ship for extra income</li><li>Seize a Belt Trade Alliance station: select warships, then tap the station. Ships flying past never take it by accident</li><li>Command limits fleet size: you start with 30; each Officer academy rank adds 15 (5 ranks, up to 105). Freighters use no Command</li><li>Research unlocks the rest of your species' fleet</li><li>Select your starbase and tap the map to set a rally point for new ships</li><li>Freighters run for cover under your station guns when enemy warships come close</li><li>Lost your fleet? Emergency footing kicks in: more Alloy, and free light ships from the yard until you rebuild</li></ul></div>
+      <div><h4>Economy</h4><ul><li>Freighters mine Alloy (asteroids) and Lumen (crystal moons) on their own</li><li>Settle neutral planets with a colony ship for extra income</li><li>Seize a Belt Trade Alliance station: select warships, then right-click the station. Ships flying past never take it by accident</li><li>Command limits fleet size: you start with 30; each Officer academy rank adds 15 (5 ranks, up to 105). Freighters use no Command</li><li>Research unlocks the rest of your species' fleet</li><li>Select your starbase and right-click the map to set a rally point for new ships</li><li>Freighters run for cover under your station guns when enemy warships come close</li><li>Lost your fleet? Emergency footing kicks in: more Alloy, and free light ships from the yard until you rebuild</li></ul></div>
       <div><h4>Combat</h4><ul><li>Shields soak damage first, then hull and crew. Martian railguns punch partly through shields</li><li>Low crew means slower guns. A ship with no crew is a derelict and drifts</li><li>Beam crew (C): send 20 crew to one of our ships, rescue our derelicts, or board an enemy derelict once its shields are down</li><li>Blue ion storms knock shields out</li><li>Beams use energy and torpedoes run out: rearm at your starbase, a held station or a carrier (R)</li><li>Starbases recover slowly and launch laser buoys when attacked: a determined siege wins</li><li>A destroyed ship's warp core blasts out a shockwave that hurts every ship nearby</li></ul></div>
       <div><h4>Command</h4><ul><li>Groups: Shift+number assigns, number recalls (buttons 1–5 under the tabs)</li><li>Stance and Power are under More on the ship card</li><li>Patrol: circle, square or figure 8 around a point</li><li>The insignia (top left) or J opens the menu and captain's log</li></ul></div>
       <div><h4>Online</h4><ul><li>Main menu → Online: one player hosts and picks the map; empty seats can be friends or bots</li><li>Friends join with the 4-letter room code, the invite link or the QR code, then pick their species and colour</li><li>The host's device runs the battle, so the host should keep the game open on screen</li><li>Online battles can't be paused or sped up. If a player drops out, a bot takes over their fleet</li></ul></div>
       <div><h4>Specials</h4><ul><li>Ship specials fire on their own; switch Auto off on the ship card to fire them yourself</li><li>Superweapon (T): UESC Temporal Snare, Kharr War Cry, Mars Rail Barrage</li><li>The Kharr hit harder as they're damaged. Finish them!</li></ul></div>
       <div><h4>Laptop</h4><ul><li>Click or drag a box to select ships; right-click to move, attack, seize or settle</li><li>Space pauses · , and . change speed</li><li>A attack-move · S stop · Q all warships · T superweapon · L Stasis · C beam crew · R rearm · B buoy · M mine · K laser buoy · H home</li></ul></div>
-      <div><h4>Phone</h4><ul><li>Tap a ship, then tap where to go or what to attack</li><li>Long-press then drag to box-select · drag to pan · pinch to zoom</li><li>Long-press a build tile to cancel; long-press a group button to assign</li></ul></div>
     </div>
     <button class="pill peach launch" id="helpClose">Back</button>
   </div>

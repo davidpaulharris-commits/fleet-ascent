@@ -1,6 +1,6 @@
-# Fleet Ascent: The Lumen Wars (v0.12.0 alpha)
+# Fleet Ascent: The Lumen Wars (v0.13.0 alpha)
 
-A slow-paced, top-down 16-bit space strategy game in the "Bridge Console" art style.
+A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
 
 © 2027 Harvak Systems · Created by David Novak
@@ -38,8 +38,27 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.12.0: Chapter 2, First Contact: five playable missions in src/campaign/chapter2.ts (2.01 Envoy, 2.02 Deepwatch, 2.03 Shakedown, 2.04 Ghost Trigger, 2.05 Proteus Holds) on five new maps (c201-c205).
   New systems: the Hold Fire stance (F key or the Hold fire button; ships only shoot at a target you order), watching sides that turn on you when hit, no-fire zones,
   capturing a station by boarding, a line on the map the Kharr defend, an ally that turns rogue (disable, don't destroy), Kharr target priorities, and a choice that ends a fight without a kill.
-  New art: the Steadfast's Aurora-class prototype cruiser (tools/aurora.py), habitat domes and Lumen silos, three hand-drawn flashback backdrops (the Solancy hollow, Prison Station K-7, Charon burning).
+  New art: the Wildfire's (then Steadfast) Aurora-class prototype cruiser (tools/aurora.py), habitat domes and Lumen silos, three hand-drawn flashback backdrops (the Solancy hollow, Prison Station K-7, Charon burning).
   Galaxy map: Proteus beside Neptune, Nyx Point charted, Erebus Hollow out in the Beyond. Map art for chosen maps only: tools/campaign_maps.py.
+- v0.13.0: the playtest release (all of Dave's 2026-12-12 feedback).
+  Menus: new bridge-console main menu (mockup A): Campaign panel shows Continue with the current chapter and mission, chapter progress pips and play time;
+  three save slots (Continue, Restart with confirm, Delete, New campaign; an old save becomes slot 1); a Settings screen with Audio (vertical MASTER/MUSIC/EFFECTS bars
+  like the HUD side bars, mute, quieter music under comms, red alert klaxon), Display (full screen, reduce motion), Gameplay (comms text speed, tutorial prompts) and
+  Controls (key reference) tabs (src/game/prefs.ts); a departures-board ticker of SSN news, Olympus traffic, space weather and sport (src/hud/ticker.ts, 18 headlines each).
+  Laptop/desktop only: phone layouts and long-press controls removed, all prompts say click/right-click.
+  HUD: the selected-ships card is a slim single-row strip along the bottom; More opens a panel above it. Game menu volume uses the vertical bars too.
+  Galaxy map: 16-bit pixel planets and sun (dithered, 4-step shading), Neptune as a banded ice giant with a faint ring; chapter groups collapse (only the current chapter open).
+  Archives: fixed sidebar of sections with a steady scrolling content area; character cards for Ambassador Amara Osei and SSN reporter Cyrene Joo Joo Jamoon;
+  cinematics gallery lists "Chapter 1 Opening Titles", "Chapter 2 Opening Titles" and mission openings.
+  Opening titles: every chapter gets "Chapter N Opening Titles" (intro.ts TITLES); chapter 2's introduces Calder, Hale, Korrath, Osei, Cyrene, the Resolute and the Wildfire, and plays before 2.01.
+  Story: the experimental ship is the UESC Wildfire everywhere. Calder's comms box shows the ship he commands in each mission (MissionDef.ship). Missions can open with
+  scenes before the briefing (MissionDef.pre): 1.04 opens on SSN with Cyrene, then Calder explains the Lumen from Nyx Point; 2.03 opens with Calder's shuttle crossing to the Wildfire.
+  1.04: more raider waves after the choke point, Earth closer to the station. 2.02: a stasis barrier round the vault (crossable, burns hulls), Lumen fields against it, Lantern science
+  tasks (Relay 9 scan, two barrier sweeps), three more drone waves, map edges at the border. 2.03: Dave's script, the Erebus Hollow cave map with a cathedral temple and Lumen shard
+  resonance points, a new Solancy fleet. 2.04: joint UESC and Kharr patrol rescues the liner Starlit Meridian from Red Dust pirates, SSN covers it live, then the Wildfire fires on
+  the Kharr in a cutscene. 2.05: five waves, including an eight-raider swarm and a Vorkhan dreadnought.
+  New art (tools/solancy.py, tools/story_art.py, tools/campaign_maps.py): Solancy Choir, Psalm, Hulk, Litany and Requiem ships, temple guns and the temple; old UE-Space diamond
+  stations (Deepwatch, Relay 9); portraits of Cyrene and Osei; SSN studio, Neptune orbit and shuttle backdrops; habitat dome icon; Erebus Hollow and Neptune map art.
 - The first time you choose Campaign, the episode opens like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the Archive briefing (8 panels in the UESC Information Office's voice). Everything is skippable
@@ -105,19 +124,19 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 
 **HUD**
 - The insignia (top left, or J) pauses and opens the game menu with the captain's log down the side
-- Compact ship card (bottom left on laptop with a More fold for power/stance/patrol; a slim strip on phone)
-- Research tab in collapsible sections with progress: all start collapsed; one section open at a time on phone
+- Selected ships: a slim strip along the bottom of the battle view, with a More panel for power/stance/patrol
+- Research tab in collapsible sections with progress: all start collapsed
 - Log text shows each species in its player's colour
 
 ## Controls
 
-| Laptop | Phone |
-| --- | --- |
-| Click / drag box to select | Tap a ship to select · long-press then drag to box-select |
-| Right-click to move, attack, seize, settle, board | Tap where to go or what to attack |
-| Space pause · , and . speed · J menu and log | Pause / speed buttons, insignia for the menu |
-| A attack-move · S stop · Q all warships · T superweapon · L Stasis · C beam crew · R rearm · B buoy · M mine · K laser buoy · H home | Ship card buttons and the tool column |
-| Wheel zoom · right-drag or arrows pan | Pinch zoom · drag to pan |
+Laptop or desktop, mouse and keyboard (also listed in Settings → Controls):
+
+- Click / drag a box to select · right-click to move, attack, seize, settle, board
+- Space pause · , and . speed · J or Esc menu and log
+- A attack-move · S stop · Q all warships · F hold fire · T superweapon · L Stasis · C beam crew · R rearm · B buoy · M mine · K laser buoy · H home
+- Shift+1–5 save a group · 1–5 call it up
+- Wheel zoom · right-drag or arrows pan
 
 ## Uploading to GitHub
 
@@ -134,14 +153,17 @@ src/
   game/World.ts          the simulation (no Phaser in here), 2-3 players, teams
   game/ai.ts             bot commander (any species, any side)
   game/Session.ts        shared state: speed, selection, targeting mode
-  scenes/BattleScene.ts  drawing + mouse/touch input
+  scenes/BattleScene.ts  drawing + mouse input
   hud/hud.ts             menus, skirmish setup and the Bridge Console overlay
   hud/menuScene.ts       animated menu background
+  hud/ticker.ts          main menu ticker headlines (SSN, traffic, weather, sport)
+  game/prefs.ts          Settings screen preferences (master volume, text speed, prompts, klaxon, reduce motion)
   campaign/index.ts      campaign flow: opening, archive, galaxy map, briefings, missions, debriefs, saved progress
   campaign/missions.ts   chapter list and the mission scripts (1.01-1.04)
+  campaign/chapter2.ts   chapter 2 mission scripts (2.01-2.05)
   campaign/director.ts   mission runtime: waits, objectives, comms, markers, camera, hero ships, win/fail
   campaign/ui.ts         comms box, portraits, prompts, cinema bars, story scenes, debrief
-  campaign/intro.ts      the episode opening (cold open, titles, cast, episode card)
+  campaign/intro.ts      Chapter N Opening Titles (cold open, titles, cast and ships, episode card), one entry per chapter in TITLES
   campaign/galaxy.ts     galaxy map and the Archive briefing
   campaign/history.ts    "What came before": the cinematic retelling of the two novels
   campaign/archives.ts   the Archives screen: history, cinematics gallery, characters, races and powers, codex, novels
@@ -157,6 +179,7 @@ src/assets/sfx.json      recorded effects as data URLs (red alert, transporter, 
   style.css              the Bridge Console look
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)
 tools/
+  solancy.py             Solancy ship line, the Erebus temple, old UE-Space stations, habitat dome icon
   gen_assets.py          regenerates ships (16 headings), stations, every map, icons into art_build/
   story_art.py           campaign portraits (64x64, 4 frames) and story backdrops (320x180)
   pack_assets.py         packs art_build/*.png into src/assets/art.json

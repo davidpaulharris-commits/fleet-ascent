@@ -5,6 +5,7 @@ import { BattleScene } from './scenes/BattleScene';
 import { Session } from './game/Session';
 import { Hud, type LaunchOpts } from './hud/hud';
 import { audio } from './audio/audio';
+import { prefs } from './game/prefs';
 import { Campaign } from './campaign';
 import { SKIRMISH_MAPS as MAPS, type Difficulty, type GameSetup, type SpeciesId } from './game/data';
 
@@ -17,6 +18,9 @@ const hud = new Hud(document.getElementById('app')!, (g, o) => launch(g, false, 
 const campaign = new Campaign(hud, (g) => launch(g), () => quit());
 hud.onCampaign = () => campaign.open();
 hud.onArchives = () => campaign.openArchives();
+hud.campInfo = (n) => campaign.info(n);
+hud.onContinue = () => { void campaign.continueCampaign(); };
+hud.onSlot = (n, a) => campaign.slot(n, a);
 hud.afterQuit = () => campaign.toMap();
 
 function launch(g: GameSetup, autoplay = false, o: LaunchOpts = {}) {
@@ -72,7 +76,7 @@ function hookSound(s: Session) {
   };
   w.onCondition = (c, viewer) => {
     if (viewer !== s.me) return;
-    if (c === 'red') { audio.play('red'); audio.duck(true, 0.55); setTimeout(() => { if (!document.querySelector('#gmenu:not([hidden])')) audio.duck(false); }, 6000); }
+    if (c === 'red') { if (prefs.get().klaxon) audio.play('red'); audio.duck(true, 0.55); setTimeout(() => { if (!document.querySelector('#gmenu:not([hidden])')) audio.duck(false); }, 6000); }
     else if (c === 'yellow') audio.play('yellow');
     else audio.play('green');
   };

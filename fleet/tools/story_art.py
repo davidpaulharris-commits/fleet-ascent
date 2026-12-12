@@ -508,14 +508,67 @@ def bg_mining():
             a[yy, max(0, xx - w)] = VIOLET[1]
     return Image.fromarray(a)
 
+
+# ------------------------------------------------------------------ chapter 2 additions (v0.13)
+SKIN_BLUE = ramp('0e1a3a', '1e3470', '3456a8', '5a80d0', '8cb0ee')      # Cyrene: pale-blue alien skin
+HAIR_PURP = ramp('1e0830', '42125e', '6e2496', 'a040c8', 'd080f0')
+SSN_JKT = ramp('2a0c1a', '581838', '8a2a58', 'c04a80', 'ec80a8')
+SKIN_DK = ramp('1c100a', '3a2214', '5a3620', '7a4c2e', '9a663e')      # deep brown
+ROBE = ramp('d0d4dc', 'e4e8ee', 'f2f4f8', 'ffffff')
+
+def cyrene(f):
+    """Cyrene Joo Joo Jamoon, SSN reporter: blue skin, purple hair, a little alien (fin-tipped ears, cheek dots)."""
+    cv = Canvas(); background(cv, C('8a2a6a'), C('0a020a'))
+    body(cv, SSN_JKT, SKIN_BLUE)
+    cv.part(mask_poly([(18, 50), (27, 45), (32, 55), (37, 45), (46, 50), (43, 55), (37, 51), (32, 60), (27, 51), (21, 55)]), SSN_JKT, base=0.35)   # lapels
+    cv.px([(x, 58) for x in range(44, 51)] + [(x, 59) for x in range(44, 51)], C('ffcc66'))                    # SSN badge
+    cv.px([(45, 58), (47, 58), (49, 58)], C('1a0a14'))
+    cv.part(mask_ell(16, 57, 2, 2), STEEL, base=0.5); cv.px([(16, 54), (16, 55)], STEEL[3])                   # lapel mic
+    # long purple hair behind the head
+    back = mask_poly([(19, 26), (17, 40), (16, 50), (21, 52), (23, 40), (41, 40), (43, 52), (48, 50), (47, 40), (45, 26)])
+    cv.part(back, HAIR_PURP, base=0.05, k=0.7)
+    face(cv, f, SKIN_BLUE, 'f', ears=False)
+    for ex, s in ((20.5, -1), (43.5, 1)):                                                                       # fin-tipped ears
+        cv.part(mask_poly([(ex, 25), (ex + 4 * s, 20), (ex + 2 * s, 30), (ex, 32)]), SKIN_BLUE, base=0.1, k=0.8)
+    hair = mask_poly([(20, 26), (20, 17), (25, 11), (33, 9), (41, 11), (45, 17), (45, 28), (41, 19), (35, 16), (30, 19), (24, 18), (22, 22)])
+    cv.part(hair, HAIR_PURP, base=0.15)
+    cv.px([(27, 14), (29, 13), (31, 12), (36, 12)], HAIR_PURP[4])
+    std_features(cv, f, SKIN_BLUE, HAIR_PURP[1], C('ffcc66'), mouth_w=5, fem=True, lips=(C('3a0a3a'), C('a04a9a')))
+    cv.px([(24, 32), (25, 33), (40, 32), (39, 33)], C('d8f0ff'))                                               # cheek dots
+    cv.px([(32, 20), (32, 21)], C('ffcc66'))                                                                   # brow jewel
+    cv.outline(OUT); return frame_border(cv.img, C('ffcc66'))
+
+def osei(f):
+    """Ambassador Osei: UESC diplomat, white robe with a blue and gold sash, close-cropped grey hair."""
+    cv = Canvas(); background(cv, C('2a4a9a'), C('040814'))
+    body(cv, ROBE, SKIN_DK, base=0.25)
+    cv.part(mask_poly([(14, 64), (40, 44), (46, 47), (22, 64)]), NAVY, base=0.3)                              # sash
+    for i in range(0, 20, 2): cv.px([(18 + i, 62 - round(i * 0.85))], GOLD[2])
+    cv.part(mask_ell(20, 56, 3, 3), GOLD, base=0.3); cv.px([(20, 56)], C('9db6ff'))                           # Solar Council pin
+    face(cv, f, SKIN_DK, 'f')
+    hair = mask_poly([(21, 25), (21, 18), (25, 13), (32, 11), (39, 13), (43, 18), (43, 25), (40, 19), (32, 17), (24, 19)])
+    cv.part(hair, HAIR_GREY, base=0.2)
+    rng = np.random.default_rng(9)
+    for _ in range(14):
+        x, y = int(rng.integers(22, 43)), int(rng.integers(13, 20))
+        if cv.fig[y, x]: cv.px([(x, y)], HAIR_GREY[0])
+    std_features(cv, f, SKIN_DK, HAIR_GREY[2], C('4a3020'), mouth_w=5, fem=True, lips=(C('2a0e0a'), C('7a4a3a')))
+    cv.px([(26, 34), (38, 34)], SKIN_DK[1])                                                                    # smile lines
+    for x, y in ((21, 31), (43, 31)): cv.px([(x, y)], GOLD[3])                                                # earrings
+    cv.outline(OUT); return frame_border(cv.img, GOLD[2])
+
 STORY_CAST = {'calder': calder, 'hale': hale, 'korrath': korrath, 'kade': kade, 'lyra': lyra, 'talon': talon,
-              'nico': nico, 'virell': virell, 'kora': kora, 'solace': solace}
+              'nico': nico, 'virell': virell, 'kora': kora, 'solace': solace,
+              'cyrene': cyrene, 'osei': osei}
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art_build')
     os.makedirs(out, exist_ok=True)
+    only = [a for a in sys.argv[2:]]   # optional: just these portraits (and no backdrops)
     for name, fn in STORY_CAST.items():
+        if only and name not in only: continue
         Image.fromarray(np.concatenate([fn(i) for i in range(4)], 1)).save(f'{out}/portrait_{name}.png', optimize=True)
+    if only: sys.exit(0)
     bg_bridge().save(f'{out}/bg_bridge.png', optimize=True)
     bg_orbit().save(f'{out}/bg_orbit.png', optimize=True)
     bg_mining().save(f'{out}/bg_mining.png', optimize=True)

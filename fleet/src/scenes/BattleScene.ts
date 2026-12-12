@@ -271,7 +271,7 @@ export class BattleScene extends Phaser.Scene {
     if (s.mode === 'transfer') {
       const tgt = this.pick(x, y, u => u.ship && (u.side === this.me || u.disabled));
       if (tgt && sel.length) issue(sel.filter(u => u.id !== tgt.id).map(u => u.id), { t: 'transfer', id: tgt.id });
-      else w.log('Crew transfer: tap one of our ships, or a derelict.', 'note');
+      else w.log('Crew transfer: click one of our ships, or a derelict.', 'note');
       s.setMode('none'); return;
     }
     if (s.mode === 'rally') {
@@ -554,6 +554,7 @@ export class BattleScene extends Phaser.Scene {
       if (!spr) {
         spr = u.def.role === 'station' ? (META.rot[u.def.sprite] ? this.add.sprite(u.x, u.y, u.def.sprite + '_rot', 0) : this.add.image(u.x, u.y, u.def.sprite)) : this.add.sprite(u.x, u.y, u.def.sprite, 0);
         spr.setDepth(u.def.role === 'station' ? 8 : u.def.role === 'fighter' ? 12 : 10);
+        if (u.def.key === 's_temple') spr.setScale(1.9);   // the Erebus cathedral: far bigger than any station
         this.sprites.set(u.id, spr);
       }
       const live = u.side === this.me || (u.def.role === 'station' ? w.isLive(u.x, u.y) : w.visibleTo(this.me, u));
@@ -803,6 +804,22 @@ export class BattleScene extends Phaser.Scene {
           }
           break;
         }
+        case 'barrier': {
+          // a stasis-style field: a band of shimmering light round (x,y), crossable but it hurts
+          const bw = m.w ?? 40, n = Math.max(48, Math.floor(m.r / 6));
+          f.lineStyle(bw * 2, col, 0.16 + 0.05 * Math.sin(now * 2)); f.strokeCircle(x, y, m.r);
+          f.lineStyle(bw * 0.8, col, 0.14 + 0.06 * Math.sin(now * 3.1)); f.strokeCircle(x, y, m.r);
+          f.lineStyle(2, col, 0.55); f.strokeCircle(x, y, m.r - bw); f.strokeCircle(x, y, m.r + bw);
+          g.lineStyle(1, 0xffffff, 0.6); dashedCircle(g, x, y, m.r - bw + 3, n, now * 0.12); dashedCircle(g, x, y, m.r + bw - 3, n, -now * 0.12);
+          for (let k = 0; k < n * 2; k++) {
+            const a = (k / n / 2) * Math.PI * 2 + now * 0.05, ph = Math.sin(now * 3 + k * 1.7);
+            if (ph < 0.2) continue;
+            const rr = m.r + Math.sin(now * 1.3 + k * 2.3) * bw * 0.8;
+            f.fillStyle(0xffffff, 0.35 * ph); f.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 2, 2);
+            f.fillStyle(col, 0.6 * ph); f.fillRect(Math.round(x + Math.cos(a) * rr) + 2, Math.round(y + Math.sin(a) * rr), 1, 1);
+          }
+          break;
+        }
         case 'warp': {
           const age = w.time - (m.t0 ?? 0);
           if (age > 0.9 || age < 0) break;
@@ -827,6 +844,16 @@ export class BattleScene extends Phaser.Scene {
 
   private navLights(u: Unit) {
     const f = this.fxg, now = this.time.now / 1000, c = this.pc(u.side);
+    if (u.def.key === 's_temple') {   // the cathedral: rings of violet and cyan lights flashing in a slow chant
+      for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + now * (ring ? -0.05 : 0.07), R2 = ring ? 70 : 108;
+        const on = Math.sin(now * 3 + i * 0.8 + ring * 2) > 0.2;
+        const x = Math.round(u.x + Math.cos(a) * R2), y = Math.round(u.y + Math.sin(a) * R2), col = (i + ring) % 2 ? 0xc99cf2 : 0x5fd4e0;
+        f.fillStyle(col, on ? 1 : 0.2); f.fillRect(x - 1, y - 1, 3, 3);
+        if (on && Math.sin(now * 3 + i * 0.8) > 0.92) { f.fillStyle(col, 0.5); f.fillRect(x - 3, y, 7, 1); f.fillRect(x, y - 3, 1, 7); }
+      }
+      return;
+    }
     const n = u.def.key === 'n_post' ? 4 : 6, R = u.def.radius + 2;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + now * 0.08;

@@ -1,4 +1,4 @@
-"""The UESC Steadfast's Aurora-class prototype cruiser: long, sleek, swept wings, a violet Lumen glow along the spine.
+"""The UESC Wildfire (formerly Steadfast)'s Aurora-class prototype cruiser: long, sleek, swept wings, a violet Lumen glow along the spine.
 Adds just this ship (sprite sheet + HUD icon) to art_build/ without re-running the whole generator.
     python3 tools/aurora.py && python3 tools/pack_assets.py
 """

@@ -252,7 +252,7 @@ export class World {
       this.tell(V, `Captain's log: ${this.map.name}. ${foes.join(' and ')} ${foes.length > 1 ? 'fleets have' : 'has a fleet'} in the system. ${me.sp.short} command orders us to hold the line.`, 'info');
       if (friends.length) this.tell(V, `The ${friends.join(' and ')} fight alongside us. Allies share sensor readings.`, 'good');
       this.tell(V, 'Tip: you start with freighters, a light ship and a line ship. Unlock other ships in the Research tab.', 'info');
-      this.tell(V, `Tip: order warships to seize ${this.map.posts[0]?.name ?? 'a trading post'} (select ships, then tap the station) for extra income and a place to rearm.`, 'info');
+      this.tell(V, `Tip: order warships to seize ${this.map.posts[0]?.name ?? 'a trading post'} (select ships, then right-click the station) for extra income and a place to rearm.`, 'info');
     }
     this.computeVis();
   }

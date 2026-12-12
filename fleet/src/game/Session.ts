@@ -15,7 +15,9 @@ export interface NetLink {
 export interface Director { tick(realDt: number): void }
 /** Something the mission wants drawn on the map: a beacon, a scan ring, a highlight round a ship... */
 export interface Mark {
-  id: string; kind: 'beacon' | 'ring' | 'scan' | 'detect' | 'unit' | 'lane' | 'warp';
+  id: string; kind: 'beacon' | 'ring' | 'scan' | 'detect' | 'unit' | 'lane' | 'warp' | 'barrier';
+  /** barrier: half-width of the field band */
+  w?: number;
   x: number; y: number; r: number; col?: number; label?: string; unit?: number; prog?: number; pts?: { x: number; y: number }[]; t0?: number;
 }
 

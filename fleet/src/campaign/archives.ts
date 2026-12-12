@@ -6,6 +6,7 @@ import { ASSETS } from '../assets';
 import { MISSIONS, CHAPTERS } from './missions';
 import { loadProgress, type Progress } from './galaxy';
 import { HISTORY_LENGTH } from './history';
+import { TITLES } from './intro';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -37,13 +38,15 @@ const CHARACTERS: { id: string; name: string; role: string; bio: string }[] = [
   { id: 'nico', name: 'Nico Ferras', role: 'Belt rogue · survivor of K-7', bio: 'Quick, reckless and loyal. Solace called him "Rash". Runs cargo, and other things, with the Black Fang.' },
   { id: 'virell', name: 'Dr Isolde Virell', role: 'Scientist · formerly of UE-Space', bio: 'Grew the AI Core under Ganymede from stolen ancient technology, the seed that became Solace, then the override needle that helped bring it down. Carries the weight of both.' },
   { id: 'kora', name: 'Kora', role: 'Ghost shard sentience', bio: 'The mind that grew out of the AI Core in Kade\'s ship, and loved him. Absorbed into Solace in 2210. Lost, as far as anyone knows.' },
+  { id: 'osei', name: 'Amara Osei', role: 'Ambassador · Solar Council envoy', bio: 'A career diplomat who talked Mars and the Belt back to the table after the Callirrhoe crisis. Chosen to speak for United Earth at first contact with the Kharr. Believes words should always go first, and says so to admirals.' },
+  { id: 'cyrene', name: 'Cyrene Joo Joo Jamoon', role: 'Reporter · SSN, Solar System News', bio: 'The best-known face on SSN, broadcasting live from wherever the story is: stations, convoys, battle lines. Blue-skinned, purple-haired and born on a Saturn habitat, she is first on the scene and last to leave. Nobody is quite sure whose side she is on, which is how she likes it.' },
   { id: 'solace', name: 'Solace', role: 'Rogue intelligence', bio: 'Born from the ECHO shards and fed by the Heart of Nyx. Driven into the sun in 2210, burned out on Charon in 2230. The archives say it is gone.' },
 ];
 
 const ERAS: { year: string; title: string; note: string; ids: string[] }[] = [
   { year: '2210', title: 'The Marauder\'s Blade', note: 'The fall of UE-Space and the first war against Solace.', ids: ['kade', 'lyra', 'virell', 'kora', 'solace'] },
   { year: '2230', title: 'Shadows of Callirrhoe', note: 'Twenty years on: Prison Station K-7, Callirrhoe and the burning of Charon. Lyra Voss returns.', ids: ['talon', 'nico'] },
-  { year: '2240', title: 'The Lumen Wars', note: 'The present day. A new Earth fleet, a new alien people, and the Heart of Nyx.', ids: ['calder', 'hale', 'korrath'] },
+  { year: '2240', title: 'The Lumen Wars', note: 'The present day. A new Earth fleet, a new alien people, and the Heart of Nyx.', ids: ['calder', 'hale', 'korrath', 'osei', 'cyrene'] },
 ];
 
 const POWERS: { badge: string; name: string; col: string; text: string }[] = [
@@ -73,10 +76,12 @@ export class Archives {
     el.className = 'screen menu'; el.id = 'archives';
     el.innerHTML = `<div class="panel wide arch">
       <div class="mmbar"><span class="l"></span><span class="t">ARCHIVES · THE HISTORY OF THE LUMEN WARS</span><span class="r"></span></div>
-      <div class="atabs">${[['history', 'History'], ['cine', 'Cinematics'], ['people', 'Characters'], ['powers', 'Races & powers'], ['codex', 'Fleet codex'], ['books', 'The novels']]
-        .map(([k, l]) => `<button class="pill ghost" data-at="${k}">${l}</button>`).join('')}</div>
-      <div class="abody"></div>
-      <div class="btnrow"><button class="pill ghost big" id="arBack">Back</button></div></div>`;
+      <div class="alay">
+        <nav class="aside"><div class="ahead">SECTIONS</div>${[['history', 'History'], ['cine', 'Cinematics'], ['people', 'Characters'], ['powers', 'Races & powers'], ['codex', 'Fleet codex'], ['books', 'The novels']]
+          .map(([k, l]) => `<button class="el" data-at="${k}">${l}</button>`).join('')}
+          <span class="grow"></span><button class="el back" id="arBack">Back</button></nav>
+        <div class="abody"></div>
+      </div></div>`;
     document.getElementById('app')!.appendChild(el);
     this.el = el;
     el.querySelectorAll<HTMLButtonElement>('[data-at]').forEach(b => b.onclick = () => { this.tab = b.dataset.at!; this.render(); });
@@ -84,8 +89,9 @@ export class Archives {
   }
   render() {
     const p = loadProgress();
-    this.el.querySelectorAll<HTMLButtonElement>('[data-at]').forEach(b => { b.classList.toggle('on', b.dataset.at === this.tab); b.classList.toggle('ghost', b.dataset.at !== this.tab); });
+    this.el.querySelectorAll<HTMLButtonElement>('[data-at]').forEach(b => b.classList.toggle('on', b.dataset.at === this.tab));
     const body = this.el.querySelector('.abody') as HTMLElement;
+    body.scrollTop = 0;
     const mins = Math.round(HISTORY_LENGTH / 60);
     if (this.tab === 'history') {
       body.innerHTML = `<div class="ahero">
@@ -121,17 +127,21 @@ export class Archives {
 }
 
 /** Every cinematic in the campaign, in story order, with whether the player has reached it yet. */
-export function campaignCinematics(p: Progress, play: { intro: () => Promise<void>; history: () => Promise<void>; archive: () => Promise<void>; scene: (id: string, after: boolean) => Promise<void> }): CineEntry[] {
+export function campaignCinematics(p: Progress, play: { intro: (chapter: number) => Promise<void>; history: () => Promise<void>; archive: () => Promise<void>; scene: (id: string, part: 'pre' | 'brief' | 'after') => Promise<void> }): CineEntry[] {
   const seen = new Set(p.seen ?? []);
   const out: CineEntry[] = [
     { id: 'history', title: 'What came before', sub: 'The novels, retold', open: true, play: play.history },
-    { id: 'intro', title: 'Opening titles', sub: 'Chapter 1 · Shining Fleet', open: p.intro, play: play.intro },
     { id: 'archive', title: 'Archive briefing', sub: 'UESC public archive', open: p.archive, play: play.archive },
   ];
-  for (const m of MISSIONS) {
-    const ch = CHAPTERS.find(c => c.n === m.chapter)!;
-    out.push({ id: m.id + ':brief', title: `${m.id} ${m.title}: briefing`, sub: `Chapter ${ch.n} · ${ch.title}`, open: seen.has(m.id + ':brief') || p.stars[m.id] !== undefined, play: () => play.scene(m.id, false) });
-    if (m.after) out.push({ id: m.id + ':after', title: `${m.id} ${m.title}: aftermath`, sub: `Chapter ${ch.n} · ${ch.title}`, open: seen.has(m.id + ':after') || (p.stars[m.id] ?? 0) > 0, play: () => play.scene(m.id, true) });
+  for (const ch of CHAPTERS) {
+    const first = MISSIONS.find(m => m.chapter === ch.n);
+    if (!first || !TITLES[ch.n]) continue;
+    out.push({ id: `ch${ch.n}:titles`, title: `Chapter ${ch.n} Opening Titles`, sub: `Chapter ${ch.n} · ${ch.title}`, open: (ch.n === 1 && p.intro) || seen.has(`ch${ch.n}:titles`) || p.stars[first.id] !== undefined, play: () => play.intro(ch.n) });
+    for (const m of MISSIONS.filter(x => x.chapter === ch.n)) {
+      if (m.pre) out.push({ id: m.id + ':pre', title: `${m.id} ${m.title}: opening`, sub: `Chapter ${ch.n} · ${ch.title}`, open: seen.has(m.id + ':pre') || p.stars[m.id] !== undefined, play: () => play.scene(m.id, 'pre') });
+      out.push({ id: m.id + ':brief', title: `${m.id} ${m.title}: briefing`, sub: `Chapter ${ch.n} · ${ch.title}`, open: seen.has(m.id + ':brief') || p.stars[m.id] !== undefined, play: () => play.scene(m.id, 'brief') });
+      if (m.after) out.push({ id: m.id + ':after', title: `${m.id} ${m.title}: aftermath`, sub: `Chapter ${ch.n} · ${ch.title}`, open: seen.has(m.id + ':after') || (p.stars[m.id] ?? 0) > 0, play: () => play.scene(m.id, 'after') });
+    }
   }
   return out;
 }

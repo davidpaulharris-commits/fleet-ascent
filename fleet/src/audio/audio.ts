@@ -6,6 +6,7 @@
 export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
+import { prefs } from '../game/prefs';
 import SFX_JSON from '../assets/sfx.json';
 const SFX = SFX_JSON as Record<string, string>;   // recorded effects, packed as data URLs (tools/pack_sfx.py)
 const TRACKS = { menu: ['music/menu.mp3'], nyx: ['music/nyx.mp3'], cine_uesc: ['music/cine_uesc.mp3'], cine_kharr: ['music/cine_kharr.mp3'], history: ['music/history.mp3'],
@@ -52,6 +53,7 @@ class AudioSys {
   get nowPlaying() { return this.live ? { track: this.live.track, t: this.live.el.currentTime, paused: this.live.el.paused } : null; }
 
   constructor() {
+    prefs.on(() => this.applySettings());
     try { const s = JSON.parse(localStorage.getItem('fa-sound') || 'null'); if (s) this.settings = { ...this.settings, ...s }; } catch { /* storage may be unavailable */ }
     const go = () => this.unlock();
     window.addEventListener('pointerdown', go, { capture: true });
@@ -119,7 +121,7 @@ class AudioSys {
   }
   private applySettings() {
     if (!this.ctx) return;
-    const t = this.ctx.currentTime, m = this.settings.muted ? 0 : 1;
+    const t = this.ctx.currentTime, m = this.settings.muted ? 0 : prefs.get().master;
     this.musicBus.gain.setTargetAtTime(this.settings.music * this.settings.music * m, t, 0.05);
     this.sfxBus.gain.setTargetAtTime(this.settings.sfx * m * 0.9, t, 0.05);
   }

@@ -26,15 +26,119 @@ export const SYSTEMS: StarSystem[] = [
   { id: 'deep', name: 'Beyond', charted: false, places: [] },
 ];
 
+
+// ------------------------------------------------------------------ 16-bit pixel planets
+// Each place is drawn once into a tiny canvas (1.5 pixels per map unit), shaded with a 4-step palette and
+// ordered dithering, then scaled up without smoothing: chunky pixels at any zoom, crisp labels on top.
+const PX = 1.5;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.5);
+const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const hash = (x: number, y: number, s: number) => { const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); };
+const vnoise = (x: number, y: number, s: number) => {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+};
+const sprites = new Map<string, HTMLCanvasElement>();
+function planetSprite(p: Place): HTMLCanvasElement {
+  const have = sprites.get(p.id); if (have) return have;
+  const R = Math.max(3, Math.round(p.r * PX)), ringW = p.ring || p.id === 'neptune' ? Math.round(R * 2.1) : R + 1;
+  const W = ringW * 2 + 2, H = R * 2 + 4;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d')!, img = g.createImageData(W, H), d = img.data;
+  const cx = W / 2, cy = H / 2, base = hex(p.col), dark = mix(base, [4, 6, 18], 0.72), lite = mix(base, [255, 255, 240], 0.35);
+  const ramp = [mix(dark, [0, 0, 0], 0.3), dark, base, lite];
+  const put = (x: number, y: number, c: number[], a = 255) => { const i = (y * W + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = a; };
+  const ringPx = (front: boolean) => {
+    if (!(p.ring || p.id === 'neptune')) return;
+    const rc = p.id === 'neptune' ? [120, 160, 220] : [200, 180, 120];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = x + 0.5 - cx, dy = (y + 0.5 - cy) * 3.2 + dx * 0.55, rr = Math.hypot(dx, dy) / R;
+      if (rr < 1.35 || rr > (p.id === 'neptune' ? 1.55 : 2.0)) continue;
+      const behind = dy < 0, onDisc = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < R;
+      if (front === behind || (behind && onDisc)) continue;
+      if (p.id === 'neptune' && (x + y) % 2) continue;   // a faint, dithered ring
+      put(x, y, rr > 1.7 ? mix(rc, [0, 0, 0], 0.35) : rc, p.id === 'neptune' ? 150 : 230);
+    }
+  };
+  ringPx(false);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const nx = (x + 0.5 - cx) / R, ny = (y + 0.5 - cy) / R, r2 = nx * nx + ny * ny;
+    if (r2 > 1) continue;
+    const nz = Math.sqrt(1 - r2);
+    let l = Math.max(0, -nx * 0.78 - ny * 0.18 + nz * 0.6) * 1.05 + 0.05;   // the sun is off to the left
+    let c = base;
+    const lat = ny, lon = nx / (nz + 0.4);
+    if (p.id === 'earth') {
+      const n = vnoise(lon * 2.2 + 3, lat * 2.6, 7) * 0.7 + vnoise(lon * 5, lat * 5, 9) * 0.3;
+      c = Math.abs(lat) > 0.82 ? [235, 240, 250] : n > 0.56 ? [80, 150, 70] : [40, 90, 200];
+      if (vnoise(lon * 4 + 9, lat * 7, 4) > 0.72) c = [240, 244, 250];
+    } else if (p.id === 'mars') {
+      c = vnoise(lon * 3, lat * 3, 5) > 0.55 ? [150, 60, 30] : base;
+      if (Math.abs(lat) > 0.85) c = [240, 225, 215];
+    } else if (p.id === 'jupiter' || p.id === 'saturn' || p.id === 'venus' || p.id === 'uranus' || p.id === 'neptune') {
+      const amp = p.id === 'jupiter' ? 0.35 : p.id === 'venus' ? 0.12 : 0.2;
+      const band = Math.sin(lat * (p.id === 'jupiter' ? 11 : 8) + vnoise(lon * 2, lat * 4, 3) * 1.4);
+      c = band > 0 ? mix(base, [255, 245, 225], amp * band) : mix(base, [40, 20, 10], -amp * band);
+      if (p.id === 'neptune') c = band > 0 ? mix([40, 70, 190], [120, 160, 240], band * 0.5) : mix([40, 70, 190], [10, 20, 80], -band * 0.6);
+      if (p.id === 'jupiter' && Math.hypot(nx - 0.25, (ny - 0.3) * 2) < 0.22) c = [200, 90, 60];
+    } else {
+      c = vnoise(lon * 4, lat * 4, p.r) > 0.6 ? mix(base, [0, 0, 0], 0.25) : base;
+    }
+    l += BAYER[(y % 4) * 4 + (x % 4)] * 0.35;
+    const step = Math.max(0, Math.min(3, Math.floor(l * 3.2)));
+    const shade = [mix(c, [2, 3, 12], 0.78), mix(c, [2, 3, 12], 0.45), c, mix(c, [255, 255, 240], 0.25)][step];
+    put(x, y, r2 > 0.86 && step > 1 ? mix(shade, ramp[1], 0.3) : shade);
+  }
+  ringPx(true);
+  g.putImageData(img, 0, 0);
+  sprites.set(p.id, cv);
+  return cv;
+}
+function sunSprite(R: number): HTMLCanvasElement {
+  const key = 'sun' + R, have = sprites.get(key); if (have) return have;
+  const G = R * 3, W = G * 2, cv = document.createElement('canvas'); cv.width = W; cv.height = W;
+  const g = cv.getContext('2d')!, img = g.createImageData(W, W), d = img.data;
+  const ramp = [[255, 250, 210], [255, 220, 120], [255, 170, 60], [230, 110, 30], [150, 50, 20]];
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const r = Math.hypot(x + 0.5 - G, y + 0.5 - G) / R, th = BAYER[(y % 4) * 4 + (x % 4)];
+    let c: number[] | null = null, a = 255;
+    if (r < 1) c = ramp[Math.min(2, Math.floor((r + th * 0.3) * 2.6))];
+    else if (r < 3) { const k = (r - 1) / 2 + th * 0.25; if (k < 0.85) { c = ramp[Math.min(4, 2 + Math.floor(k * 3))]; a = Math.round(200 * (1 - k)); if ((x + y) % 2 && k > 0.4) continue; } }
+    if (!c) continue;
+    const i = (y * W + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = a;
+  }
+  g.putImageData(img, 0, 0); sprites.set(key, cv); return cv;
+}
+
 // ------------------------------------------------------------------ progress
-export interface Progress { stars: Record<string, number>; intro: boolean; archive: boolean; last?: string; seen?: string[] }
+export interface Progress { stars: Record<string, number>; intro: boolean; archive: boolean; last?: string; seen?: string[]; name?: string; time?: number; saved?: number }
+// Three save slots: 'fa-campaign-1..3', with the active one in 'fa-slot'. A save from before slots becomes slot 1.
+export const SLOTS = 3;
+const slotKey = (n: number) => `fa-campaign-${n}`;
+export function activeSlot(): number {
+  try {
+    const old = localStorage.getItem('fa-campaign');
+    if (old && !localStorage.getItem(slotKey(1))) { localStorage.setItem(slotKey(1), old); localStorage.removeItem('fa-campaign'); }
+    const n = Number(localStorage.getItem('fa-slot') || 1); return n >= 1 && n <= SLOTS ? n : 1;
+  } catch { return 1; }
+}
+export function setSlot(n: number) { try { localStorage.setItem('fa-slot', String(n)); } catch { /* no storage */ } }
+export function readSlot(n: number): Progress | null {
+  activeSlot();
+  try { const p = JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); if (p && p.stars) return p; } catch { /* no storage */ }
+  return null;
+}
+export function clearSlot(n: number) { try { localStorage.removeItem(slotKey(n)); } catch { /* no storage */ } }
 /** Remember a cinematic as seen, so the Archives gallery unlocks it. */
 export function markSeen(id: string) { const p = loadProgress(); p.seen = [...new Set([...(p.seen ?? []), id])]; saveProgress(p); }
 export function loadProgress(): Progress {
-  try { const p = JSON.parse(localStorage.getItem('fa-campaign') || 'null'); if (p && p.stars) return p; } catch { /* no storage */ }
-  return { stars: {}, intro: false, archive: false };
+  return readSlot(activeSlot()) ?? { stars: {}, intro: false, archive: false };
 }
-export function saveProgress(p: Progress) { try { localStorage.setItem('fa-campaign', JSON.stringify(p)); } catch { /* no storage */ } }
+export function saveProgress(p: Progress) { p.saved = Date.now(); try { localStorage.setItem(slotKey(activeSlot()), JSON.stringify(p)); } catch { /* no storage */ } }
+/** The next mission to play in a save: the first unlocked one without stars. */
+export function nextMission(p: Progress): MissionDef { return MISSIONS.find(m => unlocked(p, m) && !p.stars[m.id]) ?? MISSIONS.find(m => m.id === p.last) ?? MISSIONS[0]; }
 export const unlocked = (p: Progress, m: MissionDef) => { const i = MISSIONS.indexOf(m); return i <= 0 || (p.stars[MISSIONS[i - 1].id] ?? 0) > 0; };
 
 // ------------------------------------------------------------------ galaxy map screen
@@ -50,7 +154,8 @@ export class GalaxyMap {
   onLaunch: (m: MissionDef) => void = () => {};
   onBack: () => void = () => {};
   onArchive: () => void = () => {};
-  onIntro: () => void = () => {};
+  onIntro: (chapter: number) => void = () => {};
+  private openChs = new Set<number>();
 
   constructor() {
     const el = document.createElement('div');
@@ -59,14 +164,14 @@ export class GalaxyMap {
       <div class="gzoom"><button class="pill ghost" id="gmIn" title="Zoom in">+</button><button class="pill ghost" id="gmOut" title="Zoom out">−</button><button class="pill ghost" id="gmFit" title="Whole system">Fit</button></div>
       <div class="ghead"><span class="gt">GALAXY MAP · SOL SYSTEM · 2240</span><span class="sys">${SYSTEMS.map(s => `<button class="pill ${s.charted ? 'on' : 'ghost'}" ${s.charted ? '' : 'disabled'}>${s.charted ? s.name.toUpperCase() : 'UNCHARTED'}</button>`).join('')}</span></div>
       <div class="side"><div id="gmCard"></div><div id="gmChapters"></div>
-      <div class="foot"><button class="pill blue" id="gmArchive">Archive briefing</button><button class="pill tan" id="gmIntro">Watch the opening</button><button class="pill ghost" id="gmBack">Main menu</button></div></div></div>`;
+      <div class="foot"><button class="pill blue" id="gmArchive">Archive briefing</button><button class="pill tan" id="gmIntro">Opening titles</button><button class="pill ghost" id="gmBack">Main menu</button></div></div></div>`;
     document.getElementById('app')!.appendChild(el);
     this.el = el;
     this.cv = el.querySelector('canvas')!; this.g = this.cv.getContext('2d')!;
     for (let i = 0; i < 260; i++) this.stars.push({ x: Math.random(), y: Math.random(), b: Math.random() });
     (el.querySelector('#gmBack') as HTMLButtonElement).onclick = () => this.onBack();
     (el.querySelector('#gmArchive') as HTMLButtonElement).onclick = () => this.onArchive();
-    (el.querySelector('#gmIntro') as HTMLButtonElement).onclick = () => this.onIntro();
+    (el.querySelector('#gmIntro') as HTMLButtonElement).onclick = () => this.onIntro(this.sel?.chapter ?? 1);
     // click a mission marker to select it; wheel or pinch to zoom, drag to pan, double-click to zoom in there
     const pts = new Map<number, { x: number; y: number }>();
     let moved = 0, pinch = 0;
@@ -105,7 +210,8 @@ export class GalaxyMap {
   }
   open() {
     this.prog = loadProgress();
-    const next = MISSIONS.find(m => unlocked(this.prog, m) && !this.prog.stars[m.id]) ?? MISSIONS.find(m => m.id === this.prog.last) ?? MISSIONS[0];
+    const next = nextMission(this.prog);
+    this.openChs = new Set([next.chapter]);   // only the current chapter starts open
     this.select(next);
     cancelAnimationFrame(this.raf); this.last = performance.now();
     const loop = (now: number) => {
@@ -116,16 +222,21 @@ export class GalaxyMap {
     requestAnimationFrame(() => { this.raf = requestAnimationFrame(loop); });
   }
   select(m: MissionDef) {
+    if (this.sel !== m) this.openChs.add(m.chapter);
     this.sel = m;
     const p = this.prog;
     const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
     this.el.querySelector('#gmChapters')!.innerHTML = CHAPTERS.map(c => {
       const ms = MISSIONS.filter(x => x.chapter === c.n);
-      const open = ms.length > 0;
-      return `<div class="ch ${open ? 'open' : 'locked'}"><div class="cn">CHAPTER ${c.n} · ${esc(c.side.toUpperCase())}</div><div class="ct">${esc(c.title)}</div>
-        ${open ? `<div class="ms">${ms.map(x => `<button class="mi ${x === m ? 'on' : ''}" data-m="${x.id}" ${unlocked(p, x) ? '' : 'disabled'}><span class="n">${x.id}</span>${esc(x.title)}<span class="st">${unlocked(p, x) ? stars(p.stars[x.id] ?? 0) : 'LOCKED'}</span></button>`).join('')}</div>` : `<div class="cn" style="color:#6a6276">${c.n === 3 ? 'Coming next' : 'Locked'}</div>`}</div>`;
+      const open = ms.length > 0, exp = open && this.openChs.has(c.n), got = ms.filter(x => (p.stars[x.id] ?? 0) > 0).length;
+      return `<div class="ch ${open ? 'open' : 'locked'} ${exp ? 'exp' : 'shut'}"><button class="chh" ${open ? `data-ch="${c.n}"` : 'disabled'}><span class="cn">${open ? (exp ? '▾' : '▸') : '·'} CHAPTER ${c.n} · ${esc(c.side.toUpperCase())}</span><span class="ct">${esc(c.title)}</span>${open ? `<span class="cc">${got}/${ms.length}</span>` : ''}</button>
+        ${exp ? `<div class="ms">${ms.map(x => `<button class="mi ${x === m ? 'on' : ''}" data-m="${x.id}" ${unlocked(p, x) ? '' : 'disabled'}><span class="n">${x.id}</span>${esc(x.title)}<span class="st">${unlocked(p, x) ? stars(p.stars[x.id] ?? 0) : 'LOCKED'}</span></button>`).join('')}</div>` : open ? '' : `<div class="cn" style="color:#6a6276;padding-left:18px">${c.n === 3 ? 'Coming next' : 'Locked'}</div>`}</div>`;
     }).join('');
     this.el.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { const x = MISSIONS.find(y => y.id === b.dataset.m)!; this.select(x); });
+    this.el.querySelectorAll<HTMLButtonElement>('[data-ch]').forEach(b => b.onclick = () => {
+      const n = +b.dataset.ch!; if (this.openChs.has(n)) this.openChs.delete(n); else this.openChs.add(n);
+      audio.play('click'); this.select(this.sel ?? m);
+    });
     const pl = SYSTEMS[0].places.find(x => x.id === m.place)!;
     const can = unlocked(p, m);
     this.el.querySelector('#gmCard')!.innerHTML = `<div class="card"><div class="loc">CHAPTER ${m.chapter} · EPISODE ${MISSIONS.filter(x => x.chapter === m.chapter).indexOf(m) + 1}</div><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${esc(pl.name.toUpperCase())} · ${esc(pl.note)}</div>
@@ -172,10 +283,7 @@ export class GalaxyMap {
     world();
     // the sun, half off the left edge
     const sx = -bw * 0.02, sy = bh * 0.56, span = bw * 1.0;
-    const grd = g.createRadialGradient(sx, sy, 2, sx, sy, bh * 0.4);
-    grd.addColorStop(0, 'rgba(255,230,160,0.9)'); grd.addColorStop(0.2, 'rgba(255,170,60,0.35)'); grd.addColorStop(1, 'rgba(255,120,0,0)');
-    g.fillStyle = grd; g.fillRect(sx - bh * 0.4, sy - bh * 0.4, bh * 0.8, bh * 0.8);
-    g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(sx, sy, bh * 0.08, 0, Math.PI * 2); g.fill();
+    { const sr = Math.round(bh * 0.08 / 2), sp = sunSprite(sr), sc = 2; g.drawImage(sp, sx - sp.width * sc / 2, sy - sp.height * sc / 2, sp.width * sc, sp.height * sc); }
     const pos = (p: Place): { x: number; y: number } => {
       if (p.moon) { const h = SYSTEMS[0].places.find(q => q.id === p.moon)!, b = pos(h); return { x: b.x + h.r + 5, y: b.y + h.r + 4 }; }
       return { x: sx + Math.cos(p.ang) * p.orbit * span, y: sy + Math.sin(p.ang) * p.orbit * span };
@@ -185,6 +293,7 @@ export class GalaxyMap {
       g.fillStyle = 'rgba(2,3,10,0.85)'; g.fillText(txt, x + 0.6, y + 0.6);
       g.fillStyle = col; g.fillText(txt, x, y); world();
     };
+    const drawPlanet = (p: Place, x: number, y: number) => { const sp = planetSprite(p); g.imageSmoothingEnabled = false; g.drawImage(sp, x - sp.width / PX / 2, y - sp.height / PX / 2, sp.width / PX, sp.height / PX); };
     const fs = Math.round(13 + Math.min(5, (z - 1) * 1.5));   // labels grow a little as you zoom in
     this.nodes = [];
     const ch2 = MISSIONS.some(m => m.chapter === 2 && unlocked(this.prog, m));
@@ -197,7 +306,7 @@ export class GalaxyMap {
           g.fillStyle = '#2a5058'; for (let i = 0; i < 14; i++) { const k = i / 14; if (i % 2) g.fillRect(nx.x + (x - nx.x) * k, nx.y + (y - nx.y) * k, u, u); }
         }
         if (p.beyond && !ch2) continue;
-        g.fillStyle = p.col; g.beginPath(); g.arc(x, y, p.r, 0, Math.PI * 2); g.fill();
+        drawPlanet(p, x, y);
         if (p.beyond) { const pu = 0.5 + 0.5 * Math.sin(this.t * 1.6); g.strokeStyle = `rgba(95,212,224,${0.25 + pu * 0.4})`; g.lineWidth = u; g.beginPath(); g.arc(x, y, p.r + (3 + pu * 2) * u, 0, Math.PI * 2); g.stroke(); }
         if (p.beyond || z > 1.6) { const L = S(x, y + p.r); label(p.beyond ? 'EREBUS HOLLOW · BEYOND' : p.name.toUpperCase(), L.x, L.y + fs, fs - 2, p.beyond ? '#5fd4e0' : '#8890a8', p.beyond ? 'right' : 'center'); }
         continue;
@@ -211,14 +320,7 @@ export class GalaxyMap {
         g.fillRect(x, y, u, u);
       }
       const { x, y } = pos(p);
-      if (p.ring) { g.strokeStyle = '#a89868'; g.lineWidth = u; g.beginPath(); g.ellipse(x, y, p.r * 1.9, p.r * 0.6, -0.3, 0, Math.PI * 2); g.stroke(); }
-      g.fillStyle = p.col; g.beginPath(); g.arc(x, y, p.r, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + p.r * 0.35, y, p.r * 0.85, -Math.PI / 2, Math.PI / 2); g.fill();
-      if (z > 2.2) {   // close up: a little surface banding so planets read as worlds
-        g.save(); g.beginPath(); g.arc(x, y, p.r, 0, Math.PI * 2); g.clip();
-        g.fillStyle = 'rgba(255,255,255,0.08)'; for (let b = -2; b <= 2; b++) g.fillRect(x - p.r, y + b * p.r * 0.38, p.r * 2, p.r * 0.12);
-        g.restore();
-      }
+      drawPlanet(p, x, y);
       if (p.id === 'nyx') { const pu = 0.5 + 0.5 * Math.sin(this.t * 2); g.strokeStyle = `rgba(201,156,242,${0.3 + pu * 0.5})`; g.lineWidth = u; g.beginPath(); g.arc(x, y, p.r + (3 + pu * 3) * u, 0, Math.PI * 2); g.stroke(); }
       const L = S(x, y + p.r);
       label(p.id === 'nyx' && !ch2 ? 'NYX POINT ?' : p.name.toUpperCase(), L.x, L.y + fs, fs, p.id === 'nyx' ? '#c99cf2' : '#aab4d8', 'center');
@@ -301,7 +403,7 @@ export function playArchive(): Promise<void> {
       pan.classList.remove('in'); void pan.offsetWidth; pan.classList.add('in');
       pan.innerHTML = `<div class="ph"><img src="${ASSETS.badge_uesc}" alt="">UESC INFORMATION OFFICE · ${esc(p.ref)}<span class="yr">${esc(p.year)}</span></div>
         <div class="pt">${esc(p.title)}</div>${pic(p.pic)}<div class="tx"></div>
-        <div class="nav"><span>${i + 1} / ${PANELS.length}</span><span>${i === PANELS.length - 1 ? 'tap to begin' : 'tap to continue'}</span></div>`;
+        <div class="nav"><span>${i + 1} / ${PANELS.length}</span><span>${i === PANELS.length - 1 ? 'click to begin' : 'click to continue'}</span></div>`;
       txEl = pan.querySelector('.tx'); full = p.text; typed = 0;
       audio.play('ready', 0.5);
     };

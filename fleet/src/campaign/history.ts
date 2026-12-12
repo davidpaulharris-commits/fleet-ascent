@@ -46,7 +46,7 @@ export function playHistory(): Promise<void> {
     let el = document.getElementById('history');
     if (!el) {
       el = document.createElement('div'); el.id = 'history';
-      el.innerHTML = `<canvas></canvas><button class="pill ghost skip">Skip</button><div class="tap">tap to skip ahead</div>`;
+      el.innerHTML = `<canvas></canvas><button class="pill ghost skip">Skip</button><div class="tap">click to skip ahead</div>`;
       document.body.appendChild(el);
     }
     const root = el;

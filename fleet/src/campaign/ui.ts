@@ -1,6 +1,7 @@
 // Campaign screens and overlays: animated comms portraits, the in-mission comms box, objectives, tutorial prompts,
 // cinema bars, visual-novel story scenes and the debrief. Plain DOM over the game, styled in campaign.css.
-import { ASSETS } from '../assets';
+import { prefs } from '../game/prefs';
+import { ASSETS, META } from '../assets';
 import { audio, type MusicKind } from '../audio/audio';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
@@ -24,18 +25,24 @@ export const CAST: Record<string, Speaker> = {
   olympus: { name: 'Olympus Control', title: 'Earth orbit', tone: 'uesc', static: 'OLYMPUS' },
   convoy: { name: 'Convoy lead', title: 'Lumen freighter Dawnward', tone: 'civil', static: 'AUDIO ONLY' },
   unknown: { name: '??????', title: 'unknown contact', tone: 'unknown', static: '- - -' },
-  osei: { name: 'Ambassador Osei', title: 'UESC Concord', tone: 'uesc', static: 'AUDIO ONLY' },
+  osei: { name: 'Ambassador Osei', title: 'UESC Concord', port: 'portrait_osei', tone: 'uesc' },
+  cyrene: { name: 'Cyrene Joo Joo Jamoon', title: 'SSN · Solar System News', port: 'portrait_cyrene', tone: 'civil' },
+  liner: { name: 'Starlit Meridian', title: 'cruise liner', tone: 'civil', static: 'MAYDAY' },
+  pirate: { name: 'Red Dust pirates', title: 'no registry', tone: 'raider', static: 'NO ID' },
   kofficer: { name: 'Kharr first officer', title: 'Thane Korrath\'s fleet', tone: 'raider', static: 'KHARR' },
   kharr: { name: 'Kharr patrol', title: 'Kharr Dominion', tone: 'raider', static: 'KHARR' },
   governor: { name: 'Governor', title: 'Proteus Colony', tone: 'civil', static: 'AUDIO ONLY' },
   cantor: { name: 'The Cantor', title: 'the Solancy', tone: 'unknown', static: 'SHARD-LIGHT' },
-  helm: { name: 'Helm', title: 'UESC Steadfast', tone: 'uesc', static: 'INTERNAL' },
-  steng: { name: 'Engineering', title: 'UESC Steadfast', tone: 'uesc', static: 'INTERNAL' },
-  steadfast: { name: 'UESC Steadfast', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
+  helm: { name: 'Helm', title: 'UESC Wildfire', tone: 'uesc', static: 'INTERNAL' },
+  steng: { name: 'Engineering', title: 'UESC Wildfire', tone: 'uesc', static: 'INTERNAL' },
+  wildfire: { name: 'UESC Wildfire', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
   deepwatch: { name: 'Station computer', title: 'Deepwatch Station', tone: 'uesc', static: 'TELEMETRY' },
-  log: { name: 'Weapons log', title: 'UESC Steadfast', tone: 'unknown', static: 'LOG' },
+  log: { name: 'Weapons log', title: 'UESC Wildfire', tone: 'unknown', static: 'LOG' },
   broadcast: { name: 'UESC News', title: 'all channels', tone: 'uesc', static: 'BROADCAST' },
 };
+
+/** Calder's speaker box names the ship he commands in the mission being played (data-driven: MissionDef.ship). */
+export function setCommandShip(ship?: string) { CAST.calder.title = ship ?? 'UESC Resolute'; }
 
 /** An animated portrait (64x64 sheet with 4 frames: idle, blink, talk, open), drawn as a CSS sprite. */
 export class Portrait {
@@ -72,7 +79,7 @@ class Typer {
   finish() { this.shown = this.text.length; this.el.textContent = this.text; this.done = true; }
   tick(dt: number) {
     if (this.done) return;
-    this.shown = Math.min(this.text.length, this.shown + dt * this.cps);
+    this.shown = Math.min(this.text.length, this.shown + dt * this.cps * prefs.get().textSpeed);
     this.el.textContent = this.text.slice(0, Math.floor(this.shown));
     if (this.shown >= this.text.length) this.done = true;
   }
@@ -144,16 +151,17 @@ export class MissionUI {
       this.typer.start(this.cur.text);
       this.holdLeft = this.cur.hold;
       audio.play('ready', 0.35);
+      if (prefs.get().duckComms) audio.duck(true, 0.6);
     }
     if (this.cur) {
       this.typer.tick(dt);
       this.port.talking = !this.typer.done;
-      this.cMore.textContent = this.typer.done ? 'tap to continue' : '';
+      this.cMore.textContent = this.typer.done ? 'click to continue' : '';
       if (this.typer.done) {
         this.holdLeft -= dt;
         if (this.holdLeft <= 0) {
           const l = this.cur; this.cur = null; l.res();
-          if (!this.queue.length) this.comms.classList.remove('show');
+          if (!this.queue.length) { this.comms.classList.remove('show'); if (prefs.get().duckComms) audio.duck(false); }
         }
       }
     }
@@ -171,7 +179,7 @@ export class MissionUI {
 
   /** A tutorial prompt at the top of the view. Text may use <kbd>…</kbd>. Optionally highlight a HUD element. */
   prompt(html: string | null, hlSelector?: string) {
-    if (!html) { this.promptEl.classList.remove('show'); this.highlight(null); return; }
+    if (!html || !prefs.get().prompts) { this.promptEl.classList.remove('show'); this.highlight(null); return; }
     $('.t', this.promptEl).innerHTML = html;
     this.promptEl.classList.remove('show'); void this.promptEl.offsetWidth; this.promptEl.classList.add('show');
     this.highlight(hlSelector ?? null);
@@ -195,7 +203,8 @@ export class MissionUI {
 
 // ------------------------------------------------------------------ story scenes
 export interface StoryLine { who: string; text: string }
-export interface Scene { bg: 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon'; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind }
+export type Backdrop = 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle';
+export interface Scene { bg: Backdrop; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind }
 
 let bgImgs: Record<string, HTMLImageElement> = {};
 function bgImage(k: string) {
@@ -207,6 +216,7 @@ function bgImage(k: string) {
 export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: number) {
   g.imageSmoothingEnabled = false;
   if (bg === 'hollow' || bg === 'k7' || bg === 'charon') { drawSolancy(g, bg, t); return; }
+  if (bg === 'ssn' || bg === 'neptune' || bg === 'shuttle') { drawNews(g, bg, t); return; }
   if (bg === 'hold' || bg === 'stars') {
     g.fillStyle = '#030308'; g.fillRect(0, 0, 320, 180);
     for (let i = 0; i < 90; i++) {
@@ -296,6 +306,74 @@ function drawSolancy(g: CanvasRenderingContext2D, bg: 'hollow' | 'k7' | 'charon'
   }
   g.fillStyle = '#1a0c08'; g.fillRect(0, 150, 320, 30);
   for (let i = 0; i < 40; i++) px('#6a5a50', (i * 83 + t * 6 * (1 + i % 3)) % 320, (i * 47 + t * 14) % 180);
+}
+
+/** v0.13 backdrops: the SSN studio aboard Olympus Station, and Neptune orbit (with the Wildfire, and Calder's shuttle crossing to her). */
+const sprImgs: Record<string, HTMLImageElement> = {};
+function sprite(k: string) { if (!sprImgs[k]) { const im = new Image(); im.src = ASSETS[k]; sprImgs[k] = im; } return sprImgs[k]; }
+function drawShip(g: CanvasRenderingContext2D, key: string, frame: number, x: number, y: number, sc = 1) {
+  const im = sprite(key), m = META.ships[key];
+  if (!m || !im.complete || !im.naturalWidth) return;
+  const f = m.frame; g.drawImage(im, (frame % 16) * f, 0, f, f, Math.round(x - f * sc / 2), Math.round(y - f * sc / 2), Math.round(f * sc), Math.round(f * sc));
+}
+function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle', t: number) {
+  const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  if (bg === 'ssn') {
+    // the studio: a wide window onto Earth, the anchor desk, the SSN wall and a scrolling chyron
+    g.fillStyle = '#0a0612'; g.fillRect(0, 0, 320, 180);
+    const orbit = bgImage('orbit');
+    g.save(); g.beginPath(); g.rect(96, 18, 210, 104); g.clip();
+    if (orbit.complete) g.drawImage(orbit, 40, 0, 320, 180, 96, 18, 210, 118);
+    g.restore();
+    g.strokeStyle = '#3a2a4a'; g.lineWidth = 3; g.strokeRect(96, 18, 210, 104);
+    for (let x = 166; x < 306; x += 70) px('#3a2a4a', x, 18, 2, 104);
+    // SSN wall panel
+    g.fillStyle = '#2a0c1a'; g.fillRect(10, 16, 76, 106);
+    g.fillStyle = '#c04a80'; g.fillRect(14, 22, 68, 26);
+    g.font = '20px "Jersey 10", monospace'; g.textBaseline = 'alphabetic'; g.fillStyle = '#ffcc66'; g.fillText('SSN', 26, 43);
+    g.font = '8px "Jersey 10", monospace'; g.fillStyle = '#f5e6d0'; g.fillText('SOLAR SYSTEM NEWS', 15, 60);
+    for (let i = 0; i < 6; i++) px(i % 2 ? '#8a2a58' : '#581838', 16, 68 + i * 8, 64, 5);
+    // LIVE light
+    if (Math.floor(t * 1.6) % 2 === 0) { px('#ff3030', 270, 26, 4, 4); }
+    g.fillStyle = '#ffdede'; g.fillText('LIVE', 277, 31);
+    // desk
+    g.fillStyle = '#1a1024'; g.fillRect(0, 128, 320, 52);
+    g.fillStyle = '#3a2048'; g.fillRect(0, 126, 320, 4);
+    for (let i = 0; i < 10; i++) if (Math.floor(t * 2 + i * 1.3) % 4 === 0) px(['#ffcc66', '#9db6ff', '#c99cf2'][i % 3], 20 + i * 30, 140, 2, 1);
+    // chyron
+    g.fillStyle = '#c04a80'; g.fillRect(0, 164, 320, 12); g.fillStyle = '#ffcc66'; g.fillRect(0, 164, 46, 12);
+    g.font = '9px "Jersey 10", monospace'; g.fillStyle = '#1a0a14'; g.fillText('SSN LIVE', 4, 173);
+    g.save(); g.beginPath(); g.rect(48, 164, 272, 12); g.clip();
+    const msg = 'OLYMPUS STATION · CONVOY WATCH · LUMEN: LIGHT FOR EVERY WORLD · KHARR TALKS AT NYX POINT · ';
+    g.fillStyle = '#fff4f8'; const off = (t * 28) % (msg.length * 4.4);
+    g.fillText(msg + msg, 52 - off, 173); g.restore();
+    return;
+  }
+  // Neptune orbit: the deep-blue ice giant, the Wildfire on the shakedown line, the Resolute standing off
+  g.fillStyle = '#01020a'; g.fillRect(0, 0, 320, 180);
+  for (let i = 0; i < 120; i++) px(['#2a2d3a', '#4a5060', '#9db6ff'][(i * 37) % 3], (i * 97 + 13) % 320, (i * 61 + 7) % 180);
+  const cx = 250, cy = 150, r = 120;
+  g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
+  const bands = ['#0c1a50', '#143078', '#1e4aa0', '#163a8c', '#2a5cb8', '#1a3e94', '#2e66c4', '#143078'];
+  for (let y = cy - r; y < cy + r; y += 6) { g.fillStyle = bands[Math.floor((y - cy + r) / 6 + Math.sin(y * 0.3) * 0.6 + 8) % bands.length]; g.fillRect(cx - r, y, r * 2, 6); }
+  const sh = g.createRadialGradient(cx - 60, cy - 60, 10, cx, cy, r * 1.05); sh.addColorStop(0, 'rgba(160,200,255,0.25)'); sh.addColorStop(0.6, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,10,0.75)');
+  g.fillStyle = sh; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+  for (let i = 0; i < 9; i++) px('#d8e8ff', cx - 70 + i * 11 + Math.sin(t * 0.2 + i) * 2, cy - 64 + (i % 3) * 2, 5, 1);
+  g.restore();
+  g.strokeStyle = 'rgba(110,130,170,0.5)'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, r * 1.5, r * 0.26, -0.2, Math.PI * 0.95, Math.PI * 1.9); g.stroke();
+  const bob = Math.sin(t * 0.9) * 1.5;
+  drawShip(g, 'c_cruiser', 0, 70, 52 + bob * 0.5, 1.4);
+  drawShip(g, 'c_aurora', 0, 150, 98 + bob, 2.2);
+  // the Wildfire's Lumen spine pulses violet
+  const p = 0.5 + 0.5 * Math.sin(t * 2.2); g.fillStyle = `rgba(200,150,255,${0.15 + p * 0.25})`; g.fillRect(122, 97 + bob, 58, 3);
+  if (bg === 'shuttle') {
+    // Calder's shuttle crosses from the Resolute to the Wildfire and docks
+    const k = Math.min(1, t / 7), e = k * k * (3 - 2 * k);
+    const sx = 76 + (140 - 76) * e, sy = 58 + (93 - 58) * e - Math.sin(e * Math.PI) * 12;
+    if (k < 1) { for (let i = 1; i < 5; i++) px(`rgba(157,182,255,${0.5 - i * 0.1})`, sx - i * 3, sy + i * 0.8, 2, 1); }
+    px('#e8eef8', sx - 2, sy - 1, 5, 3); px('#5674b8', sx - 2, sy + 1, 5, 1); px('#ffcc66', sx + 2, sy, 1, 1);
+    if (k >= 1 && Math.floor(t * 3) % 2 === 0) px('#7dff7a', 142, 92 + bob, 2, 2);
+  }
 }
 
 /** Play a visual-novel scene. Resolves when the last line has been read or the scene is skipped. */
