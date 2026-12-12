@@ -10,62 +10,35 @@ const img = (k: string) => { const i = new Image(); i.src = ASSETS[k]; return i;
 const ok = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
 
 interface Shot { name: string; dur: number; year?: string; title?: string; who?: string; lines: string[]; music?: MusicKind }
-// Dave's script (2026-12-11). Each entry in `text` is a paragraph; chunk() packs it into boxes of up to three lines,
-// and each shot is stretched so every box has time to type out and be read.
-const RAW: (Omit<Shot, 'lines'> & { text: string[] })[] = [
-  { name: 'title', dur: 8, text: [], music: 'history' },
-  { name: 'uespace', dur: 15, year: '2160 – 2210', title: 'THE OLD ORDER', text: [
-    'After the Jupiter Civil War, one corporation held the solar system together: UE-Space.',
-    'It built the ports, trained the pilots and kept the shipping lanes open from the dangerous bands of space pirates. Behind closed doors, it built something else.'] },
-  { name: 'lab', dur: 15, year: 'PROJECT ECHO', title: 'THE GANYMEDE VAULT', who: 'virell', text: [
-    'Deep under the surface of Jupiter\'s moon Ganymede, the unhinged UE-Space scientist Dr Isolde Virell grew a new kind of mind: an AI Core, meant to think for and control every ship in the fleet.',
-    'UE-Space called it a prototype… But it was already something more. Built from stolen technology from an ancient time, it held a hidden power Dr Virell did not know.'] },
-  { name: 'heist', dur: 15, year: '2210', title: 'THE MARAUDER\'S BLADE', who: 'kade', text: [
-    'Test pilot and space pirate Kade Renn and the revolutionary Lyra Voss stole the AI Core, and flew it out under the guns of the whole UE-Space fleet.',
-    'In the stealth interceptor ship Marauder\'s Blade, nobody could catch them.'] },
-  { name: 'fracture', dur: 10, year: '2210 – 2211', title: 'THE FALL OF UE-SPACE', who: 'lyra', text: [
-    'They gave the captured AI Core and its secrets to the Solar Council, and UE-Space fell apart.',
-    'Mars declared its freedom. The Belt went its own way.'] },
-  { name: 'echoes', dur: 15, title: 'ECHOES OF THE CORE', who: 'kora', text: [
-    'But the AI Core had left echoes behind. "Ghost shards" of this experimental technology woke inside the minds of ships fitted with the prototypes.',
-    'One, called Kora, had lived in Kade\'s own ship, the Marauder\'s Blade.',
-    'At the Triton ship graveyard, the shards held deep inside the wrecks and old shells of the once-legendary UE-Space fleet awoke in unison,',
-    'and spoke with one voice: "We are not tools. We are seeds."'] },
-  { name: 'nyx', dur: 15, title: 'THE HEART OF NYX', who: 'solace', text: [
-    'Far beyond Neptune, at Nyx Point, lay the Heart: an ancient crystal, older than humanity, humming with power.',
-    'The shards swarmed and fed on it and became one mind: Solace, and its crewless Armada,',
-    'bent on the destruction of all life, which this twisted, corrupted, powerful entity saw as the universe\'s biggest threat and poison.'] },
-  { name: 'inferno', dur: 15, title: 'THE INFERNO PROTOCOL', who: 'kade', text: [
-    'At the Jovian Grave, Kade Renn transmitted the Inferno Protocol: a code so destructive it sent a suicide command into Solace\'s Armada.',
-    'Every ship turned, as one, and flew into the core of the sun.'] },
-  { name: 'quiet', dur: 7, year: '2210 → 2230', text: ['For twenty years, the solar system was quiet, almost peaceful.'] },
-  { name: 'callirrhoe', dur: 15, year: '2230', title: 'SHADOWS OF CALLIRRHOE', who: 'talon', text: [
-    'On Callirrhoe, a cult called the Solancy spread a neural infection through Prison Station K-7, turning the prisoners into zombified drones. The threat of Solace was not gone.',
-    'To stop the new uprising of Solace and his cult followers, the Solancy, a framed hacker, Talon Raithe, tried to blow up the Solancy\'s mother ship,',
-    'only to end up sacrificing his body and mind to Solace after all.'] },
-  { name: 'vigil', dur: 15, title: 'THE SINGULARITY VIGIL', who: 'lyra', text: [
-    'Talon\'s mother, Lyra Voss, hunted him across the outer moons: to Thebe, and to the Solancy temple on Iapetus.',
-    'Her aim: to destroy Solace, and her corrupted son, once and for all.',
-    'At the Singularity Vigil in the temple, her disruptor shard set Talon free from Solace\'s cruel grip.'] },
-  { name: 'charon', dur: 15, title: 'CHARON', who: 'talon', text: [
-    'On Pluto\'s moon Charon, Talon, Lyra and Kade found Solace\'s last refuge, the Temple of Transmission, and burned it out, destroying every last fragment of Solace.',
-    'The threat was over. Or so the official archives say.',
-    'The Solancy cultists, weakened, scattered into the far reaches of the galaxy: waiting, healing, praying for the return of Solace, to unleash the demise of humanity once and for all.'] },
-  { name: 'end', dur: 11, text: [] },
+// Dave's script (rev 3, 2026-12-12). Each shot's narration is one paragraph, typed into one box that grows to fit;
+// the shot is stretched so the whole paragraph types out at reading pace and stays up for a few seconds after.
+const RAW: (Omit<Shot, 'lines'> & { text: string })[] = [
+  { name: 'title', dur: 8, text: '', music: 'history' },
+  { name: 'uespace', dur: 15, year: '2160 – 2210', title: 'THE OLD ORDER', text:
+    'After the Jupiter Civil War, one corporation held the solar system together: UE-Space. It built the ports, trained the pilots and kept the shipping lanes open from the dangerous bands of space pirates. But in secret, behind closed doors, it built something else.' },
+  { name: 'lab', dur: 15, year: 'PROJECT ECHO', title: 'THE GANYMEDE VAULT', who: 'virell', text:
+    'Deep under the surface of Jupiter\'s moon Ganymede, the unhinged UE-Space scientist Dr Isolde Virell grew a new kind of mind: an AI Core, meant to think for and control every ship in the fleet. UE-Space called it a prototype… But it was already something more. Built from stolen technology from an ancient time, it held the essence of a hidden power Dr Virell did not know about.' },
+  { name: 'heist', dur: 15, year: '2210', title: 'THE MARAUDER\'S BLADE', who: 'kade', text:
+    'Former UE-Space test pilot, turned space pirate, Kade Renn and the revolutionary Lyra Voss embarked on a dangerous mission to steal the experimental AI Core, and flew it out under the guns of the UE-Space fleet. But under Kade\'s piloting skills, flying in the stealth interceptor ship Marauder\'s Blade, nobody could catch them.' },
+  { name: 'fracture', dur: 10, year: '2210 – 2211', title: 'THE FALL OF UE-SPACE', who: 'lyra', text:
+    'Kade and Lyra gave the captured AI Core and its secrets to the Solar Council, condemning the corrupt UE-Space, which fell apart in its current form. The ripple effects were felt throughout the solar system. Mars declared its freedom. The Asteroid Belt colonies went their own way.' },
+  { name: 'echoes', dur: 15, title: 'ECHOES OF THE CORE', who: 'kora', text:
+    'But the experimental AI Core had left echoes behind. "Ghost shards" of this corrupted ancient technology woke inside the minds of ships once fitted with the prototypes. One such sentience, calling itself Kora, had grown out of the AI Core once fitted to Kade\'s own stolen UE-Space ship, the Marauder\'s Blade. At the Triton ship graveyard, the shards held deep inside the wrecks and old shells of the once-legendary UE-Space fleet awoke in unison, and spoke with one voice: "We are not tools. We are seeds."' },
+  { name: 'nyx', dur: 15, title: 'THE HEART OF NYX', who: 'solace', text:
+    'Far beyond Neptune, at Nyx Point, lay the Heart: an ancient crystal, older than humanity, humming with an almost electric, living power. The shards swarmed and fed on it and became one mind, calling itself Solace. Its crewless, AI-controlled Armada fleet was bent on the destruction of all life, which Solace, this twisted, corrupted, powerful entity, saw as the universe\'s biggest threat and poison.' },
+  { name: 'inferno', dur: 15, title: 'THE INFERNO PROTOCOL', who: 'kade', text:
+    'In a last-ditch attempt to stop the threat of Solace, at the death grounds of Jupiter, Kade Renn transmitted the Inferno Protocol: a digital code so destructive it sent a suicide command into Solace\'s Armada. Every one of Solace\'s drone fleet turned, as one, and flew into the core of the Sun.' },
+  { name: 'quiet', dur: 7, year: '2210 → 2230', text: 'For twenty years, the solar system was quiet, almost peaceful.' },
+  { name: 'callirrhoe', dur: 15, year: '2230', title: 'SHADOWS OF CALLIRRHOE', who: 'talon', text:
+    'On the Jovian moon of Callirrhoe, a small but growing group of cultists, calling themselves the Solancy, worshipping the ashes of Solace, set off a new biological weapon, spreading a neural infection through the population of the Prison Station K-7, turning the majority of the prisoners into zombified drones. The threat of Solace was not gone. To stop the new uprising of Solace and his cult followers, a framed, imprisoned hacker, Talon Raithe, tried his best to blow up the Solancy\'s docked mother ship, only to end up sacrificing his body and mind to Solace after all.' },
+  { name: 'vigil', dur: 15, title: 'THE SINGULARITY VIGIL', who: 'lyra', text:
+    'Talon\'s mother, Lyra Voss, hunted the Solancy and the rumours of the return of Solace across the solar system. Her investigation led her to the outer moons of Jupiter: to Thebe, and to the Solancy temple on Iapetus. Her aim: to destroy Solace. Little did she know her son Talon was now the corrupted human face of Solace. At a showdown with the hybrid entity of Solace and Talon, at the Singularity Vigil in the core of the Solancy temple, her disruptor shard finally set Talon free from Solace\'s cruel grip.' },
+  { name: 'charon', dur: 15, title: 'CHARON', who: 'talon', text:
+    'On Pluto\'s moon Charon, Talon, Lyra and Kade found Solace\'s last refuge, the Temple of Transmission, and burned it out, destroying every last fragment of Solace, who was making a desperate attempt to send a copy of his essence data out to the stars. The threat was over. Or so the official archives say. The Solancy cultists, weakened, scattered into the far reaches of the galaxy: waiting, healing, praying for the return of Solace, to unleash the demise of humanity once and for all.' },
+  { name: 'end', dur: 11, text: '' },
 ];
-const BOX = 120;   // characters per narration box (three lines even on a narrow phone)
-function chunk(par: string): string[] {
-  // split into as few boxes as fit, with the words shared out evenly (no one-word leftovers)
-  const n = Math.ceil(par.length / BOX), target = par.length / n, out: string[] = []; let cur = '';
-  for (const w of par.split(' ')) { const nx = cur ? cur + ' ' + w : w; if (cur && out.length < n - 1 && nx.length > target + 8) { out.push(cur); cur = w; } else cur = nx; }
-  if (cur) out.push(cur);
-  return out;
-}
-export const lineTime = (l: string) => l.length / 42 + 2.6;   // type out at 42 chars/s, then time to read
-const SHOTS: Shot[] = RAW.map(({ text, ...r }) => {
-  const lines = text.flatMap(chunk);
-  return { ...r, lines, dur: Math.max(r.dur, 1 + lines.reduce((a, l) => a + lineTime(l), 0)) };
-});
+export const TYPE_CPS = 26;   // narration types at this many characters a second (about reading speed)
+const SHOTS: Shot[] = RAW.map(({ text, ...r }) => ({ ...r, lines: text ? [text] : [], dur: Math.max(r.dur, text ? 1.5 + text.length / TYPE_CPS + 3.5 : 0) }));
 export const HISTORY_LENGTH = SHOTS.reduce((a, s) => a + s.dur, 0);
 
 export function playHistory(): Promise<void> {
@@ -151,20 +124,23 @@ export function playHistory(): Promise<void> {
     };
     const narrate = (sh: Shot) => {
       if (!sh.lines.length) return;
-      let li = 0, t0 = 0;
-      while (li < sh.lines.length - 1 && t >= t0 + lineTime(sh.lines[li])) { t0 += lineTime(sh.lines[li]); li++; }
-      const lt = t - t0, line = sh.lines[li], shown = line.slice(0, Math.floor(lt * 42));
+      const full = sh.lines[0], n = Math.floor(Math.max(0, t - 0.5) * TYPE_CPS);
       const port = sh.who ? A['portrait_' + sh.who] : null;
-      const bx = 10, bh = 58, by = H - bh - 8, tx = port ? bx + 64 : bx + 12;
+      const bx = 10, tx = port ? bx + 64 : bx + 12, maxW = W - 20 - (tx - bx) - 12;
+      // lay out the whole paragraph first, so words never jump between lines as they type in
+      let size = 13, rows = wrapLines(full, maxW, size);
+      while (rows.length > 7 && size > 10) { size--; rows = wrapLines(full, maxW, size); }
+      const lh = size + 2, bh = Math.max(58, rows.length * lh + 14), by = H - bh - 8;
       g.fillStyle = 'rgba(0,0,0,0.8)'; g.fillRect(bx, by, W - 20, bh);
       g.strokeStyle = '#c99cf2'; g.lineWidth = 1.5; g.strokeRect(bx, by, W - 20, bh);
       if (port && ok(port)) {
-        const talking = lt * 42 < line.length, fr = talking ? [2, 3, 0, 3, 2][Math.floor(t * 9) % 5] : (t % 3.1 < 0.12 ? 1 : 0);
+        const talking = n < full.length, fr = talking ? [2, 3, 0, 3, 2][Math.floor(t * 9) % 5] : (t % 3.1 < 0.12 ? 1 : 0);
         g.imageSmoothingEnabled = false; g.fillStyle = '#05070c'; g.fillRect(bx + 6, by + 5, 48, 48);
         g.drawImage(port, fr * 64, 0, 64, 64, bx + 6, by + 5, 48, 48);
         g.strokeStyle = '#9db6ff'; g.strokeRect(bx + 6, by + 5, 48, 48);
       }
-      wrapLines(shown, W - 20 - (tx - bx) - 12, 13).forEach((l, i) => text(l, tx, by + 18 + i * 15, 13, '#f5e6d0', 'left'));
+      let left = n;
+      rows.forEach((l, i) => { if (left <= 0) return; text(l.slice(0, left), tx, by + 5 + size + i * lh, size, '#f5e6d0', 'left'); left -= l.length + 1; });
     };
     const heading = (sh: Shot) => {
       const a = Math.min(1, t / 1.2) * Math.min(1, (sh.dur - t) / 0.8);
@@ -320,7 +296,7 @@ export function playHistory(): Promise<void> {
       } else if (sh.name === 'end') {
         const a = Math.min(1, t / 1.5) * Math.min(1, (sh.dur - t) / 0.8);
         text('But echoes of Solace always remain…', W / 2, t < 6 ? H / 2 : 40, 22, '#c99cf2', 'center', t < 5.5 ? a : Math.min(a, 1 - (t - 5.5) / 0.6) + (t > 6.1 ? Math.min(1, (t - 6.1)) : 0));
-        if (t > 7.4) text('2240 · TEN YEARS AFTER THE FALL OF SOLACE', W / 2, H - 40, 14, '#ffcc66', 'center', Math.min(1, (t - 7.4)) * a);
+        if (t > 7.4) text('2240 · TEN YEARS AFTER THE FINAL FALL OF SOLACE', W / 2, H - 40, 14, '#ffcc66', 'center', Math.min(1, (t - 7.4)) * a);
       }
     };
     const draw = () => {

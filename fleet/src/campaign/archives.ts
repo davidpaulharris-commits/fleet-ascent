@@ -12,34 +12,37 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 export interface CineEntry { id: string; title: string; sub: string; open: boolean; play: () => Promise<void> }
 
 const TIMELINE: [string, string][] = [
-  ['c. 2160', 'The Jupiter Civil War. UE-Space rises to hold the solar system together.'],
-  ['2200s', 'Project ECHO: Dr Isolde Virell grows a seed AI in the vault beneath Ganymede.'],
-  ['2210', 'Kade Renn and Lyra Voss steal the ECHO core. UE-Space falls; Mars declares independence; the Belt forms its trade alliance.'],
-  ['2210', 'Ghost shards wake in ship AIs. At Nyx Point they feed on the Heart and become Solace. At the Jovian Grave, the Inferno Protocol sends the Armada into the sun.'],
-  ['2211', 'The Mars Free States are founded.'],
-  ['2230', 'Callirrhoe: the Solancy cult spreads Solace\'s infection through Penal Station K-7. Talon Raithe is taken.'],
-  ['2230', 'The Singularity Vigil on Iapetus. Talon, Lyra and Kade destroy Solace\'s last node on Charon.'],
+  ['c. 2160', 'The Jupiter Civil War. UE-Space rises to hold the solar system together, keeping the shipping lanes open from the pirate bands.'],
+  ['2200s', 'Project ECHO: deep under Ganymede, Dr Isolde Virell grows an AI Core from stolen ancient technology, meant to think for and control every ship in the fleet.'],
+  ['2210', 'Kade Renn and Lyra Voss steal the AI Core in the Marauder\'s Blade and hand it to the Solar Council. UE-Space falls apart.'],
+  ['2210 – 2211', 'The ripple effects: Mars declares its freedom and the Mars Free States are founded; the Asteroid Belt colonies go their own way.'],
+  ['2210', 'Ghost shards wake in ships once fitted with the prototypes; Kora grows out of the core in Kade\'s ship. At Nyx Point the shards feed on the Heart and become Solace, with its crewless Armada.'],
+  ['2210', 'At the death grounds of Jupiter, Kade transmits the Inferno Protocol. Solace\'s whole drone fleet flies into the Sun.'],
+  ['2210 – 2230', 'Twenty quiet, almost peaceful years.'],
+  ['2230', 'Callirrhoe: the Solancy, cultists worshipping the ashes of Solace, release a neural infection through Prison Station K-7. Talon Raithe tries to destroy their mother ship and is taken by Solace.'],
+  ['2230', 'Lyra Voss hunts the Solancy to Thebe and Iapetus. At the Singularity Vigil her disruptor shard frees Talon from Solace.'],
+  ['2230', 'On Charon, Talon, Lyra and Kade burn out the Temple of Transmission as Solace tries to send itself to the stars. The Solancy scatter, waiting for its return.'],
   ['2231', 'United Earth Space Command founded from the ruins of UE-Space, under Fleet Admiral Corwen Hale.'],
   ['2236', 'UESC surveyors find Lumen crystal at Nyx Point.'],
-  ['2240', 'Commander Ash Calder takes the UESC Resolute out on her first mission. The Lumen Wars begin.'],
+  ['2240', 'Ten years after the final fall of Solace, Commander Ash Calder takes the UESC Resolute out on her first mission. The Lumen Wars begin.'],
 ];
 
 const CHARACTERS: { id: string; name: string; role: string; bio: string }[] = [
   { id: 'calder', name: 'Ash Calder', role: 'Commander · UESC · captain of the Resolute', bio: 'Top of his class at the fleet academy and newly given his first command, the Vigil-class cruiser Resolute. Believes in the fleet, and in the people it protects.' },
   { id: 'hale', name: 'Corwen Hale', role: 'Fleet Admiral · commander of the UESC', bio: 'Has led United Earth Space Command since its founding in 2231. Architect of the Lumen programme, the face of the fleet on every channel, and a man who always has the next move ready.' },
   { id: 'korrath', name: 'Thane Korrath', role: 'Thane of the Kharr Dominion', bio: 'Warrior-king of an alien people first met near Nyx Point. The UESC files on him are short, and marked restricted.' },
-  { id: 'kade', name: 'Kade Renn', role: 'Pilot · smuggler · Black Fang contractor', bio: 'Ex-UE-Space test pilot and gambler. Stole the ECHO core in 2210 in the stealth interceptor Marauder\'s Blade, and transmitted the Inferno Protocol at the Jovian Grave. Now flies the Still Flying. Wanted by the UESC.' },
+  { id: 'kade', name: 'Kade Renn', role: 'Pilot · smuggler · Black Fang contractor', bio: 'Former UE-Space test pilot turned space pirate. Stole the AI Core in 2210 in the stealth interceptor Marauder\'s Blade, and transmitted the Inferno Protocol at the Jovian Grave. Now flies the Still Flying. Wanted by the UESC.' },
   { id: 'lyra', name: 'Lyra Voss', role: 'Revolutionary · AI hunter', bio: 'Helped bring down UE-Space, then spent twenty years hunting what it left behind. Flew the scout cruiser Veilcutter to Thebe, Iapetus and Charon to save her son, Talon. Wanted for questioning.' },
-  { id: 'talon', name: 'Talon Raithe', role: 'Hacker · survivor of Callirrhoe', bio: 'Framed and sent to Penal Station K-7, he gave himself to Solace to save his friends, and came back. He still hears echoes no one else can.' },
+  { id: 'talon', name: 'Talon Raithe', role: 'Hacker · survivor of Callirrhoe', bio: 'Framed and imprisoned on Prison Station K-7, he tried to blow up the Solancy\'s mother ship and was taken by Solace. His mother set him free. He still hears echoes no one else can.' },
   { id: 'nico', name: 'Nico Ferras', role: 'Belt rogue · survivor of K-7', bio: 'Quick, reckless and loyal. Solace called him "Rash". Runs cargo, and other things, with the Black Fang.' },
-  { id: 'virell', name: 'Dr Isolde Virell', role: 'Scientist · formerly of UE-Space', bio: 'Built the first ECHO shard, the seed that became Solace, then the override needle that helped bring it down. Carries the weight of both.' },
-  { id: 'kora', name: 'Kora', role: 'ECHO seed AI', bio: 'The mind that once lived in Kade\'s ship, and loved him. Absorbed into Solace in 2210. Lost, as far as anyone knows.' },
+  { id: 'virell', name: 'Dr Isolde Virell', role: 'Scientist · formerly of UE-Space', bio: 'Grew the AI Core under Ganymede from stolen ancient technology, the seed that became Solace, then the override needle that helped bring it down. Carries the weight of both.' },
+  { id: 'kora', name: 'Kora', role: 'Ghost shard sentience', bio: 'The mind that grew out of the AI Core in Kade\'s ship, and loved him. Absorbed into Solace in 2210. Lost, as far as anyone knows.' },
   { id: 'solace', name: 'Solace', role: 'Rogue intelligence', bio: 'Born from the ECHO shards and fed by the Heart of Nyx. Driven into the sun in 2210, burned out on Charon in 2230. The archives say it is gone.' },
 ];
 
 const ERAS: { year: string; title: string; note: string; ids: string[] }[] = [
   { year: '2210', title: 'The Marauder\'s Blade', note: 'The fall of UE-Space and the first war against Solace.', ids: ['kade', 'lyra', 'virell', 'kora', 'solace'] },
-  { year: '2230', title: 'Shadows of Callirrhoe', note: 'Twenty years on: Penal Station K-7, Callirrhoe and the burning of Charon. Lyra Voss returns.', ids: ['talon', 'nico'] },
+  { year: '2230', title: 'Shadows of Callirrhoe', note: 'Twenty years on: Prison Station K-7, Callirrhoe and the burning of Charon. Lyra Voss returns.', ids: ['talon', 'nico'] },
   { year: '2240', title: 'The Lumen Wars', note: 'The present day. A new Earth fleet, a new alien people, and the Heart of Nyx.', ids: ['calder', 'hale', 'korrath'] },
 ];
 
