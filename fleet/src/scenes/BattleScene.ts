@@ -219,6 +219,7 @@ export class BattleScene extends Phaser.Scene {
 
   zoomStep(dir: number, sx?: number, sy?: number) {
     const cam = this.cameras.main;
+    if (dir > 0) this.s.zoomPresses.in++; else if (dir < 0) this.s.zoomPresses.out++;
     const ni = Math.max(0, Math.min(ZOOMS.length - 1, this.zoomIdx + dir));
     if (ni === this.zoomIdx) return;
     const ax = sx ?? this.scale.width / 2, ay = sy ?? this.scale.height / 2;

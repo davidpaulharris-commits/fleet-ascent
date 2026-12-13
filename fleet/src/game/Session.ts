@@ -33,6 +33,8 @@ export class Session {
   view = { x: 0, y: 0, w: 1, h: 1, zoom: 2 };  // camera rect in world px (written by the scene)
   requestCamera: { x: number; y: number } | null = null;
   requestZoom: number | null = null;
+  /** Zoom presses (wheel, keys, buttons), counted even at the zoom limit: the 1.01 tutorial waits on these. */
+  zoomPresses = { in: 0, out: 0 };
   fogCanvas: HTMLCanvasElement | null = null;   // composited map (live / charted / uncharted), shared with the minimap
   groups = new Map<number, number[]>();
   private lastRecall = { n: -1, t: 0 };

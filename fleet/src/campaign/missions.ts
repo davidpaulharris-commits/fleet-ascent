@@ -141,13 +141,14 @@ const m101: MissionDef = {
     let p0 = mid();
     d.prompt('<b>Look around.</b> Drag with the right mouse button, or use the <kbd>arrow keys</kbd>, to scroll the map.');
     await step(() => Math.hypot(mid().x - p0.x, mid().y - p0.y) > 260);
-    let z0 = V().zoom;
+    // a zoom press counts even when the view is already at that limit (zooming out early used to leave this step waiting out its 30 s)
+    let z0 = V().zoom, n0 = d.s.zoomPresses.out;
     d.prompt('<b>Zoom out</b> to see more of space: scroll the mouse wheel down, press <kbd>−</kbd>, or click <b>−</b>.', '#tZout');
-    await step(() => V().zoom < z0 - 0.01);
+    await step(() => V().zoom < z0 - 0.01 || d.s.zoomPresses.out > n0);
     await d.waitReal(0.6);
-    z0 = V().zoom;
+    z0 = V().zoom; n0 = d.s.zoomPresses.in;
     d.prompt('<b>Zoom in</b> for a close look: scroll the wheel up, press <kbd>+</kbd>, or click <b>+</b>.', '#tZin');
-    await step(() => V().zoom > z0 + 0.01);
+    await step(() => V().zoom > z0 + 0.01 || d.s.zoomPresses.in > n0);
     await d.waitReal(0.6);
     p0 = mid();
     d.prompt(`The <b>minimap</b> shows the whole area. ${pick()} anywhere on it to jump the view there.`, '#mini');

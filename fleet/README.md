@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.17.0 beta)
+# Fleet Ascent: The Lumen Wars (v0.17.1 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -113,6 +113,8 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Mission success plays a recorded fanfare (sound 'mission_complete', packed in sfx.json): "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist
   (Freesound), credited on the Credits screen and below. New music: "The Requiem of Stars" (public/music/requiem.mp3) plays in 1.01 (Celestial Bloom stays in 2.03), joins
   the skirmish shuffle and Archives → Audio. The pause menu reads "Quit to galaxy map" in campaign missions. The main menu ticker scrolls about 20% slower.
+- v0.17.1: 1.01's zoom tutorial moves on as soon as you press zoom out / zoom in, even when the view is already at that limit (it used to wait out a
+  30 second fallback if you had zoomed all the way out beforehand, or started at the widest zoom). Session.zoomPresses counts every press.
 - Chapter 1 Opening Titles (when you start 1.01) open like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the 1.01 briefing. The Archive briefing (8 panels in the UESC Information Office's voice) plays the first time you choose Campaign in a save. Everything is skippable
