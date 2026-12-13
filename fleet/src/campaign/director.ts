@@ -112,7 +112,7 @@ export class Director {
     if (name) u.name = name;
     else if (DEFS[key].crewless) u.name = 'Unknown contact';
     u.anchorX = x; u.anchorY = y;
-    if (warp) { this.mark({ id: 'warp' + u.id, kind: 'warp', x, y, r: 0, t0: this.w.time }); this.w.onSfx?.('ready', x, y, side); }
+    if (warp) { this.mark({ id: 'warp' + u.id, kind: 'warp', x, y, r: 0, t0: this.w.time, unit: u.id }); this.w.onSfx?.('ready', x, y, side); }
     return u;
   }
   near(u: Unit | undefined, x: number, y: number, r: number) { return !!u && !u.dead && Math.hypot(u.x - x, u.y - y) <= r; }
@@ -180,5 +180,17 @@ export class Director {
   /** Run a script; a finished mission stops it quietly. */
   run(script: (d: Director) => Promise<void>) {
     script(this).catch(e => { if (!(e instanceof Over)) console.error('mission script', e); });
+    this.superBeat().catch(() => {});
+  }
+  /** The superweapon fires from the starbase, so it only exists in missions where we hold one (P4-12).
+   *  The first time it can be used in a mission, it comes online as a small story beat. */
+  private async superBeat() {
+    const me = this.s.me, w = this.w;
+    await this.until(() => w.time > 25 && !!w.starbase(me) && !this.s.locked && !document.body.classList.contains('cine'));
+    const sp = w.players[me].sp, base = w.starbase(me);
+    if (!sp.superweapon || !base) return;
+    w.log(`${sp.superName} online at ${base.name}. ${sp.superBlurb} Press T or the ${sp.superName} button.`, 'good');
+    if (sp.superweapon === 'warcry') this.radio('vessa', `Thane, ${base.name} stands ready to sound the War Cry. On your word every Kharr gun burns hotter. Press T when the moment comes.`);
+    else if (sp.superweapon === 'snare') this.radio('hale', `Commander, ${base.name}'s Temporal Snare is yours to call. It freezes every enemy ship in an area for a few seconds. Press T, then pick the spot.`);
   }
 }

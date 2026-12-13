@@ -1,6 +1,6 @@
-// The main menu's news and traffic ticker: Solar News Network, Olympus Traffic Control, space weather and sport.
-export const TICKER: Record<'SNN' | 'OTC' | 'WEATHER' | 'SPORT', string[]> = {
-  SNN: [
+// The main menu's ticker: Solar News Network news, celebrity gossip, space weather and sport.
+export const TICKER: Record<'NEWS' | 'GOSSIP' | 'WEATHER' | 'SPORT', string[]> = {
+  NEWS: [
     'BREAKING: Ceres council votes to rename Main Street "Main Belt"',
     'Lumen prices up 4% after new Nyx Point survey',
     'Olympus Station opens its 12th noodle bar',
@@ -19,26 +19,31 @@ export const TICKER: Record<'SNN' | 'OTC' | 'WEATHER' | 'SPORT', string[]> = {
     'Ganymede schools add Kharr language classes',
     'Cyrene Joo Joo Jamoon wins Solar Press award',
     'Asteroid miners strike over Lumen-only pay deals',
+    'Luna City library returns book borrowed 140 years ago, no fine charged',
+    'Mars Free States and Ceres sign water-ice trade deal',
+    'UESC launches recruitment drive: "Shine with the Fleet"',
+    'Pluto weather station cat celebrates 9th year in service',
+    'Callisto opens first Lumen-powered hospital ward',
   ],
-  OTC: [
-    'Departures cleared, gates 1 to 4',
-    'Europa shuttle 7 on final approach, dock 3',
-    'Carrier group Helios passing, hold all small craft',
-    'Lunar ferry 12 delayed 20 minutes, docking clamp fault',
-    'Belt lane B-6 closed for mine sweeping',
-    'Priority traffic: Lumen convoy Dawnward, clear lane 1',
-    'Mars Express departing on time, gate 9',
-    'Freighter Patience cleared for Nyx Point',
-    'Olympus outer ring: speed limit 40 km/s',
-    'Ceres Waystation reports all berths full',
-    'Medical transport UESC Lifeline inbound, give way',
-    'Tug Mule 4 towing derelict hull, keep 5 km clear',
-    'Saturn ring shuttle swapped to backup craft',
-    'Gate 6 reopened after debris sweep',
-    'UESC Resolute cleared for departure, berth 1',
-    'Neptune relay outage: expect comms lag',
-    'Tourist liner Starlit Meridian boarding now, gate 2',
-    'All pilots: report Kharr contacts to OTC at once',
+  GOSSIP: [
+    'Pop queen Nova Starling spotted holding hands with Titan surf champ',
+    'Crooner Rex Halloway denies secret wedding on a Venus cloud yacht',
+    'Holo-drama heartthrob Jaxon Vey "furious" over leaked script',
+    'Girl band Orbit Five split! Fans in tears across the Belt',
+    'Olympus socialite Mira Castellane throws zero-g party, guests still floating',
+    'Singer Lux Aurelio buys a moon. Says it was "on sale"',
+    'Talk show host Dex Mallory caught napping on air, again',
+    'Nova Starling\'s new single "Lumen Heart" tops charts for 9th week',
+    'Actress Selene Ortega-Price wears dress made of real comet ice',
+    'Rapper MC Gravwell feuds with his own hologram',
+    'Rex Halloway\'s pet space-ferret gets its own fan club',
+    'Orbit Five reunion rumours: "never say never" says drummer Pip',
+    'Celebrity chef Bruno Kasimir opens a restaurant with no gravity and no forks',
+    'Jaxon Vey and Selene Ortega-Price: friends, or more than friends?',
+    'Mira Castellane\'s wedding guest list leaks: 4,000 names, no Mars delegates',
+    'DJ Pulsar plays 30-hour set on Ganymede, nobody asked him to stop',
+    'Lux Aurelio says his moon is "a bit lonely". Fans send postcards',
+    'Holo-star Kiki Zhou spotted at Kharr embassy dinner. Ate everything',
   ],
   WEATHER: [
     'Ion storm over the Kuiper lanes, expect sensor ghosts till 18:00',
@@ -81,8 +86,8 @@ export const TICKER: Record<'SNN' | 'OTC' | 'WEATHER' | 'SPORT', string[]> = {
     'Kharr spectators "puzzled but polite" at first soccer match',
   ],
 };
-export const TICKER_COLS: Record<string, string> = { SNN: '#c99cf2', OTC: '#9db6ff', WEATHER: '#7dff7a', SPORT: '#ff9e5e' };
-/** The headlines mixed into one long run: SNN, traffic, weather, sport, round and round. */
+export const TICKER_COLS: Record<string, string> = { NEWS: '#c99cf2', GOSSIP: '#ff8ad8', WEATHER: '#7dff7a', SPORT: '#ff9e5e' };
+/** The headlines mixed into one long run: news, gossip, weather, sport, round and round. */
 export function tickerRun(seed = 0): { tag: string; text: string }[] {
   const cats = Object.keys(TICKER) as (keyof typeof TICKER)[];
   const out: { tag: string; text: string }[] = [];

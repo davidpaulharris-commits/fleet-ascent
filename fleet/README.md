@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.15.0 beta)
+# Fleet Ascent: The Lumen Wars (v0.16.1 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -89,6 +89,21 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Playtest 3: SNN ticker label; UESC Lifeline renamed everywhere, now jumps in with a cutscene and faces three drone waves; "the attacking ships had no crew"; crisp pixel-font SNN
   signage; Calder transports to the Wildfire in 2.03 (beam effect, script doc updated); red alert only for hero and key ships, stations and real attacks (World.alertKeys); the SNN
   news theme (public/music/snn.mp3) under every SNN segment; Skirmish and Online stay locked until a save has finished Chapter 1.
+- v0.16.0 (beta): the fourth playtest release (all of Dave's playtest 4 feedback).
+  Galaxy map: a save only shows the missions it has played and the one to play next (later ones read "Classified" in the chapter list); the Hauling Lane stays off the
+  chart until 3.02 is reached (Place.reveal); the chapter panel keeps one big orange Main menu button (Archive briefing and Opening Titles are in Archives → Cinematics).
+  Save slots can be given a nickname (Name / Rename on each slot, up to 20 characters; kept in localStorage fa-slotname-N, survives Restart, cleared by Delete); shown on the
+  slot and in the main menu's campaign panel.
+  Main menu ticker: categories NEWS (was SNN, five new stories), GOSSIP (new: made-up celebrity and pop star gossip; replaces OTC), WEATHER and SPORT.
+  Music: Mars Free States theme (public/music/cine_mars.mp3, for chapter 4), Black Fang theme (cine_fang.mp3, chapter 5) and "Celestial Bloom" (bloom.mp3: plays in 1.01 and
+  2.03 and joins the skirmish shuffle); all three in Archives → Audio (MusicKind cine_mars, cine_fang, bloom). Level-matched to about -16 LUFS, 112 kbps.
+  Archives: Races & powers lists UE-Space (dissolved) first, every faction box the same size in an even grid; History is the timeline only; Characters has sub-tabs along the
+  top, one per era (2210 The Marauder's Blade, 2230 Shadows of Callirrhoe, 2240 The Lumen Wars), showing one era at a time.
+  Superweapon in the campaign: it fires from your starbase, so the button (and the T key) appears only in missions where you hold one (1.04 Olympus Station, 2.05 Proteus
+  Yard, 3.04 Fortress of the Watch, 3.05 Forward Fortress Hesk) and disappears if the base falls. It comes online as a short beat about 25 seconds in (Hale for the Temporal
+  Snare, Arkh Vessa for the War Cry). Director.superBeat.
+- v0.16.1: the warp-in effect plays properly. It ran on battle time, so in cutscenes (battle paused) it froze as a static white line; it now runs on real time:
+  a streak shoots in along the ship's heading, a flash and ring as she drops out of warp, and the ship fades in (BattleScene warpAge, WARP_IN / WARP_T).
 - Chapter 1 Opening Titles (when you start 1.01) open like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the 1.01 briefing. The Archive briefing (8 panels in the UESC Information Office's voice) plays the first time you choose Campaign in a save. Everything is skippable
@@ -170,7 +185,7 @@ Laptop or desktop, mouse and keyboard (also listed in Settings → Controls):
 
 ## Uploading to GitHub
 
-The project is about 71 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
+The project is about 77 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
 Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebuilt automatically).
 
 ## Project layout
@@ -186,7 +201,7 @@ src/
   scenes/BattleScene.ts  drawing + mouse input
   hud/hud.ts             menus, skirmish setup and the Bridge Console overlay
   hud/menuScene.ts       animated menu background
-  hud/ticker.ts          main menu ticker headlines (SNN, traffic, weather, sport)
+  hud/ticker.ts          main menu ticker headlines (news, gossip, weather, sport)
   game/prefs.ts          Settings screen preferences (master volume, text speed, prompts, klaxon, reduce motion)
   campaign/index.ts      campaign flow: opening, archive, galaxy map, briefings, missions, debriefs, saved progress
   campaign/missions.ts   chapter list and the mission scripts (1.01-1.04)
@@ -205,7 +220,7 @@ src/
   net/sync.ts            per-player snapshots: what each seat can see
   net/transport.ts       Supabase Realtime channels (or same-computer BroadcastChannel)
   net/config.ts          Supabase project URL and anon key
-public/music/            the music tracks (menu, three battle, Kharr battle, UESC and Kharr story themes, Nyx theme, history cinematic)
+public/music/            the music tracks (menu, three battle, Kharr battle, UESC, Kharr, Mars and Black Fang story themes, Nyx theme, history cinematic, SNN, drums, ambient, Celestial Bloom)
 src/assets/sfx.json      recorded effects as data URLs (red alert, transporter, weapons, explosions); rebuild with tools/pack_sfx.py
   style.css              the Bridge Console look
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)

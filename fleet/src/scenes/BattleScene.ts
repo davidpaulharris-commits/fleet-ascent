@@ -17,6 +17,7 @@ interface Part { x: number; y: number; vx: number; vy: number; life: number; max
 
 interface PtrState { id: number; x: number; y: number; sx: number; sy: number; t: number; button: number; moved: boolean; touch: boolean }
 
+const WARP_IN = 0.55, WARP_T = 1.6;   // warp-in: streak arrives, then flash and ring (real seconds)
 export class BattleScene extends Phaser.Scene {
   s!: Session;
   sprites = new Map<number, Phaser.GameObjects.Sprite | Phaser.GameObjects.Image>();
@@ -66,6 +67,14 @@ export class BattleScene extends Phaser.Scene {
   scol(side: Side) { return side === NEUTRAL ? 0xffd27a : hex(this.s.world.players[side].sp.shield); }
 
   constructor() { super('battle'); }
+  /** Warp-in effects: mark id -> real time (s) the effect started. */
+  private warpStart = new Map<string, number>();
+  private warpAge(id: string) {
+    const now = this.time.now / 1000;
+    let t0 = this.warpStart.get(id);
+    if (t0 === undefined) { t0 = now; this.warpStart.set(id, t0); }
+    return now - t0;
+  }
   init(data: { session: Session }) { this.s = data.session; this.parts = []; this.lastWT = 0; this.sprites.clear(); this.domes = []; this.planetSprites = []; this.moons = []; this.floaterTexts = []; this.labels = []; this.status = []; this.ownerTags = []; this.postStatus = new Map(); this.postLabels = new Map(); this.shroudVersion = -1; this.fogTimer = 0; this.mapId = data.session.world.map.id; this.markTexts = new Map(); this.glideFrom = null; }
 
   /** A planet's frames: its own, or (skirmish maps built from campaign art) another map's. */
@@ -133,6 +142,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create() {
+    this.warpStart.clear();
     // The map is composited on a canvas: sensor-grid look everywhere charted, the real view inside live sensor
     // range, and black where nothing has been charted yet.
     this.fogCanvas = document.createElement('canvas');
@@ -406,7 +416,7 @@ export class BattleScene extends Phaser.Scene {
       case 'KeyS': s.stop(); break;
       case 'KeyF': s.toggleHoldFire(); break;
       case 'KeyQ': s.selectArmy(); break;
-      case 'KeyT': if (!s.setup.mission && s.world.superReady(this.me)) { if (s.world.superNeedsTarget(this.me)) s.setMode('super'); else s.send({ c: 'super', x: 0, y: 0 }); } break;
+      case 'KeyT': if (s.world.superReady(this.me) && !s.locked) { if (s.world.superNeedsTarget(this.me)) s.setMode('super'); else s.send({ c: 'super', x: 0, y: 0 }); } break;
       case 'KeyC': if (s.canTransfer()) s.setMode('transfer'); break;
       case 'KeyL': s.setMode('stasis'); break;
       case 'KeyH': this.home(); break;
@@ -625,6 +635,11 @@ export class BattleScene extends Phaser.Scene {
       if (!live && !ghost) continue;
       spr.setPosition(Math.round(u.x), Math.round(u.y));
       spr.setAlpha(ghost ? 0.5 : 1);
+      if (this.warpStart.has('warp' + u.id) || s.marks.some(m => m.kind === 'warp' && m.unit === u.id)) {   // warping in: hidden while the streak arrives, then fades in behind the flash
+        const wa = this.warpAge('warp' + u.id);
+        if (wa < WARP_IN) { spr.setVisible(false); continue; }
+        if (wa < WARP_IN + 0.5) spr.setAlpha((wa - WARP_IN) / 0.5);
+      }
       if (ghost) {
         const ks = w.knownSide.get(u.id) ?? u.side;
         spr.setTint(this.pc(ks));
@@ -874,11 +889,27 @@ export class BattleScene extends Phaser.Scene {
           break;
         }
         case 'warp': {
-          const age = w.time - (m.t0 ?? 0);
-          if (age > 0.9 || age < 0) break;
-          const k = age / 0.9;
-          f.lineStyle(2, 0xffffff, 1 - k); f.lineBetween(x - 60 * (1 - k), y, x + 60 * (1 - k), y);
-          f.fillStyle(0xbfe6ff, 0.7 * (1 - k)); f.fillCircle(x, y, 3 + k * 14);
+          // v0.16.1: the warp-in runs on real time, so it plays even while a cutscene has the battle paused
+          // (it used to run on battle time and froze as a static white line). A streak shoots in along the
+          // ship's heading, a flash and ring as she drops out of warp, then the ship fades in (see warpAge).
+          const age = this.warpAge(m.id);
+          if (age > WARP_T || age < 0) break;
+          const u = m.unit !== undefined ? w.get(m.unit) : undefined, a = u ? u.angle : 0, dx = Math.cos(a), dy = Math.sin(a);
+          const R = u ? u.def.radius : 12;
+          if (age < WARP_IN) {
+            const p = age / WARP_IN, e = p * p, head = 420 * (1 - e), len = 60 + 220 * (1 - p);
+            const hx = x - dx * head, hy = y - dy * head;
+            f.lineStyle(R * 0.9, 0x6fb8ff, 0.25); f.lineBetween(hx - dx * len, hy - dy * len, hx, hy);
+            f.lineStyle(3, 0xbfe6ff, 0.8); f.lineBetween(hx - dx * len * 0.8, hy - dy * len * 0.8, hx, hy);
+            f.lineStyle(1, 0xffffff, 1); f.lineBetween(hx - dx * len * 0.5, hy - dy * len * 0.5, hx, hy);
+            f.fillStyle(0xffffff, 0.9); f.fillCircle(hx, hy, 2 + p * 3);
+          } else {
+            const q = (age - WARP_IN) / (WARP_T - WARP_IN), fade = 1 - q;
+            if (q < 0.25) { f.fillStyle(0xffffff, 0.9 * (1 - q * 4)); f.fillCircle(x, y, R * (0.6 + q * 4)); }
+            f.lineStyle(2, 0xbfe6ff, 0.8 * fade); f.strokeCircle(x, y, R + q * 60);
+            f.lineStyle(1, 0xffffff, 0.6 * fade); f.lineBetween(x - dx * (R + 140 * fade), y - dy * (R + 140 * fade), x - dx * R, y - dy * R);
+            for (let k = 0; k < 6; k++) { const b = a + Math.PI + (k - 2.5) * 0.22, rr = R + 10 + q * (40 + k * 9); f.fillStyle(0xbfe6ff, 0.7 * fade); f.fillRect(Math.round(x + Math.cos(b) * rr), Math.round(y + Math.sin(b) * rr), 2, 2); }
+          }
           break;
         }
       }

@@ -88,7 +88,7 @@ export const warships = (d: Director) => d.w.units.filter(u => !u.dead && u.side
 
 // ================================================================== 1.01 First Command
 const m101: MissionDef = {
-  id: '1.01', chapter: 1, title: 'First Command', map: 'c101', place: 'ceres',
+  id: '1.01', chapter: 1, title: 'First Command', map: 'c101', place: 'ceres', music: 'bloom',
   blurb: 'Raiders are hitting colony freighters on the Ceres run. Take the Resolute out and bring the colonists home.',
   teaches: 'Selecting, moving, attacking, the Stasis Lance, control groups and escorting',
   rules: '1 star: finish. 2 stars: the Hearthlight keeps over half its hull. 3 stars: that, and no ships lost.',

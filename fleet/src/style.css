@@ -450,3 +450,9 @@ body.reduce-motion .bcfoot .tk, body.reduce-motion .blink { animation: none; }
 #archives .abody h3.ah + .acine { margin-bottom: 14px; }
 #archives .ac.soon b { color: #3a3442; }
 #gmenu .gmbar .t { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* save slot nicknames (v0.16) */
+.slot .info .nk { color: #fff; }
+.slot .acts .nickb { height: 50px; padding: 4px 16px 0; font-size: 22px; background: #000; color: var(--gold); box-shadow: inset 0 0 0 3px var(--gold); }
+.slot .nick { display: flex; gap: 8px; align-items: center; }
+.slot .nick input { font: inherit; font-size: 26px; width: 340px; background: #0a0e1c; color: var(--gold); border: 2px solid var(--gold); padding: 4px 10px 2px; }
+.slot .nick button { height: 44px; padding: 4px 16px 0; font-size: 22px; background: var(--peach); color: #000; border: 0; }

@@ -416,7 +416,7 @@ const m202: MissionDef = {
 // ================================================================== 2.03 Shakedown
 const SPIRE = { x: 1200, y: 1000 };
 const m203: MissionDef = {
-  id: '2.03', chapter: 2, title: 'Shakedown', map: 'c203', place: 'erebus',
+  id: '2.03', chapter: 2, title: 'Shakedown', map: 'c203', place: 'erebus', music: 'bloom',
   blurb: 'The UESC Wildfire, the first Lumen-powered ship ever built, makes her first jump. Calder is aboard to oversee the trial. Something else is steering.',
   ship: 'UESC Wildfire',
   teaches: 'Surviving alone, and charging a jump at resonance points',

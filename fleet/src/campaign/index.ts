@@ -6,7 +6,7 @@ import type { GameSetup } from '../game/data';
 import { audio } from '../audio/audio';
 import { Director, type EndResult } from './director';
 import { MISSIONS, CHAPTERS, missionById, type MissionDef } from './missions';
-import { GalaxyMap, loadProgress, saveProgress, playArchive, markSeen, nextMission, setSlot, clearSlot, readSlot, activeSlot, unlocked } from './galaxy';
+import { GalaxyMap, loadProgress, saveProgress, playArchive, markSeen, nextMission, setSlot, clearSlot, readSlot, slotName, setSlotName, activeSlot, unlocked } from './galaxy';
 import type { CampInfo } from '../hud/hud';
 import { Archives, campaignCinematics, stopJukebox } from './archives';
 import { playHistory } from './history';
@@ -92,7 +92,7 @@ export class Campaign {
     const next = nextMission(prog), ch = CHAPTERS.find(c => c.n === next.chapter)!;
     const done = MISSIONS.filter(m => (prog.stars[m.id] ?? 0) > 0).length;
     return {
-      lead: ch.side === 'Kharr' ? 'Thane Korrath' : 'Cdr Ash Calder',
+      lead: ch.side === 'Kharr' ? 'Thane Korrath' : 'Cdr Ash Calder', nick: slotName(n),
       slot: n, active: n === act, empty: !p, fresh: !prog.intro, chapter: next.chapter, chapterTitle: ch.title, mission: next.id, missionTitle: next.title, blurb: next.blurb,
       chapters: CHAPTERS.filter(c => MISSIONS.some(m => m.chapter === c.n) && (c.n <= next.chapter || MISSIONS.some(m => m.chapter === c.n && unlocked(prog, m))))
         .map(c => { const ms = MISSIONS.filter(m => m.chapter === c.n); return { n: c.n, total: ms.length, done: ms.filter(m => (prog.stars[m.id] ?? 0) > 0).length }; }),
@@ -101,11 +101,13 @@ export class Campaign {
   }
   /** Save slots: continue one, start a new campaign in an empty one, wipe one back to 1.01, or delete it. */
   slot(n: number, act: 'play' | 'restart' | 'delete' | 'new') {
-    if (act === 'delete') { clearSlot(n); if (activeSlot() === n) setSlot(n); return; }
+    if (act === 'delete') { clearSlot(n); setSlotName(n, ''); if (activeSlot() === n) setSlot(n); return; }
     if (act === 'restart' || act === 'new') clearSlot(n);
     setSlot(n);
     void this.continueCampaign();
   }
+  /** Give a save slot a nickname (blank clears it). */
+  nameSlot(n: number, name: string) { setSlotName(n, name); }
   toMap() {
     this.detach();
     this.hud.show('campMap');

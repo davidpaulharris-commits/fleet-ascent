@@ -11,11 +11,13 @@ import { audio } from '../audio/audio';
 
 /** The Archives' Audio section: every piece of music in the game, grouped by who it belongs to. */
 const MUSIC: { group: string; col: string; tracks: [string, string, string][] }[] = [
-  { group: 'Main game', col: '#ffcc66', tracks: [['music/menu.mp3', 'Fleet Ascent · Main Theme', 'The title screen and main menu'], ['music/history.mp3', 'Wait for the Future', 'What came before (the history cinematic)'], ['music/ambient.mp3', 'Are We Alone', 'Calm space, exploration and quiet missions']] },
+  { group: 'Main game', col: '#ffcc66', tracks: [['music/menu.mp3', 'Fleet Ascent · Main Theme', 'The title screen and main menu'], ['music/history.mp3', 'Wait for the Future', 'What came before (the history cinematic)'], ['music/ambient.mp3', 'Are We Alone', 'Calm space, exploration and quiet missions'], ['music/bloom.mp3', 'Celestial Bloom', 'Missions (1.01, 2.03) and the skirmish playlist']] },
   { group: 'Battle', col: '#ff9e5e', tracks: [['music/drums.mp3', 'Battle Drums', 'Big battles'], ['music/battle1.mp3', 'Battle I', 'Skirmish and campaign battles'], ['music/battle2.mp3', 'Battle II', 'Skirmish and campaign battles'], ['music/battle3.mp3', 'Battle III', 'Skirmish and campaign battles']] },
   { group: 'SNN · Solar News Network', col: '#c04a80', tracks: [['music/snn.mp3', 'SNN News Theme', 'Every Cyrene Joo Joo Jamoon report']] },
   { group: 'UESC', col: '#9db6ff', tracks: [['music/cine_uesc.mp3', 'UESC Theme', 'UESC story scenes and the Archive briefing']] },
   { group: 'Kharr Dominion', col: '#e8c060', tracks: [['music/cine_kharr.mp3', 'Kharr Theme', 'Kharr story scenes and Chapter 3 Opening Titles'], ['music/battle_kharr.mp3', 'Kharr War Song', 'Battles fought as the Kharr']] },
+  { group: 'Mars Free States', col: '#ff7a4a', tracks: [['music/cine_mars.mp3', 'Mars Free States Theme', 'Mars Free States story scenes (Chapter 4)']] },
+  { group: 'Black Fang', col: '#c8c8c8', tracks: [['music/cine_fang.mp3', 'Black Fang Theme', 'Black Fang story scenes (Chapter 5)']] },
   { group: 'The Solancy · Nyx Point', col: '#5fd4e0', tracks: [['music/nyx.mp3', 'The Heart of Nyx', 'Nyx Point, the vault and the Solancy']] },
 ];
 let playing: string | null = null;
@@ -67,8 +69,8 @@ const ERAS: { year: string; title: string; note: string; ids: string[] }[] = [
 ];
 
 const POWERS: { badge: string; name: string; col: string; text: string }[] = [
-  { badge: 'badge_uesc', name: 'United Earth Space Command', col: '#9db6ff', text: 'Founded in 2231 from the ruins of UE-Space by the Solar Council. Patrols, rescue, science and defence: the shield of humanity, and the keeper of the Lumen programme.' },
   { badge: 'badge_uespace', name: 'UE-Space (dissolved)', col: '#ff5a44', text: 'The corporation that held the system together after the Jupiter Civil War. Its secret AI experiments gave birth to Solace. Broken up in 2210.' },
+  { badge: 'badge_uesc', name: 'United Earth Space Command', col: '#9db6ff', text: 'Founded in 2231 from the ruins of UE-Space by the Solar Council. Patrols, rescue, science and defence: the shield of humanity, and the keeper of the Lumen programme.' },
   { badge: 'badge_mars', name: 'Mars Free States', col: '#ff9e5e', text: 'Independent since 2211. Proud, prickly and armed with railguns. Trades with Earth, trusts it rather less.' },
   { badge: 'icon_post', name: 'Belt Trade Alliance', col: '#e0c890', text: 'Free colonies scattered among the asteroids, with their own ports and their own rules.' },
   { badge: 'badge_fang', name: 'Black Fang', col: '#ff6a5e', text: 'A smuggling syndicate in the Belt. To the UESC, criminals. To the Belt, sometimes the only ones who answer a call.' },
@@ -79,6 +81,7 @@ const POWERS: { badge: string; name: string; col: string; text: string }[] = [
 export class Archives {
   el: HTMLElement;
   private tab = 'history';
+  private era = ERAS.length - 1;   // Characters: the era on show
   onBack: () => void = () => {};
   onHistory: () => Promise<void> = async () => {};
   onBriefing: () => Promise<void> = async () => {};
@@ -110,14 +113,10 @@ export class Archives {
     if (this.tab !== 'audio') body.scrollTop = 0;
     const mins = Math.round(HISTORY_LENGTH / 60);
     if (this.tab === 'history') {
-      body.innerHTML = `<div class="ahero">
-          <button class="mbtn campaign" id="arWatch"><span class="h">▶ WHAT CAME BEFORE</span><span class="s">The story of the two novels, as a cinematic · about ${mins} minutes</span></button>
-          <button class="mbtn skirmish" id="arBrief"><span class="h">ARCHIVE BRIEFING</span><span class="s">The UESC's own account, 2160 to 2240</span></button>
-        </div>
-        <h3 class="ah">Timeline</h3>
+      // the timeline only: "What came before" and the Archive briefing are in Cinematics (P4-10)
+      body.innerHTML = `<h3 class="ah" style="margin-top:0">Timeline</h3>
+        <p class="anote">From the Jupiter Civil War to the Lumen Wars. Watch "What came before" (about ${mins} minutes) and the Archive briefing in Cinematics.</p>
         <div class="atime">${TIMELINE.map(([y, t]) => `<div><b>${y}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
-      (body.querySelector('#arWatch') as HTMLButtonElement).onclick = () => this.onHistory();
-      (body.querySelector('#arBrief') as HTMLButtonElement).onclick = () => this.onBriefing();
     } else if (this.tab === 'cine') {
       const list = this.cinematics(p);
       const real = list.filter(c => !c.id.endsWith(':soon'));
@@ -132,10 +131,14 @@ export class Archives {
     } else if (this.tab === 'people') {
       const card = (c: typeof CHARACTERS[number]) => `<div class="acard"><span class="cport" style="background-image:url(${ASSETS['portrait_' + c.id]})"></span>
         <div><h3>${esc(c.name)}</h3><p class="tg">${esc(c.role)}</p><p>${esc(c.bio)}</p></div></div>`;
-      body.innerHTML = ERAS.map(e => `<div class="aera"><h3 class="ah"><span class="yr">${esc(e.year)}</span> ${esc(e.title)}</h3><p class="anote">${esc(e.note)}</p>
-        <div class="apeople">${e.ids.map(id => CHARACTERS.find(c => c.id === id)!).map(card).join('')}</div></div>`).join('');
+      // one era at a time, picked from the sub-tabs along the top (P4-11); the present day opens first
+      const e = ERAS[this.era] ?? ERAS[ERAS.length - 1];
+      body.innerHTML = `<div class="asubtabs">${ERAS.map((x, i) => `<button class="pill ${i === this.era ? 'on' : 'ghost'}" data-era="${i}"><span class="yr">${esc(x.year)}</span> ${esc(x.title)}</button>`).join('')}</div>
+        <div class="aera"><h3 class="ah"><span class="yr">${esc(e.year)}</span> ${esc(e.title)}</h3><p class="anote">${esc(e.note)}</p>
+        <div class="apeople">${e.ids.map(id => CHARACTERS.find(c => c.id === id)!).map(card).join('')}</div></div>`;
+      body.querySelectorAll<HTMLButtonElement>('[data-era]').forEach(b => b.onclick = () => { this.era = +b.dataset.era!; audio.play('click'); this.render(); });
     } else if (this.tab === 'powers') {
-      body.innerHTML = `<div class="apeople">${POWERS.map(f => `<div class="acard pw"><img src="${ASSETS[f.badge]}" alt="">
+      body.innerHTML = `<div class="apeople apowers">${POWERS.map(f => `<div class="acard pw"><img src="${ASSETS[f.badge]}" alt="">
         <div><h3 style="color:${f.col}">${esc(f.name)}</h3><p>${esc(f.text)}</p></div></div>`).join('')}</div>`;
     } else if (this.tab === 'codex') {
       body.innerHTML = `<p class="anote">Fleet Codex · the species you can command, their ships and their specials.</p><div class="codex">${this.codex()}</div>`;

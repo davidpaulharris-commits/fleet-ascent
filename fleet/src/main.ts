@@ -24,6 +24,7 @@ hud.campInfo = (n) => campaign.info(n);
 hud.modesOpen = () => modesUnlocked();
 hud.onContinue = () => { void campaign.continueCampaign(); };
 hud.onSlot = (n, a) => campaign.slot(n, a);
+hud.onSlotName = (n, name) => campaign.nameSlot(n, name);
 hud.afterQuit = () => campaign.toMap();
 (window as any).__fa = { hud, audio, campaign };   // test hook (replaced with the live session once a battle starts)
 

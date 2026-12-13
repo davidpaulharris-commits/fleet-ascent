@@ -83,7 +83,7 @@ export class Hud {
     if (menu) this.bg.start(); else this.bg.stop();
     if (menu) audio.music('menu');
     if (id === 'mainMenu') { this.renderCampPanel(); this.renderLocks(); }
-    if (id === 'saveSlots') this.renderSlots();
+    if (id === 'saveSlots') { this.naming = 0; this.renderSlots(); }
   }
 
   // ================================================================ bridge console: campaign panel, save slots, settings
@@ -108,11 +108,13 @@ export class Hud {
     el.querySelector('.locknote')?.remove(); el.prepend(n); setTimeout(() => n.remove(), 4000);
   }
   onSlot: (n: number, act: 'play' | 'restart' | 'delete' | 'new') => void = () => {};
+  onSlotName: (n: number, name: string) => void = () => {};
+  private naming = 0;   // the slot whose nickname is being edited
   private confirmSlot = 0;
   private renderCampPanel() {
     const c = this.campInfo(), el = $('#mmCamp');
     if (!c) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div class="k1">CAMPAIGN · SAVE ${c.slot} · ${esc((c.lead ?? 'Cdr Ash Calder').toUpperCase())}</div>
+    el.innerHTML = `<div class="k1">CAMPAIGN · SAVE ${c.slot}${c.nick ? ' · ' + esc(c.nick.toUpperCase()) : ''} · ${esc((c.lead ?? 'Cdr Ash Calder').toUpperCase())}</div>
       <div class="k2">Chapter ${c.chapter} · ${esc(c.chapterTitle)}</div>
       <h1>Mission ${c.mission} · ${esc(c.missionTitle)}</h1>
       <p>${esc(c.blurb)}</p>
@@ -125,13 +127,27 @@ export class Hud {
     const el = $('#slotList'), cols = ['#ffcc66', '#9db6ff', '#c99cf2'];
     el.innerHTML = [1, 2, 3].map(n => {
       const c = this.campInfo(n), conf = this.confirmSlot === n;
-      if (!c || c.empty) return `<div class="slot empty"><span class="tab" style="background:${cols[n - 1]}">SAVE ${n}</span><div class="info"><b>Empty slot</b><span>Start the campaign from Chapter 1</span></div><div class="acts"><button class="go" data-slot="${n}" data-sa="new">NEW CAMPAIGN</button></div></div>`;
+      const nick = c?.nick ?? '';
+      const nameBox = this.naming === n ? `<span class="nick"><input id="nickIn" maxlength="20" placeholder="Nickname, e.g. Dad" value="${esc(nick)}"><button class="go" data-nick="${n}">SAVE NAME</button></span>` : '';
+      const nameBtn = `<button class="el nickb" data-nick-edit="${n}" title="Give this save a nickname">${nick ? 'RENAME' : 'NAME'}</button>`;
+      if (!c || c.empty) return `<div class="slot empty"><span class="tab" style="background:${cols[n - 1]}">SAVE ${n}</span><div class="info">${nameBox || `<b>${nick ? `<span class="nk">${esc(nick)}</span> · ` : ''}Empty slot</b>`}<span>Start the campaign from Chapter 1</span></div><div class="acts">${nameBtn}<button class="go" data-slot="${n}" data-sa="new">NEW CAMPAIGN</button></div></div>`;
       const when = c.saved ? new Date(c.saved) : null;
       const ago = when ? (when.toDateString() === new Date().toDateString() ? `today ${when.toTimeString().slice(0, 5)}` : when.toLocaleDateString()) : '';
       return `<div class="slot ${c.active ? 'active' : ''}"><span class="tab" style="background:${cols[n - 1]}">SAVE ${n}</span>
-        <div class="info"><b>${esc(c.lead ?? 'Cdr Ash Calder')}${c.active ? ' · <em>playing</em>' : ''}</b><span>Chapter ${c.chapter} · ${esc(c.chapterTitle)} · Next: ${c.mission} ${esc(c.missionTitle)}</span><span class="dim">${c.done} of ${c.planned} missions${c.time ? ' · ' + hm(c.time) : ''}${ago ? ' · ' + ago : ''}</span></div>
-        <div class="acts"><button class="go" data-slot="${n}" data-sa="play">CONTINUE</button><button class="red" data-slot="${n}" data-sa="restart">${conf ? 'CONFIRM?' : 'RESTART'}</button><button class="blue" data-slot="${n}" data-sa="delete">${this.confirmSlot === -n ? 'CONFIRM?' : 'DELETE'}</button></div></div>`;
+        <div class="info">${nameBox || `<b>${nick ? `<span class="nk">${esc(nick)}</span> · ` : ''}${esc(c.lead ?? 'Cdr Ash Calder')}${c.active ? ' · <em>playing</em>' : ''}</b>`}<span>Chapter ${c.chapter} · ${esc(c.chapterTitle)} · Next: ${c.mission} ${esc(c.missionTitle)}</span><span class="dim">${c.done} of ${c.planned} missions${c.time ? ' · ' + hm(c.time) : ''}${ago ? ' · ' + ago : ''}</span></div>
+        <div class="acts">${nameBtn}<button class="go" data-slot="${n}" data-sa="play">CONTINUE</button><button class="red" data-slot="${n}" data-sa="restart">${conf ? 'CONFIRM?' : 'RESTART'}</button><button class="blue" data-slot="${n}" data-sa="delete">${this.confirmSlot === -n ? 'CONFIRM?' : 'DELETE'}</button></div></div>`;
     }).join('');
+    el.querySelectorAll<HTMLButtonElement>('[data-nick-edit]').forEach(b => b.onclick = () => {
+      const n = +b.dataset.nickEdit!; this.naming = this.naming === n ? 0 : n; this.confirmSlot = 0; audio.play('click'); this.renderSlots();
+      const i = el.querySelector<HTMLInputElement>('#nickIn'); if (i) { i.focus(); i.select(); }
+    });
+    const saveNick = () => {
+      const i = el.querySelector<HTMLInputElement>('#nickIn'); if (!i || !this.naming) return;
+      this.onSlotName(this.naming, i.value); this.naming = 0; audio.play('click'); this.renderSlots();
+    };
+    el.querySelectorAll<HTMLButtonElement>('[data-nick]').forEach(b => b.onclick = saveNick);
+    const ni = el.querySelector<HTMLInputElement>('#nickIn');
+    if (ni) ni.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') saveNick(); if (e.key === 'Escape') { this.naming = 0; this.renderSlots(); } };
     el.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach(b => b.onclick = () => {
       const n = +b.dataset.slot!, a = b.dataset.sa as 'play' | 'restart' | 'delete' | 'new';
       if (a === 'restart' && this.confirmSlot !== n) { this.confirmSlot = n; this.renderSlots(); return; }
@@ -797,6 +813,7 @@ export class Hud {
       b.classList.toggle('ghost', !c);
     });
     const sn = $('#super') as HTMLButtonElement;
+    document.body.classList.toggle('superok', !!w.starbase(this.me) && !!sp.superweapon);   // campaign: shown only where it can fire
     const ready = w.superReady(this.me);
     sn.disabled = !ready;
     sn.classList.toggle('on', s.mode === 'super');
@@ -1012,7 +1029,7 @@ function orderText(u: Unit) {
 
 const STRIP = `<div class="strip"><span class="sl"></span><span class="sm">© 2027 Harvak Systems</span><span class="sm dim">Created by David Novak</span><span class="sm ver">${VERSION}</span><span class="sr"></span></div>`;
 
-export interface CampInfo { lead?: string;
+export interface CampInfo { lead?: string; nick?: string;
   slot: number; active: boolean; empty: boolean; fresh: boolean; chapter: number; chapterTitle: string; mission: string; missionTitle: string; blurb: string;
   chapters: { n: number; done: number; total: number }[]; done: number; planned: number; time: number; saved?: number;
 }

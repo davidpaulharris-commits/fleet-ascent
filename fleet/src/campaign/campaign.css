@@ -36,7 +36,7 @@
 .m-prompt .t kbd { font: inherit; color: #000; background: var(--tan); border-radius: 5px; padding: 0 5px; }
 @keyframes pin { from { transform: translateY(-12px); opacity: 0; } }
 body.mission #log { display: none; }
-body.mission #super { display: none; }   /* no superweapon in story missions */
+body.mission:not(.superok) #super { display: none; }   /* in story missions only while we hold a starbase (v0.16) */
 .tut-hl { outline: 3px solid var(--gold) !important; outline-offset: 2px; animation: tuthl 0.8s steps(1) infinite; position: relative; z-index: 5; }
 @keyframes tuthl { 50% { outline-color: #fff; } }
 
@@ -121,6 +121,7 @@ body.cine .m-skip { display: block; }
 #campMap .card .pill { width: 100%; }
 #campMap .foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
 #campMap .foot .pill { flex: 1; }
+#campMap .foot #gmBack { min-height: 54px; font-size: 30px; letter-spacing: 1px; }
 
 /* ---------- archive briefing */
 #archive { position: fixed; inset: 0; z-index: 25; background: #000; display: none; overflow: hidden; }
@@ -216,3 +217,17 @@ body.cine .m-skip { display: block; }
 .atrack .eq { display: flex; gap: 2px; align-items: flex-end; height: 18px; } .atrack .eq i { width: 4px; background: var(--c); animation: aeq .8s infinite alternate; }
 .atrack .eq i:nth-child(2) { animation-delay: .2s; } .atrack .eq i:nth-child(3) { animation-delay: .4s; } .atrack .eq i:nth-child(4) { animation-delay: .1s; }
 @keyframes aeq { from { height: 3px; } to { height: 18px; } }
+/* v0.16: Archives factions in an even grid, character era sub-tabs */
+#archives .apowers { grid-auto-rows: 1fr; }
+#archives .apowers .acard { align-items: center; }
+#archives .apowers .acard:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
+#archives .asubtabs { display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+#archives .asubtabs .pill { flex: 1; font-size: 19px; min-height: 36px; }
+#archives .asubtabs .pill .yr { color: #1a2450; margin-right: 4px; }
+#archives .asubtabs .pill.ghost .yr { color: var(--blue); }
+/* v0.16: the chapter list scrolls on its own, so the Main menu button stays pinned at the bottom of the panel */
+#campMap .side { overflow: hidden; }
+#campMap #gmCard { flex: none; }
+#campMap #gmChapters { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+#campMap #gmChapters > .ch { flex: none; }
+#campMap .foot { flex: none; margin-top: 0; }

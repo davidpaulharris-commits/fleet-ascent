@@ -1,0 +1,6 @@
+node_modules/
+dist/
+dist-single/
+playtest_*.png
+__pycache__/
+art_build/

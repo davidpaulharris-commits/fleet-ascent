@@ -5,7 +5,7 @@ import { MISSIONS, CHAPTERS, type MissionDef } from './missions';
 import { esc } from './ui';
 
 // ------------------------------------------------------------------ places
-export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string; moon?: string; mo?: [number, number]; beyond?: boolean; gate?: boolean }
+export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string; moon?: string; mo?: [number, number]; beyond?: boolean; gate?: boolean; reveal?: string }
 export interface StarSystem { id: string; name: string; charted: boolean; places: Place[]; sun?: number[][]; chapter?: number; note?: string }
 export const SYSTEMS: StarSystem[] = [
   { id: 'sol', name: 'Sol', charted: true, places: [
@@ -20,7 +20,7 @@ export const SYSTEMS: StarSystem[] = [
     { id: 'neptune', name: 'Neptune', orbit: 0.73, ang: -0.18, r: 6, col: '#5a78e8', note: '' },
     { id: 'charon', name: 'Charon', orbit: 0.81, ang: 0.36, r: 3, col: '#a09890', note: 'Where Solace burned in 2230.' },
     { id: 'proteus', name: 'Proteus', orbit: 0.73, ang: -0.18, r: 2, col: '#b8a898', moon: 'neptune', note: 'UESC mining colony on Neptune\'s moon.' },
-    { id: 'kuiper', name: 'Hauling Lane', orbit: 0.86, ang: -0.4, r: 2, col: '#8a9ab0', note: 'The Lumen freight lane through the Kuiper Belt.' },
+    { id: 'kuiper', name: 'Hauling Lane', orbit: 0.86, ang: -0.4, r: 2, col: '#8a9ab0', note: 'The Lumen freight lane through the Kuiper Belt.', reveal: '3.02' },
     { id: 'nyx', name: 'Nyx Point', orbit: 0.92, ang: -0.05, r: 4, col: '#c99cf2', note: 'The Kharr stones. The source of Lumen, and the gateway to Vharos.' },
     { id: 'erebus', name: 'Erebus Hollow', orbit: 1.0, ang: 0.2, r: 3, col: '#5fd4e0', beyond: true, note: 'Beyond the charts. The Solancy\'s stronghold.' },
   ] },
@@ -160,6 +160,12 @@ export function modesUnlocked(): boolean {
   return false;
 }
 export function clearSlot(n: number) { try { localStorage.removeItem(slotKey(n)); } catch { /* no storage */ } }
+/** A save slot's nickname (P4-4), e.g. a family member's name. Kept apart from the save, so Restart keeps it; Delete clears it. */
+export function slotName(n: number): string { try { return localStorage.getItem(`fa-slotname-${n}`) ?? ''; } catch { return ''; } }
+export function setSlotName(n: number, name: string) {
+  const v = name.replace(/\s+/g, ' ').trim().slice(0, 20);
+  try { if (v) localStorage.setItem(`fa-slotname-${n}`, v); else localStorage.removeItem(`fa-slotname-${n}`); } catch { /* no storage */ }
+}
 /** Remember a cinematic as seen, so the Archives gallery unlocks it. */
 export function markSeen(id: string) { const p = loadProgress(); p.seen = [...new Set([...(p.seen ?? []), id])]; saveProgress(p); }
 export function loadProgress(): Progress {
@@ -186,6 +192,8 @@ export class GalaxyMap {
   onIntro: (chapter: number) => void = () => {};
   private openChs = new Set<number>();
   private sys = 0;   // the star system on show
+  /** A place with `reveal` appears once that mission is open in this save. */
+  private revealed = (p: Place) => !p.reveal || MISSIONS.some(m => m.id === p.reveal && unlocked(this.prog, m));
   private sysOpen = (i: number) => SYSTEMS[i].charted || (SYSTEMS[i].chapter !== undefined && MISSIONS.some(m => m.chapter === SYSTEMS[i].chapter && unlocked(this.prog, m)));
 
   constructor() {
@@ -195,15 +203,14 @@ export class GalaxyMap {
       <div class="gzoom"><button class="pill ghost" id="gmIn" title="Zoom in">+</button><button class="pill ghost" id="gmOut" title="Zoom out">−</button><button class="pill ghost" id="gmFit" title="Whole system">Fit</button></div>
       <div class="ghead"><span class="gt">GALAXY MAP · SOL SYSTEM · 2240</span><span class="sys"></span></div>
       <div class="side"><div id="gmCard"></div><div id="gmChapters"></div>
-      <div class="foot"><button class="pill blue" id="gmArchive">Archive briefing</button><button class="pill tan" id="gmIntro">Opening titles</button><button class="pill ghost" id="gmBack">Main menu</button></div></div></div>`;
+      <div class="foot"><button class="pill tan big" id="gmBack">Main menu</button></div></div></div>`;
     document.getElementById('app')!.appendChild(el);
     this.el = el;
     this.cv = el.querySelector('canvas')!; this.g = this.cv.getContext('2d')!;
     for (let i = 0; i < 260; i++) this.stars.push({ x: Math.random(), y: Math.random(), b: Math.random() });
     this.renderTabs();
     (el.querySelector('#gmBack') as HTMLButtonElement).onclick = () => this.onBack();
-    (el.querySelector('#gmArchive') as HTMLButtonElement).onclick = () => this.onArchive();
-    (el.querySelector('#gmIntro') as HTMLButtonElement).onclick = () => this.onIntro(this.sel?.chapter ?? 1);
+    // the Archive briefing and the Opening Titles live in the Archives now (Dave, playtest 4)
     // click a mission marker to select it; wheel or pinch to zoom, drag to pan, double-click to zoom in there
     const pts = new Map<number, { x: number; y: number }>();
     let moved = 0, pinch = 0;
@@ -276,7 +283,7 @@ export class GalaxyMap {
       const ms = MISSIONS.filter(x => x.chapter === c.n);
       const open = ms.length > 0, exp = open && this.openChs.has(c.n), got = ms.filter(x => (p.stars[x.id] ?? 0) > 0).length;
       return `<div class="ch ${open ? 'open' : 'locked'} ${exp ? 'exp' : 'shut'}"><button class="chh" ${open ? `data-ch="${c.n}"` : 'disabled'}><span class="cn">${open ? (exp ? '▾' : '▸') : '·'} CHAPTER ${c.n} · ${esc(c.side.toUpperCase())}</span><span class="ct">${esc(c.title)}</span>${open ? `<span class="cc">${got}/${ms.length}</span>` : ''}</button>
-        ${exp ? `<div class="ms">${ms.map(x => `<button class="mi ${x === m ? 'on' : ''}" data-m="${x.id}" ${unlocked(p, x) ? '' : 'disabled'}><span class="n">${x.id}</span>${esc(x.title)}<span class="st">${unlocked(p, x) ? stars(p.stars[x.id] ?? 0) : 'LOCKED'}</span></button>`).join('')}</div>` : open ? '' : `<div class="cn" style="color:#6a6276;padding-left:18px">${c.n === Math.min(...CHAPTERS.filter(q => !MISSIONS.some(x => x.chapter === q.n)).map(q => q.n)) ? 'Coming next' : 'Locked'}</div>`}</div>`;
+        ${exp ? `<div class="ms">${ms.map(x => `<button class="mi ${x === m ? 'on' : ''}" data-m="${x.id}" ${unlocked(p, x) ? '' : 'disabled'}><span class="n">${x.id}</span>${unlocked(p, x) ? esc(x.title) : 'Classified'}<span class="st">${unlocked(p, x) ? stars(p.stars[x.id] ?? 0) : 'LOCKED'}</span></button>`).join('')}</div>` : open ? '' : `<div class="cn" style="color:#6a6276;padding-left:18px">${c.n === Math.min(...CHAPTERS.filter(q => !MISSIONS.some(x => x.chapter === q.n)).map(q => q.n)) ? 'Coming next' : 'Locked'}</div>`}</div>`;
     }).join('');
     this.el.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { const x = MISSIONS.find(y => y.id === b.dataset.m)!; this.select(x); });
     this.el.querySelectorAll<HTMLButtonElement>('[data-ch]').forEach(b => b.onclick = () => {
@@ -347,6 +354,7 @@ export class GalaxyMap {
     const ch2 = MISSIONS.some(m => m.chapter === 2 && unlocked(this.prog, m));
     const vhar = this.sysOpen(1);
     for (const p of places) {
+      if (!this.revealed(p)) continue;   // a story place stays off the chart until its mission is reached (P4-2)
       const R = p.orbit * span;
       if (p.moon || p.beyond) {
         const { x, y } = pos(p);
@@ -387,6 +395,7 @@ export class GalaxyMap {
     const byPlace = new Map<string, number>();
     for (const m of MISSIONS) {
       const p = places.find(x => x.id === m.place); if (!p) continue;
+      if (!unlocked(pr, m)) continue;   // only missions played or playable now; the future stays hidden (P4-1)
       // Nyx Point carries two chapters: Chapter 2 stacks above it, Chapter 3 below
       const below = p.id === 'ceres' || p.id === 'jupiter' || (p.id === 'nyx' && m.chapter >= 3);
       const bk = p.id + (below ? 'b' : 'a');

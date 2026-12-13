@@ -1,9 +1,9 @@
-// Sound for Fleet Ascent. Music: four royalty-free MP3s in public/music, crossfaded so loops have no seam.
+// Sound for Fleet Ascent. Music: MP3s in public/music, crossfaded so loops have no seam.
 // Effects: chiptune-style sounds synthesised live with Web Audio, so they suit the 16-bit look, plus recorded
 // effects packed in src/assets/sfx.json. A recorded effect falls back to its synth version until it has loaded.
 // Browsers only allow sound after the first tap or key press, so nothing plays until unlock() runs.
 
-export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'jukebox' | 'none';
+export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'cine_fang' | 'bloom' | 'jukebox' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
 import { prefs } from '../game/prefs';
@@ -15,7 +15,9 @@ const TRACKS = { menu: ['music/menu.mp3'], nyx: ['music/nyx.mp3'], cine_uesc: ['
   drums: ['music/drums.mp3'], ambient: ['music/ambient.mp3'],
   jukebox: [] as string[],   // v0.15: the Archives' Audio section plays one chosen track, on repeat
   snn: ['music/snn.mp3'],   // v0.15: the Solar News Network theme, under every SNN segment
-  battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3', 'music/drums.mp3', 'music/ambient.mp3'] };
+  // v0.16: the Mars Free States theme (chapter 4 story scenes), the Black Fang theme (chapter 5) and "Celestial Bloom" (mission BGM, also in the shuffle)
+  cine_mars: ['music/cine_mars.mp3'], cine_fang: ['music/cine_fang.mp3'], bloom: ['music/bloom.mp3'],
+  battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3', 'music/drums.mp3', 'music/ambient.mp3', 'music/bloom.mp3'] };
 // recorded effects: sound name -> one or more files (picked at random), each with its own gain so they sit level
 // with each other and with the synth sounds. Loaded once audio is unlocked.
 type Sample = { f: string; g: number };
