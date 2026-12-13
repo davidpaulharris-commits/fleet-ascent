@@ -1,0 +1,247 @@
+# Fleet Ascent: The Lumen Wars (v0.16.1 beta)
+
+A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
+Built with **Phaser 3.90 + TypeScript + Vite**.
+
+© 2027 Harvak Systems · Created by David Novak
+
+## Run it
+
+```bash
+npm install
+npm run dev          # local dev server with hot reload (http://localhost:5173)
+npm run build        # production build in dist/ (upload to Netlify, GitHub Pages, etc.)
+npm run build:single # one self-contained file: dist-single/index.html
+```
+
+Netlify: base directory `fleet`, build command `npm run build`, publish directory `fleet/dist`.
+
+## What's in the beta
+
+**Campaign: Chapter 1, Shining Fleet (new in v0.10)**
+- v0.10.1: UESC is the United Earth Space Command everywhere; the Starcycle clock (menus and skirmish) now runs from the story year, 2240
+- v0.10.2: the opening episode starts from a Play button and can no longer stall on its first frame; in-mission cutscenes use the full screen and keep the comms box clear of the letterbox bars; the galaxy map zooms (wheel, pinch, double-click or the + / − / Fit buttons), pans by dragging, and draws sharper, larger labels
+- v0.10.3: new recorded sound effects in public/sfx: a red alert alarm, and a transporter sound whenever crew beam between ships (transfers, rescues and boarding)
+- v0.10.4: recorded weapon and explosion sounds in public/sfx: UESC beams and torpedoes, Kharr beams and torpedoes, alien (Solace) beams and torpedoes, two "big shot" sounds for the Kharr dreadnought blast and Mars siege rail, a critical explosion for capital ships and stations; the Nyx Crystal theme (public/music/nyx.mp3) plays when the crystal stirs at the end of 1.04
+- v0.10.5: story music. UESC cinematic theme under UESC story scenes and the Archive briefing; Kharr cinematic theme for Kharr chapters (chapter 3 on); Kharr battle music in playable Kharr missions (public/music: cine_uesc, cine_kharr, battle_kharr)
+- v0.11.0: Archives on the main menu (replaces Fleet Codex): the "What came before" cinematic retelling both novels, the Archive briefing, a timeline, a cinematics gallery (locked until reached in the campaign), character files, races and powers, the Fleet Codex, and the novels shelf. Mission 1.01 now teaches scrolling, zooming and the minimap. Recorded effects packed into src/assets/sfx.json (tools/pack_sfx.py)
+- v0.11.1: both novels in the Archives: an in-game reader (contents, text size, remembers your place) and PDF downloads. Text in src/assets/books.json (loaded only when a book is opened); PDFs in public/books
+- v0.11.2: UE-Space logo (Archives card, history cinematic); red alert siren a little quieter; no Temporal Snare in story missions; 1.02 Dead Air flies the camera out to the Lifeline when she arrives
+- v0.11.4: 1.03 Survey Sweep: Calder beams across to the UESC Lantern in an opening cutscene and flies her himself; an opening fly-by of the three probe points, clearer buoy objective, prompts and labels, and the scout is named the UESC Lantern throughout; Archives characters grouped by era (2210 The Marauder's Blade, 2230 Shadows of Callirrhoe, 2240 The Lumen Wars).
+- v0.11.5: the "What came before" history cinematic has its own music track (public/music/history.mp3, Dave's "Wait for the Future"), playing under the whole film.
+- v0.11.6: story beats inside missions play as short cutscenes (Director.beat): the battle pauses, bars come down, the camera visits the moment (briefly revealing it), the lines play, then the camera returns and your selection is kept. Used for the raider's last words (1.01); the core scan, the foreman's "singing crystal", the first unknown contacts and Hale's cover-up (1.02); the derelict, its nav log, the triangulation and "restricted from who?" (1.03); the captured Vigil ambush (1.04). Ordinary comms stay as pop-ups.
+- v0.11.7: history cinematic rewritten to Dave's script (credit "by David Novak"; narration split into balanced three-line boxes; main shots at least 15 s and stretched so each box can be read; about 3.5 minutes). Labels made consistent: episode card reads "Chapter 1: Shining Fleet / First Command / Episode 1 · Mission 1.01"; mission card on the galaxy map shows "Chapter N · Episode N".
+- v0.11.8: history cinematic on Dave's third script; each shot's narration types into one box that grows to fit the whole paragraph (font steps down for long ones), at 26 characters a second, held 3.5 s after; film runs about 3 min 51 s inside the 4-minute track.
+- v0.11.9: Archives timeline and character bios brought in line with the history script (AI Core, Prison Station K-7, the Inferno Protocol at the death grounds of Jupiter, Charon and the scattering of the Solancy, ten years after the final fall of Solace).
+- v0.11.10: history script tweak (Marauder's Blade shot: "Thanks to Kade's brave and downright crazy piloting skills").
+- v0.11.11: opening titles start the theme the moment Play is pressed (it used to wait for the title zoom); history line now reads "brave and downright crazy".
+- v0.12.0: Chapter 2, First Contact: five playable missions in src/campaign/chapter2.ts (2.01 Envoy, 2.02 Deepwatch, 2.03 Shakedown, 2.04 Ghost Trigger, 2.05 Proteus Holds) on five new maps (c201-c205).
+  New systems: the Hold Fire stance (F key or the Hold fire button; ships only shoot at a target you order), watching sides that turn on you when hit, no-fire zones,
+  capturing a station by boarding, a line on the map the Kharr defend, an ally that turns rogue (disable, don't destroy), Kharr target priorities, and a choice that ends a fight without a kill.
+  New art: the Wildfire's (then Steadfast) Aurora-class prototype cruiser (tools/aurora.py), habitat domes and Lumen silos, three hand-drawn flashback backdrops (the Solancy hollow, Prison Station K-7, Charon burning).
+  Galaxy map: Proteus beside Neptune, Nyx Point charted, Erebus Hollow out in the Beyond. Map art for chosen maps only: tools/campaign_maps.py.
+- v0.13.0: the playtest release (all of Dave's 2026-12-12 feedback).
+  Menus: new bridge-console main menu (mockup A): Campaign panel shows Continue with the current chapter and mission, chapter progress pips and play time;
+  three save slots (Continue, Restart with confirm, Delete, New campaign; an old save becomes slot 1); a Settings screen with Audio (vertical MASTER/MUSIC/EFFECTS bars
+  like the HUD side bars, mute, quieter music under comms, red alert klaxon), Display (full screen, reduce motion), Gameplay (comms text speed, tutorial prompts) and
+  Controls (key reference) tabs (src/game/prefs.ts); a departures-board ticker of SNN news, Olympus traffic, space weather and sport (src/hud/ticker.ts, 18 headlines each).
+  Laptop/desktop only: phone layouts and long-press controls removed, all prompts say click/right-click.
+  HUD: the selected-ships card is a slim single-row strip along the bottom; More opens a panel above it. Game menu volume uses the vertical bars too.
+  Galaxy map: 16-bit pixel planets and sun (dithered, 4-step shading), Neptune as a banded ice giant with a faint ring; chapter groups collapse (only the current chapter open).
+  Archives: fixed sidebar of sections with a steady scrolling content area; character cards for Ambassador Amara Osei and SNN reporter Cyrene Joo Joo Jamoon;
+  cinematics gallery lists "Chapter 1 Opening Titles", "Chapter 2 Opening Titles" and mission openings.
+  Opening titles: every chapter gets "Chapter N Opening Titles" (intro.ts TITLES); chapter 2's introduces Calder, Hale, Korrath, Osei, Cyrene, the Resolute and the Wildfire, and plays before 2.01.
+  Story: the experimental ship is the UESC Wildfire everywhere. Calder's comms box shows the ship he commands in each mission (MissionDef.ship). Missions can open with
+  scenes before the briefing (MissionDef.pre): 1.04 opens on SNN with Cyrene, then Calder explains the Lumen from Nyx Point; 2.03 opens with Calder's shuttle crossing to the Wildfire.
+  1.04: more raider waves after the choke point, Earth closer to the station. 2.02: a stasis barrier round the vault (crossable, burns hulls), Lumen fields against it, Lantern science
+  tasks (Relay 9 scan, two barrier sweeps), three more drone waves, map edges at the border. 2.03: Dave's script, the Erebus Hollow cave map with a cathedral temple and Lumen shard
+  resonance points, a new Solancy fleet. 2.04: joint UESC and Kharr patrol rescues the liner Starlit Meridian from Red Dust pirates, SNN covers it live, then the Wildfire fires on
+  the Kharr in a cutscene. 2.05: five waves, including an eight-raider swarm and a Vorkhan dreadnought.
+  New art (tools/solancy.py, tools/story_art.py, tools/campaign_maps.py): Solancy Choir, Psalm, Hulk, Litany and Requiem ships, temple guns and the temple; old UE-Space diamond
+  stations (Deepwatch, Relay 9); portraits of Cyrene and Osei; SNN studio, Neptune orbit and shuttle backdrops; habitat dome icon; Erebus Hollow and Neptune map art.
+- v0.14.0: the second playtest release (all of Dave's playtest 2 feedback).
+  Story: the news network is the Solar News Network (SNN) everywhere. Cyrene reports the big moments on SNN: after 1.02 (the Kessler Deep rescue), after 1.04 (the convoy home),
+  after 2.01 (first contact with the Kharr) and after 2.05 (Proteus holds, then the medal ceremony, which SNN now broadcasts). 2.03 opens with Dave's line "Neptune Orbit - The UESC
+  Resolute arrives in orbit to greet the newly built experimental star ship - the UESC Wildfire.", and Calder's shuttle only launches on "Your shuttle is cleared to dock" (StoryLine.cue).
+  History cinematic: the Ganymede Vault shot ends "...it held the essence of a hidden, dangerous power." Author credit is David Novak everywhere (novels shelf, reader, both PDFs' title pages and metadata).
+  Solace Armada merged into The Solancy (one faction: codex, skirmish list, Archives races; internal species id stays 'solace').
+  Campaign flow: a new save's first Campaign click plays the Archive briefing, then the galaxy map; starting a chapter's first mission plays its Opening Titles first (once per save).
+  Archives cinematics grouped under History, then Chapter 1 to Chapter 8 (chapters not yet built show as locked).
+  HUD: the active choice in a toggle group is bright with a thick white outline and a ▶ marker, the others dim; More ▲ / Less ▼; Hold fire is only the bottom-strip toggle (gone from
+  More > Stance); the pause menu sits in the centre of the screen; the top bar's ? button is gone and SND is a pixel speaker icon (red cross when muted).
+  Maps: the brown dust walls are gone. They were the campaign maps' irregular play-area polygons (maps.json "bounds") baked into the map art; every campaign map now uses its full
+  rectangle (only Erebus Hollow keeps its cave walls), and all maps were re-rendered. Ion storms come in four colours (maps.json ion "style": blue, green, violet, amber) and swirl and
+  drift in live space (BattleScene.buildIon / drawIon). Two new skirmish maps: Neptune Reach (Neptune and Proteus) and Deepwatch Barrier (the vault in its stasis storm); they reuse
+  the campaign planets' art (maps.json planets "art"). Neptune's frames are now a grid (8 x 6) so the texture fits on any GPU.
+  Research: Sensor upgrade I to IV (+15% sensor range a level; level IV keeps all charted space live, no fog over it).
+  Sound: red alert siren halved again; new music: "Battle Drums" (public/music/drums.mp3) in 1.04, 2.04 and 2.05, "Are We Alone" (public/music/ambient.mp3) in 1.03, 2.01 and 2.02,
+  and both in the skirmish shuffle (level-matched, 112 kbps). MissionDef.music picks a mission's track.
+- v0.15.0 (beta): Chapter 3, Grave-Robbers, told from the Kharr side, plus all of Dave's playtest 3 feedback. The game is now labelled beta.
+  Chapter 3 (src/campaign/chapter3.ts): 3.01 The Keeper's Watch (escort pilgrims, tear out UESC rigs, kill no human: hurt UESC ships break off and jump), 3.02 Grave Goods
+  (ambush a Lumen convoy, board freighters with raiders, fly them to the jump point; the 2234 survey signed by Hale), 3.03 Two Thieves (sweep the Shard Drift, stop Solancy grapple
+  hulks before the rift; the Cantor), 3.04 The Vault Falls (hold the vault with the fortress yards, Hale's Sovereign and crewless Vigils, evacuate the Keepers through the gate, the
+  Eldest Keeper dies), 3.05 War Cry (burn the Lumen platforms and Deepwatch, let the Resolute go). SNN reports after 3.02, before 3.03, after 3.04 and after 3.05.
+  Chapter 3 Opening Titles in Kharr red and gold (Thane's log over Khar'Tuun, Kharr theme; TITLES gains logLabel, lead, badge, theme, colours and a drawn backdrop).
+  The Kharr home system: a new galaxy-map tab, Vharos (red star, Khar'Tuun and its moons Ossa and Rhel, Gethra, Vosk, the Ember Belt, the Shard Drift, the Nyx Gate), joined to Sol
+  through the gateway at Nyx Point; it opens when Chapter 3 does. New Sol place: the Hauling Lane (Kuiper). Missions pick their system automatically.
+  New art: maps c302 The Hauling Lane, c303 The Shard Drift, c304 The Vault of Nyx; portraits of Arkh Vessa, the Eldest Keeper and the Cantor; hand-drawn backdrops for the Thane's
+  hall, Khar'Tuun from orbit and the vault of the Heart. Archives: new characters, Kharr lore, a 2234 timeline entry, and an Audio section that plays every piece of music in the game.
+  Playtest 3: SNN ticker label; UESC Lifeline renamed everywhere, now jumps in with a cutscene and faces three drone waves; "the attacking ships had no crew"; crisp pixel-font SNN
+  signage; Calder transports to the Wildfire in 2.03 (beam effect, script doc updated); red alert only for hero and key ships, stations and real attacks (World.alertKeys); the SNN
+  news theme (public/music/snn.mp3) under every SNN segment; Skirmish and Online stay locked until a save has finished Chapter 1.
+- v0.16.0 (beta): the fourth playtest release (all of Dave's playtest 4 feedback).
+  Galaxy map: a save only shows the missions it has played and the one to play next (later ones read "Classified" in the chapter list); the Hauling Lane stays off the
+  chart until 3.02 is reached (Place.reveal); the chapter panel keeps one big orange Main menu button (Archive briefing and Opening Titles are in Archives → Cinematics).
+  Save slots can be given a nickname (Name / Rename on each slot, up to 20 characters; kept in localStorage fa-slotname-N, survives Restart, cleared by Delete); shown on the
+  slot and in the main menu's campaign panel.
+  Main menu ticker: categories NEWS (was SNN, five new stories), GOSSIP (new: made-up celebrity and pop star gossip; replaces OTC), WEATHER and SPORT.
+  Music: Mars Free States theme (public/music/cine_mars.mp3, for chapter 4), Black Fang theme (cine_fang.mp3, chapter 5) and "Celestial Bloom" (bloom.mp3: plays in 1.01 and
+  2.03 and joins the skirmish shuffle); all three in Archives → Audio (MusicKind cine_mars, cine_fang, bloom). Level-matched to about -16 LUFS, 112 kbps.
+  Archives: Races & powers lists UE-Space (dissolved) first, every faction box the same size in an even grid; History is the timeline only; Characters has sub-tabs along the
+  top, one per era (2210 The Marauder's Blade, 2230 Shadows of Callirrhoe, 2240 The Lumen Wars), showing one era at a time.
+  Superweapon in the campaign: it fires from your starbase, so the button (and the T key) appears only in missions where you hold one (1.04 Olympus Station, 2.05 Proteus
+  Yard, 3.04 Fortress of the Watch, 3.05 Forward Fortress Hesk) and disappears if the base falls. It comes online as a short beat about 25 seconds in (Hale for the Temporal
+  Snare, Arkh Vessa for the War Cry). Director.superBeat.
+- v0.16.1: the warp-in effect plays properly. It ran on battle time, so in cutscenes (battle paused) it froze as a static white line; it now runs on real time:
+  a streak shoots in along the ship's heading, a flash and ring as she drops out of warp, and the ship fades in (BattleScene warpAge, WARP_IN / WARP_T).
+- Chapter 1 Opening Titles (when you start 1.01) open like a TV space drama: a cold open with the Commander's log
+  over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
+  then the 1.01 briefing. The Archive briefing (8 panels in the UESC Information Office's voice) plays the first time you choose Campaign in a save. Everything is skippable
+- Galaxy map of the Sol system: every mission sits at its place (Ceres, Saturn, Jupiter, Earth), with chapters, locks and stars.
+  Built for more systems later (an "Uncharted" tab is already there). Replay the opening or the Archive from the map
+- Visual-novel briefings with animated pixel portraits (blink and talk) over bridge, orbit, mining-post and cargo-hold backdrops
+- Four missions, each on its own new map with an irregular edge (dust walls ships can't cross):
+  1.01 First Command (tutorial: select, move, look, attack, Stasis Lance, groups, escort) on Ceres Approach;
+  1.02 Dead Air (hospital-ship rescues, holding out for an evacuation) on Kessler Deep;
+  1.03 Survey Sweep (scans, probe buoys, detection rings, a timer) on Jovian Survey;
+  1.04 Lights of Home (convoy escort, first base building and research) on The Long Lane
+- In missions: comms box with portraits, objective list (with optional objectives and timers), tutorial prompts that light up the
+  button you need, cinema bars and camera moves for cutscenes (skippable), hero ships (lose the Resolute and the mission fails),
+  a debrief with 1 to 3 stars. Progress is saved in the browser
+- New enemies: Belt raiders (grey Dart gunboats that run when badly hurt) and black, crewless "unidentified contacts"
+
+**Menus**
+- Opening screen (Press Start) and main menu over an animated Olympus Station traffic scene; taglines in the bottom strip
+- Campaign, Skirmish, Online, Fleet Codex, How to play, Credits
+- Skirmish setup: choose the map, your species and colour, each bot's species and colour, the alliance (3-player maps) and bot difficulty.
+  Black Fang and The Solancy (Solace Armada merged into it in v0.14) are shown locked (dark silhouettes) until the campaign unlocks them
+
+**Species (playable now)**
+- UESC: Stasis Lance cruisers, Warden minelayers, Temporal Snare superweapon (yellow beams)
+- Kharr Dominion: Blood Oath, boarding raiders, Vorkhan blast-cannon dreadnought, War Cry superweapon (green bolts)
+- Mars Free States: tough, cheap, quick to build; railguns that punch partly through shields; Emergency Repairs cruisers;
+  Ares siege frigate; Rail Barrage superweapon (orange-white rail slugs)
+
+**Maps**
+- Skirmish: Jovian Reach (2 players), Saturn's Veil (2, corner to corner across ion storms), Belt Run (2, long asteroid run), Neptune Reach (2), Deepwatch Barrier (2),
+  Trinity Expanse (3 players, large). Campaign maps (marked `campaign` in maps.json) don't appear in skirmish. Allies (3-player games only, one ally max) share sensors; last team with a starbase wins
+
+**Gameplay**
+- Crew Transfer: beam 20 crew (range about 120, with a cooldown) to one of our ships, rescue our derelicts,
+  or board an enemy derelict once its shields are down. Ships with no crew drift as derelicts.
+  A player whose starbase falls is out, and their fleet drifts leaderless, free to board
+- Neutral (Belt Trade Alliance) stations are never attacked or taken by accident: select warships and tap the station to seize it
+- Stations recover slowly (shields only after 8s without being hit), repair only when not under fire, and launch laser buoys when attacked (45s reload)
+- Rally points: select your starbase, then tap or right-click the map (a flag and dashed line); set it on an enemy to attack-move there.
+  Freighters ignore it. New ships launch clear of the station
+- Comeback help: freighters run for cover under a friendly station when enemy warships close in; with almost no warships left
+  you go on an emergency footing (2.5x starbase Alloy, a free light ship every 40s until you rebuild); bot sieges that make no progress pull back to regroup
+- Ship specials fire on their own by default; switch Auto off on the ship card
+- Weapon energy and torpedoes, rearming, power modes, stances, patrols, control groups, ion storms, warp-core shockwaves, three-layer fog of war
+- Yellow / red alert, planet owner tags in each player's colour, twinkling station navigation lights, drifting nebula glow
+
+**Sound**
+- Music: "Starfleet Command" (Geoff Harvey) on the menus; "Space" by Luceris, Leberch and Sub_Clair shuffled in battle, crossfaded with no gap.
+  The tracks in `public/music` were level-matched and re-encoded to 112 kbps to keep the download small
+- Effects are synthesised live (no sound files): a different weapon sound per species, shield shimmer, shields-down warble, hull clangs,
+  explosions by ship size, shockwaves, station death, specials and superweapons, yellow-alert chime and red-alert klaxon, ship ready and research chimes
+- Battle sounds come from where they happen (panned, quieter off-screen) and only for what your sensors can see
+- Volume sliders and mute in the main menu and the game menu; the speaker icon in the top bar mutes
+
+**Online play**
+- Main menu → Online. One player hosts: picks the map and alliance, and sets each other seat to Friend or Bot.
+  Friends join with the 4-letter room code, the invite link (`?join=CODE`) or the lobby's QR code, then choose their own species and colour
+- The host's browser runs the battle. Every other player sends orders and gets a snapshot of what their own sensors can see 5 times a second
+  (fog of war is kept per player). No pausing or speed changes online; a player who drops out for 15s is replaced by a bot
+- Messages go through Supabase Realtime broadcast channels (no database tables). Put the project URL and anon key in `src/net/config.ts`
+  (or Netlify environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`). Without them, online play only links tabs on one computer
+- About 5 messages a second per friend: Supabase's free plan allows 2 million messages a month
+
+**HUD**
+- The insignia (top left, or J) pauses and opens the game menu with the captain's log down the side
+- Selected ships: a slim strip along the bottom of the battle view, with a More panel for power/stance/patrol
+- Research tab in collapsible sections with progress: all start collapsed
+- Log text shows each species in its player's colour
+
+## Controls
+
+Laptop or desktop, mouse and keyboard (also listed in Settings → Controls):
+
+- Click / drag a box to select · right-click to move, attack, seize, settle, board
+- Space pause · , and . speed · J or Esc menu and log
+- A attack-move · S stop · Q all warships · F hold fire · T superweapon · L Stasis · C beam crew · R rearm · B buoy · M mine · K laser buoy · H home
+- Shift+1–5 save a group · 1–5 call it up
+- Wheel zoom · right-drag or arrows pan
+
+## Uploading to GitHub
+
+The project is about 77 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
+Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebuilt automatically).
+
+## Project layout
+
+```
+src/
+  main.ts                boots Phaser + the HUD, autoplay test hook
+  game/data.ts           every tunable number: species, ships, research, stations, specials, difficulty
+  game/maps.json         skirmish and campaign maps (campaign maps have a "bounds" polygon)
+  game/World.ts          the simulation (no Phaser in here), 2-3 players, teams
+  game/ai.ts             bot commander (any species, any side)
+  game/Session.ts        shared state: speed, selection, targeting mode
+  scenes/BattleScene.ts  drawing + mouse input
+  hud/hud.ts             menus, skirmish setup and the Bridge Console overlay
+  hud/menuScene.ts       animated menu background
+  hud/ticker.ts          main menu ticker headlines (news, gossip, weather, sport)
+  game/prefs.ts          Settings screen preferences (master volume, text speed, prompts, klaxon, reduce motion)
+  campaign/index.ts      campaign flow: opening, archive, galaxy map, briefings, missions, debriefs, saved progress
+  campaign/missions.ts   chapter list and the mission scripts (1.01-1.04)
+  campaign/chapter2.ts   chapter 2 mission scripts (2.01-2.05)
+  campaign/chapter3.ts   chapter 3 mission scripts (3.01-3.05), told from the Kharr side
+  campaign/director.ts   mission runtime: waits, objectives, comms, markers, camera, hero ships, win/fail
+  campaign/ui.ts         comms box, portraits, prompts, cinema bars, story scenes, debrief
+  campaign/intro.ts      Chapter N Opening Titles (cold open, titles, cast and ships, episode card), one entry per chapter in TITLES
+  campaign/galaxy.ts     galaxy map and the Archive briefing
+  campaign/history.ts    "What came before": the cinematic retelling of the two novels
+  campaign/archives.ts   the Archives screen: history, cinematics gallery, characters, races and powers, codex, novels
+  campaign/reader.ts     the in-game novel reader (text in src/assets/books.json, PDFs in public/books)
+  campaign/campaign.css  campaign styles
+  audio/audio.ts         music player, synthesised sound effects and the recorded ones (src/assets/sfx.json)
+  net/online.ts          lobby (room codes, QR), host and client links
+  net/sync.ts            per-player snapshots: what each seat can see
+  net/transport.ts       Supabase Realtime channels (or same-computer BroadcastChannel)
+  net/config.ts          Supabase project URL and anon key
+public/music/            the music tracks (menu, three battle, Kharr battle, UESC, Kharr, Mars and Black Fang story themes, Nyx theme, history cinematic, SNN, drums, ambient, Celestial Bloom)
+src/assets/sfx.json      recorded effects as data URLs (red alert, transporter, weapons, explosions); rebuild with tools/pack_sfx.py
+  style.css              the Bridge Console look
+  assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)
+tools/
+  solancy.py             Solancy ship line, the Erebus temple, old UE-Space stations, habitat dome icon
+  gen_assets.py          regenerates ships (16 headings), stations, every map, icons into art_build/
+  story_art.py           campaign portraits (64x64, 4 frames) and story backdrops (320x180)
+  pack_assets.py         packs art_build/*.png into src/assets/art.json
+  pack_sfx.py            packs recorded effects (tools/sfx_src/*.mp3) into src/assets/sfx.json
+  render.py, badges.py, logos.py, menu_art.py   art direction modules
+  badges.py --uespace art_build   the UE-Space logo (badge_uespace, logo_uespace)
+  sim/*.ts               headless tests: bot matches (sim), sieges (siege), ship duels (duel)
+  uitest.py, autoshot.py browser walk-throughs with screenshots
+```
+
+Headless tests (bundle with esbuild, then run with node):
+```bash
+npx esbuild tools/sim/sim.ts --bundle --platform=node --format=esm --outfile=tools/sim/out.mjs
+node tools/sim/out.mjs trinity uesc,kharr,mars 1 4 40   # map, species, alliance, games, max minutes
+```
+
+Campaign progress lives in localStorage `fa-campaign` (clear it to see the opening again).
+
+Watch bots in the browser: `?autoplay=1&speed=4&map=trinity&p=uesc,kharr,mars&ally=1`.

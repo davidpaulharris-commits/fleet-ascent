@@ -1,0 +1,196 @@
+// The mission runtime. A mission is an async script that awaits game events ("until the Resolute reaches the
+// beacon"), talks over comms, sets objectives and moves the camera. The Director runs it beside the battle.
+import type { Session, Mark } from '../game/Session';
+import type { World, Unit } from '../game/World';
+import { DEFS, type Side } from '../game/data';
+import { MissionUI, type ObjView } from './ui';
+
+export interface Objective extends ObjView { }
+export interface EndResult { win: boolean; reason: string; stars: number; objectives: Objective[] }
+
+/** Thrown into a waiting script when the mission is over, so it stops quietly. */
+class Over extends Error { }
+
+export class Director {
+  s: Session; w: World; ui: MissionUI;
+  over = false;
+  flags: Record<string, number | boolean | string> = {};
+  objs: Objective[] = [];
+  private waits: { pred: () => boolean; res: () => void; rej: (e: Error) => void }[] = [];
+  private watches: { pred: () => boolean; reason: string }[] = [];
+  private everys: ((dt: number) => void)[] = [];
+  private lastT = 0;
+  realTime = 0;
+  timer: { end: number; label: string } | null = null;
+  private skipping = false;
+  onEnd: (r: EndResult) => void = () => {};
+
+  constructor(s: Session) {
+    this.s = s; this.w = s.world;
+    this.ui = new MissionUI();
+    this.ui.onSkip = () => { this.skipping = true; this.ui.clearComms(); };
+    s.director = this;
+    document.body.classList.add('mission');
+  }
+  destroy() {
+    this.over = true;
+    for (const w of this.waits) w.rej(new Over());
+    this.waits = [];
+    this.ui.destroy();
+    this.s.locked = false;
+    document.body.classList.remove('mission');
+  }
+
+  tick(realDt: number) {
+    if (this.over) { this.ui.tick(realDt); return; }
+    this.realTime += realDt;
+    const dt = Math.max(0, this.w.time - this.lastT); this.lastT = this.w.time;
+    if (dt > 0) for (const f of this.everys) f(dt);
+    for (const wt of this.watches) if (wt.pred()) { this.fail(wt.reason); return; }
+    if (this.timer) {
+      const left = Math.max(0, this.timer.end - this.w.time);
+      this.ui.timerText = `${this.timer.label} ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+      if (Math.floor(left * 10) % 10 === 0) this.refreshObjectives();
+    } else if (this.ui.timerText) { this.ui.timerText = ''; this.refreshObjectives(); }
+    const ready = this.waits.filter(x => x.pred());
+    if (ready.length) { this.waits = this.waits.filter(x => !ready.includes(x)); for (const r of ready) r.res(); }
+    this.ui.tick(realDt);
+  }
+
+  // ---------------------------------------------------------------- waiting
+  until(pred: () => boolean): Promise<void> {
+    if (this.over) return Promise.reject(new Over());
+    if (pred()) return Promise.resolve();
+    return new Promise((res, rej) => this.waits.push({ pred, res, rej }));
+  }
+  /** Wait this many seconds of battle time (pauses with the game). */
+  wait(sec: number) { const t = this.w.time + sec; return this.until(() => this.w.time >= t); }
+  /** Wait real seconds (cutscenes keep moving even if the battle is slowed). */
+  waitReal(sec: number) { const t = this.realTime + sec; return this.until(() => this.realTime >= t || (this.skipping && this.s.locked)); }
+  every(fn: (dt: number) => void) { this.everys.push(fn); }
+  /** Fail the mission the moment this becomes true. */
+  failIf(pred: () => boolean, reason: string) { this.watches.push({ pred, reason }); }
+  /** A named ship the mission can't do without. */
+  hero(u: Unit, label = u.name, reason?: string) { const id = u.id; this.keyShip(u); this.failIf(() => { if (this.released.has(id)) return false; const x = this.w.get(id); return !x || x.disabled; }, reason ?? `${label} has been lost.`); }
+  /** A ship whose fights sound red alert (heroes are key ships too). */
+  keyShip(u: Unit) { (this.w.alertKeys ??= new Set()).add(u.id); }
+  /** Ships that left the battle on purpose (docked, jumped out): no longer a reason to fail. */
+  released = new Set<number>();
+
+  // ---------------------------------------------------------------- talking
+  /** A comms line; resolves once it has been read. In a skipped cutscene, lines are dropped. */
+  say(who: string, text: string, hold?: number): Promise<void> {
+    if (this.over) return Promise.reject(new Over());
+    if (this.skipping && document.body.classList.contains('cine')) return Promise.resolve();
+    return this.ui.say(who, text, hold).then(() => { if (this.over) throw new Over(); });
+  }
+  async talk(lines: [string, string][]) { for (const [w, t] of lines) await this.say(w, t); }
+  /** Comms that don't hold the script up. */
+  radio(who: string, text: string) { this.say(who, text).catch(() => {}); }
+  chatter(lines: [string, string][]) { this.talk(lines).catch(() => {}); }
+  prompt(html: string | null, hl?: string) { this.ui.prompt(html, hl); }
+
+  // ---------------------------------------------------------------- objectives
+  objective(id: string, text: string, optional = false) {
+    if (this.over) return;
+    const o = this.objs.find(x => x.id === id);
+    if (o) { o.text = text; o.state = 'active'; } else this.objs.push({ id, text, state: 'active', optional, fresh: true });
+    this.refreshObjectives();
+  }
+  complete(id: string) { if (this.over) return; const o = this.objs.find(x => x.id === id); if (o && o.state === 'active') { o.state = 'done'; o.fresh = true; this.w.log(`Objective complete: ${o.text}`, 'good'); } this.refreshObjectives(); }
+  failObj(id: string) { const o = this.objs.find(x => x.id === id); if (o && o.state === 'active') { o.state = 'failed'; o.fresh = true; } this.refreshObjectives(); }
+  count(id: string, c: string) { const o = this.objs.find(x => x.id === id); if (o && o.count !== c) { o.count = c; this.refreshObjectives(); } }
+  isDone(id: string) { return this.objs.find(x => x.id === id)?.state === 'done'; }
+  refreshObjectives() { this.ui.objectives(this.objs); }
+
+  // ---------------------------------------------------------------- map
+  mark(m: Mark) { this.unmark(m.id); this.s.marks.push(m); return m; }
+  unmark(id: string) { this.s.marks = this.s.marks.filter(m => m.id !== id); }
+  getMark(id: string) { return this.s.marks.find(m => m.id === id); }
+  spawn(key: string, side: Side, x: number, y: number, angle = 0, name?: string, warp = false) {
+    const u = this.w.spawn(key, side, x, y, angle);
+    if (name) u.name = name;
+    else if (DEFS[key].crewless) u.name = 'Unknown contact';
+    u.anchorX = x; u.anchorY = y;
+    if (warp) { this.mark({ id: 'warp' + u.id, kind: 'warp', x, y, r: 0, t0: this.w.time, unit: u.id }); this.w.onSfx?.('ready', x, y, side); }
+    return u;
+  }
+  near(u: Unit | undefined, x: number, y: number, r: number) { return !!u && !u.dead && Math.hypot(u.x - x, u.y - y) <= r; }
+  alive(ids: number[]) { return ids.map(i => this.w.get(i)).filter((u): u is Unit => !!u); }
+  order(ids: number[], o: Parameters<World['issue']>[1]) { this.w.issue(ids, o, false); }
+
+  // ---------------------------------------------------------------- camera and cutscenes
+  camera(x: number, y: number, dur = 1.5, zoom?: number) { if (this.skipping && this.s.locked) dur = 0.05; this.s.glide = { x, y, dur, zoom }; return this.waitReal(dur); }
+  cinema(on: boolean, caption?: string) {
+    this.ui.cinema(on);
+    this.s.locked = on;
+    this.skipping = false;
+    if (on) { this.s.clearSelection(); this.s.mode = 'none'; this.prompt(null); }
+    this.ui.captionText(caption ?? null);
+  }
+  get skipped() { return this.skipping; }
+  private beatChain: Promise<void> = Promise.resolve();
+  /** A story beat as a short cutscene: the battle pauses, the bars come down, the camera visits `at`,
+   *  the lines play, and the camera comes back to where the player was. Beats queue, never overlap. */
+  beat(caption: string, lines: [string, string][], at?: { x: number; y: number } | null, zoom?: number): Promise<void> {
+    const run = async () => {
+      if (this.over) return;
+      const back = { x: this.s.view.x + this.s.view.w / 2, y: this.s.view.y + this.s.view.h / 2, z: this.s.view.zoom };
+      const was = this.w.paused, sel = [...this.s.selected]; this.w.paused = true;
+      this.cinema(true, caption);
+      const peek = at ? { x: at.x, y: at.y, r: 440, side: this.w.me } : null;
+      if (peek) { this.w.peeks.push(peek); this.w.computeVis(true); }
+      try {
+        if (at) await this.camera(at.x, at.y, 1.4, zoom);
+        for (const [who, text] of lines) await this.say(who, text);
+        await this.waitReal(0.3);
+        if (at) await this.camera(back.x, back.y, 1.2, zoom ? back.z : undefined);
+      } finally {
+        if (peek) { this.w.peeks = this.w.peeks.filter(k => k !== peek); this.w.computeVis(true); }
+        if (!this.over) { this.cinema(false); if (!was) this.w.paused = false; this.s.select(sel.filter(id => this.w.get(id))); }
+      }
+    };
+    const p = this.beatChain.then(run);
+    this.beatChain = p.catch(() => {});
+    return p;
+  }
+  /** Fire-and-forget beat, for use inside every() callbacks. */
+  beatLater(caption: string, lines: [string, string][], at?: { x: number; y: number } | null, zoom?: number) { this.beat(caption, lines, at, zoom).catch(() => {}); }
+
+  // ---------------------------------------------------------------- the end
+  win(stars: number, reason: string) { this.end({ win: true, reason, stars, objectives: this.objs }); }
+  fail(reason: string) {
+    if (this.over) return;
+    for (const o of this.objs) if (o.state === 'active' && !o.optional) o.state = 'failed';
+    this.end({ win: false, reason, stars: 0, objectives: this.objs });
+  }
+  private end(r: EndResult) {
+    if (this.over) return;
+    this.over = true;
+    this.timer = null;
+    this.prompt(null);
+    this.ui.cinema(false);
+    this.s.locked = false;
+    this.w.winner = r.win ? this.w.players[this.s.me].team : -2;
+    for (const w of this.waits) w.rej(new Over());
+    this.waits = [];
+    this.w.log(r.win ? 'Mission complete.' : `Mission failed: ${r.reason}`, r.win ? 'good' : 'bad');
+    this.onEnd(r);
+  }
+  /** Run a script; a finished mission stops it quietly. */
+  run(script: (d: Director) => Promise<void>) {
+    script(this).catch(e => { if (!(e instanceof Over)) console.error('mission script', e); });
+    this.superBeat().catch(() => {});
+  }
+  /** The superweapon fires from the starbase, so it only exists in missions where we hold one (P4-12).
+   *  The first time it can be used in a mission, it comes online as a small story beat. */
+  private async superBeat() {
+    const me = this.s.me, w = this.w;
+    await this.until(() => w.time > 25 && !!w.starbase(me) && !this.s.locked && !document.body.classList.contains('cine'));
+    const sp = w.players[me].sp, base = w.starbase(me);
+    if (!sp.superweapon || !base) return;
+    w.log(`${sp.superName} online at ${base.name}. ${sp.superBlurb} Press T or the ${sp.superName} button.`, 'good');
+    if (sp.superweapon === 'warcry') this.radio('vessa', `Thane, ${base.name} stands ready to sound the War Cry. On your word every Kharr gun burns hotter. Press T when the moment comes.`);
+    else if (sp.superweapon === 'snare') this.radio('hale', `Commander, ${base.name}'s Temporal Snare is yours to call. It freezes every enemy ship in an area for a few seconds. Press T, then pick the spot.`);
+  }
+}

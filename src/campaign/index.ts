@@ -1,0 +1,187 @@
+// The campaign: from the main menu's Campaign button to the opening titles, the Archive briefing,
+// the galaxy map, mission briefings, the missions themselves and the debriefs.
+import type { Hud } from '../hud/hud';
+import type { Session } from '../game/Session';
+import type { GameSetup } from '../game/data';
+import { audio } from '../audio/audio';
+import { Director, type EndResult } from './director';
+import { MISSIONS, CHAPTERS, missionById, type MissionDef } from './missions';
+import { GalaxyMap, loadProgress, saveProgress, playArchive, markSeen, nextMission, setSlot, clearSlot, readSlot, slotName, setSlotName, activeSlot, unlocked } from './galaxy';
+import type { CampInfo } from '../hud/hud';
+import { Archives, campaignCinematics, stopJukebox } from './archives';
+import { playHistory } from './history';
+import { BOOKS, openBook } from './reader';
+import { playIntro } from './intro';
+import { playScene, showDebrief, setCommandShip } from './ui';
+import type { MusicKind } from '../audio/audio';
+
+/** Story scenes play the theme of the side the chapter is told from: Kharr chapters get the Kharr theme, the rest the UESC one. */
+const storyMusic = (m: MissionDef): MusicKind => CHAPTERS.find(c => c.n === m.chapter)?.side.toLowerCase() === 'kharr' ? 'cine_kharr' : 'cine_uesc';
+import './campaign.css';
+
+/** The novels shelf in the Archives: read in the game, or download the PDFs. */
+function booksHtml() {
+  return `<p class="anote">The two novels by David Novak that the Lumen Wars follow on from. Read them here, or download the PDFs.</p><div class="apeople">${BOOKS.map(b => `
+    <div class="acard book"><div><h3>${b.title}</h3><p class="tg">by David Novak · set in ${b.year}</p><p>${b.blurb}</p>
+      <div class="row"><button class="pill" data-book="${b.id}">Read</button><a class="pill blue" href="${b.pdf}" download="${b.file}" style="text-decoration:none">Download PDF</a></div></div></div>`).join('')}</div>`;
+}
+
+/** Missions planned for the whole campaign (eight chapters), for the progress line on the main menu. */
+const PLANNED = 28;
+
+export class Campaign {
+  private map: GalaxyMap;
+  private dir: Director | null = null;
+  private busy = false;
+  archives: Archives;
+
+  constructor(private hud: Hud, private launch: (g: GameSetup) => void, private quit: () => void) {
+    this.map = new GalaxyMap();
+    this.map.onLaunch = (m) => this.play(m);
+    this.map.onBack = () => this.hud.show('mainMenu');
+    this.map.onArchive = async () => { await playArchive(); audio.music('menu'); };
+    this.map.onIntro = async (n?: number) => { await playIntro(n ?? 1); this.toMap(); };
+    this.archives = new Archives();
+    this.archives.onBack = () => this.hud.show('mainMenu');
+    const back = () => { this.hud.show('archives'); this.archives.render(); };
+    const watch = (f: () => Promise<void>) => async () => { stopJukebox(); this.hud.show(null); await f(); back(); };
+    this.archives.onHistory = watch(playHistory);
+    this.archives.onBriefing = watch(playArchive);
+    this.archives.codex = () => this.hud.codexHtml();
+    this.archives.books = () => booksHtml();
+    this.archives.onBook = (id) => { void openBook(id as 'marauder' | 'callirrhoe'); };
+    this.archives.cinematics = (p) => campaignCinematics(p, {
+      history: watch(playHistory), intro: (n) => watch(() => playIntro(n))(), archive: watch(playArchive),
+      scene: (id, part) => watch(async () => {
+        const m = missionById(id)!;
+        setCommandShip(m.ship);
+        for (const sc of part === 'after' ? m.after ?? [] : part === 'pre' ? m.pre ?? [] : [m.brief]) await playScene(sc, storyMusic(m));
+        setCommandShip();
+      })(),
+    });
+  }
+
+  /** Main menu → Archives. */
+  openArchives() { this.hud.show('archives'); this.archives.render(); }
+  /** Main menu → Campaign. The first time in a save slot, the Archive briefing only, then the galaxy map
+   *  (Chapter 1 Opening Titles play when the player starts 1.01). */
+  async open() {
+    if (this.busy) return;
+    const p = loadProgress();
+    if (!p.intro) {
+      this.busy = true;
+      this.hud.show(null);
+      await playArchive();
+      const q = loadProgress(); q.intro = true; q.archive = true; saveProgress(q);
+      this.busy = false;
+      this.toMap();
+      return;
+    }
+    this.toMap();
+  }
+  /** Main menu → Continue: straight to the next mission's briefing in the active save. */
+  async continueCampaign() {
+    const p = loadProgress();
+    if (!p.intro) return this.open();
+    await this.play(nextMission(p));
+  }
+  /** What a save slot holds, for the main menu's campaign panel and the save slots screen (the active slot by default). */
+  info(slot?: number): CampInfo {
+    const act = activeSlot(), n = slot ?? act, p = readSlot(n);
+    const prog = p ?? { stars: {}, intro: false, archive: false };
+    const next = nextMission(prog), ch = CHAPTERS.find(c => c.n === next.chapter)!;
+    const done = MISSIONS.filter(m => (prog.stars[m.id] ?? 0) > 0).length;
+    return {
+      lead: ch.side === 'Kharr' ? 'Thane Korrath' : 'Cdr Ash Calder', nick: slotName(n),
+      slot: n, active: n === act, empty: !p, fresh: !prog.intro, chapter: next.chapter, chapterTitle: ch.title, mission: next.id, missionTitle: next.title, blurb: next.blurb,
+      chapters: CHAPTERS.filter(c => MISSIONS.some(m => m.chapter === c.n) && (c.n <= next.chapter || MISSIONS.some(m => m.chapter === c.n && unlocked(prog, m))))
+        .map(c => { const ms = MISSIONS.filter(m => m.chapter === c.n); return { n: c.n, total: ms.length, done: ms.filter(m => (prog.stars[m.id] ?? 0) > 0).length }; }),
+      done, planned: PLANNED, time: prog.time ?? 0, saved: prog.saved,
+    };
+  }
+  /** Save slots: continue one, start a new campaign in an empty one, wipe one back to 1.01, or delete it. */
+  slot(n: number, act: 'play' | 'restart' | 'delete' | 'new') {
+    if (act === 'delete') { clearSlot(n); setSlotName(n, ''); if (activeSlot() === n) setSlot(n); return; }
+    if (act === 'restart' || act === 'new') clearSlot(n);
+    setSlot(n);
+    void this.continueCampaign();
+  }
+  /** Give a save slot a nickname (blank clears it). */
+  nameSlot(n: number, name: string) { setSlotName(n, name); }
+  toMap() {
+    this.detach();
+    this.hud.show('campMap');
+    audio.music('menu');
+    this.map.open();
+  }
+
+  /** Briefing scene, then the mission. */
+  async play(m: MissionDef) {
+    if (this.busy) return;
+    this.busy = true;
+    // starting a chapter's first mission plays that chapter's Opening Titles (the first time in this save)
+    const first = MISSIONS.find(x => x.chapter === m.chapter) === m;
+    if (first && !(loadProgress().seen ?? []).includes(`ch${m.chapter}:titles`)) {
+      this.hud.show(null);
+      await playIntro(m.chapter);
+      markSeen(`ch${m.chapter}:titles`);
+    }
+    if (m.pre) { markSeen(m.id + ':pre'); for (const sc of m.pre) await playScene(sc, storyMusic(m)); }
+    setCommandShip(m.ship);
+    markSeen(m.id + ':brief');
+    await playScene(m.brief, storyMusic(m));
+    this.busy = false;
+    this.start(m);
+  }
+  /** Test hook: start a mission straight away, without its scenes. */
+  startById(id: string) { const m = missionById(id); if (m) this.start(m); }
+  private start(m: MissionDef) {
+    const p = loadProgress(); p.last = m.id; saveProgress(p);
+    const g: GameSetup = { map: m.map, difficulty: 'captain', players: structuredClone(m.players), mission: m.id };
+    this.hud.lastGame = structuredClone(g);
+    this.hud.show(null);
+    this.launch(g);
+  }
+
+  /** Called by the game when a battle starts: a mission battle gets its script. */
+  attach(s: Session) {
+    this.detach();
+    const m = missionById(s.setup.mission ?? '');
+    if (!m) return;
+    const d = new Director(s);
+    this.dir = d;
+    setCommandShip(m.ship);
+    m.setup(d);
+    s.world.computeVis();
+    d.onEnd = (r) => this.ended(m, r);
+    d.run(m.script);
+  }
+  detach() { this.dir?.destroy(); this.dir = null; setCommandShip(); }
+
+  private ended(m: MissionDef, r: EndResult) {
+    const p = loadProgress();
+    p.time = (p.time ?? 0) + (this.dir?.w.time ?? 0);
+    if (r.win) p.stars[m.id] = Math.max(p.stars[m.id] ?? 0, r.stars);
+    saveProgress(p);
+    audio.music('none');
+    setTimeout(() => audio.play(r.win ? 'victory' : 'defeat'), 700);
+    const next = MISSIONS[MISSIONS.indexOf(m) + 1];
+    setTimeout(() => {
+      if (!this.dir || this.dir.s.setup.mission !== m.id) return;
+      showDebrief({
+        win: r.win, title: `${m.id} ${m.title}`, reason: r.reason, stars: r.stars, rules: m.rules,
+        lines: r.objectives.map(o => ({ text: (o.optional ? 'Optional: ' : '') + o.text + (o.count ? ` (${o.count})` : ''), state: o.state === 'done' ? 'done' : o.state === 'failed' ? 'failed' : 'miss' })),
+        onRetry: () => { this.quit(); this.detach(); this.start(m); },
+        onContinue: async () => {
+          this.quit(); this.detach();
+          this.hud.show(null);
+          if (r.win && m.after) { markSeen(m.id + ':after'); setCommandShip(m.ship); for (const sc of m.after) await playScene(sc, storyMusic(m)); setCommandShip(); }
+          if (r.win && next) { this.toMap(); this.map.select(next); }
+          else this.toMap();
+        },
+        continueLabel: r.win ? (m.after ? 'Continue' : 'Galaxy map') : 'Galaxy map',
+      });
+      this.hud.show('debrief');
+    }, 2400);
+  }
+}
