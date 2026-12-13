@@ -73,12 +73,13 @@ export class Hud {
     this.setup = saved && saved.players?.length === 3 && SKIRMISH_MAPS.some(m => m.id === saved!.map) ? saved : structuredClone(DEFAULT_SETUP);
     this.wireMenus();
     this.wireSound(root);
-    this.show('opening');
-    // first time the title screen opens: the logo's ships fly in and build it (skip with a click or key)
+    // first time the title screen opens: the logo's ships fly in and build it (skip with a click or key).
+    // The title music waits until the logo is formed (or the intro is skipped).
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.intro = new LogoIntro($('#opening'));
-      void this.intro.play().then(() => { this.intro = null; });
+      void this.intro.play().then(() => { this.intro = null; if ($('#opening').classList.contains('show')) audio.music('menu'); });
     }
+    this.show('opening');
   }
 
   // ================================================================ menus
@@ -89,7 +90,7 @@ export class Hud {
     const menu = !!id && $('#' + id).classList.contains('menu');
     $('#menuBg').style.display = menu ? 'block' : 'none';
     if (menu) this.bg.start(); else this.bg.stop();
-    if (menu) audio.music('menu');
+    if (menu && !this.intro?.playing) audio.music('menu');
     if (id === 'mainMenu') { this.renderCampPanel(); this.renderLocks(); }
     if (id === 'saveSlots') { this.naming = 0; this.renderSlots(); }
   }

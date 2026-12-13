@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.17.3 beta)
+# Fleet Ascent: The Lumen Wars (v0.17.4 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -124,6 +124,8 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.3: title intro, from the trailer's ending. When the game first opens, the logo's three ships climb out of the dark into the badge,
   the logo fades in around them and PRESS START appears (about 4 s; hud/logoIntro.ts). Any click or key skips it. It plays once per page load, never
   on a return to the menu, and not at all with reduced motion turned on.
+- v0.17.4: the title music starts when the intro's logo has formed (or the intro is skipped), not when the page opens. Browsers still hold
+  all sound back until the first click or key press.
 - Chapter 1 Opening Titles (when you start 1.01) open like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the 1.01 briefing. The Archive briefing (8 panels in the UESC Information Office's voice) plays the first time you choose Campaign in a save. Everything is skippable
