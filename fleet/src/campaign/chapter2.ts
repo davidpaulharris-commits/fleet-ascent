@@ -2,10 +2,11 @@
 // the prototype Wildfire misjumps to the Solancy and comes back changed, fires on the Kharr by itself, and the Kharr
 // hit back at Proteus. Each mission: who is in the battle, a briefing scene, a setup and a script (see missions.ts).
 import { audio } from '../audio/audio';
+import { WORLD } from '../game/data';
 import type { Unit } from '../game/World';
 import type { Director } from './director';
 import { playScene, type Scene } from './ui';
-import { vanish, raiderBrains, hunt, chase, gone, warships, type MissionDef } from './missions';
+import { vanish, leave, scatter, raiderBrains, hunt, chase, gone, warships, type MissionDef } from './missions';
 
 const UESC = '#9db6ff', RAIDER = '#a8a29a', KHARR = '#e8c060', SOLANCY = '#5fd4e0', UNKNOWN = '#5fd4e0', ALLY = '#d8e4ff', ROGUE = '#c99cf2';
 const order = () => 'right-click';
@@ -182,8 +183,9 @@ const m201: MissionDef = {
       ['osei', 'Then we\'ll pay for it. Name a price.'],
       ['korrath', 'Some things are not for sale. Your kind has never learned that.'],
     ], { x: 1800, y: 750 }, 0.9);
-    for (const u of kharr) if (!u.dead) { u.order = { t: 'move', x: 2650, y: 750 + (u.y - 750) * 0.5 }; u.stance = 'holdfire'; }
-    d.every(() => { for (const u of kharr) if (!u.dead && u.x > 2560) vanish(d, u); });
+    // they fly east, off the edge of the map (no warp-out, playtest 6)
+    for (const u of kharr) if (!u.dead) { u.order = { t: 'move', x: WORLD.w + 150, y: 750 + (u.y - 750) * 0.5 }; u.stance = 'holdfire'; }
+    d.every(() => { for (const u of kharr) if (!u.dead && u.x > WORLD.w - 10) leave(d, u); });
     await d.wait(4);
     await d.beat('UESC RESOLUTE · PRIVATE CHANNEL', [
       ['calder', 'Bones of their fathers. Admiral, what exactly are we mining out here?'],
@@ -405,7 +407,7 @@ const m202: MissionDef = {
     droneWave([[200, 150], [280, 120], [200, 1250], [280, 1280], [120, 700]], { x: st.x, y: st.y }, 'DRONES · DEEPWATCH', 'They\'re going for the station! They want Deepwatch back!');
     await d.until(() => mined() >= 600);
     d.complete('mine');
-    for (const u of w.units) if (!u.dead && u.side === 1 && u.ship) vanish(d, u);
+    scatter(d, w.units.filter(u => !u.dead && u.side === 1 && u.ship));   // the drones break off and fly off the map
     if (!crossed) d.complete('line');
     await d.beat('DEEPWATCH STATION', [['calder', 'Six hundred Lumen in the holds. Six-year-old beacons all round a vault we\'ve never been told about. And drones that want this station more than we do.'], ['calder', 'Log everything. Twice.']], { x: st.x, y: st.y });
     await d.waitReal(0.6);
@@ -521,7 +523,7 @@ const m203: MissionDef = {
       ['calder', 'Now.'],
     ]));
     // 3. break out
-    audio.music('battle');
+    audio.music('battle_campaign');
     forced = false; st.immortal = false;
     st.crew = st.def.crew; st.hull = Math.max(st.hull, st.def.hull * 0.6); st.shield = st.def.shield * 0.5;
     w.paused = false;
@@ -790,8 +792,8 @@ const m204: MissionDef = {
     for (const k of kharr()) if (k.order.t === 'attack' && k.order.id === sf.id) { const t = nearest(k, warships(d)); if (t) k.order = { t: 'attack', id: t.id }; }
     await d.until(() => warships(d).filter(u => u.id !== sf.id).every(u => u.stance === 'holdfire' && u.x < 1250));
     d.complete('calm'); d.unmark('west'); d.prompt(null); d.timer = null;
-    for (const k of kharr()) { k.stance = 'holdfire'; k.order = { t: 'move', x: 2900, y: k.y }; }
-    d.every(() => { for (const k of kharr()) if (k.x > 2850) vanish(d, k); });
+    for (const k of kharr()) { k.stance = 'holdfire'; k.order = { t: 'move', x: WORLD.w + 150, y: k.y }; }
+    d.every(() => { for (const k of kharr()) if (k.x > WORLD.w - 10) leave(d, k); });
     await d.say('kofficer', 'You hold your fire. Your ships run. Remember this day, human. We will.');
     if (!killedBy(d, everKharr())) d.complete('nokill');
     if (!uescLost) d.complete('noloss'); else d.failObj('noloss');
@@ -955,9 +957,9 @@ const m205: MissionDef = {
     d.unmark('load'); d.complete('choice'); big.immortal = false; spared.clear(); scripted.clear();
     if (choiceMade === 'let') {
       peace = true;
-      for (const f of w.units) if (!f.dead && f.side === 1 && f.def.role === 'fighter') vanish(d, f);   // fighters fly home to the carrier
-      for (const k of kharr()) { k.stance = 'holdfire'; k.order = { t: 'move', x: 2600, y: 300 + (k.y - 300) * 0.3 }; }
-      d.every(() => { for (const k of kharr()) if (k.x > 2520) vanish(d, k); for (const f of w.units) if (!f.dead && f.side === 1 && f.def.role === 'fighter') vanish(d, f); });
+      for (const f of w.units) if (!f.dead && f.side === 1 && f.def.role === 'fighter') leave(d, f);   // fighters land on the carrier
+      for (const k of kharr()) { k.stance = 'holdfire'; k.order = { t: 'move', x: WORLD.w + 150, y: 300 + (k.y - 300) * 0.3 }; }
+      d.every(() => { for (const k of kharr()) if (k.x > WORLD.w - 10) leave(d, k); for (const f of w.units) if (!f.dead && f.side === 1 && f.def.role === 'fighter') leave(d, f); });
       await d.beat('PROTEUS · THE KHARR WITHDRAW', [['korrath', 'We have what was ours. Keep your lives. We never wanted them.'], ['calder', 'All ships, hold fire. Let them go.']], { x: carrier.x, y: carrier.y }, 0.8);
       for (const u of warships(d)) u.stance = 'holdfire';
       await d.until(() => kharr().length === 0);

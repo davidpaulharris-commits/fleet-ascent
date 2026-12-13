@@ -3,7 +3,7 @@
 // effects packed in src/assets/sfx.json. A recorded effect falls back to its synth version until it has loaded.
 // Browsers only allow sound after the first tap or key press, so nothing plays until unlock() runs.
 
-export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'cine_fang' | 'bloom' | 'requiem' | 'jukebox' | 'none';
+export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'cine_fang' | 'bloom' | 'requiem' | 'battle_campaign' | 'jukebox' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
 import { prefs } from '../game/prefs';
@@ -18,7 +18,9 @@ const TRACKS = { menu: ['music/menu.mp3'], nyx: ['music/nyx.mp3'], cine_uesc: ['
   // v0.16: the Mars Free States theme (chapter 4 story scenes), the Black Fang theme (chapter 5) and "Celestial Bloom" (mission BGM, also in the shuffle)
   cine_mars: ['music/cine_mars.mp3'], cine_fang: ['music/cine_fang.mp3'], bloom: ['music/bloom.mp3'],
   requiem: ['music/requiem.mp3'],   // v0.17: "The Requiem of Stars" (1.01 and the skirmish shuffle)
-  battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3', 'music/drums.mp3', 'music/ambient.mp3', 'music/bloom.mp3', 'music/requiem.mp3'] };
+  battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3', 'music/drums.mp3', 'music/ambient.mp3', 'music/bloom.mp3', 'music/requiem.mp3'],
+  // campaign missions with no track of their own: the battle shuffle without "The Requiem of Stars", which belongs to 1.01 alone (Dave, playtest 6)
+  battle_campaign: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3', 'music/drums.mp3', 'music/ambient.mp3', 'music/bloom.mp3'] };
 // recorded effects: sound name -> one or more files (picked at random), each with its own gain so they sit level
 // with each other and with the synth sounds. Loaded once audio is unlocked.
 type Sample = { f: string; g: number };
@@ -212,7 +214,7 @@ class AudioSys {
     d.el.play().then(() => { for (const f of this.listeners) f(); }).catch(() => { /* blocked until a gesture; unlock() retries */ });
     this.fadeOut(old, fade);
     // fetch the next battle track in the background so the change-over is instant
-    if (this.want === 'battle' && this.order[0]) this.url(this.order[0]);
+    if ((this.want === 'battle' || this.want === 'battle_campaign') && this.order[0]) this.url(this.order[0]);
   }
   private fadeOut(d: Deck | null, fade: number) {
     if (!d || !this.ctx) return;

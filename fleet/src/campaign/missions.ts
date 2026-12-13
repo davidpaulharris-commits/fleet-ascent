@@ -35,6 +35,29 @@ export function vanish(d: Director, u: Unit) {
   u.dead = true;
   d.s.selected.delete(u.id);
 }
+/** Remove a ship with no effect at all: it has flown off the edge of the map, or landed in its carrier's hangar. */
+export function leave(d: Director, u: Unit) {
+  if (u.dead) return;
+  d.released.add(u.id); u.dead = true; d.s.selected.delete(u.id);
+}
+/** The end of a fight: these ships stop shooting, turn for the nearest edge of the map and fly off it (no warp-out, Dave playtest 6). */
+export function scatter(d: Director, units: Unit[]) {
+  const go = units.filter(u => !u.dead);
+  for (const u of go) {
+    d.released.add(u.id); u.stance = 'holdfire';
+    const ex = [[-120, u.y, u.x], [WORLD.w + 120, u.y, WORLD.w - u.x], [u.x, -120, u.y], [u.x, WORLD.h + 120, WORLD.h - u.y]] as const;
+    const e = ex.reduce((a, b) => b[2] < a[2] ? b : a);
+    (u as Unit & { exitTo?: { x: number; y: number } }).exitTo = { x: e[0], y: e[1] };
+  }
+  d.every(() => {
+    for (const u of go) {
+      if (u.dead) continue;
+      const t = (u as Unit & { exitTo?: { x: number; y: number } }).exitTo!;
+      if (u.order.t !== 'move') u.order = { t: 'move', x: t.x, y: t.y };
+      if (u.x < 10 || u.y < 10 || u.x > WORLD.w - 10 || u.y > WORLD.h - 10) leave(d, u);
+    }
+  });
+}
 /** Belt raiders: fight until badly hurt, then run for the nearest exit and jump out. */
 export function raiderBrains(d: Director, side: number, exits: { x: number; y: number }[], onFlee?: (u: Unit) => void) {
   const fleeing = new Set<number>();
@@ -64,7 +87,7 @@ export function hunt(d: Director, side: number, targets: () => Unit[]) {
     t -= dt; if (t > 0) return; t = 2.5;
     const ts = targets(); if (!ts.length) return;
     for (const u of d.w.units) {
-      if (u.dead || u.side !== side || u.def.role !== 'warship' || u.disabled) continue;
+      if (u.dead || u.side !== side || u.def.role !== 'warship' || u.disabled || d.released.has(u.id)) continue;
       if (u.order.t !== 'idle' && u.order.t !== 'amove') continue;
       if (u.stance === 'hold' && u.order.t === 'idle' && u.def.key === 'r_gunboat' && u.hull < u.def.hull * 0.3) continue;
       const tg = ts.reduce((a, b) => Math.hypot(b.x - u.x, b.y - u.y) < Math.hypot(a.x - u.x, a.y - u.y) ? b : a);
@@ -78,7 +101,7 @@ export function chase(d: Director, u: Unit, target: () => Unit | undefined) {
   d.every(dt => {
     t -= dt; if (t > 0) return; t = 1;
     const tg = target();
-    if (u.dead || !tg || u.disabled || u.stance === 'hold') return;
+    if (u.dead || !tg || u.disabled || u.stance === 'hold' || d.released.has(u.id)) return;
     if (d.w.visibleTo(u.side, tg)) { if (u.order.t !== 'attack' || u.order.id !== tg.id) u.order = { t: 'attack', id: tg.id }; }
     else u.order = { t: 'amove', x: tg.x, y: tg.y };
   });
@@ -233,7 +256,7 @@ const m101: MissionDef = {
     hl.side = 2; hl.order = { t: 'move', x: 330, y: 700 };
     await d.camera(330, 700, 2.2, 2);
     await d.say('hearthlight', 'Docking clamps engaged. Three hundred settlers, safe and sound. Thank you, Resolute. Thank you.');
-    vanish(d, hl);
+    d.released.add(hl.id); hl.immortal = true; hl.stance = 'holdfire';   // she stays docked at the Waystation (no warp-out)
     await d.say('hale', '(broadcast, all channels) Those colonists are home because you were there. This is what UESC is for. Light for every world.');
     await d.waitReal(0.8);
     const lost = w.players[0].stats.lost;
@@ -439,8 +462,8 @@ const m102: MissionDef = {
     d.complete('evac'); d.unmark('ev');
     vanish(d, ev);
     await d.wait(1.5);
-    // the drones simply leave
-    for (const u of w.units) if (u.side === 1 && !u.dead) vanish(d, u);
+    // the drones break off and scatter, flying off the edges of the map
+    scatter(d, w.units.filter(u => u.side === 1 && !u.dead));
     await d.beat('UESC COMMAND CHANNEL', [['calder', 'Admiral, the attacking ships had no crew. Nothing human was flying them.'], ['hale', 'Storm interference and shock, Commander. Log it and move on.'], ['calder', '…Aye, Admiral.']], R() ? { x: R()!.x, y: R()!.y } : null);
     await d.waitReal(0.6);
     d.win(saved >= 60 && d.isDone('scan') ? 3 : saved >= 50 ? 2 : 1, `${saved} of the 60 miners are safe aboard the UESC Lifeline.`);
@@ -682,7 +705,13 @@ const m104: MissionDef = {
       for (const c of convoy) if (c.dead && !gone2.has(c.id)) { gone2.add(c.id); if (c.side === 2) { lostC++; w.log(`The freighter ${c.name} is lost, and her Lumen with her.`, 'bad'); } }
       const live = convoy.filter(c => !c.dead && c.side === 2);
       // dock at Olympus
-      for (const c of live) if (Math.hypot(c.x - 470, c.y - 620) < 120) { c.side = 0; arrived++; vanish(d, c); w.log(`${c.name} has docked at Olympus Station.`, 'good'); }
+      for (const c of live) if (Math.hypot(c.x - 470, c.y - 620) < 120) {
+        // she berths alongside Olympus Station and stays there (no warp-out)
+        const k = arrived, a = -0.9 + k * 0.6, bx = 400 + Math.cos(a) * 95, by = 620 + Math.sin(a) * 95;
+        c.side = 0; c.immortal = true; c.stance = 'holdfire'; d.released.add(c.id); arrived++;
+        c.order = { t: 'move', x: bx, y: by }; c.anchorX = bx; c.anchorY = by;
+        w.log(`${c.name} has docked at Olympus Station.`, 'good');
+      }
       d.count('convoy', `${Math.min(3, arrived)}/3`); d.count('all4', `${arrived}/4`);
       if (halt || !live.length) return;
       const tgt = LANE[Math.min(wp, LANE.length - 1)];
@@ -767,7 +796,7 @@ const m104: MissionDef = {
     await d.until(() => gone(d, [...amb2.map(u => u.id), cv.id]));
     d.unmark('half'); halt = false; issued = -1;
     await d.say('convoy', 'Lane\'s clear. Earth is in sight. Oh, look at her.');
-    await d.until(() => convoy.every(c => c.dead));
+    await d.until(() => convoy.every(c => c.dead || c.side !== 2));   // every freighter docked (side 0) or lost
     d.unmark('lane');
     if (arrived >= 4) d.complete('all4'); else d.failObj('all4');
     d.complete('convoy');

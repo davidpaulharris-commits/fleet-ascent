@@ -67,7 +67,7 @@ function hookSound(s: Session) {
   const w = s.world;
   // playable Kharr missions have their own battle music; everything else uses the shared battle tracks
   const mdef = s.setup.mission ? missionById(s.setup.mission) : undefined;
-  audio.music(mdef?.music ?? (s.setup.mission && s.world.players[s.me]?.species === 'kharr' ? 'battle_kharr' : 'battle'));
+  audio.music(mdef?.music ?? (s.setup.mission ? (s.world.players[s.me]?.species === 'kharr' ? 'battle_kharr' : 'battle_campaign') : 'battle'));
   audio.duck(false);
   w.onSfx = (name, x, y, side) => {
     // bridge sounds (ship ready, research, alerts, an ally's war cry) are only for the seat they concern

@@ -6,7 +6,7 @@ import { audio } from '../audio/audio';
 import type { Unit } from '../game/World';
 import type { Director } from './director';
 import type { Scene } from './ui';
-import { vanish, hunt, chase, warships, type MissionDef } from './missions';
+import { vanish, scatter, hunt, chase, warships, type MissionDef } from './missions';
 import { watchers, tracker, killedBy } from './chapter2';
 
 const UESC = '#9db6ff', KHARR = '#e8c060', SOLANCY = '#5fd4e0', HALE = '#b8c4e8';
@@ -139,7 +139,7 @@ const m301: MissionDef = {
     });
     await d.until(() => rigs.every(r => r.dead) && pil.filter(u => !u.dead).every(u => dist(u, STONES) < STONES.r));
     d.complete('rigs'); d.complete('escort');
-    for (const u of w.units) if (!u.dead && (u.side === 3 || (u.side === 1 && u.ship))) vanish(d, u);
+    scatter(d, w.units.filter(u => !u.dead && (u.side === 3 || (u.side === 1 && u.ship))));   // they break off and fly off the map
     if (pil.every(u => !u.dead)) d.complete('pilgrims'); else d.failObj('pilgrims');
     d.complete('nokill');
     await d.beat('THE LONG NIGHT', [
@@ -269,7 +269,7 @@ const m302: MissionDef = {
     if (secured >= 4) d.complete('all'); else d.failObj('all');
     const noLoss = !mine().some(u => u.dead && !d.released.has(u.id) && u.def.role === 'warship');
     if (noLoss) d.complete('nolose');
-    for (const u of w.units) if (!u.dead && u.side === 1 && u.ship) vanish(d, u);
+    scatter(d, w.units.filter(u => !u.dead && u.side === 1 && u.ship));
     await d.beat('THE KHARR JUMP POINT', [
       ['korrath', 'Send the survey file to every Keeper and every captain in Vharos. And send the human crews home in a lifeboat. Alive.'],
       ['vessa', 'Their news will still call us pirates.'],
@@ -394,7 +394,7 @@ const m303: MissionDef = {
     d.every(() => { d.count('hulks', `${hulks.filter(h => h.dead && !d.released.has(h.id)).length}/4 destroyed · ${escaped} escaped`); if (lit.dead) d.complete('warden'); });
     await d.until(() => hulks.length === 4 && hulks.every(h => h.dead));
     d.complete('hulks'); if (!escaped) d.complete('noesc');
-    for (const u of w.units) if (!u.dead && u.side === 1 && u.ship && u.def.key === 's_choir') vanish(d, u);
+    scatter(d, w.units.filter(u => !u.dead && u.side === 1 && u.ship && u.def.key === 's_choir'));
     await d.beat('THE RIFT', [
       ['korrath', 'The humans want the Heart for power. These... want it for a prayer. I do not know which frightens me more.'],
       ['vessa', 'Do we warn the humans?'],
@@ -641,7 +641,7 @@ const m305: MissionDef = {
     await d.until(() => dw.dead);
     d.complete('deep');
     d.unmark('dw');
-    for (const u of w.units) if (!u.dead && u.side === 1 && u.ship) vanish(d, u);
+    scatter(d, w.units.filter(u => !u.dead && u.side === 1 && u.ship));
     await d.beat('DEEPWATCH BURNS', [
       ['vessa', 'Deepwatch is gone, Thane. The fields are ours again.'],
       ['korrath', 'Open every channel. Through the gate, to every human world. They will hear it from me, not from their news.'],
