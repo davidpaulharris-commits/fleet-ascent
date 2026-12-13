@@ -1,11 +1,12 @@
 // Chapter 1: Shining Fleet. Four UESC missions that teach the game and sell UESC as the heroes.
 // Each mission: who is in the battle, a briefing scene, a setup (spawns, before the map is drawn) and a script.
 import { audio, type MusicKind } from '../audio/audio';
-import type { SetupPlayer } from '../game/data';
+import { WORLD, type SetupPlayer } from '../game/data';
 import type { Unit } from '../game/World';
 import type { Director } from './director';
 import type { Scene } from './ui';
 import { CHAPTER2 } from './chapter2';
+import { CHAPTER3 } from './chapter3';
 
 export interface MissionDef {
   id: string; chapter: number; title: string; map: string;
@@ -354,45 +355,57 @@ const m102: MissionDef = {
     d.prompt('Unknown ships! Keep your warships between them and the Grace. The Grace mends hulls and crews near her.');
     await d.wait(10); d.prompt(null);
     await d.until(() => saved >= 40);
-    // evacuation
-    const ev = d.spawn('c_evac', 2, 2300, 900, Math.PI, 'Lifeline', true);
-    d.hero(ev, 'The Lifeline');
-    w.explore(2300, 900, 200);
-    d.mark({ id: 'ev', kind: 'ring', x: 0, y: 0, r: 40, unit: ev.id, col: 0x9db6ff, label: 'LIFELINE' });
-    // cutscene: fly the camera out to the Lifeline on the far right, so the player knows where she is and what to guard
+    // evacuation: the UESC Lifeline jumps in at the eastern edge and flies to her station (a short cutscene)
+    const EVX = 2300, EVY = 900, inX = WORLD.w - 70, inY = 560;
+    const ev = d.spawn('c_evac', 2, inX, inY, Math.PI * 0.85, 'UESC Lifeline', true);
+    ev.order = { t: 'move', x: EVX, y: EVY }; ev.stance = 'holdfire';
+    d.hero(ev, 'The UESC Lifeline');
+    w.explore(inX, inY, 220); w.explore(EVX, EVY, 220);
     const back = { x: d.s.view.x + d.s.view.w / 2, y: d.s.view.y + d.s.view.h / 2 };
-    d.cinema(true, 'EVACUATION SHIP LIFELINE');
-    await d.camera(2300, 900, 2.4, 2);
-    await d.say('lifeline', 'Lifeline on station. Send the survivors over. Our drives need three minutes to spin up for the jump.');
+    d.cinema(true, 'UESC LIFELINE · ARRIVING');
+    await d.camera(inX - 60, inY + 20, 1.6, 2);
+    await d.say('lifeline', 'UESC Lifeline, dropping out of jump. Kessler Deep, we have you on scope. Coming in.');
+    await Promise.race([d.until(() => Math.hypot(ev.x - EVX, ev.y - EVY) < 40), d.waitReal(6)]);
+    await d.camera(EVX, EVY, 1.2, 2);
+    await d.say('lifeline', 'UESC Lifeline on station. Send the survivors over. Our drives need three minutes to spin up for the jump.');
     await d.say('calder', 'That\'s our ride home. She sits out here on the eastern edge until she jumps. Nothing touches her.');
     await d.camera(back.x, back.y, 1.8);
     d.cinema(false);
-    d.objective('evac', 'Protect the Lifeline until it jumps');
-    d.prompt('The <b>Lifeline</b> waits on the far right of the map, in the blue ring. Keep your warships near her until the jump timer runs out.');
+    ev.x = EVX; ev.y = EVY; ev.order = { t: 'idle' }; ev.anchorX = EVX; ev.anchorY = EVY;
+    d.mark({ id: 'ev', kind: 'ring', x: 0, y: 0, r: 40, unit: ev.id, col: 0x9db6ff, label: 'UESC LIFELINE' });
+    d.objective('evac', 'Protect the UESC Lifeline until it jumps');
+    d.prompt('The <b>UESC Lifeline</b> waits on the far right of the map, in the blue ring. Keep your warships near her until the jump timer runs out. The drones will come for her.');
     d.waitReal(10).then(() => d.prompt(null), () => { /* mission over */ });
     d.timer = { end: w.time + 180, label: 'Jump in' };
-    await d.wait(20);
-    wave([[1400, 260], [1480, 240], [1560, 270]]);
-    w.explore(1480, 260, 150);
-    await d.say('calder', 'More of them, from the north. All ships, hold the line!');
-    await d.wait(70);
-    wave([[1500, 1450], [1600, 1460], [2350, 520], [2400, 600]]);
-    await d.say('lifeline', 'Contacts closing on us! Drives at seventy per cent!');
+    // three attack waves go for the Lifeline herself
+    const strike = (pts: [number, number][]) => { for (const [x, y] of pts) { const u = d.spawn('u_drone', 1, x, y, 0, undefined, true); u.order = { t: 'amove', x: ev.x, y: ev.y }; u.stance = 'aggressive'; } };
+    await d.wait(22);
+    strike([[2150, 260], [2240, 230], [2330, 270]]);
+    w.explore(2240, 260, 150);
+    await d.say('calder', 'Contacts, north! They\'re heading straight for the Lifeline. All ships, cover her!');
+    await d.wait(48);
+    strike([[1500, 1450], [1600, 1460], [2350, 1480], [2420, 1420]]);
+    w.explore(2380, 1450, 150);
+    await d.say('lifeline', 'Second wave, from the south! Drives at sixty per cent!');
+    await d.wait(50);
+    strike([[2480, 300], [2500, 420], [2490, 1360], [2470, 1460], [1900, 250]]);
+    w.explore(2490, 360, 160); w.explore(2480, 1400, 160);
+    await d.beat('THIRD WAVE · UESC LIFELINE', [['lifeline', 'They\'re coming at us from both sides! Drives at ninety per cent. Hold them off for one more minute!'], ['calder', 'Everything we\'ve got, round the Lifeline. Now!']], { x: EVX, y: EVY }, 1.2);
     await d.until(() => w.time >= (d.timer?.end ?? 0));
     d.timer = null; d.complete('evac'); d.unmark('ev');
     vanish(d, ev);
     await d.say('lifeline', 'Jumping. Every miner you saved is aboard. Thank you, Resolute.');
     // the drones simply leave
     for (const u of w.units) if (u.side === 1 && !u.dead) vanish(d, u);
-    await d.beat('UESC COMMAND CHANNEL', [['calder', 'Admiral, those ships had no crews. Nothing human was flying them.'], ['hale', 'Storm interference and shock, Commander. Log it and move on.'], ['calder', '…Aye, Admiral.']], R() ? { x: R()!.x, y: R()!.y } : null);
+    await d.beat('UESC COMMAND CHANNEL', [['calder', 'Admiral, the attacking ships had no crew. Nothing human was flying them.'], ['hale', 'Storm interference and shock, Commander. Log it and move on.'], ['calder', '…Aye, Admiral.']], R() ? { x: R()!.x, y: R()!.y } : null);
     await d.waitReal(0.6);
-    d.win(saved >= 60 && d.isDone('scan') ? 3 : saved >= 50 ? 2 : 1, `${saved} of the 60 miners are safe aboard the Lifeline.`);
+    d.win(saved >= 60 && d.isDone('scan') ? 3 : saved >= 50 ? 2 : 1, `${saved} of the 60 miners are safe aboard the UESC Lifeline.`);
   },
   after: [
     { bg: 'ssn', loc: 'OLYMPUS STATION · SNN STUDIO · LIVE', left: 'calder', right: 'cyrene', lines: [
       { who: 'cyrene', text: 'Good evening, Solar System. Cyrene Joo Joo Jamoon for SNN. Tonight, a rescue in the rings of Saturn.' },
-      { who: 'cyrene', text: 'When Kessler Deep went silent in an ion storm, the UESC Resolute went in. Miners we feared lost are now aboard the transport Lifeline, on their way home.' },
-      { who: 'cyrene', text: 'UESC says storm damage caused the blackout. But miners on the Lifeline tell SNN they saw ships in the storm. Ships with no lights at all.' },
+      { who: 'cyrene', text: 'When Kessler Deep went silent in an ion storm, the UESC Resolute went in. Miners we feared lost are now aboard the UESC Lifeline, on their way home.' },
+      { who: 'cyrene', text: 'UESC says storm damage caused the blackout. But miners on the UESC Lifeline tell SNN they saw ships in the storm. Ships with no lights at all.' },
       { who: 'cyrene', text: 'UESC Command calls those reports "shock". We will keep asking. This is SNN.' },
     ] },
   ],
@@ -741,7 +754,7 @@ const m104: MissionDef = {
   ],
 };
 
-export const MISSIONS: MissionDef[] = [m101, m102, m103, m104, ...CHAPTER2];
+export const MISSIONS: MissionDef[] = [m101, m102, m103, m104, ...CHAPTER2, ...CHAPTER3];
 export const missionById = (id: string) => MISSIONS.find(m => m.id === id);
 
 export interface ChapterDef { n: number; title: string; side: string; blurb: string }

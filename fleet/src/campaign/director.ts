@@ -71,7 +71,9 @@ export class Director {
   /** Fail the mission the moment this becomes true. */
   failIf(pred: () => boolean, reason: string) { this.watches.push({ pred, reason }); }
   /** A named ship the mission can't do without. */
-  hero(u: Unit, label = u.name, reason?: string) { const id = u.id; this.failIf(() => { if (this.released.has(id)) return false; const x = this.w.get(id); return !x || x.disabled; }, reason ?? `${label} has been lost.`); }
+  hero(u: Unit, label = u.name, reason?: string) { const id = u.id; this.keyShip(u); this.failIf(() => { if (this.released.has(id)) return false; const x = this.w.get(id); return !x || x.disabled; }, reason ?? `${label} has been lost.`); }
+  /** A ship whose fights sound red alert (heroes are key ships too). */
+  keyShip(u: Unit) { (this.w.alertKeys ??= new Set()).add(u.id); }
   /** Ships that left the battle on purpose (docked, jumped out): no longer a reason to fail. */
   released = new Set<number>();
 

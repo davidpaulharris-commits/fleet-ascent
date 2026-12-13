@@ -16,7 +16,7 @@ const nearest = <T extends { x: number; y: number }>(p: { x: number; y: number }
 
 /** A side that watches and doesn't shoot. A ship the player hits turns on the player's fleet for a while, then calms down.
  *  Returns a function that says whether any of them has been hit by the player. */
-function watchers(d: Director, side: number, opts: { calm?: number; onHit?: (u: Unit) => void } = {}) {
+export function watchers(d: Director, side: number, opts: { calm?: number; onHit?: (u: Unit) => void } = {}) {
   const w = d.w, seen = new Map<number, number>(), angry = new Map<number, { until: number; order: Unit['order'] }>();
   let hit = false;
   d.every(() => {
@@ -43,13 +43,13 @@ function watchers(d: Director, side: number, opts: { calm?: number; onHit?: (u: 
   return { wasHit: () => hit, isAngry: () => angry.size > 0 };
 }
 /** Every ship ever seen on a side, so losses can be counted after the wrecks are cleared away. */
-function tracker(d: Director, side: number) {
+export function tracker(d: Director, side: number) {
   const seen = new Map<number, Unit>();
   d.every(() => { for (const u of d.w.units) if (u.side === side && u.ship && !seen.has(u.id)) seen.set(u.id, u); });
   return () => [...seen.values()];
 }
 /** Has the player destroyed any ship of this side? */
-const killedBy = (d: Director, units: Unit[]) => units.some(u => u.dead && u.killedBy === d.s.me);
+export const killedBy = (d: Director, units: Unit[]) => units.some(u => u.dead && u.killedBy === d.s.me);
 
 // ================================================================== 2.01 Envoy
 const STONES = { x: 1700, y: 750, r: 330 };
@@ -426,12 +426,12 @@ const m203: MissionDef = {
     { species: 'solace', colour: SOLANCY, team: 1, human: false, name: 'Solancy' },
   ],
   pre: [
-    { bg: 'shuttle', loc: 'NEPTUNE ORBIT · SHUTTLE APPROACH', left: 'calder', right: 'hale', music: 'nyx', lines: [
+    { bg: 'shuttle', loc: 'NEPTUNE ORBIT · TRANSPORT ACROSS', left: 'calder', right: 'hale', music: 'nyx', lines: [
       { who: '', text: 'Neptune Orbit - The UESC Resolute arrives in orbit to greet the newly built experimental star ship - the UESC Wildfire.' },
       { who: 'hale', text: 'She carries the first Lumen drive ever built, Commander. If the engineers are right, she will cross the solar system faster than any ship has ever travelled. Faster than anyone thought possible.' },
       { who: 'calder', text: 'And if they\'re wrong?' },
-      { who: 'hale', text: 'Then history will remember that you were brave. Your shuttle is cleared to dock.', cue: true },
-      { who: '', text: 'The shuttle crosses the gap between the two ships and settles into the Wildfire\'s bay.' },
+      { who: 'hale', text: 'Then history will remember that you were brave. You are cleared to transport across.', cue: true, sfx: 'transfer' },
+      { who: '', text: 'Calder dissolves into a column of green light on the Resolute\'s transporter pad, and forms again aboard the Wildfire.' },
       { who: 'calder', text: 'Commander Ash Calder, UESC. I\'m here to take command of this experimental first flight of the Wildfire.' },
       { who: 'helm', text: 'Welcome aboard, Commander. She\'s all yours.' },
     ] },
@@ -462,6 +462,7 @@ const m203: MissionDef = {
     const st = S()!;
     const guns = String(d.flags.guns).split(',').map(Number).map(i => w.get(i)!);
     d.failIf(() => st.dead && !d.released.has(st.id), 'The Wildfire is destroyed. Nobody will ever know where she went.');
+    d.keyShip(st);
     let forced = true;
     d.every(() => { if (forced) st.crew = Math.max(st.crew, 60); });
     const choir = (x: number, y: number, n: number, warp = true) => {
@@ -640,6 +641,7 @@ const m204: MissionDef = {
     const wb = w.get(d.flags.wb as number)!;
     d.hero(R()!, 'The Resolute');
     d.failIf(() => sf.dead, 'The Wildfire is destroyed, and whatever was in her logs with her.');
+    d.keyShip(sf);
     let uescLost = 0; const mine = new Set(warships(d).map(u => u.id));
     d.every(() => { for (const id of mine) if (!w.get(id) && id !== sf.id) { mine.delete(id); uescLost++; } });
     await d.wait(0.5);

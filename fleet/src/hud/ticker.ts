@@ -31,7 +31,7 @@ export const TICKER: Record<'SNN' | 'OTC' | 'WEATHER' | 'SPORT', string[]> = {
     'Freighter Patience cleared for Nyx Point',
     'Olympus outer ring: speed limit 40 km/s',
     'Ceres Waystation reports all berths full',
-    'Medical transport Lifeline inbound, give way',
+    'Medical transport UESC Lifeline inbound, give way',
     'Tug Mule 4 towing derelict hull, keep 5 km clear',
     'Saturn ring shuttle swapped to backup craft',
     'Gate 6 reopened after debris sweep',

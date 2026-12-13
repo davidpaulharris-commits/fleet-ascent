@@ -82,7 +82,7 @@ export class Hud {
     $('#menuBg').style.display = menu ? 'block' : 'none';
     if (menu) this.bg.start(); else this.bg.stop();
     if (menu) audio.music('menu');
-    if (id === 'mainMenu') this.renderCampPanel();
+    if (id === 'mainMenu') { this.renderCampPanel(); this.renderLocks(); }
     if (id === 'saveSlots') this.renderSlots();
   }
 
@@ -90,12 +90,29 @@ export class Hud {
   /** Filled in by the campaign: what the active save (or a given slot) holds. */
   campInfo: (slot?: number) => CampInfo | null = () => null;
   onContinue: () => void = () => {};
+  /** Skirmish and Online stay locked until Chapter 1 of the campaign is done. */
+  modesOpen: () => boolean = () => true;
+  private renderLocks() {
+    const open = this.modesOpen();
+    for (const id of ['#mmSkirmish', '#mmOnline']) {
+      const b = $(id); b.classList.toggle('locked', !open);
+      b.title = open ? '' : 'Locked: finish Chapter 1 of the campaign to unlock';
+      const i = b.querySelector('i'); if (i) i.remove();
+      if (!open) b.insertAdjacentHTML('beforeend', '<i>LOCKED</i>');
+    }
+  }
+  private lockedNote() {
+    audio.play('click');
+    const el = $('#mmCamp'); const n = document.createElement('div'); n.className = 'locknote';
+    n.textContent = 'Skirmish and Online unlock when you finish Chapter 1 of the campaign.';
+    el.querySelector('.locknote')?.remove(); el.prepend(n); setTimeout(() => n.remove(), 4000);
+  }
   onSlot: (n: number, act: 'play' | 'restart' | 'delete' | 'new') => void = () => {};
   private confirmSlot = 0;
   private renderCampPanel() {
     const c = this.campInfo(), el = $('#mmCamp');
     if (!c) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div class="k1">CAMPAIGN · SAVE ${c.slot} · CDR ASH CALDER</div>
+    el.innerHTML = `<div class="k1">CAMPAIGN · SAVE ${c.slot} · ${esc((c.lead ?? 'Cdr Ash Calder').toUpperCase())}</div>
       <div class="k2">Chapter ${c.chapter} · ${esc(c.chapterTitle)}</div>
       <h1>Mission ${c.mission} · ${esc(c.missionTitle)}</h1>
       <p>${esc(c.blurb)}</p>
@@ -112,7 +129,7 @@ export class Hud {
       const when = c.saved ? new Date(c.saved) : null;
       const ago = when ? (when.toDateString() === new Date().toDateString() ? `today ${when.toTimeString().slice(0, 5)}` : when.toLocaleDateString()) : '';
       return `<div class="slot ${c.active ? 'active' : ''}"><span class="tab" style="background:${cols[n - 1]}">SAVE ${n}</span>
-        <div class="info"><b>Cdr Ash Calder${c.active ? ' · <em>playing</em>' : ''}</b><span>Chapter ${c.chapter} · ${esc(c.chapterTitle)} · Next: ${c.mission} ${esc(c.missionTitle)}</span><span class="dim">${c.done} of ${c.planned} missions${c.time ? ' · ' + hm(c.time) : ''}${ago ? ' · ' + ago : ''}</span></div>
+        <div class="info"><b>${esc(c.lead ?? 'Cdr Ash Calder')}${c.active ? ' · <em>playing</em>' : ''}</b><span>Chapter ${c.chapter} · ${esc(c.chapterTitle)} · Next: ${c.mission} ${esc(c.missionTitle)}</span><span class="dim">${c.done} of ${c.planned} missions${c.time ? ' · ' + hm(c.time) : ''}${ago ? ' · ' + ago : ''}</span></div>
         <div class="acts"><button class="go" data-slot="${n}" data-sa="play">CONTINUE</button><button class="red" data-slot="${n}" data-sa="restart">${conf ? 'CONFIRM?' : 'RESTART'}</button><button class="blue" data-slot="${n}" data-sa="delete">${this.confirmSlot === -n ? 'CONFIRM?' : 'DELETE'}</button></div></div>`;
     }).join('');
     el.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach(b => b.onclick = () => {
@@ -136,7 +153,7 @@ export class Hud {
       audio.unlock(); audio.play('start');
       // opened from a friend's invite link: straight to joining their game
       const code = new URLSearchParams(location.search).get('join');
-      if (code && !this.usedJoinLink) { this.usedJoinLink = true; this.showOnline(code); return; }
+      if (code && !this.usedJoinLink) { this.usedJoinLink = true; if (this.modesOpen()) { this.showOnline(code); return; } this.show('mainMenu'); this.lockedNote(); return; }
       this.show('mainMenu');
     };
     $('#pressStart').onclick = toMain;
@@ -153,8 +170,8 @@ export class Hud {
       }
     });
     $('#mmCampaign').onclick = () => { audio.unlock(); this.onCampaign(); };
-    $('#mmSkirmish').onclick = () => { this.hosting = false; this.renderSkirmish(); this.show('skirmish'); };
-    $('#mmOnline').onclick = () => this.showOnline();
+    $('#mmSkirmish').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); this.hosting = false; this.renderSkirmish(); this.show('skirmish'); };
+    $('#mmOnline').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); this.showOnline(); };
     $('#olHost').onclick = () => { this.saveName(); this.hosting = true; this.renderSkirmish(); this.show('skirmish'); };
     $('#olJoin').onclick = () => this.join();
     ($('#olCode') as HTMLInputElement).onkeydown = (e) => { if (e.key === 'Enter') this.join(); };
@@ -995,13 +1012,13 @@ function orderText(u: Unit) {
 
 const STRIP = `<div class="strip"><span class="sl"></span><span class="sm">© 2027 Harvak Systems</span><span class="sm dim">Created by David Novak</span><span class="sm ver">${VERSION}</span><span class="sr"></span></div>`;
 
-export interface CampInfo {
+export interface CampInfo { lead?: string;
   slot: number; active: boolean; empty: boolean; fresh: boolean; chapter: number; chapterTitle: string; mission: string; missionTitle: string; blurb: string;
   chapters: { n: number; done: number; total: number }[]; done: number; planned: number; time: number; saved?: number;
 }
 const hm = (t: number) => `${Math.floor(t / 3600)} h ${String(Math.floor(t / 60) % 60).padStart(2, '0')} m`;
 const SEGS = Array.from({ length: 12 }, () => '<i></i>').join('');
-const TICKERBAR = `<div class="bcfoot"><span class="cap"></span><span class="tkr"><i class="dot blink"></i><b class="lbl">SOLAR NEWS NETWORK (SNN) · OLYMPUS TRAFFIC CONTROL</b><span class="tkw"><span class="tk">${(() => { const run = tickerRun(); const one = run.map(h => `<span class="it"><b style="background:${TICKER_COLS[h.tag]}">${h.tag}</b><span>${h.text}</span></span>`).join(''); return one + one; })()}</span></span></span><span class="ver">${VERSION}</span><span class="cap end"></span></div>`;
+const TICKERBAR = `<div class="bcfoot"><span class="cap"></span><span class="tkr"><i class="dot blink"></i><b class="lbl">SOLAR NEWS NETWORK (SNN)</b><span class="tkw"><span class="tk">${(() => { const run = tickerRun(); const one = run.map(h => `<span class="it"><b style="background:${TICKER_COLS[h.tag]}">${h.tag}</b><span>${h.text}</span></span>`).join(''); return one + one; })()}</span></span></span><span class="ver">${VERSION}</span><span class="cap end"></span></div>`;
 const KEYS: [string, string][] = [
   ['Left click', 'Select a ship · drag a box to select several'], ['Right click', 'Move · attack · seize · settle · mine'], ['Right drag', 'Scroll the map (or the arrow keys)'],
   ['Wheel / + −', 'Zoom'], ['Space', 'Pause'], [', .', 'Slower · faster'], ['A', 'Attack-move'], ['S', 'Stop'], ['Q', 'Select all warships'], ['F', 'Hold fire / weapons free'],

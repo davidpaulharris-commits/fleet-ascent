@@ -19,7 +19,7 @@ export const CAST: Record<string, Speaker> = {
   hearthlight: { name: 'Hearthlight', title: 'colony freighter', tone: 'civil', static: 'AUDIO ONLY' },
   raider: { name: 'Raider', title: 'unregistered gunboat', tone: 'raider', static: 'NO ID' },
   foreman: { name: 'Foreman Dace', title: 'Kessler Deep', tone: 'civil', static: 'AUDIO ONLY' },
-  lifeline: { name: 'Lifeline', title: 'evacuation transport', tone: 'uesc', static: 'AUDIO ONLY' },
+  lifeline: { name: 'UESC Lifeline', title: 'medical transport', tone: 'uesc', static: 'AUDIO ONLY' },
   lantern: { name: 'UESC Lantern', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
   engineer: { name: 'Engineering', title: 'UESC Resolute', tone: 'uesc', static: 'INTERNAL' },
   olympus: { name: 'Olympus Control', title: 'Earth orbit', tone: 'uesc', static: 'OLYMPUS' },
@@ -32,7 +32,15 @@ export const CAST: Record<string, Speaker> = {
   kofficer: { name: 'Kharr first officer', title: 'Thane Korrath\'s fleet', tone: 'raider', static: 'KHARR' },
   kharr: { name: 'Kharr patrol', title: 'Kharr Dominion', tone: 'raider', static: 'KHARR' },
   governor: { name: 'Governor', title: 'Proteus Colony', tone: 'civil', static: 'AUDIO ONLY' },
-  cantor: { name: 'The Cantor', title: 'the Solancy', tone: 'unknown', static: 'SHARD-LIGHT' },
+  cantor: { name: 'The Cantor', title: 'the Solancy', port: 'portrait_cantor', tone: 'unknown' },
+  vessa: { name: 'Arkh Vessa', title: "first officer · Ancestor's Oath", port: 'portrait_vessa', tone: 'raider' },
+  keeper: { name: 'The Eldest Keeper', title: 'Keepers of the Heart', port: 'portrait_keeper', tone: 'raider' },
+  pilgrim: { name: 'Pilgrim hauler', title: 'Keepers of the Heart', tone: 'raider', static: 'KHARR' },
+  kwar: { name: 'Kharr warband', title: "Thane Korrath's fleet", tone: 'raider', static: 'KHARR' },
+  patrol: { name: 'UESC patrol', title: 'Nyx Point picket', tone: 'uesc', static: 'UESC' },
+  convoyk: { name: 'Lumen convoy', title: 'UESC freight, Kuiper lane', tone: 'civil', static: 'AUDIO ONLY' },
+  sovereign: { name: 'UESC Sovereign', title: 'Fleet Admiral Hale\'s flagship', tone: 'uesc', static: 'UESC' },
+  archive: { name: 'UESC survey file', title: 'recovered from a Lumen freighter', tone: 'unknown', static: 'FILE 2234' },
   helm: { name: 'Helm', title: 'UESC Wildfire', tone: 'uesc', static: 'INTERNAL' },
   steng: { name: 'Engineering', title: 'UESC Wildfire', tone: 'uesc', static: 'INTERNAL' },
   wildfire: { name: 'UESC Wildfire', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
@@ -202,9 +210,11 @@ export class MissionUI {
 }
 
 // ------------------------------------------------------------------ story scenes
-export interface StoryLine { who: string; text: string; cue?: boolean }   // cue: the backdrop's action starts on this line (the shuttle launches, say)
-export type Backdrop = 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle';
-export interface Scene { bg: Backdrop; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind }
+export interface StoryLine { who: string; text: string; cue?: boolean; sfx?: string }   // sfx: a sound effect as the line starts   // cue: the backdrop's action starts on this line (the shuttle launches, say)
+export type Backdrop = 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle' | 'council' | 'khartuun' | 'vault';
+export interface Scene { bg: Backdrop; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind; chyron?: string }   // chyron: the SNN ticker text
+const CHYRON = 'OLYMPUS STATION · CONVOY WATCH · LUMEN: LIGHT FOR EVERY WORLD · KHARR TALKS AT NYX POINT';
+let chyron = CHYRON;
 
 let bgImgs: Record<string, HTMLImageElement> = {};
 function bgImage(k: string) {
@@ -217,6 +227,7 @@ export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: nu
   g.imageSmoothingEnabled = false;
   if (bg === 'hollow' || bg === 'k7' || bg === 'charon') { drawSolancy(g, bg, t); return; }
   if (bg === 'ssn' || bg === 'neptune' || bg === 'shuttle') { drawNews(g, bg, t, cue); return; }
+  if (bg === 'council' || bg === 'khartuun' || bg === 'vault') { drawKharr(g, bg, t, cue); return; }
   if (bg === 'hold' || bg === 'stars') {
     g.fillStyle = '#030308'; g.fillRect(0, 0, 320, 180);
     for (let i = 0; i < 90; i++) {
@@ -308,7 +319,45 @@ function drawSolancy(g: CanvasRenderingContext2D, bg: 'hollow' | 'k7' | 'charon'
   for (let i = 0; i < 40; i++) px('#6a5a50', (i * 83 + t * 6 * (1 + i % 3)) % 320, (i * 47 + t * 14) % 180);
 }
 
-/** v0.13 backdrops: the SNN studio aboard Olympus Station, and Neptune orbit (with the Wildfire, and Calder's shuttle crossing to her). */
+// ------------------------------------------------------------------ a crisp 5x7 pixel font for signs drawn on the 320x180 backdrops
+// (a canvas font at 8 px turns to mush when the backdrop is scaled up; these are drawn pixel by pixel)
+const GLYPHS: Record<string, string> = {
+  A: '01110100011000111111100011000110001', B: '11110100011000111110100011000111110', C: '01110100011000010000100001000101110',
+  D: '11110100011000110001100011000111110', E: '11111100001000011110100001000011111', F: '11111100001000011110100001000010000',
+  G: '01110100011000010111100011000101111', H: '10001100011000111111100011000110001', I: '01110001000010000100001000010001110',
+  J: '00111000100001000010000101001001100', K: '10001100101010011000101001001010001', L: '10000100001000010000100001000011111',
+  M: '10001110111010110101100011000110001', N: '10001110011010110011100011000110001', O: '01110100011000110001100011000101110',
+  P: '11110100011000111110100001000010000', Q: '01110100011000110001101011001001101', R: '11110100011000111110101001001010001',
+  S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100', U: '10001100011000110001100011000101110',
+  V: '10001100011000110001100010101000100', W: '10001100011000110101101011010101010', X: '10001100010101000100010101000110001',
+  Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111',
+  '0': '01110100011001110101110011000101110', '1': '00100011000010000100001000010001110', '2': '01110100010000100010001000100011111',
+  '3': '11111000100010000010000011000101110', '4': '00010001100101010010111110001000010', '5': '11111100001111000001000011000101110',
+  '6': '00110010001000011110100011000101110', '7': '11111000010001000100010000100001000', '8': '01110100011000101110100011000101110',
+  '9': '01110100011000101111000010001001100', ' ': '00000000000000000000000000000000000', '.': '00000000000000000000000000110001100',
+  ',': '00000000000000000000001100010001000', ':': '00000011000110000000011000110000000', '-': '00000000000000011111000000000000000',
+  '·': '00000000000000000100000000000000000', "'": '00100001000100000000000000000000000', '!': '00100001000010000100001000000000100',
+  '?': '01110100010000100010001000000000100', '&': '01100100101010001000101011001001101', '/': '00001000010001000100010001000010000',
+  '(': '00010001000100001000010000010000010', ')': '01000001000001000010000100010001000', '%': '11001110010001000100010001001110011',
+};
+/** Width in backdrop pixels of a pixel-font string at a scale. */
+export const pixW = (str: string, sc = 1) => Math.max(0, str.length * 6 * sc - sc);
+/** Draw text in the 5x7 pixel font, top-left at x, y (whole pixels, so it stays sharp when scaled up). */
+export function pixText(g: CanvasRenderingContext2D, str: string, x: number, y: number, col: string, sc = 1, shadow?: string) {
+  const draw = (ox: number, oy: number, c: string) => {
+    g.fillStyle = c;
+    let cx = Math.round(ox);
+    for (const ch of str.toUpperCase()) {
+      const gl = GLYPHS[ch] ?? GLYPHS['?'];
+      for (let i = 0; i < 35; i++) if (gl.charCodeAt(i) === 49) g.fillRect(cx + (i % 5) * sc, Math.round(oy) + Math.floor(i / 5) * sc, sc, sc);
+      cx += 6 * sc;
+    }
+  };
+  if (shadow) draw(x + sc, y + sc, shadow);
+  draw(x, y, col);
+}
+
+/** Backdrops: the SNN studio aboard Olympus Station, and Neptune orbit (with the Wildfire, and Calder transporting across to her). */
 const sprImgs: Record<string, HTMLImageElement> = {};
 function sprite(k: string) { if (!sprImgs[k]) { const im = new Image(); im.src = ASSETS[k]; sprImgs[k] = im; } return sprImgs[k]; }
 function drawShip(g: CanvasRenderingContext2D, key: string, frame: number, x: number, y: number, sc = 1) {
@@ -327,26 +376,27 @@ function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle'
     g.restore();
     g.strokeStyle = '#3a2a4a'; g.lineWidth = 3; g.strokeRect(96, 18, 210, 104);
     for (let x = 166; x < 306; x += 70) px('#3a2a4a', x, 18, 2, 104);
-    // SNN wall panel
+    // SNN wall panel: the logo and the name in a crisp pixel font
     g.fillStyle = '#2a0c1a'; g.fillRect(10, 16, 76, 106);
     g.fillStyle = '#c04a80'; g.fillRect(14, 22, 68, 26);
-    g.font = '20px "Jersey 10", monospace'; g.textBaseline = 'alphabetic'; g.fillStyle = '#ffcc66'; g.fillText('SNN', 26, 43);
-    g.font = '8px "Jersey 10", monospace'; g.fillStyle = '#f5e6d0'; g.fillText('SOLAR NEWS NETWORK', 15, 60);
-    for (let i = 0; i < 6; i++) px(i % 2 ? '#8a2a58' : '#581838', 16, 68 + i * 8, 64, 5);
+    pixText(g, 'SNN', 48 - pixW('SNN', 3) / 2, 25, '#ffcc66', 3, '#581838');
+    pixText(g, 'SOLAR NEWS', 48 - pixW('SOLAR NEWS') / 2, 53, '#f5e6d0');
+    pixText(g, 'NETWORK', 48 - pixW('NETWORK') / 2, 63, '#f5e6d0');
+    for (let i = 0; i < 5; i++) px(i % 2 ? '#8a2a58' : '#581838', 16, 76 + i * 9, 64, 5);
     // LIVE light
-    if (Math.floor(t * 1.6) % 2 === 0) { px('#ff3030', 270, 26, 4, 4); }
-    g.fillStyle = '#ffdede'; g.fillText('LIVE', 277, 31);
+    if (Math.floor(t * 1.6) % 2 === 0) { px('#ff3030', 268, 25, 5, 5); }
+    pixText(g, 'LIVE', 276, 24, '#ffdede');
     // desk
     g.fillStyle = '#1a1024'; g.fillRect(0, 128, 320, 52);
     g.fillStyle = '#3a2048'; g.fillRect(0, 126, 320, 4);
     for (let i = 0; i < 10; i++) if (Math.floor(t * 2 + i * 1.3) % 4 === 0) px(['#ffcc66', '#9db6ff', '#c99cf2'][i % 3], 20 + i * 30, 140, 2, 1);
     // chyron
-    g.fillStyle = '#c04a80'; g.fillRect(0, 164, 320, 12); g.fillStyle = '#ffcc66'; g.fillRect(0, 164, 46, 12);
-    g.font = '9px "Jersey 10", monospace'; g.fillStyle = '#1a0a14'; g.fillText('SNN LIVE', 4, 173);
-    g.save(); g.beginPath(); g.rect(48, 164, 272, 12); g.clip();
-    const msg = 'OLYMPUS STATION · CONVOY WATCH · LUMEN: LIGHT FOR EVERY WORLD · KHARR TALKS AT NYX POINT · ';
-    g.fillStyle = '#fff4f8'; const off = (t * 28) % (msg.length * 4.4);
-    g.fillText(msg + msg, 52 - off, 173); g.restore();
+    g.fillStyle = '#c04a80'; g.fillRect(0, 163, 320, 13); g.fillStyle = '#ffcc66'; g.fillRect(0, 163, 50, 13);
+    pixText(g, 'SNN LIVE', 2, 166, '#1a0a14');
+    g.save(); g.beginPath(); g.rect(52, 163, 268, 13); g.clip();
+    const msg = chyron + ' · ', mw = msg.length * 6, off = Math.floor((t * 24) % mw);
+    pixText(g, msg + msg + msg, 54 - off, 166, '#fff4f8');
+    g.restore();
     return;
   }
   // Neptune orbit: the deep-blue ice giant, the Wildfire on the shakedown line, the Resolute standing off
@@ -367,14 +417,107 @@ function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle'
   // the Wildfire's Lumen spine pulses violet
   const p = 0.5 + 0.5 * Math.sin(t * 2.2); g.fillStyle = `rgba(200,150,255,${0.15 + p * 0.25})`; g.fillRect(122, 97 + bob, 58, 3);
   if (bg === 'shuttle') {
-    // Calder's shuttle crosses from the Resolute to the Wildfire and docks
-    const k = cue < 0 ? 0 : Math.min(1, cue / 7), e = k * k * (3 - 2 * k);   // waits by the Resolute until the line that clears it to dock
-    const sx = 76 + (140 - 76) * e, sy = 58 + (93 - 58) * e - Math.sin(e * Math.PI) * 12;
-    if (k < 1) { for (let i = 1; i < 5; i++) px(`rgba(157,182,255,${0.5 - i * 0.1})`, sx - i * 3, sy + i * 0.8, 2, 1); }
-    px('#e8eef8', sx - 2, sy - 1, 5, 3); px('#5674b8', sx - 2, sy + 1, 5, 1); px('#ffcc66', sx + 2, sy, 1, 1);
-    if (k >= 1 && Math.floor(t * 3) % 2 === 0) px('#7dff7a', 142, 92 + bob, 2, 2);
+    // Calder transports across from the Resolute to the Wildfire (the same green beam as the Lantern crossing in 1.03),
+    // starting on the line that clears him to go
+    const A = { x: 70, y: 52 + bob * 0.5 }, B = { x: 150, y: 98 + bob };
+    if (cue >= 0) {
+      const sparkle = (c: { x: number; y: number }, a: number) => {
+        if (a <= 0) return;
+        for (let i = 0; i < 14; i++) {
+          const yy = c.y - 9 + ((i * 7 + t * 40) % 18), xx = c.x - 3 + ((i * 5) % 7) + Math.sin(t * 20 + i) * 1.2;
+          px(i % 3 ? `rgba(157,255,176,${a})` : `rgba(255,255,255,${a})`, xx, yy, 1, 1);
+        }
+        g.strokeStyle = `rgba(157,255,176,${a * 0.6})`; g.lineWidth = 1; g.strokeRect(c.x - 4.5, c.y - 10.5, 9, 21);
+      };
+      // 0-1.4 s dissolve at the Resolute, 1.0-2.6 s the beam crosses, 2.2-3.8 s he forms on the Wildfire
+      sparkle(A, cue < 1.4 ? Math.min(1, cue / 0.4) * (cue > 1.0 ? (1.4 - cue) / 0.4 : 1) : 0);
+      const k = (cue - 1.0) / 1.6;
+      if (k > 0 && k < 1) for (let i = 0; i < 9; i++) {
+        const q = (k * 1.6 + i / 9) % 1, x = A.x + (B.x - A.x) * q + Math.sin(i * 2.3 + t * 9) * 2, y = A.y + (B.y - A.y) * q + Math.cos(i * 1.7 + t * 9) * 2;
+        px(i % 3 ? `rgba(157,255,176,${(1 - k) * 0.9})` : `rgba(255,255,255,${1 - k})`, x, y, 1, 1);
+      }
+      sparkle(B, cue > 2.2 && cue < 3.8 ? Math.min(1, (cue - 2.2) / 0.4) * Math.min(1, (3.8 - cue) / 0.6) : 0);
+      if (cue >= 3.8 && Math.floor(t * 3) % 2 === 0) px('#7dff7a', 142, 92 + bob, 2, 2);
+    }
   }
 }
+
+/** Chapter 3's Kharr backdrops, drawn by hand: the Thane's war hall on Khar'Tuun, Khar'Tuun from orbit with its two moons,
+ *  and the vault at Nyx Point with the Heart on its dais (from the cue line on, the Heart is torn away in violet light). */
+function drawKharr(g: CanvasRenderingContext2D, bg: 'council' | 'khartuun' | 'vault', t: number, cue = -1) {
+  const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  if (bg === 'council') {
+    // red stone hall, pillars, gold banners, a fire pit throwing light, a war table showing the Wildfire footage
+    g.fillStyle = '#120605'; g.fillRect(0, 0, 320, 180);
+    for (let y = 0; y < 130; y += 8) for (let x = (y / 8) % 2 * 10; x < 320; x += 20) px(y % 16 ? '#1e0b08' : '#240e0a', x, y, 19, 7);
+    for (const x of [30, 90, 230, 290]) { px('#3a1610', x - 9, 0, 18, 140); px('#5a2418', x - 9, 0, 3, 140); px('#200a06', x + 6, 0, 3, 140); px('#7a5418', x - 11, 18, 22, 4); px('#7a5418', x - 11, 120, 22, 4); }
+    for (const x of [60, 260]) {   // banners: gold with the Dominion's red horn sigil
+      const sway = Math.sin(t * 1.2 + x) * 1.5;
+      g.fillStyle = '#a87a20'; g.beginPath(); g.moveTo(x - 12, 10); g.lineTo(x + 12, 10); g.lineTo(x + 12 + sway, 72); g.lineTo(x + sway, 64); g.lineTo(x - 12 + sway, 72); g.fill();
+      const bx = x + sway * 0.5;   // the Dominion sigil: two horns sweeping up from a crest
+      for (let i = 0; i < 12; i++) { const dx = Math.round(i * 0.55 + (i * i) * 0.03); px('#6a1818', bx - 2 - dx, 46 - i * 2, 2, 2); px('#6a1818', bx + 1 + dx, 46 - i * 2, 2, 2); }
+      px('#6a1818', bx - 3, 44, 7, 6); px('#e8c060', bx, 46, 1, 2);
+    }
+    const fl = 0.7 + 0.3 * Math.sin(t * 8) * Math.sin(t * 5.1);
+    const grd = g.createRadialGradient(160, 150, 4, 160, 150, 140); grd.addColorStop(0, `rgba(255,140,50,${0.4 * fl})`); grd.addColorStop(1, 'rgba(60,10,0,0)');
+    g.fillStyle = grd; g.fillRect(0, 40, 320, 140);
+    g.fillStyle = '#1a0806'; g.fillRect(0, 138, 320, 42);
+    px('#3a1a10', 100, 118, 120, 22); px('#5a2a18', 100, 118, 120, 3);   // the war table
+    // the table's projection: the Wildfire's violet strike, looping
+    const k = (t * 0.5) % 1;
+    g.fillStyle = 'rgba(120,200,255,0.18)'; g.fillRect(118, 70, 84, 46);
+    px('#9db6ff', 130, 92, 6, 2); px('#e8c060', 186, 92, 6, 3);
+    if (k > 0.3 && k < 0.6) { const q = (k - 0.3) / 0.3; px('#d8b4ff', 136 + q * 50, 92, 4, 1); }
+    if (k >= 0.6 && k < 0.75 && Math.floor(t * 12) % 2) px('#ffffff', 184, 89, 10, 8);
+    for (let i = 0; i < 7; i++) { const y = 150 - ((t * 30 + i * 9) % 30); px(i % 2 ? '#ffcc66' : '#ff7a2a', 156 + (i * 5) % 9 + Math.sin(t * 7 + i) * 2, y, 2, 2); }
+    px('#2a0c08', 140, 150, 40, 8);
+    return;
+  }
+  if (bg === 'khartuun') {
+    // Khar'Tuun from orbit: red continents and ember seas under a red sun, Ossa and Rhel, the Thane's fleet at anchor
+    g.fillStyle = '#05020a'; g.fillRect(0, 0, 320, 180);
+    for (let i = 0; i < 110; i++) px(['#2a1d24', '#4a3038', '#c8a0a0'][(i * 37) % 3], (i * 97 + 13) % 320, (i * 61 + 7) % 180);
+    const sun = g.createRadialGradient(18, 20, 2, 18, 20, 60); sun.addColorStop(0, 'rgba(255,200,160,0.9)'); sun.addColorStop(0.2, 'rgba(240,90,50,0.5)'); sun.addColorStop(1, 'rgba(120,20,10,0)');
+    g.fillStyle = sun; g.fillRect(0, 0, 100, 90);
+    const cx = 200, cy = 190, r = 130;
+    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
+    g.fillStyle = '#461410'; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+    for (let i = 0; i < 46; i++) { const x = cx - r + ((i * 53) % (r * 2)), y = cy - r + ((i * 29) % 120); px(i % 3 ? '#9a3a24' : '#b04a2e', x, y, 14 + (i % 4) * 6, 4 + (i % 3) * 2); }
+    for (let i = 0; i < 18; i++) if (Math.floor(t * 1.5 + i) % 3) px('#ff9a3a', cx - 110 + (i * 37) % 220, cy - 110 + (i * 23) % 70, 2, 1);
+    const sh = g.createRadialGradient(cx - 90, cy - 110, 10, cx, cy, r * 1.05); sh.addColorStop(0, 'rgba(255,170,120,0.25)'); sh.addColorStop(0.55, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(10,0,0,0.8)');
+    g.fillStyle = sh; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+    g.restore();
+    g.strokeStyle = 'rgba(255,120,80,0.35)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r + 1, Math.PI * 1.05, Math.PI * 1.75); g.stroke();
+    g.fillStyle = '#d8d0c0'; g.beginPath(); g.arc(70, 46, 9, 0, Math.PI * 2); g.fill(); px('#a49a84', 70, 42, 4, 3); px('#a49a84', 65, 49, 3, 2);
+    g.fillStyle = '#4a3e58'; g.beginPath(); g.arc(282, 28, 6, 0, Math.PI * 2); g.fill();
+    const bob = Math.sin(t * 0.8) * 1.2;
+    drawShip(g, 'k_dread', 0, 130, 70 + bob, 1.6);
+    drawShip(g, 'k_warbird', 0, 92, 92 - bob, 1.1); drawShip(g, 'k_warbird', 0, 172, 98 + bob, 1.1);
+    drawShip(g, 'k_raider', 0, 210, 60 - bob, 1); drawShip(g, 'k_raider', 0, 60, 76 + bob, 1);
+    return;
+  }
+  // the vault at Nyx Point: a vast carved chamber, the Heart of Nyx pulsing on its dais, the Keepers kneeling
+  g.fillStyle = '#07040c'; g.fillRect(0, 0, 320, 180);
+  for (let i = 0; i < 12; i++) { const x = 10 + i * 28; px('#140c1e', x, 0, 14, 180); px('#1c1228', x, 0, 2, 180); for (let y = 12; y < 170; y += 22) px('#2a1c3a', x + 4, y, 6, 2); }
+  const taken = cue >= 0, k = taken ? Math.min(1, cue / 3) : 0;
+  const pulse = 0.55 + 0.45 * Math.sin(t * (taken ? 6 : 1.4));
+  const lit = taken ? 1 - k * 0.85 : 1;
+  const grd = g.createRadialGradient(160, 92, 2, 160, 92, 110); grd.addColorStop(0, `rgba(210,160,255,${0.5 * pulse * lit})`); grd.addColorStop(1, 'rgba(60,20,100,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 320, 180);
+  px('#241632', 120, 120, 80, 10); px('#30203f', 110, 130, 100, 12); px('#3a2850', 120, 120, 80, 2);
+  if (k < 1) {
+    const hy = 98 - k * 110;
+    g.fillStyle = pulse > 0.75 ? '#f0e0ff' : '#b080f0';
+    g.beginPath(); g.moveTo(160, hy - 16); g.lineTo(170, hy); g.lineTo(160, hy + 16); g.lineTo(150, hy); g.closePath(); g.fill();
+    px('#ffffff', 158, hy - 6, 3, 10);
+    if (taken) { g.strokeStyle = `rgba(157,182,255,${0.8 - k * 0.5})`; g.lineWidth = 1; g.beginPath(); g.moveTo(160, hy); g.lineTo(160, 0); g.stroke(); }
+  }
+  for (let i = 0; i < 6; i++) { const x = 48 + i * 46 + (i > 2 ? 20 : 0); if (Math.abs(x - 160) < 30) continue; px('#d0c8b0', x, 140, 10, 14); px('#a49a84', x + 2, 134, 6, 6); px('#8a6ac0', x + 4, 136, 2, 1); }
+  g.fillStyle = '#0c0814'; g.fillRect(0, 156, 320, 24);
+}
+
+/** An SNN segment: the studio, or any scene broadcast live on SNN. */
+export const isSnn = (sc: Scene) => sc.bg === 'ssn' || /\bSNN\b/.test(sc.loc);
 
 /** Play a visual-novel scene. Resolves when the last line has been read or the scene is skipped. */
 export function playScene(sc: Scene, music?: MusicKind): Promise<void> {
@@ -394,7 +537,9 @@ export function playScene(sc: Scene, music?: MusicKind): Promise<void> {
     const who = $('.who', root), txt = $('.txt', root), more = $('.more', root);
     const typer = new Typer(txt, 38);
     $('.loc', root).textContent = sc.loc;
-    const mu = sc.music ?? music; if (mu) audio.music(mu);   // the side's story theme, or a scene's own (the Nyx theme when the crystal stirs)
+    chyron = sc.chyron ?? CHYRON;
+    // the side's story theme, or a scene's own (the Nyx theme when the crystal stirs); every SNN segment gets the SNN news theme
+    const mu: MusicKind | undefined = isSnn(sc) ? 'snn' : sc.music ?? music; if (mu) audio.music(mu);
     let left = sc.left ?? null, right = sc.right ?? null;
     const setActors = () => {
       L.set(left); R.set(right);
@@ -416,6 +561,7 @@ export function playScene(sc: Scene, music?: MusicKind): Promise<void> {
       $('.actor.l', root).classList.toggle('dim', ln.who !== left);
       $('.actor.r', root).classList.toggle('dim', ln.who !== right);
       if (ln.cue && cueT < 0) cueT = t;
+      if (ln.sfx) audio.play(ln.sfx);
       typer.start(ln.text);
       audio.play('click', 0.5);
     };

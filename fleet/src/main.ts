@@ -8,6 +8,7 @@ import { audio } from './audio/audio';
 import { prefs } from './game/prefs';
 import { Campaign } from './campaign';
 import { missionById } from './campaign/missions';
+import { modesUnlocked } from './campaign/galaxy';
 import { SKIRMISH_MAPS as MAPS, type Difficulty, type GameSetup, type SpeciesId } from './game/data';
 
 let game: Phaser.Game | null = null;
@@ -20,6 +21,7 @@ const campaign = new Campaign(hud, (g) => launch(g), () => quit());
 hud.onCampaign = () => campaign.open();
 hud.onArchives = () => campaign.openArchives();
 hud.campInfo = (n) => campaign.info(n);
+hud.modesOpen = () => modesUnlocked();
 hud.onContinue = () => { void campaign.continueCampaign(); };
 hud.onSlot = (n, a) => campaign.slot(n, a);
 hud.afterQuit = () => campaign.toMap();

@@ -3,7 +3,7 @@
 // effects packed in src/assets/sfx.json. A recorded effect falls back to its synth version until it has loaded.
 // Browsers only allow sound after the first tap or key press, so nothing plays until unlock() runs.
 
-export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'none';
+export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'jukebox' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
 import { prefs } from '../game/prefs';
@@ -13,6 +13,8 @@ const TRACKS = { menu: ['music/menu.mp3'], nyx: ['music/nyx.mp3'], cine_uesc: ['
   battle_kharr: ['music/battle_kharr.mp3'],
   // v0.14: Dave's "Battle Drums" (big battles) and "Are We Alone" (calm space ambience); both also in the skirmish shuffle
   drums: ['music/drums.mp3'], ambient: ['music/ambient.mp3'],
+  jukebox: [] as string[],   // v0.15: the Archives' Audio section plays one chosen track, on repeat
+  snn: ['music/snn.mp3'],   // v0.15: the Solar News Network theme, under every SNN segment
   battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3', 'music/drums.mp3', 'music/ambient.mp3'] };
 // recorded effects: sound name -> one or more files (picked at random), each with its own gain so they sit level
 // with each other and with the synth sounds. Loaded once audio is unlocked.
@@ -132,6 +134,11 @@ class AudioSys {
   duck(on: boolean, amount = 0.35) { if (this.ctx) this.duckBus.gain.setTargetAtTime(on ? amount : 1, this.ctx.currentTime, 0.25); }
 
   // ---------------------------------------------------------------- music
+  /** Archives jukebox: play one track on repeat (null stops it). */
+  playTrack(file: string | null) {
+    if (!file) { this.music('none'); return; }
+    TRACKS.jukebox = [file]; this.want = 'none'; this.music('jukebox');
+  }
   music(kind: MusicKind) {
     if (kind === this.want) return;
     this.want = kind;

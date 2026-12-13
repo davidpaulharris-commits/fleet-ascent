@@ -4,6 +4,8 @@
 import { ASSETS, META } from '../assets';
 import { audio } from '../audio/audio';
 import { DEFS } from '../game/data';
+import { drawBackdrop, type Backdrop } from './ui';
+import type { MusicKind } from '../audio/audio';
 
 const H = 270;
 const img = (k: string) => { const i = new Image(); i.src = ASSETS[k]; return i; };
@@ -19,6 +21,8 @@ interface Titles {
   n: number; word: string; mission: string; chapter: string; episode: string;
   place: string; log: string[]; fleet: [string, number][]; hero: string;
   cast: Credit[]; ships: ShipCredit[];
+  // a chapter told from another side gets its own look: log heading, narrator, badge, theme, colours and cold-open backdrop
+  logLabel?: string; lead?: string; badge?: string; theme?: MusicKind; accent?: string; gold?: string; frame?: string; bg?: Backdrop;
 }
 export const TITLES: Record<number, Titles> = {
   1: {
@@ -58,6 +62,29 @@ export const TITLES: Record<number, Titles> = {
     ],
   },
 };
+TITLES[3] = {
+  n: 3, word: 'T H R E E', mission: '3.01', chapter: 'GRAVE-ROBBERS', episode: 'THE KEEPER\'S WATCH',
+  place: 'ANCESTOR\'S OATH · HIGH ORBIT OF KHAR\'TUUN · VHAROS SYSTEM',
+  logLabel: 'THANE\'S LOG', lead: 'portrait_korrath', badge: 'badge_kharr', theme: 'cine_kharr',
+  accent: '#e8c060', gold: '#ff6a4a', frame: '#c84a3a', bg: 'khartuun',
+  log: [
+    'Thane\'s log. The forty-first winter of my watch.',
+    'The humans call us raiders. Through the gate at Nyx they come with drills, to dig at the bones of our ancestors.',
+    'I took their envoy\'s hand. Their new ship fired on mine. Now I will show them what the Kharr remember.',
+  ],
+  fleet: [['k_dread', 2], ['k_warbird', 1.4], ['k_raider', 1.3]], hero: 'k_dread',
+  cast: [
+    { port: 'portrait_korrath', role: 'THANE OF THE KHARR', name: 'KORRATH', line: 'Keeper of the Heart. He remembers.', starring: true },
+    { port: 'portrait_vessa', role: 'FIRST OFFICER', name: 'ARKH VESSA', line: 'His blade, his conscience, his friend.' },
+    { port: 'portrait_keeper', role: 'KEEPERS OF THE HEART', name: 'THE ELDEST KEEPER', line: 'Older than the stones. She hears the Heart.' },
+    { port: 'portrait_hale', role: 'FLEET ADMIRAL', name: 'CORWEN HALE', line: 'He wants the Heart. He has always wanted it.' },
+    { port: 'portrait_cantor', role: 'THE SOLANCY', name: 'THE CANTOR', line: 'Something else is listening.' },
+  ],
+  ships: [
+    { key: 'k_dread', name: 'ANCESTOR\'S OATH', sub: 'VORKHAN-CLASS DREADNOUGHT · FLAGSHIP OF THE THANE', rows: ['Forged on Ossa, the bone-white moon', 'Carries the War Cry', 'Never once retreated'], tag: 'The pride of the Dominion' },
+    { key: 's_litany', name: 'UNKNOWN CONTACT', sub: 'SOLANCY · CLASS UNKNOWN', rows: ['No crew', 'No registry', 'Seen where the Lumen is'], tag: 'Something is harvesting the shards' },
+  ],
+};
 const shotsFor = (T: Titles): Shot[] => [
   { name: 'cold', dur: 14 },
   { name: 'title', dur: 12 },
@@ -77,7 +104,15 @@ export function playIntro(chapter = 1): Promise<void> {
     (el.querySelector('.start .sub') as HTMLElement).textContent = `Chapter ${T.n} Opening Titles · then Mission ${T.mission}`;
     const root = el;
     const cv = root.querySelector('canvas') as HTMLCanvasElement, g = cv.getContext('2d')!;
-    const A = { orbit: img('bg_orbit'), hero: img(T.hero), logo: img('logo_insignia'), badge: img('badge_uesc'), calder: img('portrait_calder') };
+    const A = { orbit: img('bg_orbit'), hero: img(T.hero), logo: img('logo_insignia'), badge: img(T.badge ?? 'badge_uesc'), calder: img(T.lead ?? 'portrait_calder') };
+    const AC = T.accent ?? '#9db6ff', GO = T.gold ?? '#ffcc66', FR = T.frame ?? '#ff9e5e', THEME: MusicKind = T.theme ?? 'menu';
+    // a hand-drawn backdrop (Khar'Tuun, say) is drawn into its own 320x180 canvas and used like the orbit picture
+    let bgCv: HTMLCanvasElement | null = null;
+    if (T.bg) { bgCv = document.createElement('canvas'); bgCv.width = 320; bgCv.height = 180; }
+    const backdrop = (tt: number): CanvasImageSource | null => {
+      if (!bgCv) return ok(A.orbit) ? A.orbit : null;
+      drawBackdrop(bgCv.getContext('2d')!, T.bg!, tt); return bgCv;
+    };
     const IM: Record<string, HTMLImageElement> = {};
     const im = (k: string) => IM[k] ??= img(k);
     for (const c of T.cast) im(c.port);
@@ -127,7 +162,7 @@ export function playIntro(chapter = 1): Promise<void> {
     const portrait = (im: HTMLImageElement, frame: number, x: number, y: number, size: number) => {
       if (!ok(im)) return;
       g.fillStyle = '#05070c'; g.fillRect(x - 2, y - 2, size + 4, size + 4);
-      g.strokeStyle = '#9db6ff'; g.lineWidth = 2; g.strokeRect(x - 2, y - 2, size + 4, size + 4);
+      g.strokeStyle = AC; g.lineWidth = 2; g.strokeRect(x - 2, y - 2, size + 4, size + 4);
       g.drawImage(im, frame * 64, 0, 64, 64, x, y, size, size);
     };
     const mouth = (talk: boolean, tt: number) => talk ? [2, 3, 0, 3, 2][Math.floor(tt * 9) % 5] : (tt % 3.1 < 0.12 ? 1 : 0);
@@ -155,7 +190,7 @@ export function playIntro(chapter = 1): Promise<void> {
         // Earth orbit; Olympus Station; the Resolute slips her moorings and heads out
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
         const sc = Math.max(W / 320, H / 180) * (1.08 - t * 0.004), ox = (W - 320 * sc) / 2 - t * 2, oy = (H - 180 * sc) / 2;
-        if (ok(A.orbit)) g.drawImage(A.orbit, ox, oy, 320 * sc, 180 * sc);
+        { const b = backdrop(t); if (b) g.drawImage(b, ox, oy, 320 * sc, 180 * sc); }
         const k = Math.min(1, t / 13);
         const sx = W * 0.12 + k * W * 0.95, sy = H * 0.48 - k * 30;
         // engine glow trail
@@ -167,15 +202,15 @@ export function playIntro(chapter = 1): Promise<void> {
         const li = Math.min(LOG.length - 1, Math.floor(t / 4.4)), lt = t - li * 4.4;
         const talking = lt < LOG[li].length / 30;
         g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(8, H - 74, W - 16, 52);
-        g.strokeStyle = '#ff9e5e'; g.lineWidth = 2; g.strokeRect(8, H - 74, W - 16, 52);
+        g.strokeStyle = FR; g.lineWidth = 2; g.strokeRect(8, H - 74, W - 16, 52);
         portrait(A.calder, mouth(talking, t), 14, H - 70, 44);
-        text('COMMANDER\'S LOG', 66, H - 60, 12, '#ffcc66', 'left');
+        text(T.logLabel ?? 'COMMANDER\'S LOG', 66, H - 60, 12, GO, 'left');
         wrap(LOG[li], 66, H - 47, W - 84, 12, '#f5e6d0', Math.floor(lt * 30));
-        text(T.place, 12, 16, 12, '#9db6ff', 'left', Math.min(1, t / 2));
+        text(T.place, 12, 16, 12, AC, 'left', Math.min(1, t / 2));
         fade(1 - t / 1.5);
         fade((t - (s.dur - 0.8)) / 0.8);
       } else if (s.name === 'title') {
-        if (!themeOn) { themeOn = true; audio.music('menu'); }
+        if (!themeOn) { themeOn = true; audio.music(THEME); }
         // warp streaks, and the Resolute comes out of the deep towards us and sweeps past
         starfield(t < 7 ? 3 : 1, t < 7 ? 1 : 0);
         const k = Math.min(1, t / 6.5), e = k * k;
@@ -192,7 +227,7 @@ export function playIntro(chapter = 1): Promise<void> {
           const a = Math.min(1, (t - 5.6) / 1.4);
           if (ok(A.logo)) { g.globalAlpha = a; const lw = Math.min(W - 20, 390); g.drawImage(A.logo, Math.round(W / 2 - lw / 2), Math.round(H / 2 - lw * 160 / 390 / 2 - 8), lw, Math.round(lw * 160 / 390)); g.globalAlpha = 1; }
         }
-        if (t > 8.4) text(`C H A P T E R   ${T.word}`, W / 2, H - 34, 14, '#ff9e5e', 'center', Math.min(1, (t - 8.4) / 1));
+        if (t > 8.4) text(`C H A P T E R   ${T.word}`, W / 2, H - 34, 14, FR, 'center', Math.min(1, (t - 8.4) / 1));
         flash(1 - t / 0.5);
         fade((t - (s.dur - 0.8)) / 0.8);
       } else if (s.name === 'cast') {
@@ -203,31 +238,31 @@ export function playIntro(chapter = 1): Promise<void> {
         g.globalAlpha = Math.max(0, a);
         if (card < T.cast.length) {
           const c = T.cast[card];
-          text(c.starring ? 'STARRING' : card === T.cast.length - 1 && card > 1 ? 'WITH' : '', W / 2, 40, 12, '#9db6ff');
+          text(c.starring ? 'STARRING' : card === T.cast.length - 1 && card > 1 ? 'WITH' : '', W / 2, 40, 12, AC);
           portrait(im(c.port), mouth(false, t + card), Math.round(W / 2 - 150), 70, 112);
-          text(c.role, W / 2 - 22, 112, 16, '#9db6ff', 'left');
-          text(c.name, W / 2 - 22, 140, c.name.length > 14 ? 22 : 30, '#ffcc66', 'left');
+          text(c.role, W / 2 - 22, 112, 16, AC, 'left');
+          text(c.name, W / 2 - 22, 140, c.name.length > 14 ? 22 : 30, GO, 'left');
           text(c.line, W / 2 - 22, 160, 12, '#f5e6d0', 'left');
         } else {
           const sh = T.ships[card - T.cast.length], d = DEFS[sh.key];
-          text(card === T.cast.length ? 'AND THE' : 'AND INTRODUCING THE', W / 2, 36, 12, '#9db6ff');
-          ship(im(sh.key), sh.key, Math.floor(t * 4) % 16, W / 2 - 110, 128, sh.key === 'c_aurora' ? 2.6 : 3.4);
-          text(sh.name, W / 2 - 30, 98, 30, '#ffcc66', 'left');
-          text(sh.sub, W / 2 - 30, 116, 11, '#9db6ff', 'left');
+          text(card === T.cast.length ? 'AND THE' : 'AND INTRODUCING THE', W / 2, 36, 12, AC);
+          ship(im(sh.key), sh.key, Math.floor(t * 4) % 16, W / 2 - 110, 128, sh.key === 'c_aurora' ? 2.6 : Math.min(3.4, 130 / (META.ships[sh.key]?.frame ?? 38)));
+          text(sh.name, W / 2 - 30, 98, 30, GO, 'left');
+          text(sh.sub, W / 2 - 30, 116, 11, AC, 'left');
           const rows = sh.rows.length ? sh.rows : [`Crew ${d.crew}`, `Hull ${d.hull} · Shields ${d.shield}`, 'Beam banks · torpedo tubes', 'Stasis Lance: freezes a ship in its tracks'];
           rows.forEach((r, i) => text(r, W / 2 - 30, 136 + i * 14, 12, '#f5e6d0', 'left'));
-          text(sh.tag, W / 2 - 30, 200, 12, '#ff9e5e', 'left');
+          text(sh.tag, W / 2 - 30, 200, 12, FR, 'left');
         }
         g.globalAlpha = 1;
         fade((t - (s.dur - 0.6)) / 0.6);
       } else if (s.name === 'card') {
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
         const sc = Math.max(W / 320, H / 180);
-        if (ok(A.orbit)) { g.globalAlpha = 0.35; g.drawImage(A.orbit, (W - 320 * sc) / 2, (H - 180 * sc) / 2, 320 * sc, 180 * sc); g.globalAlpha = 1; }
+        { const b = backdrop(t); if (b) { g.globalAlpha = 0.35; g.drawImage(b, (W - 320 * sc) / 2, (H - 180 * sc) / 2, 320 * sc, 180 * sc); g.globalAlpha = 1; } }
         const a = Math.min(1, t / 0.8);
         if (ok(A.badge)) { g.globalAlpha = a; g.drawImage(A.badge, W / 2 - 35, 46, 70, 70); g.globalAlpha = 1; }
-        text(`CHAPTER ${T.n}: ${T.chapter}`, W / 2, 142, 16, '#9db6ff', 'center', a);
-        text(T.episode, W / 2, 176, 40, '#ffcc66', 'center', Math.min(1, Math.max(0, (t - 0.6) / 0.8)));
+        text(`CHAPTER ${T.n}: ${T.chapter}`, W / 2, 142, 16, AC, 'center', a);
+        text(T.episode, W / 2, 176, 40, GO, 'center', Math.min(1, Math.max(0, (t - 0.6) / 0.8)));
         text(`Episode 1 · Mission ${T.mission}`, W / 2, 200, 13, '#f5e6d0', 'center', Math.min(1, Math.max(0, (t - 1.6) / 0.8)));
         fade(1 - t / 0.6);
         fade((t - (s.dur - 1)) / 1);
@@ -248,7 +283,7 @@ export function playIntro(chapter = 1): Promise<void> {
     const loop = (now: number) => { step(performance.now()); void now; if (!done) raf = requestAnimationFrame(loop); };
     let started = false, timer = 0;
     const begin = () => {
-      if (started) return; started = true; root.classList.add('running'); if (!themeOn) { themeOn = true; audio.music('menu'); }   // the theme starts the moment Play is pressed
+      if (started) return; started = true; root.classList.add('running'); if (!themeOn) { themeOn = true; audio.music(THEME); }   // the theme starts the moment Play is pressed
       last = performance.now();
       raf = requestAnimationFrame(loop);
       timer = window.setInterval(() => { if (performance.now() - last > 120) step(performance.now()); }, 50);

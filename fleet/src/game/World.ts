@@ -649,6 +649,8 @@ export class World {
     this.onCondition?.(c, V);
   }
 
+  /** Campaign missions: the ships whose fights sound red alert (hero and key ships). Null = any ship (skirmish). */
+  alertKeys: Set<number> | null = null;
   /** Temporary sight lines, e.g. a campaign cutscene showing the player where enemies are. */
   peeks: { x: number; y: number; r: number; side: Side }[] = [];
   /** Sensor upgrade levels researched (0 to 4), and the range they give. */
@@ -1359,7 +1361,10 @@ export class World {
     const o = from ?? src;
     const ang = o ? Math.atan2(o.y - t.y, o.x - t.x) : Math.random() * Math.PI * 2;
     const hullWas = t.hull;
-    if (src) for (const vw of this.views.values()) {
+    // red alert: in a mission, only when a hero or key ship (or a station) is in the fight; never for buoys, mines or fighters
+    const alerting = !!src && t.def.role !== 'buoy' && t.def.role !== 'mine' && t.def.role !== 'fighter'
+      && (!this.alertKeys || this.alertKeys.has(t.id) || this.alertKeys.has(src.id) || t.def.role === 'station');
+    if (src && alerting) for (const vw of this.views.values()) {
       const V = vw.side;
       if ((t.side === V && this.hostile(V, src.side)) || (src.side === V && this.hostile(V, t.side))) { vw.engagedAt = this.time; vw.engagedPos = { x: t.x, y: t.y }; }
     }

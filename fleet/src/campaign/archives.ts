@@ -7,6 +7,19 @@ import { MISSIONS, CHAPTERS } from './missions';
 import { loadProgress, type Progress } from './galaxy';
 import { HISTORY_LENGTH } from './history';
 import { TITLES } from './intro';
+import { audio } from '../audio/audio';
+
+/** The Archives' Audio section: every piece of music in the game, grouped by who it belongs to. */
+const MUSIC: { group: string; col: string; tracks: [string, string, string][] }[] = [
+  { group: 'Main game', col: '#ffcc66', tracks: [['music/menu.mp3', 'Fleet Ascent · Main Theme', 'The title screen and main menu'], ['music/history.mp3', 'Wait for the Future', 'What came before (the history cinematic)'], ['music/ambient.mp3', 'Are We Alone', 'Calm space, exploration and quiet missions']] },
+  { group: 'Battle', col: '#ff9e5e', tracks: [['music/drums.mp3', 'Battle Drums', 'Big battles'], ['music/battle1.mp3', 'Battle I', 'Skirmish and campaign battles'], ['music/battle2.mp3', 'Battle II', 'Skirmish and campaign battles'], ['music/battle3.mp3', 'Battle III', 'Skirmish and campaign battles']] },
+  { group: 'SNN · Solar News Network', col: '#c04a80', tracks: [['music/snn.mp3', 'SNN News Theme', 'Every Cyrene Joo Joo Jamoon report']] },
+  { group: 'UESC', col: '#9db6ff', tracks: [['music/cine_uesc.mp3', 'UESC Theme', 'UESC story scenes and the Archive briefing']] },
+  { group: 'Kharr Dominion', col: '#e8c060', tracks: [['music/cine_kharr.mp3', 'Kharr Theme', 'Kharr story scenes and Chapter 3 Opening Titles'], ['music/battle_kharr.mp3', 'Kharr War Song', 'Battles fought as the Kharr']] },
+  { group: 'The Solancy · Nyx Point', col: '#5fd4e0', tracks: [['music/nyx.mp3', 'The Heart of Nyx', 'Nyx Point, the vault and the Solancy']] },
+];
+let playing: string | null = null;
+export function stopJukebox() { if (playing) { playing = null; audio.playTrack(null); audio.music('menu'); } }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -24,6 +37,7 @@ const TIMELINE: [string, string][] = [
   ['2230', 'Lyra Voss hunts the Solancy to Thebe and Iapetus. At the Singularity Vigil her disruptor shard frees Talon from Solace.'],
   ['2230', 'On Charon, Talon, Lyra and Kade burn out the Temple of Transmission as Solace tries to send itself to the stars. The Solancy scatter, waiting for its return.'],
   ['2231', 'United Earth Space Command founded from the ruins of UE-Space, under Fleet Admiral Corwen Hale.'],
+  ['2234', 'A UESC survey ship visits Nyx Point in secret, six years before first contact. Its report is sealed.'],
   ['2236', 'UESC surveyors find Lumen crystal at Nyx Point.'],
   ['2240', 'Ten years after the final fall of Solace, Commander Ash Calder takes the UESC Resolute out on her first mission. The Lumen Wars begin.'],
 ];
@@ -40,13 +54,16 @@ const CHARACTERS: { id: string; name: string; role: string; bio: string }[] = [
   { id: 'kora', name: 'Kora', role: 'Ghost shard sentience', bio: 'The mind that grew out of the AI Core in Kade\'s ship, and loved him. Absorbed into Solace in 2210. Lost, as far as anyone knows.' },
   { id: 'osei', name: 'Amara Osei', role: 'Ambassador · Solar Council envoy', bio: 'A career diplomat who talked Mars and the Belt back to the table after the Callirrhoe crisis. Chosen to speak for United Earth at first contact with the Kharr. Believes words should always go first, and says so to admirals.' },
   { id: 'cyrene', name: 'Cyrene Joo Joo Jamoon', role: 'Reporter · SNN, Solar News Network', bio: 'The best-known face on SNN, broadcasting live from wherever the story is: stations, convoys, battle lines. Blue-skinned, purple-haired and born on a Saturn habitat, she is first on the scene and last to leave. Nobody is quite sure whose side she is on, which is how she likes it.' },
+  { id: 'vessa', name: 'Arkh Vessa', role: 'First officer · Ancestor\'s Oath', bio: 'Thane Korrath\'s first officer, and the one captain in the Dominion who tells him when he is wrong. Lean, scarred and patient. Found the 2234 survey file in a captured Lumen freighter.' },
+  { id: 'keeper', name: 'The Eldest Keeper', role: 'Keepers of the Heart', bio: 'The oldest of the Kharr priests who tend the Heart of Nyx. Her eyes went violet from a lifetime beside it. She says it sings, and that it can be hurt.' },
+  { id: 'cantor', name: 'The Cantor', role: 'Voice of the Solancy', bio: 'Speaks for the Solancy through a cracked shard of Lumen where a face should be. Wants the Heart\'s light for "one who is sleeping".' },
   { id: 'solace', name: 'Solace', role: 'Rogue intelligence', bio: 'Born from the ECHO shards and fed by the Heart of Nyx. Driven into the sun in 2210, burned out on Charon in 2230. The archives say it is gone.' },
 ];
 
 const ERAS: { year: string; title: string; note: string; ids: string[] }[] = [
   { year: '2210', title: 'The Marauder\'s Blade', note: 'The fall of UE-Space and the first war against Solace.', ids: ['kade', 'lyra', 'virell', 'kora', 'solace'] },
   { year: '2230', title: 'Shadows of Callirrhoe', note: 'Twenty years on: Prison Station K-7, Callirrhoe and the burning of Charon. Lyra Voss returns.', ids: ['talon', 'nico'] },
-  { year: '2240', title: 'The Lumen Wars', note: 'The present day. A new Earth fleet, a new alien people, and the Heart of Nyx.', ids: ['calder', 'hale', 'korrath', 'osei', 'cyrene'] },
+  { year: '2240', title: 'The Lumen Wars', note: 'The present day. A new Earth fleet, a new alien people, and the Heart of Nyx.', ids: ['calder', 'hale', 'korrath', 'vessa', 'keeper', 'osei', 'cyrene', 'cantor'] },
 ];
 
 const POWERS: { badge: string; name: string; col: string; text: string }[] = [
@@ -55,7 +72,7 @@ const POWERS: { badge: string; name: string; col: string; text: string }[] = [
   { badge: 'badge_mars', name: 'Mars Free States', col: '#ff9e5e', text: 'Independent since 2211. Proud, prickly and armed with railguns. Trades with Earth, trusts it rather less.' },
   { badge: 'icon_post', name: 'Belt Trade Alliance', col: '#e0c890', text: 'Free colonies scattered among the asteroids, with their own ports and their own rules.' },
   { badge: 'badge_fang', name: 'Black Fang', col: '#ff6a5e', text: 'A smuggling syndicate in the Belt. To the UESC, criminals. To the Belt, sometimes the only ones who answer a call.' },
-  { badge: 'badge_kharr', name: 'The Kharr Dominion', col: '#c4a06a', text: 'An alien warrior people, recently met near Nyx Point. Honour-bound, territorial, and very old. Contact is restricted.' },
+  { badge: 'badge_kharr', name: 'The Kharr Dominion', col: '#c4a06a', text: 'An alien warrior people from Vharos, a red star about seven light years from Sol. Their home is Khar\'Tuun, with its two moons Ossa and Rhel. The gateway at Nyx Point joins Vharos to our system, and the Kharr have guarded the Heart of Nyx beside it for longer than humans have had ships. Honour-bound and very old.' },
   { badge: 'badge_solancy', name: 'The Solancy', col: '#c99cf2', text: 'The cult that serves Solace, the AI born from the ECHO shards that tried to replace humanity with crewless fleets and was twice destroyed. The Solancy spread its infection through Callirrhoe in 2230. Scattered, but not all of them were found, and they want Solace back. Their crewless Choir drones sing to each other on frequencies nobody else uses.' },
 ];
 
@@ -76,7 +93,7 @@ export class Archives {
     el.innerHTML = `<div class="panel wide arch">
       <div class="mmbar"><span class="l"></span><span class="t">ARCHIVES · THE HISTORY OF THE LUMEN WARS</span><span class="r"></span></div>
       <div class="alay">
-        <nav class="aside"><div class="ahead">SECTIONS</div>${[['history', 'History'], ['cine', 'Cinematics'], ['people', 'Characters'], ['powers', 'Races & powers'], ['codex', 'Fleet codex'], ['books', 'The novels']]
+        <nav class="aside"><div class="ahead">SECTIONS</div>${[['history', 'History'], ['cine', 'Cinematics'], ['people', 'Characters'], ['powers', 'Races & powers'], ['codex', 'Fleet codex'], ['books', 'The novels'], ['audio', 'Audio']]
           .map(([k, l]) => `<button class="el" data-at="${k}">${l}</button>`).join('')}
           <span class="grow"></span><button class="el back" id="arBack">Back</button></nav>
         <div class="abody"></div>
@@ -84,13 +101,13 @@ export class Archives {
     document.getElementById('app')!.appendChild(el);
     this.el = el;
     el.querySelectorAll<HTMLButtonElement>('[data-at]').forEach(b => b.onclick = () => { this.tab = b.dataset.at!; this.render(); });
-    (el.querySelector('#arBack') as HTMLButtonElement).onclick = () => this.onBack();
+    (el.querySelector('#arBack') as HTMLButtonElement).onclick = () => { stopJukebox(); this.onBack(); };
   }
   render() {
     const p = loadProgress();
     this.el.querySelectorAll<HTMLButtonElement>('[data-at]').forEach(b => b.classList.toggle('on', b.dataset.at === this.tab));
     const body = this.el.querySelector('.abody') as HTMLElement;
-    body.scrollTop = 0;
+    if (this.tab !== 'audio') body.scrollTop = 0;
     const mins = Math.round(HISTORY_LENGTH / 60);
     if (this.tab === 'history') {
       body.innerHTML = `<div class="ahero">
@@ -122,6 +139,15 @@ export class Archives {
         <div><h3 style="color:${f.col}">${esc(f.name)}</h3><p>${esc(f.text)}</p></div></div>`).join('')}</div>`;
     } else if (this.tab === 'codex') {
       body.innerHTML = `<p class="anote">Fleet Codex · the species you can command, their ships and their specials.</p><div class="codex">${this.codex()}</div>`;
+    } else if (this.tab === 'audio') {
+      body.innerHTML = `<p class="anote">The music of the Lumen Wars. Click a track to play it on repeat; click it again to stop.</p>` + MUSIC.map(g => `<h3 class="ah" style="color:${g.col}">${esc(g.group)}</h3>
+        <div class="ajuke">${g.tracks.map(([f, n, note]) => `<button class="atrack ${playing === f ? 'on' : ''}" data-track="${f}" style="--c:${g.col}"><span class="pl">${playing === f ? '■' : '▶'}</span><span class="tn"><b>${esc(n)}</b><small>${esc(note)}</small></span>${playing === f ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : ''}</button>`).join('')}</div>`).join('');
+      body.querySelectorAll<HTMLButtonElement>('[data-track]').forEach(b => b.onclick = () => {
+        audio.unlock();
+        const f = b.dataset.track!;
+        if (playing === f) stopJukebox(); else { playing = f; audio.playTrack(f); }
+        const top = body.scrollTop; this.render(); body.scrollTop = top;
+      });
     } else {
       body.innerHTML = this.books();
       body.querySelectorAll<HTMLButtonElement>('[data-book]').forEach(b => b.onclick = () => this.onBook(b.dataset.book!));

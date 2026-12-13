@@ -8,7 +8,7 @@ import { Director, type EndResult } from './director';
 import { MISSIONS, CHAPTERS, missionById, type MissionDef } from './missions';
 import { GalaxyMap, loadProgress, saveProgress, playArchive, markSeen, nextMission, setSlot, clearSlot, readSlot, activeSlot, unlocked } from './galaxy';
 import type { CampInfo } from '../hud/hud';
-import { Archives, campaignCinematics } from './archives';
+import { Archives, campaignCinematics, stopJukebox } from './archives';
 import { playHistory } from './history';
 import { BOOKS, openBook } from './reader';
 import { playIntro } from './intro';
@@ -44,7 +44,7 @@ export class Campaign {
     this.archives = new Archives();
     this.archives.onBack = () => this.hud.show('mainMenu');
     const back = () => { this.hud.show('archives'); this.archives.render(); };
-    const watch = (f: () => Promise<void>) => async () => { this.hud.show(null); await f(); back(); };
+    const watch = (f: () => Promise<void>) => async () => { stopJukebox(); this.hud.show(null); await f(); back(); };
     this.archives.onHistory = watch(playHistory);
     this.archives.onBriefing = watch(playArchive);
     this.archives.codex = () => this.hud.codexHtml();
@@ -92,6 +92,7 @@ export class Campaign {
     const next = nextMission(prog), ch = CHAPTERS.find(c => c.n === next.chapter)!;
     const done = MISSIONS.filter(m => (prog.stars[m.id] ?? 0) > 0).length;
     return {
+      lead: ch.side === 'Kharr' ? 'Thane Korrath' : 'Cdr Ash Calder',
       slot: n, active: n === act, empty: !p, fresh: !prog.intro, chapter: next.chapter, chapterTitle: ch.title, mission: next.id, missionTitle: next.title, blurb: next.blurb,
       chapters: CHAPTERS.filter(c => MISSIONS.some(m => m.chapter === c.n) && (c.n <= next.chapter || MISSIONS.some(m => m.chapter === c.n && unlocked(prog, m))))
         .map(c => { const ms = MISSIONS.filter(m => m.chapter === c.n); return { n: c.n, total: ms.length, done: ms.filter(m => (prog.stars[m.id] ?? 0) > 0).length }; }),

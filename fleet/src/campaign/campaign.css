@@ -205,3 +205,14 @@ body.cine .m-skip { display: block; }
 #reader .rcredit { color: var(--dim); font-size: 0.8em; font-family: 'Jersey 10', system-ui, sans-serif; }
 #reader .rnav { display: flex; justify-content: space-between; gap: 10px; margin-top: 2em; font-family: 'Jersey 10', system-ui, sans-serif; }
 #reader .rend { color: var(--gold); font-size: 22px; }
+
+/* Archives: Audio section (v0.15) */
+.ajuke { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.atrack { display: flex; align-items: center; gap: 12px; background: #1a1622; color: var(--text, #f5e6d0); border: 0; border-left: 6px solid var(--c); padding: 10px 12px; font: inherit; text-align: left; cursor: pointer; }
+.atrack:hover { filter: brightness(1.25); }
+.atrack .pl { width: 30px; height: 30px; display: grid; place-items: center; background: var(--c); color: #000; font-size: 16px; flex: none; }
+.atrack .tn { flex: 1; display: flex; flex-direction: column; } .atrack .tn b { font-size: 22px; font-weight: normal; } .atrack .tn small { font-size: 16px; opacity: .65; }
+.atrack.on { background: #2a2436; box-shadow: inset 0 0 0 2px var(--c); }
+.atrack .eq { display: flex; gap: 2px; align-items: flex-end; height: 18px; } .atrack .eq i { width: 4px; background: var(--c); animation: aeq .8s infinite alternate; }
+.atrack .eq i:nth-child(2) { animation-delay: .2s; } .atrack .eq i:nth-child(3) { animation-delay: .4s; } .atrack .eq i:nth-child(4) { animation-delay: .1s; }
+@keyframes aeq { from { height: 3px; } to { height: 18px; } }

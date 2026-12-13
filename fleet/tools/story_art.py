@@ -557,9 +557,71 @@ def osei(f):
     for x, y in ((21, 31), (43, 31)): cv.px([(x, y)], GOLD[3])                                                # earrings
     cv.outline(OUT); return frame_border(cv.img, GOLD[2])
 
+
+KH_GOLD = ramp('3a2408', '6a4410', 'a87a20', 'e0b048', 'ffe08a')
+KH_RED = ramp('1a0606', '3a0c0c', '6a1818', '9a2a24', 'c84a3a')
+ROBE_B = ramp('3a342c', '6e6656', 'a49a84', 'd0c8b0', 'eee8d4')
+
+def vessa(f):
+    """Arkh Vessa, Korrath's first officer: lean Kharr, swept-back horns, red and gold armour, a braid of bone beads."""
+    cv = Canvas(); background(cv, C('8a3a18'), C('0c0402'))
+    cv.part(mask_ell(32, 72, 30, 21), KH_RED, base=0.12)
+    cv.part(mask_poly([(18, 52), (32, 58), (46, 52), (44, 58), (32, 63), (20, 58)]), KH_GOLD, base=0.2)   # gorget
+    cv.part(mask_rect(27, 40, 37, 52), KH_SKIN, base=0.0, k=0.7)
+    lh = mask_poly([(23, 18), (16, 14), (8, 12), (2, 14), (9, 9), (18, 9), (25, 13)])
+    rh = mask_poly([(41, 18), (48, 14), (56, 12), (62, 14), (55, 9), (46, 9), (39, 13)])
+    cv.part(lh | rh, BONE, base=0.15)
+    head = mask_ell(32, 27, 11, 13)
+    jaw = mask_poly([(22, 27), (42, 27), (41, 36), (36, 42), (28, 42), (23, 36)])
+    cv.part(head | jaw, KH_SKIN, light=dome_light(head | jaw), base=0.15)
+    cv.part(mask_poly([(22, 24), (31, 22), (33, 22), (42, 24), (41, 26), (33, 24), (31, 24), (23, 26)]), KH_SKIN, base=0.3, k=0.8)
+    braid = mask_poly([(41, 30), (45, 28), (47, 44), (44, 46)])
+    cv.part(braid, KH_SKIN, base=0.0, k=0.6)
+    cv.px([(45, 33), (46, 37), (46, 41)], BONE[3])
+    for (x, y) in [(27, 17), (37, 17), (25, 34), (39, 34)]: cv.px([(x, y)], KH_SKIN[1])
+    eyes(cv, f, 27, 37, 28, None, None, KH_SKIN[0], KH_SKIN[0], glow=(C('ffb040'), C('fff0c0')))
+    cv.px([(31, 32), (33, 32)], KH_SKIN[1])
+    mouth(cv, f, 32, 37, 7, C('100806'), KH_SKIN[2], C('e8dcc0'))
+    cv.px([(28, 39), (36, 39)] if f < 3 else [(28, 40), (36, 40)], BONE[3])
+    cv.outline(OUT); return frame_border(cv.img, KH_GOLD[3])
+
+def keeper(f):
+    """The Eldest Keeper: very old Kharr, bone-white hood, long curled horns, eyes gone violet from a life beside the Heart."""
+    cv = Canvas(); background(cv, C('4a2a6a'), C('06040a'))
+    cv.part(mask_ell(32, 70, 32, 22), ROBE_B, base=0.05)
+    hood = mask_poly([(14, 64), (15, 30), (20, 14), (32, 8), (44, 14), (49, 30), (50, 64)])
+    cv.part(hood, ROBE_B, base=0.0, k=0.8)
+    lh = mask_poly([(20, 16), (12, 12), (6, 18), (8, 26), (12, 22), (10, 18), (14, 16), (20, 20)])
+    rh = mask_poly([(44, 16), (52, 12), (58, 18), (56, 26), (52, 22), (54, 18), (50, 16), (44, 20)])
+    cv.part(lh | rh, BONE, base=0.05, k=0.8)
+    inner = mask_ell(32, 30, 11, 14)
+    cv.flat(inner, C('140c10'))
+    head = mask_ell(32, 29, 9.5, 11)
+    jaw = mask_poly([(23, 29), (41, 29), (40, 37), (35, 43), (29, 43), (24, 37)])
+    cv.part(head | jaw, ramp('2a2420', '4a4036', '6e6250', '948670', 'b8aa90'), light=dome_light(head | jaw), base=0.1)
+    for y in (24, 34, 38): cv.px([(x, y) for x in range(26, 39, 3)], C('3a3028'))                          # deep lines
+    eyes(cv, f, 28, 36, 29, None, None, C('2a2420'), C('d8d0c0'), glow=(VIOLET[3], VIOLET[4]))
+    mouth(cv, f, 32, 38, 6, C('100806'), C('6e6250'), C('c8c0a8'))
+    for i in range(5): cv.px([(32, 46 + i * 3)], VIOLET[3 if i % 2 else 4])                                  # Lumen beads
+    cv.outline(OUT); return frame_border(cv.img, VIOLET[3])
+
+def cantor(f):
+    """The Cantor: Solancy voice. A deep hood, and where the face should be, a cracked shard of cyan Lumen that sings."""
+    cv = Canvas(); background(cv, C('0a3a44'), C('000406'))
+    cv.part(mask_ell(32, 70, 31, 21), HOOD, base=0.05)
+    hood = mask_poly([(13, 64), (14, 30), (20, 12), (32, 6), (44, 12), (50, 30), (51, 64)])
+    cv.part(hood, HOOD, base=0.0, k=0.9)
+    cv.flat(mask_ell(32, 31, 11, 15), C('020406'))
+    lvl = {0: 2, 1: 1, 2: 3, 3: 4}[f]
+    shard = mask_poly([(32, 18), (38, 26), (36, 40), (32, 46), (28, 40), (26, 26)])
+    cv.part(shard, CYAN, base=0.1 + lvl * 0.12, k=0.7)
+    cv.px([(31, 24), (32, 28), (33, 31), (32, 35), (31, 39)], CYAN[4] if f >= 2 else CYAN[2])               # the crack
+    for x, y in ((24, 52), (40, 52), (32, 58)): cv.px([(x, y)], CYAN[3])
+    cv.outline(OUT); return frame_border(cv.img, CYAN[3])
+
 STORY_CAST = {'calder': calder, 'hale': hale, 'korrath': korrath, 'kade': kade, 'lyra': lyra, 'talon': talon,
               'nico': nico, 'virell': virell, 'kora': kora, 'solace': solace,
-              'cyrene': cyrene, 'osei': osei}
+              'cyrene': cyrene, 'osei': osei, 'vessa': vessa, 'keeper': keeper, 'cantor': cantor}
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art_build')

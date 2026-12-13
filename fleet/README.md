@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.14.0 alpha)
+# Fleet Ascent: The Lumen Wars (v0.15.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -16,7 +16,7 @@ npm run build:single # one self-contained file: dist-single/index.html
 
 Netlify: base directory `fleet`, build command `npm run build`, publish directory `fleet/dist`.
 
-## What's in the alpha
+## What's in the beta
 
 **Campaign: Chapter 1, Shining Fleet (new in v0.10)**
 - v0.10.1: UESC is the United Earth Space Command everywhere; the Starcycle clock (menus and skirmish) now runs from the story year, 2240
@@ -76,6 +76,19 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Research: Sensor upgrade I to IV (+15% sensor range a level; level IV keeps all charted space live, no fog over it).
   Sound: red alert siren halved again; new music: "Battle Drums" (public/music/drums.mp3) in 1.04, 2.04 and 2.05, "Are We Alone" (public/music/ambient.mp3) in 1.03, 2.01 and 2.02,
   and both in the skirmish shuffle (level-matched, 112 kbps). MissionDef.music picks a mission's track.
+- v0.15.0 (beta): Chapter 3, Grave-Robbers, told from the Kharr side, plus all of Dave's playtest 3 feedback. The game is now labelled beta.
+  Chapter 3 (src/campaign/chapter3.ts): 3.01 The Keeper's Watch (escort pilgrims, tear out UESC rigs, kill no human: hurt UESC ships break off and jump), 3.02 Grave Goods
+  (ambush a Lumen convoy, board freighters with raiders, fly them to the jump point; the 2234 survey signed by Hale), 3.03 Two Thieves (sweep the Shard Drift, stop Solancy grapple
+  hulks before the rift; the Cantor), 3.04 The Vault Falls (hold the vault with the fortress yards, Hale's Sovereign and crewless Vigils, evacuate the Keepers through the gate, the
+  Eldest Keeper dies), 3.05 War Cry (burn the Lumen platforms and Deepwatch, let the Resolute go). SNN reports after 3.02, before 3.03, after 3.04 and after 3.05.
+  Chapter 3 Opening Titles in Kharr red and gold (Thane's log over Khar'Tuun, Kharr theme; TITLES gains logLabel, lead, badge, theme, colours and a drawn backdrop).
+  The Kharr home system: a new galaxy-map tab, Vharos (red star, Khar'Tuun and its moons Ossa and Rhel, Gethra, Vosk, the Ember Belt, the Shard Drift, the Nyx Gate), joined to Sol
+  through the gateway at Nyx Point; it opens when Chapter 3 does. New Sol place: the Hauling Lane (Kuiper). Missions pick their system automatically.
+  New art: maps c302 The Hauling Lane, c303 The Shard Drift, c304 The Vault of Nyx; portraits of Arkh Vessa, the Eldest Keeper and the Cantor; hand-drawn backdrops for the Thane's
+  hall, Khar'Tuun from orbit and the vault of the Heart. Archives: new characters, Kharr lore, a 2234 timeline entry, and an Audio section that plays every piece of music in the game.
+  Playtest 3: SNN ticker label; UESC Lifeline renamed everywhere, now jumps in with a cutscene and faces three drone waves; "the attacking ships had no crew"; crisp pixel-font SNN
+  signage; Calder transports to the Wildfire in 2.03 (beam effect, script doc updated); red alert only for hero and key ships, stations and real attacks (World.alertKeys); the SNN
+  news theme (public/music/snn.mp3) under every SNN segment; Skirmish and Online stay locked until a save has finished Chapter 1.
 - Chapter 1 Opening Titles (when you start 1.01) open like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the 1.01 briefing. The Archive briefing (8 panels in the UESC Information Office's voice) plays the first time you choose Campaign in a save. Everything is skippable
@@ -178,6 +191,7 @@ src/
   campaign/index.ts      campaign flow: opening, archive, galaxy map, briefings, missions, debriefs, saved progress
   campaign/missions.ts   chapter list and the mission scripts (1.01-1.04)
   campaign/chapter2.ts   chapter 2 mission scripts (2.01-2.05)
+  campaign/chapter3.ts   chapter 3 mission scripts (3.01-3.05), told from the Kharr side
   campaign/director.ts   mission runtime: waits, objectives, comms, markers, camera, hero ships, win/fail
   campaign/ui.ts         comms box, portraits, prompts, cinema bars, story scenes, debrief
   campaign/intro.ts      Chapter N Opening Titles (cold open, titles, cast and ships, episode card), one entry per chapter in TITLES
