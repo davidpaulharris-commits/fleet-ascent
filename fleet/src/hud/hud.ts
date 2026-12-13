@@ -60,6 +60,7 @@ export class Hud {
   lastGame: GameSetup | null = null;
   /** Campaign hooks: the Campaign button, and where Quit goes from a mission. */
   onCampaign: () => void = () => {};
+  onHistory: () => void = () => {};
   onArchives: () => void = () => {};
   afterQuit: (() => void) | null = null;
   private colourRe: { re: RegExp; map: Map<string, string> } | null = null;
@@ -123,6 +124,18 @@ export class Hud {
   private renderCampPanel() {
     const c = this.campInfo(), el = $('#mmCamp');
     if (!c) { el.innerHTML = ''; return; }
+    if (c.suggestHistory) {
+      // a new player: suggest the history cinematic before Mission 1.01
+      el.innerHTML = `<div class="k1">CAMPAIGN · SAVE ${c.slot}${c.nick ? ' · ' + esc(c.nick.toUpperCase()) : ''} · NEW RECRUIT</div>
+        <div class="k2">Before you begin</div>
+        <h1>Watch "What came before"</h1>
+        <p>New to Fleet Ascent? We suggest you watch this first. In about ${c.historyMins ?? 8} minutes it tells the story so far, from the Jupiter Civil War to the eve of the Lumen Wars, and gives you a sense of the universe you're about to fight in.</p>
+        <p class="dim">You can watch it any time from Archives → Cinematics.</p>
+        <div class="bcbtns"><button class="go" id="mmHistory">WATCH FIRST</button><button class="alt" id="mmSkipHist">SKIP · BEGIN</button></div>`;
+      $('#mmHistory').onclick = () => { audio.unlock(); this.onHistory(); };
+      $('#mmSkipHist').onclick = () => { audio.unlock(); this.onContinue(); };
+      return;
+    }
     el.innerHTML = `<div class="k1">CAMPAIGN · SAVE ${c.slot}${c.nick ? ' · ' + esc(c.nick.toUpperCase()) : ''} · ${esc((c.lead ?? 'Cdr Ash Calder').toUpperCase())}</div>
       <div class="k2">Chapter ${c.chapter} · ${esc(c.chapterTitle)}</div>
       <h1>Mission ${c.mission} · ${esc(c.missionTitle)}</h1>
@@ -1042,7 +1055,7 @@ function orderText(u: Unit) {
 
 const STRIP = `<div class="strip"><span class="sl"></span><span class="sm">© 2027 Harvak Systems</span><span class="sm dim">Created by David Novak</span><span class="sm ver">${VERSION}</span><span class="sr"></span></div>`;
 
-export interface CampInfo { lead?: string; nick?: string;
+export interface CampInfo { lead?: string; nick?: string; suggestHistory?: boolean; historyMins?: number;
   slot: number; active: boolean; empty: boolean; fresh: boolean; chapter: number; chapterTitle: string; mission: string; missionTitle: string; blurb: string;
   chapters: { n: number; done: number; total: number }[]; done: number; planned: number; time: number; saved?: number;
 }

@@ -9,7 +9,7 @@ import { MISSIONS, CHAPTERS, missionById, type MissionDef } from './missions';
 import { GalaxyMap, loadProgress, saveProgress, playArchive, markSeen, nextMission, setSlot, clearSlot, readSlot, slotName, setSlotName, activeSlot, unlocked } from './galaxy';
 import type { CampInfo } from '../hud/hud';
 import { Archives, campaignCinematics, stopJukebox } from './archives';
-import { playHistory } from './history';
+import { playHistory, HISTORY_LENGTH } from './history';
 import { BOOKS, openBook } from './reader';
 import { playIntro } from './intro';
 import { playScene, showDebrief, setCommandShip } from './ui';
@@ -18,6 +18,11 @@ import type { MusicKind } from '../audio/audio';
 /** Story scenes play the theme of the side the chapter is told from: Kharr chapters get the Kharr theme, the rest the UESC one. */
 const storyMusic = (m: MissionDef): MusicKind => CHAPTERS.find(c => c.n === m.chapter)?.side.toLowerCase() === 'kharr' ? 'cine_kharr' : 'cine_uesc';
 import './campaign.css';
+
+// "What came before" watched (or started) on this device: the main menu stops suggesting it to new players
+const SEEN = 'fa-history-seen';
+const historySeen = () => { try { return !!localStorage.getItem(SEEN); } catch { return false; } };
+const seeHistory = () => { try { localStorage.setItem(SEEN, '1'); } catch { /* no storage */ } return playHistory(); };
 
 /** The novels shelf in the Archives: read in the game, or download the PDFs. */
 function booksHtml() {
@@ -45,13 +50,13 @@ export class Campaign {
     this.archives.onBack = () => this.hud.show('mainMenu');
     const back = () => { this.hud.show('archives'); this.archives.render(); };
     const watch = (f: () => Promise<void>) => async () => { stopJukebox(); this.hud.show(null); await f(); back(); };
-    this.archives.onHistory = watch(playHistory);
+    this.archives.onHistory = watch(seeHistory);
     this.archives.onBriefing = watch(playArchive);
     this.archives.codex = () => this.hud.codexHtml();
     this.archives.books = () => booksHtml();
     this.archives.onBook = (id) => { void openBook(id as 'marauder' | 'callirrhoe'); };
     this.archives.cinematics = (p) => campaignCinematics(p, {
-      history: watch(playHistory), intro: (n) => watch(() => playIntro(n))(), archive: watch(playArchive),
+      history: watch(seeHistory), intro: (n) => watch(() => playIntro(n))(), archive: watch(playArchive),
       scene: (id, part) => watch(async () => {
         const m = missionById(id)!;
         setCommandShip(m.ship);
@@ -61,6 +66,13 @@ export class Campaign {
     });
   }
 
+  /** Main menu → campaign panel's suggestion for a new player: "What came before", then back to the main menu. */
+  async watchHistory() {
+    if (this.busy) return;
+    this.busy = true; stopJukebox(); this.hud.show(null);
+    await seeHistory();
+    this.busy = false; this.hud.show('mainMenu');
+  }
   /** Main menu → Archives. */
   openArchives() { this.hud.show('archives'); this.archives.render(); }
   /** Main menu → Campaign. The first time in a save slot, the Archive briefing only, then the galaxy map
@@ -93,7 +105,7 @@ export class Campaign {
     const done = MISSIONS.filter(m => (prog.stars[m.id] ?? 0) > 0).length;
     return {
       lead: ch.side === 'Kharr' ? 'Thane Korrath' : 'Cdr Ash Calder', nick: slotName(n),
-      slot: n, active: n === act, empty: !p, fresh: !prog.intro, chapter: next.chapter, chapterTitle: ch.title, mission: next.id, missionTitle: next.title, blurb: next.blurb,
+      slot: n, active: n === act, empty: !p, fresh: !prog.intro, suggestHistory: !prog.intro && !historySeen(), historyMins: Math.round(HISTORY_LENGTH / 60), chapter: next.chapter, chapterTitle: ch.title, mission: next.id, missionTitle: next.title, blurb: next.blurb,
       chapters: CHAPTERS.filter(c => MISSIONS.some(m => m.chapter === c.n) && (c.n <= next.chapter || MISSIONS.some(m => m.chapter === c.n && unlocked(prog, m))))
         .map(c => { const ms = MISSIONS.filter(m => m.chapter === c.n); return { n: c.n, total: ms.length, done: ms.filter(m => (prog.stars[m.id] ?? 0) > 0).length }; }),
       done, planned: PLANNED, time: prog.time ?? 0, saved: prog.saved,

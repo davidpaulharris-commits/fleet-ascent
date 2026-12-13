@@ -462,3 +462,4 @@ body.reduce-motion .bcfoot .tk, body.reduce-motion .blink { animation: none; }
 #opening.intro { cursor: pointer; }
 #opening.intro .press { animation: none; }
 #opening.intro .shint { visibility: hidden; }
+.bcpanel p.dim { font-size: 18px; color: var(--blue); }

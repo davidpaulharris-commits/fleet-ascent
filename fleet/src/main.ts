@@ -20,6 +20,7 @@ const hud = new Hud(document.getElementById('app')!, (g, o) => launch(g, false, 
 const campaign = new Campaign(hud, (g) => launch(g), () => quit());
 hud.onCampaign = () => campaign.open();
 hud.onArchives = () => campaign.openArchives();
+hud.onHistory = () => { void campaign.watchHistory(); };
 hud.campInfo = (n) => campaign.info(n);
 hud.modesOpen = () => modesUnlocked();
 hud.onContinue = () => { void campaign.continueCampaign(); };
