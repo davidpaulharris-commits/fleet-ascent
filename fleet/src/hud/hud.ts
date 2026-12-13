@@ -8,6 +8,7 @@ import {
 import { TICKER_COLS, tickerRun } from './ticker';
 import { ASSETS } from '../assets';
 import { MenuBg } from './menuScene';
+import { LogoIntro } from './logoIntro';
 import { audio } from '../audio/audio';
 import { prefs } from '../game/prefs';
 import QRCode from 'qrcode';
@@ -51,6 +52,7 @@ export class Hud {
   private launch: (g: GameSetup, o?: LaunchOpts) => void;
   private quit: () => void;
   private bg: MenuBg;
+  private intro: LogoIntro | null = null;
   private setup: SetupState;
   private menuOpen = false;
   private wasPaused = false;
@@ -72,11 +74,17 @@ export class Hud {
     this.wireMenus();
     this.wireSound(root);
     this.show('opening');
+    // first time the title screen opens: the logo's ships fly in and build it (skip with a click or key)
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.intro = new LogoIntro($('#opening'));
+      void this.intro.play().then(() => { this.intro = null; });
+    }
   }
 
   // ================================================================ menus
   /** Show one full-screen panel (or none, to reveal the game). Menu screens get the animated traffic behind them. */
   show(id: string | null) {
+    if (id !== 'opening') this.intro?.skip();
     $$('.screen').forEach(e => e.classList.toggle('show', e.id === id));
     const menu = !!id && $('#' + id).classList.contains('menu');
     $('#menuBg').style.display = menu ? 'block' : 'none';
@@ -172,12 +180,15 @@ export class Hud {
       if (code && !this.usedJoinLink) { this.usedJoinLink = true; if (this.modesOpen()) { this.showOnline(code); return; } this.show('mainMenu'); this.lockedNote(); return; }
       this.show('mainMenu');
     };
-    $('#pressStart').onclick = toMain;
+    const skipIntro = () => { if (!this.intro?.playing) return false; this.intro.skip(); this.soundWasOff = false; return true; };
+    $('#pressStart').onclick = () => { if (!skipIntro()) toMain(); };
     // if the browser held the title music back, the first tap or key just turns the sound on and stays on the title screen
-    $('#opening').onclick = (e) => { if ((e.target as HTMLElement).id === 'pressStart') return; if (this.soundWasOff) { this.soundWasOff = false; return; } toMain(); };
+    // a click or key during the intro just skips to the finished title screen (and lets the music start)
+    $('#opening').onclick = (e) => { if (skipIntro()) return; if ((e.target as HTMLElement).id === 'pressStart') return; if (this.soundWasOff) { this.soundWasOff = false; return; } toMain(); };
     document.addEventListener('keydown', (e) => {
       if ($('#opening').classList.contains('show') && !e.repeat) {
         e.preventDefault();
+        if (skipIntro()) return;
         if (this.soundWasOff && e.code !== 'Enter' && e.code !== 'Space') { this.soundWasOff = false; return; }
         toMain(); return;
       }

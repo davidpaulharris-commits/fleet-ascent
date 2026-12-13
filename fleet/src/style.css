@@ -456,3 +456,9 @@ body.reduce-motion .bcfoot .tk, body.reduce-motion .blink { animation: none; }
 .slot .nick { display: flex; gap: 8px; align-items: center; }
 .slot .nick input { font: inherit; font-size: 26px; width: 340px; background: #0a0e1c; color: var(--gold); border: 2px solid var(--gold); padding: 4px 10px 2px; }
 .slot .nick button { height: 44px; padding: 4px 16px 0; font-size: 22px; background: var(--peach); color: #000; border: 0; }
+/* title intro: the logo's ships fly in and build the logo (hud/logoIntro.ts) */
+.introCv { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 22; pointer-events: none; image-rendering: pixelated; }
+#opening .openc { position: relative; z-index: 23; }
+#opening.intro { cursor: pointer; }
+#opening.intro .press { animation: none; }
+#opening.intro .shint { visibility: hidden; }

@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.17.2 beta)
+# Fleet Ascent: The Lumen Wars (v0.17.3 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -121,6 +121,9 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   where the story says a ship jumps (hurt UESC ships in 3.01, the convoy and captured freighters in 3.02, hulks into the rift in 3.03, Hale's fleet leaving with the
   Heart in 3.04, the Resolute in 3.05, the Lumen drive in 2.03). Music: campaign missions with no track of their own use 'battle_campaign', the battle shuffle without
   "The Requiem of Stars", so in the campaign it plays only in 1.01; skirmish and online keep it in the shuffle.
+- v0.17.3: title intro, from the trailer's ending. When the game first opens, the logo's three ships climb out of the dark into the badge,
+  the logo fades in around them and PRESS START appears (about 4 s; hud/logoIntro.ts). Any click or key skips it. It plays once per page load, never
+  on a return to the menu, and not at all with reduced motion turned on.
 - Chapter 1 Opening Titles (when you start 1.01) open like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the 1.01 briefing. The Archive briefing (8 panels in the UESC Information Office's voice) plays the first time you choose Campaign in a save. Everything is skippable
@@ -219,6 +222,7 @@ src/
   scenes/BattleScene.ts  drawing + mouse input
   hud/hud.ts             menus, skirmish setup and the Bridge Console overlay
   hud/menuScene.ts       animated menu background
+  hud/logoIntro.ts       title intro: the logo's ships fly in and build the logo
   hud/ticker.ts          main menu ticker headlines (news, gossip, weather, sport)
   game/prefs.ts          Settings screen preferences (master volume, text speed, prompts, klaxon, reduce motion)
   campaign/index.ts      campaign flow: opening, archive, galaxy map, briefings, missions, debriefs, saved progress
