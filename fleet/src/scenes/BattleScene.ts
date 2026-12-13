@@ -780,6 +780,8 @@ export class BattleScene extends Phaser.Scene {
       const a = w.get(tr.from), b = w.get(tr.to); if (!a || !b) continue;
       if (!this.visPoint(a.x, a.y) && !this.visPoint(b.x, b.y)) continue;
       const k = (t - tr.t) / 1.2;
+      f.lineStyle(3, 0x9dffb0, (1 - k) * 0.18); f.lineBetween(a.x, a.y, b.x, b.y);   // v0.17: a faint column of light under the sparkles
+      f.lineStyle(1, 0xd8ffe0, (1 - k) * 0.35); f.lineBetween(a.x, a.y, b.x, b.y);
       for (let i = 0; i < 9; i++) {
         const q = (k * 1.6 + i / 9) % 1, x = a.x + (b.x - a.x) * q + Math.sin(i * 2.3 + t * 9) * 2, y = a.y + (b.y - a.y) * q + Math.cos(i * 1.7 + t * 9) * 2;
         f.fillStyle(i % 3 ? 0x9dffb0 : 0xffffff, (1 - k) * (0.5 + 0.5 * Math.sin(t * 30 + i))); f.fillRect(Math.round(x), Math.round(y), 1, 1);

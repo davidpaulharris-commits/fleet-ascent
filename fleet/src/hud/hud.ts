@@ -491,6 +491,7 @@ export class Hud {
   // ================================================================ in-game menu (the logo button)
   toggleGameMenu() { if (this.menuOpen) this.closeGameMenu(); else this.openGameMenu(); }
   openGameMenu() {
+    $('#gmQuit').textContent = this.s?.setup.mission ? 'Quit to galaxy map' : 'Quit to main menu';   // campaign quits go back to the galaxy map (P5-7)
     const s = this.s; if (!s) return;
     if (!this.menuOpen) this.wasPaused = s.world.paused;
     this.menuOpen = true;
@@ -1255,7 +1256,8 @@ const TEMPLATE = `
     <div class="mmbar"><span class="l"></span><span class="t">CREDITS</span><span class="r"></span></div>
     <img class="midlogo sm" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
     <div class="cred"><p><span>Created by</span> David Novak</p><p><span>Published by</span> Harvak Systems</p><p><span>Version</span> ${VERSION}</p>
-      <p class="mus"><span>Music</span> "Starfleet Command" by Geoff Harvey · "Space" by Luceris · "Space" by Leberch · "Space" by Sub_Clair<br><span class="dim">Royalty-free tracks</span></p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
+      <p class="mus"><span>Music</span> "Starfleet Command" by Geoff Harvey · "Space" by Luceris · "Space" by Leberch · "Space" by Sub_Clair<br><span class="dim">Royalty-free tracks</span></p>
+      <p class="mus"><span>Sound effects</span> "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound)</p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
     <div class="btnrow"><button class="pill ghost big" data-back="mainMenu">Back</button></div>
   </div>
   ${STRIP}

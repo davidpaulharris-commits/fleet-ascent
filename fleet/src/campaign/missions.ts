@@ -31,7 +31,7 @@ const pick = () => 'Click';
 export function vanish(d: Director, u: Unit) {
   if (u.dead) return;
   d.released.add(u.id);
-  d.mark({ id: 'warp' + u.id, kind: 'warp', x: u.x, y: u.y, r: 0, t0: d.w.time });
+  d.mark({ id: 'warpout' + u.id, kind: 'warp', x: u.x, y: u.y, r: 0, t0: d.w.time });   // its own id: a ship that warped in has a 'warp' mark already
   u.dead = true;
   d.s.selected.delete(u.id);
 }
@@ -88,7 +88,7 @@ export const warships = (d: Director) => d.w.units.filter(u => !u.dead && u.side
 
 // ================================================================== 1.01 First Command
 const m101: MissionDef = {
-  id: '1.01', chapter: 1, title: 'First Command', map: 'c101', place: 'ceres', music: 'bloom',
+  id: '1.01', chapter: 1, title: 'First Command', map: 'c101', place: 'ceres', music: 'requiem',
   blurb: 'Raiders are hitting colony freighters on the Ceres run. Take the Resolute out and bring the colonists home.',
   teaches: 'Selecting, moving, attacking, the Stasis Lance, control groups and escorting',
   rules: '1 star: finish. 2 stars: the Hearthlight keeps over half its hull. 3 stars: that, and no ships lost.',
@@ -301,14 +301,18 @@ const m102: MissionDef = {
     await d.say('calder', 'Life signs on the tugs. Faint, but there. Grace, you\'re up.');
     await d.camera(G()!.x, G()!.y, 1.4);
     d.cinema(false);
-    // rescue
+    // rescue: sixty miners spread unevenly over the four tugs (Dave, playtest 5)
+    const AMT = [17, 9, 21, 13];
+    const amt = new Map(tugs.map((t, i) => [t.id, AMT[i]]));
     let saved = 0, lost = 0, scanT = 0;
-    const done = new Set<number>(), prog = new Map<number, number>();
+    const done = new Set<number>(), prog = new Map<number, number>(), beamT = new Map<number, number>();
+    /** The transporter between two ships: the beam effect and a quiet transporter sound. */
+    const beam = (from: Unit, to: Unit) => { w.fx.transfers.push({ from: from.id, to: to.id, t: w.time, side: 0 }); w.onSfx?.('transfer_soft', to.x, to.y, 0); };
     d.objective('rescue', 'Rescue at least 40 miners from the drifting tugs');
     d.count('rescue', '0/40');
     d.objective('all', 'Rescue all 60 miners', true);
     d.objective('scan', 'Scan the post\'s Lumen core with the Resolute', true);
-    for (const t of tugs) d.mark({ id: 'tug' + t.id, kind: 'scan', x: 0, y: 0, r: 46, unit: t.id, col: 0x7dff7a, label: 'BEAM 15 CREW', prog: 0 });
+    for (const t of tugs) d.mark({ id: 'tug' + t.id, kind: 'scan', x: 0, y: 0, r: 46, unit: t.id, col: 0x7dff7a, label: `BEAM ${amt.get(t.id)} CREW`, prog: 0 });
     d.mark({ id: 'gr', kind: 'unit', x: 0, y: 0, r: 0, unit: G()!.id, col: 0x7dff7a });
     d.prompt(`Select the <b>Grace</b> and ${order()} beside a drifting tug. Hold her there while her crew beam the miners across.`);
     let firstSaid = false;
@@ -316,14 +320,17 @@ const m102: MissionDef = {
       const g = G();
       for (const t of tugs) {
         if (done.has(t.id)) continue;
-        if (t.dead) { done.add(t.id); lost += 15; d.unmark('tug' + t.id); w.log(`${t.name} is gone, and fifteen miners with her.`, 'bad'); continue; }
+        const n = amt.get(t.id)!;
+        if (t.dead) { done.add(t.id); lost += n; d.unmark('tug' + t.id); w.log(`${t.name} is gone, and ${n} miners with her.`, 'bad'); continue; }
         if (g && Math.hypot(g.x - t.x, g.y - t.y) < 62) {
-          const p = (prog.get(t.id) ?? 0) + dt / 5; prog.set(t.id, p);
+          const p = (prog.get(t.id) ?? 0) + dt / (2 + n * 0.18); prog.set(t.id, p);
           const m = d.getMark('tug' + t.id); if (m) m.prog = p;
+          const bt = (beamT.get(t.id) ?? 0) - dt; beamT.set(t.id, bt <= 0 ? 1.6 : bt);
+          if (bt <= 0) beam(t, g);   // a column of light from the tug to the Grace every couple of seconds
           if (p >= 1) {
-            done.add(t.id); saved += 15; d.unmark('tug' + t.id);
-            w.fx.floaters.push({ x: t.x, y: t.y - 16, t: w.time, text: '+15 CREW', color: '#7dff7a' });
-            w.log(`Fifteen miners beamed aboard the Grace from ${t.name}.`, 'good');
+            done.add(t.id); saved += n; d.unmark('tug' + t.id); beam(t, g);
+            w.fx.floaters.push({ x: t.x, y: t.y - 16, t: w.time, text: `+${n} CREW`, color: '#7dff7a' });
+            w.log(`${n} miners beamed aboard the Grace from ${t.name}.`, 'good');
           }
         }
       }
@@ -344,18 +351,21 @@ const m102: MissionDef = {
         d.beatLater('FIRST SURVIVORS ABOARD', [['foreman', 'It was the crystal. It started singing at night. Then the tugs stopped answering.'], ['calder', 'Singing?'], ['foreman', 'You\'ll think I\'m mad. You\'d have heard it too.']], { x: post.x, y: post.y });
       }
     });
-    d.failIf(() => saved + (4 - done.size) * 15 < 40, 'Too few miners are left alive to reach forty.');
+    const left = () => tugs.filter(t => !done.has(t.id)).reduce((a, t) => a + amt.get(t.id)!, 0);
+    d.failIf(() => saved + left() < 40, 'Too few miners are left alive to reach forty.');
     await d.until(() => saved > 0 || w.time > 75);
     d.unmark('gr'); d.prompt(null);
-    // wave 1
+    // first contact: drones probe the post
     const wave = (pts: [number, number][]) => { for (const [x, y] of pts) { const u = d.spawn('u_drone', 1, x, y, 0, undefined, true); u.order = { t: 'amove', x: 1450, y: 850 }; } };
     wave([[2280, 470], [2330, 560]]);
     w.explore(2300, 510, 140);
     await d.beat('UNKNOWN CONTACTS', [['calder', 'Contacts, bearing zero-four-zero. No transponders. They\'re not answering hails.']], { x: 2300, y: 520 });
     d.prompt('Unknown ships! Keep your warships between them and the Grace. The Grace mends hulls and crews near her.');
     await d.wait(10); d.prompt(null);
-    await d.until(() => saved >= 40);
-    // evacuation: the UESC Lifeline jumps in at the eastern edge and flies to her station (a short cutscene)
+    // the Lifeline comes once every tug has been reached (or lost)
+    await d.until(() => done.size === tugs.length);
+    await d.say('calder', `All four tugs cleared. ${saved} miners aboard the Grace. Calling in the Lifeline.`);
+    // evacuation: the UESC Lifeline jumps in at the eastern edge and flies to her station; the camera rides with her (P5-1)
     const EVX = 2300, EVY = 900, inX = WORLD.w - 70, inY = 560;
     const ev = d.spawn('c_evac', 2, inX, inY, Math.PI * 0.85, 'UESC Lifeline', true);
     ev.order = { t: 'move', x: EVX, y: EVY }; ev.stance = 'holdfire';
@@ -363,38 +373,71 @@ const m102: MissionDef = {
     w.explore(inX, inY, 220); w.explore(EVX, EVY, 220);
     const back = { x: d.s.view.x + d.s.view.w / 2, y: d.s.view.y + d.s.view.h / 2 };
     d.cinema(true, 'UESC LIFELINE · ARRIVING');
-    await d.camera(inX - 60, inY + 20, 1.6, 2);
-    await d.say('lifeline', 'UESC Lifeline, dropping out of jump. Kessler Deep, we have you on scope. Coming in.');
-    await Promise.race([d.until(() => Math.hypot(ev.x - EVX, ev.y - EVY) < 40), d.waitReal(6)]);
-    await d.camera(EVX, EVY, 1.2, 2);
-    await d.say('lifeline', 'UESC Lifeline on station. Send the survivors over. Our drives need three minutes to spin up for the jump.');
-    await d.say('calder', 'That\'s our ride home. She sits out here on the eastern edge until she jumps. Nothing touches her.');
+    await d.camera(inX - 30, inY + 10, 1.2, 2);
+    const hail = d.say('lifeline', 'UESC Lifeline, dropping out of jump. Kessler Deep, we have you on scope. Coming in.');
+    const until = d.realTime + 12;
+    while (Math.hypot(ev.x - EVX, ev.y - EVY) > 30 && d.realTime < until && !d.skipped) {
+      d.s.glide = { x: ev.x, y: ev.y, dur: 0.35 };   // a fresh short glide every tenth of a second: a smooth chase
+      await d.waitReal(0.1);
+      w.explore(ev.x, ev.y, 200);
+    }
+    await hail;
+    await d.camera(EVX, EVY, 0.6, 2);
+    ev.x = EVX; ev.y = EVY; ev.order = { t: 'idle' }; ev.anchorX = EVX; ev.anchorY = EVY;
+    await d.say('lifeline', 'UESC Lifeline on station. We\'ll warm the drives while you clear the area, then take the survivors aboard.');
+    await d.say('calder', 'That\'s our ride home. She sits out here on the eastern edge. Nothing touches her.');
     await d.camera(back.x, back.y, 1.8);
     d.cinema(false);
-    ev.x = EVX; ev.y = EVY; ev.order = { t: 'idle' }; ev.anchorX = EVX; ev.anchorY = EVY;
     d.mark({ id: 'ev', kind: 'ring', x: 0, y: 0, r: 40, unit: ev.id, col: 0x9db6ff, label: 'UESC LIFELINE' });
-    d.objective('evac', 'Protect the UESC Lifeline until it jumps');
-    d.prompt('The <b>UESC Lifeline</b> waits on the far right of the map, in the blue ring. Keep your warships near her until the jump timer runs out. The drones will come for her.');
+    d.objective('evac', 'Protect the UESC Lifeline');
+    d.prompt('The <b>UESC Lifeline</b> waits on the far right of the map, in the blue ring. Keep your warships near her. The drones will come for her.');
     d.waitReal(10).then(() => d.prompt(null), () => { /* mission over */ });
-    d.timer = { end: w.time + 180, label: 'Jump in' };
-    // three attack waves go for the Lifeline herself
-    const strike = (pts: [number, number][]) => { for (const [x, y] of pts) { const u = d.spawn('u_drone', 1, x, y, 0, undefined, true); u.order = { t: 'amove', x: ev.x, y: ev.y }; u.stance = 'aggressive'; } };
-    await d.wait(22);
-    strike([[2150, 260], [2240, 230], [2330, 270]]);
+    const strike = (pts: [number, number][]) => pts.map(([x, y]) => { const u = d.spawn('u_drone', 1, x, y, 0, undefined, true); u.order = { t: 'amove', x: ev.x, y: ev.y }; u.stance = 'aggressive'; return u; });
+    // wave 1 goes for the Lifeline
+    await d.wait(15);
+    const w1 = strike([[2150, 260], [2240, 230], [2330, 270]]);
     w.explore(2240, 260, 150);
     await d.say('calder', 'Contacts, north! They\'re heading straight for the Lifeline. All ships, cover her!');
-    await d.wait(48);
+    const evHull = ev.hull, evShield = ev.shield, t1 = w.time;
+    await d.until(() => ev.hull < evHull || ev.shield < evShield - 1 || w1.every(u => u.dead) || w.time > t1 + 40);
+    // then: bring the Grace in and beam the survivors across, under fire (P5-2, P5-4)
+    await d.say('lifeline', 'We\'re taking fire! Resolute, we can\'t wait. Bring the Grace alongside and start the transfer now.');
+    await d.say('calder', 'Grace, you heard her. Get alongside the Lifeline. Everyone else, keep those drones off them.');
+    const total = saved;
+    let moved = 0, tp = 0, tBeam = 0, started = -1;
+    d.objective('transfer', `Bring the Grace to the UESC Lifeline and transfer the survivors`);
+    d.count('transfer', `0/${total}`);
+    d.mark({ id: 'tr', kind: 'scan', x: 0, y: 0, r: 70, unit: ev.id, col: 0x7dff7a, label: 'TRANSFER', prog: 0 });
+    d.mark({ id: 'gr', kind: 'unit', x: 0, y: 0, r: 0, unit: G()!.id, col: 0x7dff7a });
+    d.prompt(`Select the <b>Grace</b> and ${order()} beside the Lifeline. Hold her there until every survivor is across.`);
+    const TRANSFER = 50;   // seconds of battle time alongside
+    d.every(dt => {
+      const g = G(); if (!g || ev.dead || tp >= 1) return;
+      if (Math.hypot(g.x - ev.x, g.y - ev.y) > 90) return;
+      if (started < 0) { started = w.time; d.unmark('gr'); d.prompt(null); }
+      tp = Math.min(1, tp + dt / TRANSFER);
+      moved = Math.floor(total * tp);
+      const m = d.getMark('tr'); if (m) { m.prog = tp; m.label = `TRANSFER ${moved}/${total}`; }
+      d.count('transfer', `${moved}/${total}`);
+      tBeam -= dt; if (tBeam <= 0) { tBeam = 1.8; beam(g, ev); }
+    });
+    // wave 2 hits while the transfer runs; wave 3 once it is well under way
+    const t2 = w.time;
+    await d.until(() => (started >= 0 && w.time > started + 8) || w.time > t2 + 45);
     strike([[1500, 1450], [1600, 1460], [2350, 1480], [2420, 1420]]);
     w.explore(2380, 1450, 150);
-    await d.say('lifeline', 'Second wave, from the south! Drives at sixty per cent!');
-    await d.wait(50);
+    await d.say('lifeline', 'Second wave, from the south! Keep them off us, the transfer is still running!');
+    await d.until(() => tp >= 0.6);
     strike([[2480, 300], [2500, 420], [2490, 1360], [2470, 1460], [1900, 250]]);
     w.explore(2490, 360, 160); w.explore(2480, 1400, 160);
-    await d.beat('THIRD WAVE · UESC LIFELINE', [['lifeline', 'They\'re coming at us from both sides! Drives at ninety per cent. Hold them off for one more minute!'], ['calder', 'Everything we\'ve got, round the Lifeline. Now!']], { x: EVX, y: EVY }, 1.2);
-    await d.until(() => w.time >= (d.timer?.end ?? 0));
-    d.timer = null; d.complete('evac'); d.unmark('ev');
+    await d.beat('THIRD WAVE · UESC LIFELINE', [['lifeline', 'They\'re coming at us from both sides! Just a few more to bring across!'], ['calder', 'Everything we\'ve got, round the Lifeline and the Grace. Now!']], { x: EVX, y: EVY }, 1.2);
+    await d.until(() => tp >= 1);
+    d.complete('transfer'); d.unmark('tr'); d.unmark('gr');
+    w.log(`All ${total} survivors are aboard the UESC Lifeline.`, 'good');
+    await d.say('lifeline', `Transfer complete. All ${total} are aboard. Drives are hot. Jumping now.`);
+    d.complete('evac'); d.unmark('ev');
     vanish(d, ev);
-    await d.say('lifeline', 'Jumping. Every miner you saved is aboard. Thank you, Resolute.');
+    await d.wait(1.5);
     // the drones simply leave
     for (const u of w.units) if (u.side === 1 && !u.dead) vanish(d, u);
     await d.beat('UESC COMMAND CHANNEL', [['calder', 'Admiral, the attacking ships had no crew. Nothing human was flying them.'], ['hale', 'Storm interference and shock, Commander. Log it and move on.'], ['calder', '…Aye, Admiral.']], R() ? { x: R()!.x, y: R()!.y } : null);

@@ -11,7 +11,7 @@ import { audio } from '../audio/audio';
 
 /** The Archives' Audio section: every piece of music in the game, grouped by who it belongs to. */
 const MUSIC: { group: string; col: string; tracks: [string, string, string][] }[] = [
-  { group: 'Main game', col: '#ffcc66', tracks: [['music/menu.mp3', 'Fleet Ascent · Main Theme', 'The title screen and main menu'], ['music/history.mp3', 'Wait for the Future', 'What came before (the history cinematic)'], ['music/ambient.mp3', 'Are We Alone', 'Calm space, exploration and quiet missions'], ['music/bloom.mp3', 'Celestial Bloom', 'Missions (1.01, 2.03) and the skirmish playlist']] },
+  { group: 'Main game', col: '#ffcc66', tracks: [['music/menu.mp3', 'Fleet Ascent · Main Theme', 'The title screen and main menu'], ['music/history.mp3', 'Wait for the Future', 'What came before (the history cinematic)'], ['music/ambient.mp3', 'Are We Alone', 'Calm space, exploration and quiet missions'], ['music/bloom.mp3', 'Celestial Bloom', 'Mission 2.03 and the skirmish playlist'], ['music/requiem.mp3', 'The Requiem of Stars', 'Mission 1.01 and the skirmish playlist']] },
   { group: 'Battle', col: '#ff9e5e', tracks: [['music/drums.mp3', 'Battle Drums', 'Big battles'], ['music/battle1.mp3', 'Battle I', 'Skirmish and campaign battles'], ['music/battle2.mp3', 'Battle II', 'Skirmish and campaign battles'], ['music/battle3.mp3', 'Battle III', 'Skirmish and campaign battles']] },
   { group: 'SNN · Solar News Network', col: '#c04a80', tracks: [['music/snn.mp3', 'SNN News Theme', 'Every Cyrene Joo Joo Jamoon report']] },
   { group: 'UESC', col: '#9db6ff', tracks: [['music/cine_uesc.mp3', 'UESC Theme', 'UESC story scenes and the Archive briefing']] },

@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.16.1 beta)
+# Fleet Ascent: The Lumen Wars (v0.17.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -104,6 +104,15 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Snare, Arkh Vessa for the War Cry). Director.superBeat.
 - v0.16.1: the warp-in effect plays properly. It ran on battle time, so in cutscenes (battle paused) it froze as a static white line; it now runs on real time:
   a streak shoots in along the ship's heading, a flash and ring as she drops out of warp, and the ship fades in (BattleScene warpAge, WARP_IN / WARP_T).
+- v0.17.0 (beta): the fifth playtest release (all of Dave's playtest 5 feedback).
+  1.02 Dead Air reworked: the sixty miners are spread unevenly over the tugs (17, 9, 21, 13); every pickup shows the transporter beam with a quiet transporter sound
+  (sound 'transfer_soft'); the UESC Lifeline is called in once all four tugs are cleared, and the camera rides with her as she drops out of jump; after the first wave
+  hits her, the Grace is ordered alongside to beam the survivors across (a 50 second transfer with a progress ring, paused if the Grace pulls away); wave two attacks
+  as the transfer starts and wave three at 60%; the Lifeline jumps as soon as the last survivor is aboard (the old three-minute jump timer is gone).
+  Crew beams of all kinds now draw a faint column of light under the sparkles. A ship that warped in and later jumps out shows its jump-out flash (vanish uses its own mark id).
+  Mission success plays a recorded fanfare (sound 'mission_complete', packed in sfx.json): "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist
+  (Freesound), credited on the Credits screen and below. New music: "The Requiem of Stars" (public/music/requiem.mp3) plays in 1.01 (Celestial Bloom stays in 2.03), joins
+  the skirmish shuffle and Archives → Audio. The pause menu reads "Quit to galaxy map" in campaign missions. The main menu ticker scrolls about 20% slower.
 - Chapter 1 Opening Titles (when you start 1.01) open like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the 1.01 briefing. The Archive briefing (8 panels in the UESC Information Office's voice) plays the first time you choose Campaign in a save. Everything is skippable
@@ -151,6 +160,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - Yellow / red alert, planet owner tags in each player's colour, twinkling station navigation lights, drifting nebula glow
 
 **Sound**
+- Credits: "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound), the campaign mission-complete sound
 - Music: "Starfleet Command" (Geoff Harvey) on the menus; "Space" by Luceris, Leberch and Sub_Clair shuffled in battle, crossfaded with no gap.
   The tracks in `public/music` were level-matched and re-encoded to 112 kbps to keep the download small
 - Effects are synthesised live (no sound files): a different weapon sound per species, shield shimmer, shields-down warble, hull clangs,
@@ -185,7 +195,7 @@ Laptop or desktop, mouse and keyboard (also listed in Settings → Controls):
 
 ## Uploading to GitHub
 
-The project is about 77 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
+The project is about 78 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
 Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebuilt automatically).
 
 ## Project layout

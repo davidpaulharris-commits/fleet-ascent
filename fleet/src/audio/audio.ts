@@ -3,7 +3,7 @@
 // effects packed in src/assets/sfx.json. A recorded effect falls back to its synth version until it has loaded.
 // Browsers only allow sound after the first tap or key press, so nothing plays until unlock() runs.
 
-export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'cine_fang' | 'bloom' | 'jukebox' | 'none';
+export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'cine_fang' | 'bloom' | 'requiem' | 'jukebox' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
 import { prefs } from '../game/prefs';
@@ -17,7 +17,8 @@ const TRACKS = { menu: ['music/menu.mp3'], nyx: ['music/nyx.mp3'], cine_uesc: ['
   snn: ['music/snn.mp3'],   // v0.15: the Solar News Network theme, under every SNN segment
   // v0.16: the Mars Free States theme (chapter 4 story scenes), the Black Fang theme (chapter 5) and "Celestial Bloom" (mission BGM, also in the shuffle)
   cine_mars: ['music/cine_mars.mp3'], cine_fang: ['music/cine_fang.mp3'], bloom: ['music/bloom.mp3'],
-  battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3', 'music/drums.mp3', 'music/ambient.mp3', 'music/bloom.mp3'] };
+  requiem: ['music/requiem.mp3'],   // v0.17: "The Requiem of Stars" (1.01 and the skirmish shuffle)
+  battle: ['music/battle1.mp3', 'music/battle2.mp3', 'music/battle3.mp3', 'music/drums.mp3', 'music/ambient.mp3', 'music/bloom.mp3', 'music/requiem.mp3'] };
 // recorded effects: sound name -> one or more files (picked at random), each with its own gain so they sit level
 // with each other and with the synth sounds. Loaded once audio is unlocked.
 type Sample = { f: string; g: number };
@@ -25,6 +26,9 @@ const SAMPLES: Record<string, Sample[]> = {
   red: [{ f: SFX.red_alert, g: 0.22 }],   // level with the other effects (Dave, v0.11.2 and v0.14: it is one long continuous siren, so it sits lower than short shots)
   transfer: [{ f: SFX.teleport, g: 0.55 }],
   board: [{ f: SFX.teleport, g: 0.55 }],
+  transfer_soft: [{ f: SFX.teleport, g: 0.2 }],   // v0.17: scripted rescue beams (1.02), quiet so it doesn't grate on repeat
+  // v0.17: campaign mission success. "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound); credited in Credits and README
+  mission_complete: [{ f: SFX.mission_complete, g: 0.5 }],
   beam_uesc: [{ f: SFX.beam_uesc, g: 0.6 }],
   torp_uesc: [{ f: SFX.torp_uesc, g: 0.63 }],
   bolt_kharr: [{ f: SFX.bolt_kharr, g: 0.15 }],
@@ -317,6 +321,8 @@ const SOUNDS: Record<string, { vol: number; gap: number; dur: number; make: Make
   stasis: { vol: 0.25, gap: 0.2, dur: 0.8, make: (a, d) => { a._t(d, 'sine', 1600, 300, 0, 0.7, 0.6); a._t(d, 'triangle', 800, 150, 0.05, 0.65, 0.3); } },
   repair: { vol: 0.2, gap: 0.3, dur: 0.7, make: (a, d) => { a._s(d, 'triangle', [330, 440, 554, 660], 0.09, 0.14, 0.5); a._n(d, 'highpass', 3000, 6000, 0, 0.4, 0.15); } },
   board: { vol: 0.3, gap: 0.3, dur: 0.9, make: (a, d) => { a._s(d, 'square', [392, 523, 659, 784], 0.1, 0.2, 0.25); } },
+  transfer_soft: { vol: 0.09, gap: 0.4, dur: 1.0, make: (a, d) => SOUNDS.transfer.make(a, d) },
+  mission_complete: { vol: 0.45, gap: 2, dur: 2.6, make: (a, d) => SOUNDS.victory.make(a, d) },
   transfer: { vol: 0.24, gap: 0.2, dur: 1.0, make: (a, d) => { a._s(d, 'sine', [660, 880, 990, 1320, 1760, 1320, 1760], 0.07, 0.16, 0.4); a._n(d, 'highpass', 5000, 8000, 0, 0.6, 0.1); } },
   capture: { vol: 0.3, gap: 0.3, dur: 0.9, make: (a, d) => { a._s(d, 'square', [392, 523, 659, 784], 0.1, 0.2, 0.25); } },
   buoys: { vol: 0.2, gap: 0.3, dur: 0.4, make: (a, d) => { a._s(d, 'square', [1200, 1600, 1200], 0.08, 0.06, 0.35); } },

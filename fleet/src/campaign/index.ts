@@ -164,7 +164,7 @@ export class Campaign {
     if (r.win) p.stars[m.id] = Math.max(p.stars[m.id] ?? 0, r.stars);
     saveProgress(p);
     audio.music('none');
-    setTimeout(() => audio.play(r.win ? 'victory' : 'defeat'), 700);
+    setTimeout(() => audio.play(r.win ? 'mission_complete' : 'defeat'), 700);
     const next = MISSIONS[MISSIONS.indexOf(m) + 1];
     setTimeout(() => {
       if (!this.dir || this.dir.s.setup.mission !== m.id) return;
