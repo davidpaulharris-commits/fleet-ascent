@@ -46,7 +46,7 @@ const a1: MissionDef = {
   ],
   brief: {
     bg: 'orbit', loc: 'FLEET ACADEMY · HANGAR DECK · HIGH EARTH ORBIT · 2239', left: 'cadet', right: 'okafor', lines: [
-      { who: 'okafor', text: 'Cadet Calder. Your trainer, the Kestrel, is fuelled and waiting.' },
+      { who: 'okafor', text: 'Cadet Calder. Your training ship, the Kestrel, is fuelled and waiting.' },
       { who: 'okafor', text: 'Flight school is simple. Do what I say, when I say it, and don\'t scratch my ship.' },
       { who: 'cadet', text: 'Yes, Chief. Taking her out.' },
     ],
