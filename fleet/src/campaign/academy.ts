@@ -2,7 +2,7 @@
 // lay mines, survey and run a starbase, in three short parts. Parts 1 and 2 fly the Academy Range in high Earth
 // orbit (map a01); Part 3 is the Academy's command simulator (map a03, drawn as a holographic grid).
 // Every prompt waits for the player to do the thing it asks, then moves on. Instructor Okafor is the voice of the range.
-import { DEFS } from '../game/data';
+import { DEFS, WORLD } from '../game/data';
 import type { Unit } from '../game/World';
 import type { Director } from './director';
 import { hunt, chase, gone, warships, type MissionDef } from './missions';
@@ -403,7 +403,9 @@ const a3: MissionDef = {
     w.researchLimit = ['shields', 'colony'];
     const st = d.spawn('c_starbase', 0, 330, 560, 0, 'Sim Starbase');
     d.flags.base = st.id;
-    w.explore(330, 560, 420); w.explore(820, 580, 260);
+    // Dave 22:25: no fog and no charted layer in the simulator: the whole grid is live from the start
+    w.v.explored.fill(1); w.v.exploredVersion++;
+    w.peeks.push({ x: WORLD.w / 2, y: WORLD.h / 2, r: Math.hypot(WORLD.w, WORLD.h), side: 0 }); w.computeVis(true);
     d.s.requestCamera = { x: 450, y: 560 };
   },
   async script(d) {
