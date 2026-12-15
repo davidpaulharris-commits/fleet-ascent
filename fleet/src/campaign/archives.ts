@@ -163,7 +163,7 @@ export function campaignCinematics(p: Progress, play: { intro: (chapter: number)
   const seen = new Set(p.seen ?? []);
   const out: CineEntry[] = [
     { id: 'history', title: 'What came before', sub: 'The novels, retold', open: true, play: play.history, group: 'History' },
-    { id: 'archive', title: 'Archive briefing', sub: 'UESC public archive', open: p.archive, play: play.archive, group: 'History' },
+    { id: 'archive', title: 'Archive briefing', sub: 'UESC public archive', open: true, play: play.archive, group: 'History' },
   ];
   for (const ch of CHAPTERS) {
     const group = ch.n === 0 ? ch.title : `Chapter ${ch.n}: ${ch.title}`, sub = ch.n === 0 ? ch.title : `Chapter ${ch.n} · ${ch.title}`;
