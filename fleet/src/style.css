@@ -554,3 +554,5 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 #tBuild .rb { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; display: none; background: #241a30; border-radius: 0 0 6px 18px; overflow: hidden; }
 #tBuild.researching .rb { display: block; }
 #tBuild .rb b { display: block; height: 100%; width: 0; background: #c89bff; }
+/* v0.21.5: the BUILD button keeps one size whatever is selected */
+#tBuild { height: 54px !important; }

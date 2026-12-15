@@ -894,8 +894,6 @@ export class Hud {
       tb.classList.toggle('researching', !!p.rq);
       (tb.querySelector('.rb b') as HTMLElement).style.width = `${p.rq ? Math.round(p.rq.prog * 100) : 0}%`;
     }
-    const card = document.querySelector<HTMLElement>('#sel.show .card');
-    ($('#tBuild') as HTMLElement).style.height = `${card ? card.offsetHeight : 52}px`;
     if (!base && this.buildOpen) this.toggleBuild(false);
     const sn = $('#super') as HTMLButtonElement;
     document.body.classList.toggle('superok', !!w.starbase(this.me) && !!sp.superweapon && !w.noSuper);   // campaign: shown only where it can fire
