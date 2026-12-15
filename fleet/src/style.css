@@ -556,3 +556,11 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 #tBuild .rb b { display: block; height: 100%; width: 0; background: #c89bff; }
 /* v0.21.5: the BUILD button keeps one size whatever is selected */
 #tBuild { height: 54px !important; }
+/* v0.21.6: research is a purple ring too, just outside the green build ring */
+#tBuild .rb { display: none !important; }
+#tBuild.researching::after { content: ''; position: absolute; inset: -8px; border-radius: 24px 12px 12px 24px; padding: 3px; pointer-events: none;
+  background: conic-gradient(#a64dff var(--rp, 0%), rgba(166, 77, 255, 0.18) 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+#tBuild.researching:not(.building)::after { inset: -3px; border-radius: 20px 8px 8px 20px; }
+#tBuild.researching:not(.building) { border-color: #3a2450; }
+#tBuild { left: 10px; bottom: 8px; } body.hasbase:not(.noeco) #sel { left: 148px; }

@@ -892,7 +892,7 @@ export class Hud {
       tb.style.setProperty('--bp', `${Math.round(cur * 1000) / 10}%`);
       (tb.querySelector('.qn') as HTMLElement).textContent = q.length > 1 ? `x${q.length}` : '';
       tb.classList.toggle('researching', !!p.rq);
-      (tb.querySelector('.rb b') as HTMLElement).style.width = `${p.rq ? Math.round(p.rq.prog * 100) : 0}%`;
+      tb.style.setProperty('--rp', `${p.rq ? Math.round(p.rq.prog * 1000) / 10 : 0}%`);
     }
     if (!base && this.buildOpen) this.toggleBuild(false);
     const sn = $('#super') as HTMLButtonElement;
@@ -1185,7 +1185,7 @@ const TEMPLATE = `
     </div>
     <div id="pausebox"><span class="big">Paused</span><span class="sm">Orders and builds still work</span><button class="pill peach" id="resume">Resume</button></div>
     <div id="sel"></div>
-    <button id="tBuild" title="Build ships and research (N)"><span class="t">BUILD</span><span class="i"><img id="tBuildImg" alt=""><span class="qn"></span></span><span class="rb"><b></b></span></button>
+    <button id="tBuild" title="Build ships and research (N)"><span class="t">BUILD</span><span class="i"><img id="tBuildImg" alt=""><span class="qn"></span></span></button>
   </div>
   <aside id="side">
     <canvas id="mini" width="266" height="171"></canvas>
