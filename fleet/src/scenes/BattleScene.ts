@@ -330,7 +330,7 @@ export class BattleScene extends Phaser.Scene {
       s.setMode('none'); return;
     }
     if (s.mode === 'transfer') {
-      const tgt = this.pick(x, y, u => u.ship && (u.side === this.me || u.disabled));
+      const tgt = this.pick(x, y, u => u.ship && (u.side === this.me || u.disabled || w.beamTo.has(u.id)));
       if (tgt && sel.length) issue(sel.filter(u => u.id !== tgt.id).map(u => u.id), { t: 'transfer', id: tgt.id });
       else w.log('Crew transfer: click one of our ships, or a derelict.', 'note');
       s.setMode('none'); return;

@@ -658,6 +658,8 @@ export class World {
   hurtMult = 1;
   /** Campaign: no superweapon in this mission (the Fleet Academy's simulator). */
   noSuper = false;
+  /** Ships a crew may beam across to although they aren't ours (the Academy's training ships). */
+  beamTo = new Set<number>();
   /** Sensor upgrade levels researched (0 to 4), and the range they give. */
   sensorLevel(side: Side) { const r = this.players[side]?.research; let n = 0; if (r) for (let i = 1; i <= 4; i++) if (r.has(`scan${i}`)) n = i; return n; }
   sensorMult(side: Side) { return 1 + SENSOR_STEP * this.sensorLevel(side); }
@@ -1026,7 +1028,7 @@ export class World {
     const t = this.get(o.id);
     const done = () => { u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; };
     if (!t || !t.ship || t === u) { done(); return; }
-    const own = this.allied(u.side, t.side);
+    const own = this.allied(u.side, t.side) || this.beamTo.has(t.id);
     if (!own && !t.disabled) { this.tell(u.side, `${t.name} still has a crew. Only derelicts can be boarded this way.`, 'note'); done(); return; }
     if (own && t.crew >= t.def.crew - 1) { done(); return; }
     const S = SPECIALS.transfer;

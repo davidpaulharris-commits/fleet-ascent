@@ -40,11 +40,11 @@ CHEAT = {
   "A.2": COMMON + """
     const byName = (n) => w.units.find(u => !u.dead && u.name === n);
     const k = byName('UESC Kestrel'), b = byName('UESC Bastion'), q = byName('UESC Quill'), sat = byName('Comsat Tellus-4');
-    if (act('board1') && k && b) w.fx.transfers.push({ from: k.id, to: b.id, t: w.time, side: 0 });
+    if (act('board1') && k && b && k.order.t !== 'transfer') s.send({ c: 'issue', ids: [k.id], order: { t: 'transfer', id: b.id } });   // the real order, as a click in Beam crew mode sends it
     if (act('mines')) for (const m of s.marks.filter(m => m.id.startsWith('mk'))) if (!w.units.some(u => !u.dead && u.def.role === 'mine' && Math.hypot(u.x - m.x, u.y - m.y) < 30)) w.spawn('c_mine', 0, m.x, m.y, 0);
     if (act('turret') && sat) w.spawn('c_laserbuoy', 0, sat.x + 60, sat.y, 0);
     if (act('sat')) { kill(); if (sat && sat.hitBy !== -1) console.error('SAT HIT by side ' + sat.hitBy + ' at ' + sat.lastHit.toFixed(1) + ' now ' + w.time.toFixed(1)); }
-    if (act('board2') && b && q) w.fx.transfers.push({ from: b.id, to: q.id, t: w.time, side: 0 });
+    if (act('board2') && b && q && b.order.t !== 'transfer') s.send({ c: 'issue', ids: [b.id], order: { t: 'transfer', id: q.id } });
     if (act('probe')) { for (const m of s.marks.filter(m => m.id.startsWith('p') && m.kind === 'beacon')) if (!w.units.some(u => !u.dead && u.def.role === 'buoy' && Math.hypot(u.x - m.x, u.y - m.y) < 30)) w.spawn('c_buoy', 0, m.x, m.y, 0); }
     if (act('scan') && q) at(q, w.planets[0].x + 60, w.planets[0].y);
     if (act('home') && q) at(q, 840, 790);

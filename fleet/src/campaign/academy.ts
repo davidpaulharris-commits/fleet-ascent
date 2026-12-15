@@ -267,9 +267,9 @@ const a2: MissionDef = {
     st.immortal = true;
     const k = d.spawn('c_trainer', 0, 1560, 640, 0, 'UESC Kestrel');
     const b = d.spawn('c_minelayer', 2, 1780, 560, Math.PI, 'UESC Bastion');
-    b.crew = 20; b.stance = 'holdfire';
+    b.crew = 20; b.stance = 'holdfire'; w.beamTo.add(b.id);
     const q = d.spawn('c_science', 2, 2120, 720, Math.PI, 'UESC Quill');
-    q.crew = 20; q.buoys = 4;
+    q.crew = 20; q.buoys = 4; w.beamTo.add(q.id);
     const sat = d.spawn('d_relay', 2, SAT.x, SAT.y, 0, 'Comsat Tellus-4');
     sat.immortal = true;
     d.flags.kestrel = k.id; d.flags.bastion = b.id; d.flags.quill = q.id; d.flags.sat = sat.id;

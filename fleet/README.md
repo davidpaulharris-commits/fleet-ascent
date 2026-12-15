@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.18.0 beta)
+# Fleet Ascent: The Lumen Wars (v0.18.1 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.18.1: fix. In Fleet Academy Part 2, beaming crew across to the Bastion and the Quill did nothing, because they weren't your ships yet. They now take the crew (World.beamTo). academytest.py A.2 now sends the real beam order.
 - v0.18.0: the Fleet Academy and the training overhaul. A new campaign opens with **Fleet Academy**, three short training missions
   set in 2239 with Cadet Ash Calder, Chief Instructor Maren Okafor and Cadet Tamsin Reyes (src/campaign/academy.ts):
   A.1 Flight School (the trainer UESC Kestrel on the new Academy Range map over a huge Earth: select and move, the camera, zoom
