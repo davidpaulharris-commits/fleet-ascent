@@ -34,6 +34,7 @@ function launch(g: GameSetup, autoplay = false, o: LaunchOpts = {}) {
   session?.net?.leave();
   session = new Session(g, autoplay, o.me ?? 0);
   if (o.net) session.net = o.net(session);
+  session.world.setVision(session.online ? 'full' : prefs.get().vision);   // online games stay fair: full fog for everyone
   if (params.has('speed')) session.speed = +params.get('speed')!;
   if (g.mission) campaign.attach(session); else campaign.detach();
   document.body.classList.add('ingame');

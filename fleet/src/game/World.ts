@@ -681,9 +681,16 @@ export class World {
   beamTo = new Set<number>();
   /** Sensor upgrade levels researched (0 to 4), and the range they give. */
   sensorLevel(side: Side) { const r = this.players[side]?.research; let n = 0; if (r) for (let i = 1; i <= 4; i++) if (r.has(`scan${i}`)) n = i; return n; }
-  sensorMult(side: Side) { return 1 + SENSOR_STEP * this.sensorLevel(side); }
+  sensorMult(side: Side) { return (1 + SENSOR_STEP * this.sensorLevel(side)) * (this.isHuman(side) ? this.sensorScale : 1); }
+  /** Settings: map vision for the players on this screen; campaign difficulty scales their sensor range. */
+  vision: 'full' | 'fog' | 'open' = 'full';
+  sensorScale = 1;
+  setVision(v: 'full' | 'fog' | 'open') {
+    this.vision = v;
+    if (v === 'open') for (const vw of this.views.values()) { vw.explored.fill(1); vw.exploredVersion++; }
+  }
   /** Sensor upgrade IV: everything this player has charted stays live. */
-  fullSensors(side: Side) { return this.sensorLevel(side) >= 4; }
+  fullSensors(side: Side) { return this.sensorLevel(side) >= 4 || (this.vision !== 'full' && this.isHuman(side)); }
   computeVis(quiet = false) {
     const teams = new Map<number, { x: number; y: number; r: number }[]>();
     for (const u of this.units) {

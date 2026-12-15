@@ -428,7 +428,7 @@ const a3: MissionDef = {
     d.prompt('Click your <b>starbase</b>. It builds ships, and repairs and rearms ships close by.');
     await d.until(() => d.s.selected.has(base.id));
     d.unmark('hl');
-    d.prompt('Click <b>Build</b> on its card (or press <kbd>N</kbd>), then click <b>Freighter</b> to build one.', '.tile[data-key="c_freighter"]');
+    d.prompt('Click <b>BUILD</b> at the bottom left (or press <kbd>N</kbd>), then click <b>Freighter</b> to build one.', '.tile[data-key="c_freighter"]');
     await d.until(() => p.queue.length > 0 || fre.size > 0);
     d.prompt('The bar at the top is your stock: <b>Alloy</b> builds hulls, <b>Lumen</b> powers big ships and research, <b>Crew</b> mans them.', '#rAlloy');
     await d.until(() => fre.size > 0);

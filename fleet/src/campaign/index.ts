@@ -173,6 +173,7 @@ export class Campaign {
     const d = new Director(s);
     this.dir = d;
     s.world.hurtMult = m.chapter === 0 ? 1 : { cadet: 0.7, captain: 1, admiral: 1.3 }[loadProgress().difficulty ?? 'captain'];
+    s.world.sensorScale = m.chapter === 0 ? 1 : { cadet: 1.15, captain: 1, admiral: 0.8 }[loadProgress().difficulty ?? 'captain'];
     setCommandShip(m.ship);
     m.setup(d);
     // a mission with no building has no economy: hide the resource bar, the build tabs and Command (review: busy HUD)

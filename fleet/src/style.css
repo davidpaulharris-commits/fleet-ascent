@@ -472,9 +472,6 @@ body.buildopen #buildPop { display: flex; animation: pin 0.2s ease-out; }
 #buildPop #tiles { flex: 1 1 auto; min-height: 0; }
 .bph { display: flex; align-items: center; justify-content: space-between; color: var(--gold); font-size: 15px; letter-spacing: 2px; }
 .bph .pill { font-size: 14px; min-height: 24px; padding: 2px 10px 1px; letter-spacing: 0; }
-#tBuild { display: none; }
-body.hasbase:not(.noeco) #tBuild { display: block; }
-body.buildopen #tBuild { filter: brightness(1.25); }
 #feed { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
 #feedSlot { display: flex; flex-direction: column; gap: 7px; flex: none; }
 #feed .fh { display: flex; justify-content: space-between; align-items: baseline; color: var(--lilac); font-size: 15px; letter-spacing: 2px; border-top: 2px solid #2a2038; padding-top: 6px; }
@@ -521,3 +518,23 @@ body.mission:not(.cine) .m-comms .txt { font-size: 20px; min-height: 0; }
 #feedSlot::-webkit-scrollbar-thumb { background: var(--lilac); border-radius: 4px; }
 #feedSlot::-webkit-scrollbar-track { background: #1a1424; }
 #feedSlot > * { flex-shrink: 0; }
+
+/* v0.21: one combined Build button at the far left of the ship bar (option A) */
+#tBuild { display: none; position: absolute; left: 8px; bottom: 6px; height: 52px; z-index: 3; padding: 0; align-items: stretch; overflow: hidden;
+  border: 3px solid var(--gold); border-radius: 20px 8px 8px 20px; background: #000; font: inherit; cursor: pointer; }
+body.hasbase:not(.noeco) #tBuild { display: flex; }
+body.hasbase:not(.noeco) #sel { left: 143px; }
+#tBuild .t { background: var(--gold); color: #000; display: flex; align-items: center; padding: 3px 12px 0 14px; font-size: 20px; letter-spacing: 1px; }
+#tBuild .i { display: flex; align-items: center; justify-content: center; width: 58px; }
+#tBuild .i img { width: 40px; height: 40px; image-rendering: pixelated; }
+#tBuild:hover, body.buildopen #tBuild { filter: brightness(1.2); }
+body.buildopen #tBuild .t { background: var(--peach); }
+#tBuild.tut-hl { position: absolute; z-index: 5; }
+
+/* v0.21: More is a one-row strip above the ship bar */
+#sel .morebox { flex-direction: row; align-items: center; gap: 18px; white-space: nowrap; padding: 6px 12px; }
+#sel .morebox .col { flex-direction: row; align-items: center; gap: 8px; }
+#sel .morebox .row { flex-wrap: nowrap; }
+#sel .morebox .lab { margin-left: 4px; }
+body.simview #view::after { transition: opacity 0.25s; }
+body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; animation: none; }

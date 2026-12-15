@@ -306,14 +306,16 @@ export class GalaxyMap {
     const pl = placeOf(m.place);
     const si = SYSTEMS.findIndex(s => s.places.includes(pl)); if (si >= 0 && si !== this.sys && this.sysOpen(si)) { this.sys = si; this.z = 1; this.cx = this.bw / 2; this.cy = this.bh / 2; this.renderTabs(); }
     const can = unlocked(p, m);
-    this.el.querySelector('#gmCard')!.innerHTML = `<div class="card"><div class="loc">${missionLabel(m)}</div><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${esc(pl.name.toUpperCase())}${si > 0 ? ' · ' + esc(SYSTEMS[si].name.toUpperCase()) + ' SYSTEM' : ''} · ${esc(pl.note)}</div>
+    const diff = m.chapter > 0 ? `<select id="gmDiff" title="Difficulty" aria-label="Difficulty">${(['cadet', 'captain', 'admiral'] as const).map(k => `<option value="${k}" ${(p.difficulty ?? 'captain') === k ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select>` : '';
+    this.el.querySelector('#gmCard')!.innerHTML = `<div class="card">${diff}<div class="loc">${missionLabel(m)}</div><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${esc(pl.name.toUpperCase())}${si > 0 ? ' · ' + esc(SYSTEMS[si].name.toUpperCase()) + ' SYSTEM' : ''} · ${esc(pl.note)}</div>
       <p>${esc(m.blurb)}</p><p style="color:var(--dim);font-size:17px">Teaches: ${esc(m.teaches)}</p>
       <button class="pill peach big" id="gmGo" ${can ? '' : 'disabled'}>${can ? (p.stars[m.id] ? 'Play again' : 'Launch mission') : 'Finish the mission before'}</button>
-      ${m.chapter > 0 ? `<div class="diffrow">Difficulty: ${(['cadet', 'captain', 'admiral'] as const).map(k => `<button class="pill ${(p.difficulty ?? 'captain') === k ? 'on peach' : 'ghost'}" data-diff="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>` : ''}</div>`;
+      </div>`;
     (this.el.querySelector('#gmGo') as HTMLButtonElement).onclick = () => { if (can) this.onLaunch(m); };
-    this.el.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach(b => b.onclick = () => {
-      const q = loadProgress(); q.difficulty = b.dataset.diff as Progress['difficulty']; saveProgress(q); this.prog = q; audio.play('click'); this.select(m);
-    });
+    const dsel = this.el.querySelector<HTMLSelectElement>('#gmDiff');
+    if (dsel) dsel.onchange = () => {
+      const q = loadProgress(); q.difficulty = dsel.value as Progress['difficulty']; saveProgress(q); this.prog = q; audio.play('click');
+    };
   }
   // view: z is the zoom (1 = whole system), (cx, cy) the world point at the centre of the screen
   private z = 1; private cx = -1; private cy = -1; private k = 1;

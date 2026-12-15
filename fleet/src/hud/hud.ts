@@ -197,6 +197,7 @@ export class Hud {
     const p = prefs.get();
     $$<HTMLInputElement>('[data-pref]').forEach(i => { i.checked = !!(p as unknown as Record<string, unknown>)[i.dataset.pref!]; });
     $$<HTMLButtonElement>('[data-speed]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.speed! - p.textSpeed) < 0.01));
+    $$<HTMLButtonElement>('[data-vision]').forEach(b => b.classList.toggle('on', b.dataset.vision === p.vision));
     $$<HTMLInputElement>('[data-full]').forEach(i => { i.checked = !!document.fullscreenElement; });
   }
 
@@ -247,6 +248,7 @@ export class Hud {
     });
     $$<HTMLInputElement>('[data-pref]').forEach(i => i.onchange = () => prefs.set({ [i.dataset.pref!]: i.checked }));
     $$<HTMLButtonElement>('[data-speed]').forEach(b => b.onclick = () => { prefs.set({ textSpeed: +b.dataset.speed! }); this.renderSettings(); });
+    $$<HTMLButtonElement>('[data-vision]').forEach(b => b.onclick = () => { prefs.set({ vision: b.dataset.vision as 'full' | 'fog' | 'open' }); this.renderSettings(); });
     $$<HTMLInputElement>('[data-full]').forEach(i => i.onchange = () => {
       if (i.checked) document.documentElement.requestFullscreen?.().catch(() => { i.checked = false; });
       else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -714,6 +716,7 @@ export class Hud {
     const s = this.s; if (!s) return;
     if (on && (!s.world.starbase(this.me) || document.body.classList.contains('noeco'))) on = false;
     this.buildOpen = on; this.selKey = '';
+    if (on && this.moreOpen) { this.moreOpen = false; document.body.classList.remove('moreopen'); queueMicrotask(() => this.refresh()); }   // the build pop-up and the More strip never share the space
     document.body.classList.toggle('buildopen', on);
     if (on) { audio.play('click', 0.4); this.buildTiles(); }
   }
@@ -880,8 +883,11 @@ export class Hud {
       b.textContent = c ? `${n}·${c}` : `${n}`;
       b.classList.toggle('ghost', !c);
     });
-    const base = !!w.starbase(this.me);
+    const sb = w.starbase(this.me), base = !!sb;
     document.body.classList.toggle('hasbase', base);
+    if (sb) { const img = $('#tBuildImg') as HTMLImageElement, src = ASSETS[sb.def.icon]; if (img.getAttribute('src') !== src) img.src = src; }
+    const card = document.querySelector<HTMLElement>('#sel.show .card');
+    ($('#tBuild') as HTMLElement).style.height = `${card ? card.offsetHeight : 52}px`;
     if (!base && this.buildOpen) this.toggleBuild(false);
     const sn = $('#super') as HTMLButtonElement;
     document.body.classList.toggle('superok', !!w.starbase(this.me) && !!sp.superweapon && !w.noSuper);   // campaign: shown only where it can fire
@@ -902,7 +908,7 @@ export class Hud {
     const s = this.s!, w = s.world;
     const box = $('#sel');
     const us = s.selectedUnits();
-    if (!us.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
+    if (!us.length) { box.classList.remove('show'); box.innerHTML = ''; document.body.classList.remove('moreopen'); return; }
     box.classList.add('show');
     const orders = (cur: Stance | null) => `<div class="col"><span class="lab">Stance</span><div class="row">${(Object.keys(STANCES) as Stance[]).filter(st => st !== 'holdfire').map((st: Stance) =>
       `<button class="pill ${st === cur ? 'on' : st === 'aggressive' ? 'peach' : st === 'defensive' ? 'blue' : st === 'holdfire' ? 'ghost' : 'tan'}" data-stance="${st}" title="${st === 'aggressive' ? 'Chase enemies well beyond their post' : st === 'defensive' ? 'Fight near their post, then return' : st === 'holdfire' ? 'Weapons hold: never shoot, even when fired on. Only fire at a target you order them to attack' : 'Never move to chase; fire only at what comes in range'}">${STANCES[st].label}</button>`).join('')}</div>
@@ -934,7 +940,7 @@ export class Hud {
         else if (u.def.cargo) note = '<span data-k="cargo"></span>';
         else if (u.def.heal) note = 'Restores crew and patches hulls of ships close by.';
       } else if (own && u.def.key.endsWith('starbase')) {
-        if (!document.body.classList.contains('noeco')) acts.push(act('build', this.buildOpen ? 'Build ▼' : 'Build ▲  (N)', 'tan', 'bdBtn', 'Build ships and research (N)'));
+
         acts.push(act('rally', 'Set rally point', 'peach', '', 'Then right-click the map. New warships gather there; set it on an enemy to attack-move'));
         if (w.players[this.me].rally) acts.push(act('clearRally', 'Clear rally', 'ghost'));
         note = 'Right-click to set the rally point. Launches laser buoys when attacked.';
@@ -976,8 +982,7 @@ export class Hud {
       box.innerHTML = `<div class="card multi"><div class="hd"><span class="id"><span class="nm">${us.length} ships</span></span></div><div class="chips">${chips}</div>
         <div class="acts">${acts.join('')}${moreBtn}</div>${this.moreOpen ? `<div class="morebox">${power(pm)}${orders(sm)}</div>` : ''}</div>`;
     }
-    const hd = box.querySelector<HTMLElement>('.hd'), one = us.length === 1 ? us[0] : null;
-    if (hd && one && one.side === this.me && one.def.key.endsWith('starbase')) { hd.style.cursor = 'pointer'; hd.title = 'Build ships and research (N)'; hd.onclick = () => { this.toggleBuild(); this.selKey = ''; this.refresh(); }; }
+    document.body.classList.toggle('moreopen', !!box.querySelector('.morebox'));
     box.querySelectorAll<HTMLButtonElement>('[data-stance]').forEach(b => b.onclick = () => { s.setStance(b.dataset.stance as Stance); this.selKey = ''; this.refresh(); });
     box.querySelectorAll<HTMLButtonElement>('[data-patrol]').forEach(b => b.onclick = () => s.startPatrol(b.dataset.patrol as PatrolShape));
     box.querySelectorAll<HTMLButtonElement>('[data-pow]').forEach(b => b.onclick = () => { s.setPower(b.dataset.pow as PowerMode); this.selKey = ''; this.refresh(); });
@@ -985,7 +990,7 @@ export class Hud {
     box.querySelectorAll<HTMLButtonElement>('[data-mine]').forEach(b => b.onclick = () => s.send({ c: 'haul', ids: s.ownSelected().filter(u => u.def.cargo).map(u => u.id), kind: b.dataset.mine as 'alloy' | 'lumen' }));
     box.querySelectorAll<HTMLButtonElement>('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act;
-      if (a === 'more') { this.moreOpen = !this.moreOpen; this.refresh(); return; }
+      if (a === 'more') { this.moreOpen = !this.moreOpen; if (this.moreOpen) this.toggleBuild(false); document.body.classList.toggle('moreopen', this.moreOpen); this.refresh(); return; }
       if (a === 'build') { this.toggleBuild(); this.selKey = ''; this.refresh(); return; }
       if (a === 'stasis') s.setMode('stasis');
       if (a === 'repair') s.repair();
@@ -1164,7 +1169,6 @@ const TEMPLATE = `
       <button class="pill blue" id="tZin" aria-label="Zoom in">+</button>
       <button class="pill blue" id="tZout" aria-label="Zoom out">-</button>
       <button class="pill ghost" id="tHome" title="Centre on starbase (H)">Base</button>
-      <button class="pill tan" id="tBuild" title="Build ships and research (N)">Build</button>
     </div>
     <div id="buildPop" aria-label="Starbase: build and research">
       <div class="bph"><span>STARBASE</span><button class="pill ghost" id="bpClose" title="Close (N or Esc)">N · Close</button></div>
@@ -1175,6 +1179,7 @@ const TEMPLATE = `
     </div>
     <div id="pausebox"><span class="big">Paused</span><span class="sm">Orders and builds still work</span><button class="pill peach" id="resume">Resume</button></div>
     <div id="sel"></div>
+    <button id="tBuild" title="Build ships and research (N)"><span class="t">BUILD</span><span class="i"><img id="tBuildImg" alt=""></span></button>
   </div>
   <aside id="side">
     <canvas id="mini" width="266" height="171"></canvas>
@@ -1268,6 +1273,8 @@ const TEMPLATE = `
         <div class="toggles">
           <label class="tg"><input type="checkbox" data-pref="prompts"><span class="sw"></span>Tutorial prompts in missions</label>
         </div>
+        <div class="srow"><span class="k">Map vision</span>${[['full', 'Full'], ['fog', 'Fog only'], ['open', 'Open map']].map(([v, l]) => `<button class="el sm" data-vision="${v}">${l.toUpperCase()}</button>`).join('')}</div>
+        <p class="snote">Full: black uncharted space plus the sensor layer. Fog only: once charted, you see everything there live. Open map: the whole map, always. Starts with the next battle; online games always use Full.</p>
         <p class="snote">Campaign saves live in three slots on this computer: Main menu → Campaign panel → Save slots.</p>
       </div>
       <div class="spage" data-spage="controls" hidden>
