@@ -412,6 +412,7 @@ const a3: MissionDef = {
     const w = d.w, p = w.players[0];
     const base = w.get(d.flags.base as number)!;
     d.hero(base, 'The Sim Starbase', 'The Sim Starbase fell. The simulator resets. Try again, Cadet.');
+    w.alertKeys = null;   // the Simulator: any of our ships under fire sounds red alert, freighters included
     let freLost = 0;
     const fre = new Set<number>();
     d.every(() => {

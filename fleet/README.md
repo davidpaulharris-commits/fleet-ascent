@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.21.6 beta)
+# Fleet Ascent: The Lumen Wars (v0.21.7 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.21.7: The Simulator (Academy Part 3) sounds red alert when any of your ships comes under fire, freighters included.
 - v0.21.6: Research progress is a purple ring round the BUILD button (just outside the green build ring when both run), replacing the bottom bar.
 - v0.21.5: The BUILD button keeps a fixed size instead of matching the ship bar's height.
 - v0.21.4: The BUILD button is a progress ring: its border fills clockwise in green for the ship being built and restarts for each one queued (x3 shows the queue); a purple bar along the bottom shows research.
