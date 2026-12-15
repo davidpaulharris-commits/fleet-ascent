@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.21.1 beta)
+# Fleet Ascent: The Lumen Wars (v0.21.2 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.21.2: The ship bar shows the full class and current action (no more cut-off status text).
 - v0.21.1: In Fog only and Open map vision, the dotted sensor rings round ships are hidden.
 - v0.21.0: One combined BUILD button (starbase picture) at the far left of the ship bar replaces the three Build buttons; N still opens it. More is a one-row strip (Power, Stance, Patrol) and never shares the space with the build pop-up; the SIMULATION tag hides while it is open. Galaxy map: difficulty is a dropdown in the mission box's top-right corner. Settings, Gameplay: Map vision (Full, Fog only, Open map; online games stay Full). Campaign sensor range by difficulty: Cadet +15%, Admiral -20%. Archives: What came before and the Archive briefing are always unlocked.
 - v0.20.0: Mission 1.01 restructured: the Blades Sabre and Arrow fly with the Resolute from the start, and a new step has you beam a boarding party onto the drifting raider Magpie, whose log holds Belt mining claims struck off by the UESC Mining Directorate (Hale calls it a forgery). Starbase pop-up stays one row high: ships grow sideways, and an open research section flies out to the right. Orders and objectives scroll when they overflow. Removed the "Months later" line after graduation.

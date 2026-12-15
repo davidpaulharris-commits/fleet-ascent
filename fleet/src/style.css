@@ -538,3 +538,7 @@ body.buildopen #tBuild .t { background: var(--peach); }
 #sel .morebox .lab { margin-left: 4px; }
 body.simview #view::after { transition: opacity 0.25s; }
 body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; animation: none; }
+/* v0.21.2: the ship's class and current action are never cut off */
+#sel .hd { max-width: none; }
+#sel .id { flex: 0 0 auto; }
+#sel .cls { overflow: visible; text-overflow: clip; }
