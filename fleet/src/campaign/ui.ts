@@ -134,13 +134,11 @@ export class MissionUI {
     this.objEl.onclick = () => this.objEl.classList.toggle('min');
     this.dock();
   }
-  /** Layout B (v0.19): orders, objectives and comms sit in the side pane under the minimap; in a cutscene the comms float over the view. */
+  /** Layout B (v0.19.2): orders and objectives sit in the side pane under the minimap. */
   private dock() {
     const slot = document.getElementById('feedSlot');
     if (!slot) return;
-    if (this.promptEl.parentElement !== slot) slot.append(this.promptEl, this.objEl);
-    if (document.body.classList.contains('cine')) { if (this.comms.parentElement !== this.root) this.root.appendChild(this.comms); }
-    else if (this.comms.parentElement !== slot) slot.appendChild(this.comms);
+    if (this.promptEl.parentElement !== slot) slot.append(this.promptEl, this.objEl);   // comms stay over the view: one line, top centre (Dave 22:11, option F)
   }
   /** A line that has been read goes into the side pane's comms log, newest first. */
   private logged(who: string, text: string) {

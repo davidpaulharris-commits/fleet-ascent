@@ -609,7 +609,6 @@ export class Hud {
     $('#super').onclick = () => this.fireSuper();
     $('#tBuild').onclick = () => this.toggleBuild();
     $('#bpClose').onclick = () => this.toggleBuild(false);
-    $('#feedLog').innerHTML = '';
     $$('[data-grp]').forEach(b => {
       const n = +b.dataset.grp!;
       let lp = 0, fired = false;
@@ -1176,7 +1175,7 @@ const TEMPLATE = `
   <aside id="side">
     <canvas id="mini" width="266" height="171"></canvas>
     <div class="groups" title="Control groups: Shift+number (or right-click a button) assigns the selected ships; number (or click) calls them up; press twice to jump the camera">${[1, 2, 3, 4, 5].map(n => `<button class="pill ghost" data-grp="${n}">${n}</button>`).join('')}</div>
-    <div id="feed"><div id="feedSlot"></div><div class="fh">COMMS<span>newest first</span></div><ol id="feedLog"></ol></div>
+    <div id="feed"><div id="feedSlot"></div></div>
     <div class="sidefoot">
       <button class="pill blue" id="super">Superweapon</button>
     </div>

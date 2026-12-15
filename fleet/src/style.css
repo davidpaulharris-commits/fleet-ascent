@@ -492,3 +492,14 @@ body.buildopen #tBuild { filter: brightness(1.25); }
 #feed .m-comms { position: static; width: auto; transform: none; border-radius: 10px; border-left-width: 6px; padding: 6px 8px; gap: 8px; align-items: flex-start; }
 #feed .m-comms .cport { width: 56px; height: 56px; }
 #feed .m-comms .who { font-size: 14px; } #feed .m-comms .txt { font-size: 17px; min-height: 0; } #feed .m-comms .more { font-size: 12px; }
+/* v0.19.2 (Dave, option F): comms are one line at a time, top centre over the map; the side pane is orders + objectives only */
+body.mission:not(.cine) .m-comms { top: 8px; bottom: auto; left: 350px; right: 104px; width: auto; max-width: 720px; margin: 0 auto; border-radius: 12px; align-items: center; }
+body.mission:not(.cine) .m-comms .cport { width: 64px; height: 64px; }
+body.mission:not(.cine) .m-comms .txt { font-size: 20px; min-height: 0; }
+#log { width: min(330px, 26%); }
+#feed { gap: 12px; } #feedSlot { gap: 14px; }
+#feed .m-prompt { padding: 10px 12px 12px; } #feed .m-prompt .k { font-size: 16px; margin-bottom: 4px; } #feed .m-prompt .t { font-size: 21px; line-height: 1.22; }
+#feed .m-obj { padding: 10px 12px 12px; } #feed .m-obj .h { font-size: 17px; margin-bottom: 6px; } #feed .m-obj ul { gap: 7px; } #feed .m-obj li { font-size: 19px; line-height: 1.15; }
+/* Dave 22:08: the ship bar's Shd / Hull / Crew / Enrg readouts a little bigger */
+#sel .bars .br { width: 146px; font-size: 16px; } #sel .bars .br span:first-child { width: 36px; } #sel .bars .br .v { font-size: 16px; min-width: 36px; }
+#sel .bars { max-width: 310px; }
