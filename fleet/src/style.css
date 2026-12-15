@@ -526,7 +526,7 @@ body.hasbase:not(.noeco) #tBuild { display: flex; }
 body.hasbase:not(.noeco) #sel { left: 143px; }
 #tBuild .t { background: var(--gold); color: #000; display: flex; align-items: center; padding: 3px 12px 0 14px; font-size: 20px; letter-spacing: 1px; }
 #tBuild .i { display: flex; align-items: center; justify-content: center; width: 58px; }
-#tBuild .i img { width: 40px; height: 40px; image-rendering: pixelated; }
+#tBuild .i img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
 #tBuild:hover, body.buildopen #tBuild { filter: brightness(1.2); }
 body.buildopen #tBuild .t { background: var(--peach); }
 #tBuild.tut-hl { position: absolute; z-index: 5; }

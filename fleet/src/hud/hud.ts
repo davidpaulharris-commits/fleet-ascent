@@ -885,7 +885,7 @@ export class Hud {
     });
     const sb = w.starbase(this.me), base = !!sb;
     document.body.classList.toggle('hasbase', base);
-    if (sb) { const img = $('#tBuildImg') as HTMLImageElement, src = ASSETS[sb.def.icon]; if (img.getAttribute('src') !== src) img.src = src; }
+    if (sb) { const img = $('#tBuildImg') as HTMLImageElement, src = ASSETS[sb.def.sprite] ?? ASSETS[sb.def.icon]; if (img.getAttribute('src') !== src) img.src = src; }
     const card = document.querySelector<HTMLElement>('#sel.show .card');
     ($('#tBuild') as HTMLElement).style.height = `${card ? card.offsetHeight : 52}px`;
     if (!base && this.buildOpen) this.toggleBuild(false);
