@@ -32,7 +32,7 @@ const pick = () => 'Click';
 export function vanish(d: Director, u: Unit) {
   if (u.dead) return;
   d.released.add(u.id);
-  d.mark({ id: 'warpout' + u.id, kind: 'warp', x: u.x, y: u.y, r: 0, t0: d.w.time });   // its own id: a ship that warped in has a 'warp' mark already
+  d.mark({ id: 'warpout' + u.id, kind: 'warp', x: u.x, y: u.y, r: 0, t0: d.w.time, out: true, ang: u.angle, size: u.def.radius });   // its own id: a ship that warped in has a 'warp' mark already
   u.dead = true;
   d.s.selected.delete(u.id);
 }

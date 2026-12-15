@@ -906,6 +906,26 @@ export class BattleScene extends Phaser.Scene {
           // ship's heading, a flash and ring as she drops out of warp, then the ship fades in (see warpAge).
           const age = this.warpAge(m.id);
           if (age > WARP_T || age < 0) break;
+          if (m.out) {
+            // a jump OUT (Dave 2026-12-15): only where we have live sensors. The ship glows, stretches forward along her
+            // heading, flashes and is gone, leaving a streak racing away and a fading ring.
+            if (!w.isLive(m.x, m.y)) break;
+            const a = m.ang ?? 0, dx = Math.cos(a), dy = Math.sin(a), R = m.size ?? 10, CH = 0.35;
+            if (age < CH) {
+              const p = age / CH;
+              f.fillStyle(0x6fb8ff, 0.25 + 0.4 * p); f.fillCircle(x, y, R * (1 + p * 0.6));
+              f.lineStyle(2, 0xbfe6ff, 0.8 * p); f.lineBetween(x - dx * R, y - dy * R, x + dx * R * (1 + p * 3), y + dy * R * (1 + p * 3));
+            } else {
+              const q = (age - CH) / (WARP_T - CH), e = q * q, fade = 1 - q;
+              if (q < 0.2) { f.fillStyle(0xffffff, 0.9 * (1 - q * 5)); f.fillCircle(x, y, R * (0.8 + q * 5)); }
+              const head = 40 + 520 * e, len = 60 + 200 * q, hx = x + dx * head, hy = y + dy * head;
+              f.lineStyle(R * 0.9, 0x6fb8ff, 0.25 * fade); f.lineBetween(hx - dx * len, hy - dy * len, hx, hy);
+              f.lineStyle(3, 0xbfe6ff, 0.8 * fade); f.lineBetween(hx - dx * len * 0.8, hy - dy * len * 0.8, hx, hy);
+              f.lineStyle(1, 0xffffff, fade); f.lineBetween(hx - dx * len * 0.5, hy - dy * len * 0.5, hx, hy);
+              f.lineStyle(2, 0xbfe6ff, 0.7 * fade); f.strokeCircle(x, y, R + q * 50);
+            }
+            break;
+          }
           const u = m.unit !== undefined ? w.get(m.unit) : undefined, a = u ? u.angle : 0, dx = Math.cos(a), dy = Math.sin(a);
           const R = u ? u.def.radius : 12;
           if (age < WARP_IN) {
