@@ -645,20 +645,34 @@ def cadet(f):
     cv.outline(OUT)
     return frame_border(cv.img, C('b8c4d4'))
 
+TRAIN = ramp('1a1e26', '2c323e', '444c5c', '626c80', '8490a6')     # Academy training kit: charcoal athletic jacket
+CAPB = ramp('0c1430', '18244e', '26387a', '3a52a0')                  # navy Academy cap
+
 def okafor(f):
-    """Chief Instructor Maren Okafor: Fleet Academy flight instructor. Close-cropped hair, a headset, silver wings on navy."""
+    """Chief Instructor Maren Okafor (AP-7): a flight instructor in training kit. Navy Academy cap with a gold badge,
+    charcoal zip jacket with an orange stripe, a whistle on a lanyard. No dress uniform."""
     cv = Canvas(); background(cv, C('2a4a9a'), C('040814'))
-    body(cv, NAVY, SKIN_DK, collar=NAVY)
-    for i in range(7): cv.px([(12 + i, 56 - abs(i - 3) // 2)], C('d8dce4'))   # silver flight wings
-    cv.px([(15, 57), (15, 58)], C('d8dce4'))
+    body(cv, TRAIN, SKIN_DK, collar=TRAIN)
+    for x in range(1, 63):                                                    # orange shoulder stripe
+        y = 54 + round(((x - 32) / 31) ** 2 * 10)
+        if abs(x - 32) > 11: cv.px([(x, y), (x, y + 1)], C('e8823a'))
+    cv.px([(32, y) for y in range(56, 64)], TRAIN[0])                        # zip
+    cv.px([(32, y) for y in range(57, 64, 2)], TRAIN[4])
+    for k in range(8): cv.px([(27 - k // 2, 47 + k), (37 + k // 2, 47 + k)], C('e8823a'))   # lanyard
+    cv.px([(22, 55), (23, 55), (22, 56), (23, 56), (24, 56)], C('c8ccd6'))   # whistle
     face(cv, f, SKIN_DK, 'f')
-    hair = mask_poly([(21, 24), (21, 17), (25, 12), (32, 10), (39, 12), (43, 17), (43, 24), (40, 18), (32, 16), (24, 18)])
-    cv.part(hair, HAIR_DK, base=0.2)
+    cv.part(mask_rect(21, 21, 23, 29) | mask_rect(41, 21, 43, 29), HAIR_DK, base=0.2)   # short hair under the cap
+    crown = mask_ell(32, 20, 11.8, 10.5) & (YY < 22)
+    cv.part(crown, CAPB, base=0.25)
+    for x in range(26, 39, 4): cv.px([(x, y) for y in range(11, 21) if crown[y, x]], CAPB[0])   # panel seams
+    cv.px([(32, 9)], CAPB[3])                                                 # button
+    brim = mask_poly([(20, 21), (44, 21), (44, 23), (40, 26), (32, 28), (24, 26), (20, 23)])
+    cv.part(brim, CAPB, base=0.45, k=0.5)
+    cv.px([(x, 27 if abs(x - 32) < 5 else 26) for x in range(25, 40)], CAPB[0])   # shadow under the peak
+    cv.px([(31, 14), (32, 13), (33, 14), (31, 16), (32, 16), (33, 16), (32, 15)], GOLD[3])   # gold Academy badge
+    cv.px([(30, 15), (34, 15)], GOLD[2])
     std_features(cv, f, SKIN_DK, HAIR_DK[1], C('3a2418'), mouth_w=5, fem=True, lips=(C('2a0e0a'), C('7a4a3a')))
-    cv.px([(25, 25), (39, 25)], SKIN_DK[1])                                   # stern brow lines
-    cv.px([(20, 26), (20, 27), (20, 28), (20, 29), (20, 30), (21, 31), (22, 32), (23, 33), (24, 34)], STEEL[3])   # headset boom
-    cv.px([(25, 35), (26, 35)], STEEL[4])
-    cv.outline(OUT); return frame_border(cv.img, C('d8dce4'))
+    cv.outline(OUT); return frame_border(cv.img, C('e8823a'))
 
 def reyes(f):
     """Cadet Tamsin Reyes: Calder's wingmate and rival at the Academy. Dark curls tied back, a grin."""

@@ -132,9 +132,27 @@ export class MissionUI {
     this.objEl = $('#mObj', r); this.promptEl = $('#mPrompt', r);
     this.objEl.style.display = 'none';
     this.objEl.onclick = () => this.objEl.classList.toggle('min');
+    this.dock();
+  }
+  /** Layout B (v0.19): orders, objectives and comms sit in the side pane under the minimap; in a cutscene the comms float over the view. */
+  private dock() {
+    const slot = document.getElementById('feedSlot');
+    if (!slot) return;
+    if (this.promptEl.parentElement !== slot) slot.append(this.promptEl, this.objEl);
+    if (document.body.classList.contains('cine')) { if (this.comms.parentElement !== this.root) this.root.appendChild(this.comms); }
+    else if (this.comms.parentElement !== slot) slot.appendChild(this.comms);
+  }
+  /** A line that has been read goes into the side pane's comms log, newest first. */
+  private logged(who: string, text: string) {
+    const ol = document.getElementById('feedLog'); if (!ol) return;
+    const sp = CAST[who];
+    const li = document.createElement('li'); li.className = 'k-comms';
+    li.innerHTML = `${who ? `<span class="who">${esc(sp ? sp.name : who.toUpperCase())}:</span> ` : ''}${esc(text)}`;
+    ol.prepend(li);
+    while (ol.children.length > 40) ol.lastChild!.remove();
   }
   destroy() {
-    for (const id of ['banner', 'pausebox']) { const e = document.getElementById(id); if (e) e.style.top = ''; }
+    this.promptEl.remove(); this.objEl.remove(); this.comms.remove();
     this.root.remove(); this.caption.remove(); this.skip.remove();
     document.querySelectorAll('.m-bar').forEach(e => e.remove());
     document.body.classList.remove('cine');
@@ -155,10 +173,6 @@ export class MissionUI {
     // keep the overlay over the battle view (it moves when the window resizes)
     const v = document.getElementById('view');
     if (v) { const r = v.getBoundingClientRect(); const st = this.root.style; st.left = r.left + 'px'; st.top = r.top + 'px'; st.width = r.width + 'px'; st.height = r.height + 'px'; }
-    // P7-3: the mode banner (Stasis Lance: choose an enemy ship...) and the pause box sit below the prompt, never on top of it
-    const shown = this.promptEl.classList.contains('show') && getComputedStyle(this.promptEl).display !== 'none';
-    const below = shown ? `${this.promptEl.offsetTop + this.promptEl.offsetHeight + 8}px` : '';
-    for (const id of ['banner', 'pausebox']) { const e = document.getElementById(id); if (e && e.style.top !== below) e.style.top = below; }
     if (!this.cur && this.queue.length) {
       this.cur = this.queue.shift()!;
       const sp = CAST[this.cur.who] ?? { name: this.cur.who, title: '', tone: 'uesc' as const, static: 'AUDIO' };
@@ -177,12 +191,13 @@ export class MissionUI {
       if (this.typer.done) {
         this.holdLeft -= dt;
         if (this.holdLeft <= 0) {
-          const l = this.cur; this.cur = null; l.res();
+          const l = this.cur; this.cur = null; this.logged(l.who, l.text); l.res();
           if (!this.queue.length) { this.comms.classList.remove('show'); if (prefs.get().duckComms) audio.duck(false); }
         }
       }
     }
     this.port.tick(dt);
+    this.hlBuild();
   }
 
   objectives(list: ObjView[], title = 'OBJECTIVES') {
@@ -204,9 +219,19 @@ export class MissionUI {
     this.highlight(hlSelector ?? null);
     audio.play('research', 0.4);
   }
+  private hlSel: string | null = null;
   highlight(sel: string | null) {
-    this.hl?.classList.remove('tut-hl'); this.hl = null;
+    this.hl?.classList.remove('tut-hl'); this.hl = null; this.hlSel = sel;
+    document.getElementById('tBuild')?.classList.remove('tut-hl');
     if (sel) { this.hl = document.querySelector(sel); this.hl?.classList.add('tut-hl'); }
+  }
+  /** A highlight inside the build panel lights the Build button while the panel is shut. */
+  private hlBuild() {
+    if (!this.hlSel) return;
+    const el = document.querySelector(this.hlSel);
+    if (el !== this.hl) { this.hl?.classList.remove('tut-hl'); this.hl = el as HTMLElement | null; this.hl?.classList.add('tut-hl'); }
+    const shut = !!el?.closest('#buildPop') && !document.body.classList.contains('buildopen');
+    document.getElementById('tBuild')?.classList.toggle('tut-hl', shut);
   }
 
   cinema(on: boolean) {
@@ -215,6 +240,7 @@ export class MissionUI {
       // the side panel leaves the layout, so let the game canvas take the full width straight away
       requestAnimationFrame(() => dispatchEvent(new Event('resize')));
     }
+    this.dock();
     if (!on) this.captionText(null);
   }
   captionText(t: string | null) { if (t) this.caption.textContent = t; this.caption.classList.toggle('show', !!t); }
@@ -222,7 +248,7 @@ export class MissionUI {
 
 // ------------------------------------------------------------------ story scenes
 export interface StoryLine { who: string; text: string; cue?: boolean; sfx?: string }   // sfx: a sound effect as the line starts   // cue: the backdrop's action starts on this line (the shuttle launches, say)
-export type Backdrop = 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle' | 'council' | 'khartuun' | 'vault';
+export type Backdrop = 'classroom' | 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle' | 'council' | 'khartuun' | 'vault';
 export interface Scene { bg: Backdrop; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind; chyron?: string }   // chyron: the SNN ticker text
 const CHYRON = 'OLYMPUS STATION · CONVOY WATCH · LUMEN: LIGHT FOR EVERY WORLD · KHARR TALKS AT NYX POINT';
 let chyron = CHYRON;
@@ -239,6 +265,7 @@ export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: nu
   if (bg === 'hollow' || bg === 'k7' || bg === 'charon') { drawSolancy(g, bg, t); return; }
   if (bg === 'ssn' || bg === 'neptune' || bg === 'shuttle') { drawNews(g, bg, t, cue); return; }
   if (bg === 'council' || bg === 'khartuun' || bg === 'vault') { drawKharr(g, bg, t, cue); return; }
+  if (bg === 'classroom') { drawClassroom(g, t); return; }
   if (bg === 'hold' || bg === 'stars') {
     g.fillStyle = '#030308'; g.fillRect(0, 0, 320, 180);
     for (let i = 0; i < 90; i++) {
@@ -376,6 +403,55 @@ function drawShip(g: CanvasRenderingContext2D, key: string, frame: number, x: nu
   if (!m || !im.complete || !im.naturalWidth) return;
   const f = m.frame; g.drawImage(im, (frame % 16) * f, 0, f, f, Math.round(x - f * sc / 2), Math.round(y - f * sc / 2), Math.round(f * sc), Math.round(f * sc));
 }
+/** AP-8: the Fleet Academy lecture hall. A holo-board turning a trainer, Earth through the window, rows of cadet desks.
+ *  Laid out round the two big portraits (left x 22-98, right x 220-300) and the text box (y 128 down). */
+function drawClassroom(g: CanvasRenderingContext2D, t: number) {
+  const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  // walls: navy panels with light strips that pulse in turn
+  px('#0a1226', 0, 0, 320, 180);
+  for (let i = 0; i < 8; i++) px(i % 2 ? '#0d1730' : '#0b142a', i * 40, 0, 40, 118);
+  for (let i = 0; i < 9; i++) px(Math.floor(t * 1.5) % 9 === i ? '#3a5a9a' : '#14203e', i * 40, 0, 1, 118);
+  px('#22325a', 0, 116, 320, 2);
+  // window, top right: stars drifting and the curve of the Earth
+  const wx = 232, wy = 6, ww = 80, wh = 36;
+  px('#02040c', wx, wy, ww, wh);
+  for (let i = 0; i < 18; i++) px(['#5a6480', '#a8b0c8'][i % 2], wx + ((i * 37 + t * 2) % ww), wy + (i * 23) % 22);
+  g.save(); g.beginPath(); g.rect(wx, wy, ww, wh); g.clip();
+  g.fillStyle = '#123a7a'; g.beginPath(); g.arc(wx + 60, wy + 120, 92, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#2a6a3a'; g.fillRect(wx + 30, wy + 30, 14, 4); g.fillRect(wx + 54, wy + 29, 9, 3);
+  g.fillStyle = '#e8eef8'; g.fillRect(wx + (t * 3) % ww, wy + 32, 10, 1);
+  g.strokeStyle = '#7fc0ff'; g.lineWidth = 1; g.beginPath(); g.arc(wx + 60, wy + 120, 93, Math.PI * 1.2, Math.PI * 1.8); g.stroke();
+  g.restore();
+  for (const [x0, y0, w, h] of [[wx - 2, wy - 2, ww + 4, 2], [wx - 2, wy + wh, ww + 4, 2], [wx - 2, wy, 2, wh], [wx + ww, wy, 2, wh], [wx + ww / 2, wy, 2, wh]]) px('#8a94ac', x0, y0, w, h);
+  // the Academy name over the board
+  px('#1a2850', 100, 10, 120, 13); px('#ffcc66', 100, 10, 120, 1); px('#ffcc66', 100, 22, 120, 1);
+  pixText(g, 'FLEET ACADEMY', 160 - pixW('FLEET ACADEMY') / 2, 13, '#ffe08a', 1, '#2a1a08');
+  // holo-board: a trainer turning, a scan line sweeping, readouts ticking over
+  const bx = 102, by = 28, bw = 116, bh = 80;
+  px('#06101c', bx, by, bw, bh);
+  for (const [x0, y0, w, h] of [[bx, by, bw, 1], [bx, by + bh - 1, bw, 1], [bx, by, 1, bh], [bx + bw - 1, by, 1, bh]]) px('#3fa8ff', x0, y0, w, h);
+  for (let y = by + 4; y < by + bh - 2; y += 6) px('#0c1a2c', bx + 2, y, bw - 4, 1);
+  drawShip(g, 'c_escort', Math.floor(t * 4) % 16, bx + 32, by + 38, 1.6);
+  px('#2a4a6a', bx + 8, by + 64, 48, 1);
+  const sy = by + 2 + ((t * 26) % (bh - 6)); px('rgba(120,220,255,0.35)', bx + 1, sy, bw - 2, 2);
+  const lab = ['KESTREL', 'SHD 140', 'HULL 220', 'ENGINES'];
+  for (let i = 0; i < 4; i++) pixText(g, lab[i], bx + 61, by + 8 + i * 11, i === Math.floor(t / 1.5) % 4 ? '#ffffff' : '#7fd3ff');
+  for (let i = 0; i < 4; i++) { const h = 3 + ((i * 7 + Math.floor(t * 3)) % 9); px(Math.floor(t * 2 + i) % 3 ? '#3fa8ff' : '#9dffb0', bx + 61 + i * 11, by + 72 - h, 7, h); }
+  // cadets at their desks, seen from behind, screens glowing
+  px('#060a16', 0, 118, 320, 62);
+  for (let r = 0; r < 3; r++) {
+    const y = 124 + r * 16, sc = 1 + r * 0.15;
+    px('#1c2848', 0, y + 7, 320, 3); px('#2c3c66', 0, y + 7, 320, 1);
+    for (let i = 0; i < 9; i++) {
+      const x = 12 + i * 36 + (r % 2) * 18 - r * 4;
+      const bob = Math.floor(t * 1.3 + i * 0.7 + r) % 9 === 0 ? 1 : 0;
+      px('#141a2a', x, y - 2 * sc + bob, Math.round(8 * sc), Math.round(9 * sc));
+      px(['#2a1e16', '#3a2a1c', '#141012', '#4a3220'][(i + r) % 4], x + 2, y - 8 * sc + bob, Math.round(5 * sc), Math.round(6 * sc));
+      px(Math.floor(t * 2.2 + i * 1.3 + r) % 5 === 0 ? '#9dffb0' : '#3f7ac8', x + 10 * sc, y + 3, 5, 3);
+    }
+  }
+}
+
 function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle', t: number, cue = -1) {
   const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   if (bg === 'ssn') {

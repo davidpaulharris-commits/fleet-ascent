@@ -711,7 +711,7 @@ const m104: MissionDef = {
     await d.say('convoy', 'Choke is clear. Convoy moving again.');
     // build tutorial
     const st = w.get(d.flags.station as number);
-    d.prompt(`Olympus Station can build ships. Open the <b>Ships</b> tab and ${pick().toLowerCase()} <b>Interceptor</b> twice. New ships gather by the station: send them up the lane.`, '.tile[data-key="c_escort"]');
+    d.prompt(`Olympus Station can build ships. Click <b>Build</b> (or press <kbd>N</kbd>) and ${pick().toLowerCase()} <b>Interceptor</b> twice. New ships gather by the station: send them up the lane.`, '.tile[data-key="c_escort"]');
     let buildDone = false;
     d.every(() => {
       for (const u of w.units) if (u.side === 0 && u.def.key === 'c_escort' && !wsAtStart.has(u.id)) newBlades.add(u.id);

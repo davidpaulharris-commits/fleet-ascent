@@ -2,6 +2,7 @@
 // lay mines, survey and run a starbase, in three short parts. Parts 1 and 2 fly the Academy Range in high Earth
 // orbit (map a01); Part 3 is the Academy's command simulator (map a03, drawn as a holographic grid).
 // Every prompt waits for the player to do the thing it asks, then moves on. Instructor Okafor is the voice of the range.
+import { DEFS } from '../game/data';
 import type { Unit } from '../game/World';
 import type { Director } from './director';
 import { hunt, chase, gone, warships, type MissionDef } from './missions';
@@ -10,19 +11,22 @@ const UESC = '#9db6ff', DRONE = '#ff9a3a', ALLY = '#d8e4ff', SIM = '#ff5a5a';
 const ACADEMY = { x: 840, y: 760 };
 
 /** Calder beams across from one ship to another: the player now commands `to`; `from` parks and leaves the player's fleet. */
-async function boardShip(d: Director, from: Unit, to: Unit, caption: string, line: string) {
+async function boardShip(d: Director, from: Unit, to: Unit) {
   const w = d.w;
   d.prompt(null);
-  d.cinema(true, caption);
-  await d.camera((from.x + to.x) / 2, (from.y + to.y) / 2, 1, 2.4);
   w.fx.floaters.push({ x: to.x, y: to.y - to.def.radius - 10, t: w.time, text: 'CALDER ABOARD', color: '#9dffb0' });
-  await d.waitReal(0.8);
   from.side = 2; from.order = { t: 'idle' }; from.anchorX = from.x; from.anchorY = from.y; from.stance = 'holdfire';
   d.released.add(from.id);
   to.side = 0; to.order = { t: 'idle' }; to.anchorX = to.x; to.anchorY = to.y;
-  await d.say('cadet', line);
-  d.cinema(false);
   d.s.select([to.id]);
+  await d.say('cadet', 'Calder beamed across, ready for orders.');
+}
+/** A short cutscene: the orders, a look at where to go, then back to the ship (AP-12). */
+async function showWay(d: Director, caption: string, ship: Unit, stops: { x: number; y: number; line: [string, string] }[]) {
+  d.cinema(true, caption);
+  for (const st of stops) { await d.camera(st.x, st.y, 1, 1.6); await d.say(st.line[0], st.line[1]); }
+  await d.camera(ship.x, ship.y, 1, 1.2);
+  d.cinema(false);
 }
 /** Wait until `from` has beamed crew across to `to` (the player pressed C, then clicked her). */
 const beamed = (d: Director, from: Unit, to: Unit) => d.until(() => d.w.fx.transfers.some(t => t.from === from.id && t.to === to.id));
@@ -121,10 +125,9 @@ const a1: MissionDef = {
     const range = { x: TC.x, y: TC.y, r: 220, side: 0 as const };
     w.peeks.push(range); w.computeVis(true);   // range control feeds the targets to your sensors
     d.objective('tgt', 'Destroy the five target buoys'); d.count('tgt', '0/5');
-    for (const t of targets) d.mark({ id: 't' + t.id, kind: 'unit', x: 0, y: 0, r: 0, unit: t.id, col: 0xe8636a });
     await d.say('okafor', 'Targets are up. Five of them, painted orange so even you can\'t miss.');
     d.prompt('With the Kestrel selected, <b>right-click</b> a target to fire on it. Shields (blue) go down first, then the hull (orange).');
-    d.every(() => { const n = targets.filter(t => !w.get(t.id)).length; d.count('tgt', `${n}/5`); for (const t of targets) if (!w.get(t.id)) d.unmark('t' + t.id); });
+    d.every(() => { const n = targets.filter(t => !w.get(t.id)).length; d.count('tgt', `${n}/5`); });
     await d.until(() => gone(d, targets.map(t => t.id)));
     w.peeks = w.peeks.filter(p => p !== range); w.computeVis(true);
     d.complete('tgt'); d.prompt(null);
@@ -134,6 +137,9 @@ const a1: MissionDef = {
     d.objective('trial', `Engines time trial: fly between the gates in under ${PAR} seconds`, true);
     d.mark({ id: 'gA', kind: 'beacon', x: A.x, y: A.y, r: 50, col: 0xffcc66, label: 'GATE A' });
     d.mark({ id: 'gB', kind: 'beacon', x: B.x, y: B.y, r: 50, col: 0xffcc66, label: 'GATE B' });
+    { const k = K(); if (k) await showWay(d, 'ENGINES TIME TRIAL', k, [
+      { x: A.x, y: A.y, line: ['okafor', 'Gate A, down here by the Earth. That\'s your start line.'] },
+      { x: B.x, y: B.y, line: ['okafor', 'Gate B, out past the far buoys. Fly A to B against the clock.'] }]); }
     d.prompt('<b>Right-click</b> Gate A.');
     await d.until(() => d.near(K(), A.x, A.y, 60));
     const run = async (from: { x: number; y: number }, to: { x: number; y: number }, name: string) => {
@@ -210,9 +216,9 @@ const a1: MissionDef = {
     await d.until(() => gone(d, drones2.map(u => u.id)));
     d.unmark('relay');
     // 8. wingmates and control groups
-    const wing = [d.spawn('c_trainer', 0, 990, 700, 0, 'UESC Merlin'), d.spawn('c_trainer', 0, 990, 820, 0, 'UESC Hobby')];
+    const wing = [d.spawn('c_trainer', 0, 990, 700, 0, 'UESC Merlin'), d.spawn('c_trainer', 0, 990, 820, 0, 'UESC Goshawk')];
     for (const u of wing) u.order = { t: 'move', x: 1820, y: 900 + (u === wing[0] ? -50 : 50) };
-    await d.say('reyes', 'Merlin and Hobby, forming up on your wing, Calder. Try to keep up.');
+    await d.say('reyes', 'Merlin and Goshawk, forming up on your wing, Calder. Try to keep up.');
     d.objective('group', 'Put your three trainers in control group 1');
     d.prompt('Select all three trainers (drag a box round them, or press <kbd>Q</kbd>). Then press <kbd>Shift</kbd>+<kbd>1</kbd> to save them as group 1.', '[data-grp="1"]');
     await d.until(() => d.s.groupUnits(1).filter(u => u.def.role === 'warship').length >= Math.min(3, warships(d).length));
@@ -253,7 +259,7 @@ const a2: MissionDef = {
   rules: '1 star: finish. 2 stars: no drone reaches the satellite. 3 stars: that, and the Quill home within 4 minutes of boarding her.',
   players: a1.players,
   brief: {
-    bg: 'bridge', loc: 'FLEET ACADEMY · BRIEFING ROOM · 2239', left: 'cadet', right: 'okafor', lines: [
+    bg: 'classroom', loc: 'FLEET ACADEMY · BRIEFING ROOM · 2239', left: 'cadet', right: 'okafor', lines: [
       { who: 'okafor', text: 'A captain flies anything we give her. Today you get a minelayer, then a science ship.' },
       { who: 'cadet', text: 'Both at once?' },
       { who: 'okafor', text: 'One after the other. You beam across when I tell you. Go.' },
@@ -289,14 +295,14 @@ const a2: MissionDef = {
     d.prompt('Select the <b>Kestrel</b>, press <kbd>C</kbd> (or <b>Beam crew</b> on the ship card), then click the <b>Bastion</b>. Your crew beam across with you.', '[data-k="trBtn"]');
     await beamed(d, kest, bast);
     d.unmark('b');
-    await boardShip(d, kest, bast, 'UESC BASTION · TRANSPORTER ROOM', 'Calder aboard the Bastion. Mines racked and ready.');
+    await boardShip(d, kest, bast);
     d.complete('board1');
     // 2. lay a minefield round the satellite
     const spots = [[-110, 0], [110, 0], [0, -110], [0, 110]].map(([dx, dy], i) => ({ i, x: SAT.x + dx, y: SAT.y + dy, done: false }));
     d.objective('mines', 'Lay a mine on each of the four marks round Comsat Tellus-4'); d.count('mines', '0/4');
     for (const p of spots) d.mark({ id: 'mk' + p.i, kind: 'beacon', x: p.x, y: p.y, r: 22, col: 0xff9e5e, label: 'MINE' });
-    await d.say('okafor', 'That old comsat is the bait. Mine all four approaches.');
-    d.prompt('Fly the Bastion onto each orange mark and press <kbd>M</kbd> (or <b>Mine</b>) to lay a mine there.', '[data-k="mineBtn"]');
+    await showWay(d, 'ORDERS · UESC BASTION', bast, [{ x: SAT.x, y: SAT.y, line: ['okafor', 'That old comsat is the bait: Comsat Tellus-4, right there. Mine all four approaches.'] }]);
+    d.prompt('Fly the Bastion onto each orange mark and press <kbd>M</kbd> (or <b>Mine</b>) to lay a mine there. Dropped one in the wrong place? Fly up to it and press <kbd>G</kbd> (<b>Recover</b>) to take it back aboard.', '[data-k="mineBtn"]');
     d.every(() => {
       for (const p of spots) if (!p.done && w.units.some(u => !u.dead && u.side === 0 && u.def.role === 'mine' && Math.hypot(u.x - p.x, u.y - p.y) < 45)) { p.done = true; d.unmark('mk' + p.i); }
       d.count('mines', `${spots.filter(p => p.done).length}/4`);
@@ -325,7 +331,7 @@ const a2: MissionDef = {
     d.prompt('Select the <b>Bastion</b>, press <kbd>C</kbd>, then click the <b>Quill</b>.', '[data-k="trBtn"]');
     await beamed(d, bast, quill);
     d.unmark('q');
-    await boardShip(d, bast, quill, 'UESC QUILL · TRANSPORTER ROOM', 'Calder aboard the Quill. Four sensor buoys, and the Moon to look at.');
+    await boardShip(d, bast, quill);
     d.complete('board2');
     const boardT = w.time;
     // 5. probes and a scan
@@ -335,7 +341,9 @@ const a2: MissionDef = {
     d.objective('scan', `Scan ${L.name}`); d.count('scan', '0%');
     for (const p of probes) d.mark({ id: 'p' + p.i, kind: 'beacon', x: p.x, y: p.y, r: 28, col: 0x9db6ff, label: 'PROBE POINT' });
     d.mark({ id: 'moon', kind: 'scan', x: L.x, y: L.y, r: L.r + 70, col: 0x8ce0ff, label: `SCAN ${L.name.toUpperCase()}`, prog: 0 });
-    await d.say('okafor', 'Probe points round the far side of the Moon. A buoy on each, then sit in the scan ring.');
+    await showWay(d, 'ORDERS · UESC QUILL', quill, [
+      { x: 2460, y: 400, line: ['okafor', 'Probe points round the far side of the Moon. A buoy on each.'] },
+      { x: L.x, y: L.y, line: ['okafor', 'Then sit inside the scan ring and let her look.'] }]);
     d.prompt('Stop on each blue <b>probe point</b> and press <kbd>B</kbd> (or <b>Buoy</b>). Each buoy keeps its patch of space live on your map. Then hold the Quill inside the <b>scan ring</b>.', '[data-k="buoyBtn"]');
     let scan = 0;
     d.every(dt => {
@@ -379,8 +387,8 @@ const a3: MissionDef = {
   ],
   brief: {
     bg: 'bridge', loc: 'FLEET ACADEMY · SIMULATOR BAY · 2239', left: 'cadet', right: 'reyes', lines: [
-      { who: 'reyes', text: 'The command sim. They say it\'s never lost a fight.' },
-      { who: 'cadet', text: 'Then I\'ll be the first to win one.' },
+      { who: 'reyes', text: 'The command sim. This has ended many a fine Cadet\'s career.' },
+      { who: 'cadet', text: 'I\'m up for the test.' },
       { who: 'okafor', text: 'Pods, cadets. Today you run a whole starbase. Try not to bankrupt the fleet.' },
     ],
   },
@@ -408,6 +416,8 @@ const a3: MissionDef = {
       for (const u of w.units) if (!u.dead && u.side === 0 && u.def.cargo) fre.add(u.id);
       for (const id of [...fre]) if (!w.get(id)) { fre.delete(id); freLost++; }
     });
+    // the sim builds fast as well as researching fast (AP-14: the colony ship took too long)
+    d.every(dt => { const q = p.queue.find(x => x.prog > 0 && x.prog < 1); if (q) q.prog = Math.min(1, q.prog + dt * 2 / DEFS[q.key].build); });
     await d.wait(0.4);
     await d.say('okafor', 'Welcome to the command sim. Nothing in here is real, except the lessons.');
     // 1. the starbase
@@ -416,7 +426,7 @@ const a3: MissionDef = {
     d.prompt('Click your <b>starbase</b>. It builds ships, and repairs and rearms ships close by.');
     await d.until(() => d.s.selected.has(base.id));
     d.unmark('hl');
-    d.prompt('Open the <b>Ships</b> tab and click <b>Freighter</b> to build one.', '.tile[data-key="c_freighter"]');
+    d.prompt('Click <b>Build</b> on its card (or press <kbd>N</kbd>), then click <b>Freighter</b> to build one.', '.tile[data-key="c_freighter"]');
     await d.until(() => p.queue.length > 0 || fre.size > 0);
     d.prompt('The bar at the top is your stock: <b>Alloy</b> builds hulls, <b>Lumen</b> powers big ships and research, <b>Crew</b> mans them.', '#rAlloy');
     await d.until(() => fre.size > 0);
@@ -425,7 +435,7 @@ const a3: MissionDef = {
     d.mark({ id: 'ore', kind: 'ring', x: 560, y: 330, r: 70, col: 0xf5c77e, label: 'ORE · ALLOY' });
     d.mark({ id: 'lum', kind: 'ring', x: 820, y: 580, r: 60, col: 0x8ce0ff, label: 'LUMEN CRYSTALS' });
     for (const id of fre) { const u = w.get(id); if (u) { u.mineKind = 'alloy'; u.order = { t: 'mine' }; } }
-    await d.say('okafor', 'Freighters fly themselves: out to the ore, back to the starbase, round and round. They use no Command.');
+    await d.say('okafor', 'Freighters fly themselves: out to the ore, back to the starbase, round and round. They don\'t cost you any Command points.');
     d.objective('mine', 'Bring in your first load of ore');
     const mined0 = p.stats.mined;
     await d.until(() => p.stats.mined > mined0);
@@ -438,12 +448,12 @@ const a3: MissionDef = {
     // 3. warships and Command
     d.objective('ships', 'Build two Blade interceptors');
     const blades = () => w.units.filter(u => !u.dead && u.side === 0 && u.def.key === 'c_escort').length;
-    d.prompt('Select the starbase and build two <b>Interceptors</b>. Every warship uses <b>Command</b>, your fleet size limit.', '#rCmd');
+    d.prompt('Select the starbase and build two <b>Interceptors</b>. Every warship uses a different amount of <b>Command points</b>, which limits your fleet size.', '#rCmd');
     await d.until(() => blades() >= 2);
     d.complete('ships');
     // 4. research
     d.objective('res', 'Research Shield harmonics');
-    d.prompt('Open the <b>Research</b> tab and start <b>Shield harmonics</b>: +25% shields on every ship. (The sim runs research fast.)', '[data-tab="research"]');
+    d.prompt('In the build panel, open the <b>Research</b> tab and start <b>Shield harmonics</b>: +25% shields on every ship. (The sim runs research fast.)', '[data-tab="research"]');
     d.every(dt => { if (p.rq) p.rq.prog += dt * 3 / 35; });
     await d.until(() => p.research.has('shields'));
     d.complete('res');
@@ -475,9 +485,10 @@ const a3: MissionDef = {
     d.objective('settle', 'Bonus: settle Sim planet Theta with a colony ship', true);
     d.mark({ id: 'theta', kind: 'ring', x: w.planets[theta].x, y: w.planets[theta].y, r: w.planets[theta].r + 30, col: 0x7dff7a, label: 'SETTLE' });
     await d.say('okafor', 'Raid over. Bonus round, if you want it: a colony ship settles a free planet for extra income.');
-    d.prompt('Build a <b>Colony</b> ship, select it and right-click <b>Sim planet Theta</b>. Or wait, and the sim ends in a minute.', '.tile[data-key="c_colony"]');
-    const t0 = w.time;
-    await d.until(() => w.planets[theta].owner === 0 || (w.time - t0 > 60 && !w.units.some(u => !u.dead && u.side === 0 && u.order.t === 'colonize')));
+    d.prompt('Build a <b>Colony</b> ship, select it and right-click <b>Sim planet Theta</b>. Or if you have had enough for today, feel free to end the simulation.<br><button class="pill peach" id="endSim" style="margin-top:6px">End simulation</button>', '.tile[data-key="c_colony"]');
+    let quit = false;
+    d.every(() => { const b = document.getElementById('endSim'); if (b && !b.onclick) b.onclick = () => { quit = true; }; });
+    await d.until(() => w.planets[theta].owner === 0 || quit);
     const settled = w.planets[theta].owner === 0;
     if (settled) d.complete('settle'); else d.failObj('settle');
     d.unmark('theta'); d.prompt(null);
@@ -488,10 +499,10 @@ const a3: MissionDef = {
   },
   after: [
     { bg: 'orbit', loc: 'FLEET ACADEMY · PARADE DECK · HIGH EARTH ORBIT · 2239', left: 'cadet', right: 'hale', lines: [
-      { who: 'okafor', text: 'Graduating class of thirty-nine, attention!' },
+      { who: 'okafor', text: 'Graduating class of twenty two thirty-nine, attention!' },
       { who: 'hale', text: 'Cadets. Today you stop being students of the fleet, and become the fleet.' },
       { who: 'hale', text: 'The fleet is the shield of humanity. Every colony, every lane, every family on every world. Remember it, whatever comes.' },
-      { who: 'hale', text: 'Cadet Ash Calder. Top of the class. Your commission is signed, Commander. The Resolute will be ready for you in the new year.' },
+      { who: 'hale', text: 'Cadet Ash Calder. Top of the class. You\'ve earned your promotion to the rank of Commander. The UESC Resolute will be ready for your first command.' },
       { who: 'cadet', text: 'Thank you, Admiral. I won\'t let you down.' },
       { who: '', text: 'Months later, the UESC Resolute leaves Olympus Dock under her new commander.' },
     ] },

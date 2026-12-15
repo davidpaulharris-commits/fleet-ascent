@@ -155,6 +155,7 @@ export class Session {
   startPatrol(shape: PatrolShape) { if (this.ownSelected().length) this.setMode(('patrol-' + shape) as Mode); }
   layMines() { this.send({ c: 'mine', ids: this.ids() }); }
   deployTurrets() { this.send({ c: 'turret', ids: this.ids() }); }
+  recover() { this.send({ c: 'recover', ids: this.ids() }); }
   dropBuoys() { this.send({ c: 'buoy', ids: this.ids() }); }
   rearm() { this.send({ c: 'rearm', ids: this.ids() }); this.world.log('Heading to the nearest supply point to recharge and rearm.', 'note'); }
   setMode(m: Mode) { this.mode = this.mode === m ? 'none' : m; this.emit(); }

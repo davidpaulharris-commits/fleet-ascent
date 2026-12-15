@@ -330,7 +330,7 @@ const m202: MissionDef = {
     d.objective('science', 'Lantern: scan Relay 9 and sweep the barrier at 2 points', true); d.count('science', '0/3');
     d.objective('line', 'Never cross the stasis barrier', true);
     if (hauler) { hauler.mineKind = 'lumen'; hauler.order = { t: 'mine' }; }
-    d.prompt(`Deepwatch is yours: it builds ships now. Open <b>Ships</b> and queue a <b>Freighter</b> or two. Select a freighter and ${pick().toLowerCase()} <b>Lumen</b> to send it mining. Research <b>Deep-core mining</b> for bigger loads.`, '.tile[data-key="c_freighter"]');
+    d.prompt(`Deepwatch is yours: it builds ships now. Click <b>Build</b> (or press <kbd>N</kbd>) and queue a <b>Freighter</b> or two. Select a freighter and ${pick().toLowerCase()} <b>Lumen</b> to send it mining. Research <b>Deep-core mining</b> for bigger loads.`, '.tile[data-key="c_freighter"]');
     void d.wait(18).then(() => d.prompt(`While the freighters dig, the <b>UESC Lantern</b> has science work: fly her into the <b>scan rings</b> and hold still. Drop <b>sensor buoys</b> (<kbd>B</kbd>) on the blue survey points.`)).then(() => d.wait(14)).then(() => d.prompt(null)).catch(() => {});
     // survey points, just outside the barrier
     const pts = [{ x: 1960, y: 150 }, { x: 1720, y: 700 }, { x: 1960, y: 1250 }].map((q, i) => ({ ...q, i, done: false }));

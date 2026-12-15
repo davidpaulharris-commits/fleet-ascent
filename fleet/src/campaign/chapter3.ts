@@ -471,7 +471,7 @@ const m304: MissionDef = {
     await d.wait(0.5);
     d.objective('hold', 'Hold the vault against Hale\'s fleet');
     d.objective('fort', 'The fortress survives', true);
-    d.prompt('The <b>Fortress of the Watch</b> builds ships: open <b>Ships</b> and queue <b>raiders</b> and <b>warbirds</b>. Your haulers are already mining. The humans come from the <b>west</b>.', '.tile[data-key="k_warbird"]');
+    d.prompt('The <b>Fortress of the Watch</b> builds ships: click <b>Build</b> (or press <kbd>N</kbd>) and queue <b>raiders</b> and <b>warbirds</b>. Your haulers are already mining. The humans come from the <b>west</b>.', '.tile[data-key="k_warbird"]');
     void d.wait(18).then(() => d.prompt('<b>War Cry</b> (<kbd>T</kbd>): every Kharr gun burns hotter for a few seconds. Save it for the big push.')).then(() => d.wait(12)).then(() => d.prompt(null)).catch(() => {});
     const wave = async (list: [string, number, number, string?][], cap: string, line: [string, string][]) => {
       for (const [k, x, y, n] of list) { const u = d.spawn(k, 1, x, y, 0, n, true); u.stance = 'aggressive'; u.order = { t: 'amove', x: VAULT.x - VBAR - 40, y: VAULT.y + (y - 900) * 0.4 }; }

@@ -29,7 +29,7 @@ export type Command =
   | { c: 'power'; ids: number[]; mode: PowerMode }
   | { c: 'stance'; ids: number[]; stance: Stance }
   | { c: 'auto'; ids: number[]; on: boolean }
-  | { c: 'repair' | 'buoy' | 'mine' | 'turret' | 'rearm' | 'stop'; ids: number[] }
+  | { c: 'repair' | 'buoy' | 'mine' | 'turret' | 'rearm' | 'stop' | 'recover'; ids: number[] }
   | { c: 'haul'; ids: number[]; kind: 'alloy' | 'lumen' };
 
 export class Unit {
@@ -361,6 +361,24 @@ export class World {
     }
   }
   activeOf(side: Side, role: string) { return this.units.filter(u => !u.dead && u.side === side && u.def.role === role && u.parent < 0).length; }
+  /** AP-11: a minelayer takes its nearest mine or laser buoy back aboard, to lay it again somewhere better. */
+  recover(u: Unit) {
+    const R = 90;
+    let best: Unit | null = null, bd = R;
+    for (const m of this.units) {
+      if (m.dead || m.side !== u.side || (m.def.key !== 'c_mine' && m.def.key !== 'c_laserbuoy')) continue;
+      if (m.def.key === 'c_mine' && (!u.def.mines || u.mines >= u.def.mines)) continue;
+      if (m.def.key === 'c_laserbuoy' && (!u.def.turrets || u.turrets >= u.def.turrets)) continue;
+      const d = dist(u.x, u.y, m.x, m.y); if (d < bd) { bd = d; best = m; }
+    }
+    if (!best) { this.tell(u.side, `Nothing of ${u.name}'s close enough to take back aboard. Fly right up to a mine or laser buoy first.`, 'note'); return false; }
+    best.dead = true;   // quietly: no explosion
+    if (best.def.key === 'c_mine') u.mines++; else u.turrets++;
+    this.fx.transfers.push({ from: best.id, to: u.id, t: this.time, side: u.side });
+    this.fx.floaters.push({ x: best.x, y: best.y - 10, t: this.time, text: 'RECOVERED', color: '#9dffb0' });
+    this.tell(u.side, `${best.def.key === 'c_mine' ? 'Mine' : 'Laser buoy'} recovered. ${u.name} has ${u.mines} mines and ${u.turrets} laser buoys aboard.`, 'note');
+    return true;
+  }
   layMine(u: Unit) {
     if (u.mines <= 0) { this.tell(u.side, `${u.name} is out of mines. Restock at a starbase or a held trading post.`, 'note'); return false; }
     if (this.activeOf(u.side, 'mine') >= SPECIALS.mine.maxActive) { this.tell(u.side, `Minefield limit reached (${SPECIALS.mine.maxActive}).`, 'note'); return false; }
@@ -440,6 +458,7 @@ export class World {
       case 'repair': for (const u of own(cmd.ids)) if (u.def.special === 'repair') this.castRepair(u); break;
       case 'buoy': for (const u of own(cmd.ids)) if (u.def.buoys) this.dropBuoy(u); break;
       case 'mine': for (const u of own(cmd.ids)) if (u.def.mines) this.layMine(u); break;
+      case 'recover': for (const u of own(cmd.ids)) if (u.def.mines || u.def.turrets) this.recover(u); break;
       case 'turret': for (const u of own(cmd.ids)) if (u.def.turrets) this.deployTurret(u); break;
       case 'rearm': this.resupply(ids(cmd.ids)); break;
       case 'stop': for (const u of own(cmd.ids)) { if (u.def.role === 'station') continue; u.order = { t: 'idle' }; u.anchorX = u.x; u.anchorY = u.y; } break;
@@ -873,7 +892,7 @@ export class World {
 
   private think(u: Unit, dt: number) {
     if (u.def.role === 'buoy') return;
-    if (u.def.role === 'mine') { this.mineThink2(u); return; }
+    if (u.def.role === 'mine') { this.mineThink2(u, dt); return; }
     if (u.def.role === 'turret') {
       for (let i = 0; i < u.wcd.length; i++) if (u.wcd[i] > 0) u.wcd[i] -= dt;
       if (this.time - u.lastHit > 4 && u.shield < u.def.shield) u.shield = Math.min(u.def.shield, u.shield + u.def.shield * 0.05 * dt);
@@ -1085,8 +1104,15 @@ export class World {
     }
   }
 
-  private mineThink2(m: Unit) {
+  private mineThink2(m: Unit, dt: number) {
     if (this.time < m.armAt) return;
+    // AP-10: magnetic. An armed mine drifts towards the nearest enemy ship close by.
+    let pull: Unit | null = null, pd = SPECIALS.mine.pull;
+    for (const e of this.units) {
+      if (e.dead || !e.ship || !this.hostile(m.side, e.side)) continue;
+      const d = dist(m.x, m.y, e.x, e.y); if (d < pd) { pd = d; pull = e; }
+    }
+    if (pull && pd > 1) { const s = Math.min(pd, SPECIALS.mine.drift * dt); m.x += (pull.x - m.x) / pd * s; m.y += (pull.y - m.y) / pd * s; }
     let hit = false;
     for (const e of this.units) {
       if (e.dead || !this.hostile(m.side, e.side) || e.def.role === 'station' || e.def.role === 'mine' || e.def.role === 'buoy' || e.def.role === 'turret') continue;

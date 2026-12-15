@@ -413,6 +413,7 @@ export class BattleScene extends Phaser.Scene {
       case 'Period': s.setSpeed(s.speed === 1 ? 2 : 4); break;
       case 'KeyM': s.layMines(); break;
       case 'KeyK': s.deployTurrets(); break;
+      case 'KeyG': s.recover(); break;
       case 'KeyA': if (s.ownSelected().length) s.setMode('amove'); break;
       case 'KeyS': s.stop(); break;
       case 'KeyF': s.toggleHoldFire(); break;

@@ -222,6 +222,10 @@ export class Hud {
       }
       if (this.s && !this.ended && !$('.screen.show')) {
         if (e.code === 'KeyJ' || (e.code === 'Escape' && this.menuOpen)) { e.preventDefault(); this.toggleGameMenu(); }
+        else if (!this.menuOpen && !(e.target instanceof HTMLInputElement)) {
+          if (e.code === 'KeyN' && !e.repeat) this.toggleBuild();
+          else if (e.code === 'Escape' && this.buildOpen && this.s.mode === 'none' && !this.s.selected.size) this.toggleBuild(false);
+        }
       }
     });
     $('#mmCampaign').onclick = () => { audio.unlock(); this.onCampaign(); };
@@ -568,6 +572,7 @@ export class Hud {
   attach(s: Session) {
     this.s = s;
     this.selKey = ''; this.resSig = ''; this.ended = false; this.menuOpen = false; this.openSecs.clear();
+    this.buildOpen = false; document.body.classList.remove('buildopen');
     const w = s.world, me = w.players[this.me];
     this.buildColourRe(w);
     $('#log').innerHTML = '';
@@ -602,6 +607,9 @@ export class Hud {
     // side
     $$('[data-tab]').forEach(b => b.onclick = () => { this.tab = b.dataset.tab as 'ships' | 'research'; this.buildTiles(); });
     $('#super').onclick = () => this.fireSuper();
+    $('#tBuild').onclick = () => this.toggleBuild();
+    $('#bpClose').onclick = () => this.toggleBuild(false);
+    $('#feedLog').innerHTML = '';
     $$('[data-grp]').forEach(b => {
       const n = +b.dataset.grp!;
       let lp = 0, fired = false;
@@ -701,8 +709,25 @@ export class Hud {
     }).join('') : '<li class="empty">Nothing logged yet.</li>';
   }
 
+  /** Layout B (Dave 2026-12-15): the build panel pops up above the ship card, bottom left (Build button, the starbase card, or N). */
+  buildOpen = false;
+  toggleBuild(on = !this.buildOpen) {
+    const s = this.s; if (!s) return;
+    if (on && (!s.world.starbase(this.me) || document.body.classList.contains('noeco'))) on = false;
+    this.buildOpen = on; this.selKey = '';
+    document.body.classList.toggle('buildopen', on);
+    if (on) { audio.play('click', 0.4); this.buildTiles(); }
+  }
+  /** A line in the side pane's comms log, newest at the top. */
+  feed(text: string, kind: string) {
+    const ol = document.getElementById('feedLog'); if (!ol) return;
+    const li = document.createElement('li'); li.className = 'k-' + kind; li.innerHTML = this.colourise(text);
+    ol.prepend(li);
+    while (ol.children.length > 40) ol.lastChild!.remove();
+  }
   addLog(text: string, kind: string) {
-    if (kind === 'comms') return;   // comms lines are kept in the captain's log only (the comms box already showed them)
+    if (kind !== 'comms' && kind !== 'note') this.feed(text, kind);
+    if (kind === 'comms') return;   // comms lines go to the side feed from the mission UI once read, and to the captain's log
     const box = $('#log');
     const d = document.createElement('div');
     d.className = kind; d.innerHTML = this.colourise(text);
@@ -853,6 +878,9 @@ export class Hud {
       b.textContent = c ? `${n}·${c}` : `${n}`;
       b.classList.toggle('ghost', !c);
     });
+    const base = !!w.starbase(this.me);
+    document.body.classList.toggle('hasbase', base);
+    if (!base && this.buildOpen) this.toggleBuild(false);
     const sn = $('#super') as HTMLButtonElement;
     document.body.classList.toggle('superok', !!w.starbase(this.me) && !!sp.superweapon && !w.noSuper);   // campaign: shown only where it can fire
     const ready = w.superReady(this.me);
@@ -893,6 +921,7 @@ export class Hud {
         if (u.def.special === 'repair') acts.push(act('repair', 'Repairs', 'tan', 'spBtn', 'Emergency Repairs: patch the hull'), act('auto', 'Auto', 'ghost', 'autoBtn', 'Fires on its own when switched on'));
         if (u.def.mines) acts.push(act('mine', 'Mine', 'peach', 'mineBtn', 'Lay a magnetic proximity mine (M)'));
         if (u.def.turrets) acts.push(act('turret', 'Laser buoy', 'blue', 'turBtn', 'Deploy a laser buoy turret (K)'));
+        if (u.def.mines || u.def.turrets) acts.push(act('recover', 'Recover', 'ghost', 'recBtn', 'Take the nearest of your mines or laser buoys back aboard, to lay it again (G)'));
         if (u.def.buoys) acts.push(act('buoy', 'Buoy', 'blue', 'buoyBtn', 'Drop a sensor buoy (B)'));
         if (u.def.cargo) acts.push(`<button class="pill tan" data-mine="alloy">Alloy</button><button class="pill blue" data-mine="lumen">Lumen</button>`);
         acts.push(act('transfer', 'Beam crew', 'lilac', 'trBtn', `Beam ${SPECIALS.transfer.crew} crew to one of our ships, or board a derelict (C)`));
@@ -903,6 +932,7 @@ export class Hud {
         else if (u.def.cargo) note = '<span data-k="cargo"></span>';
         else if (u.def.heal) note = 'Restores crew and patches hulls of ships close by.';
       } else if (own && u.def.key.endsWith('starbase')) {
+        if (!document.body.classList.contains('noeco')) acts.push(act('build', this.buildOpen ? 'Build ▼' : 'Build ▲  (N)', 'tan', 'bdBtn', 'Build ships and research (N)'));
         acts.push(act('rally', 'Set rally point', 'peach', '', 'Then right-click the map. New warships gather there; set it on an enemy to attack-move'));
         if (w.players[this.me].rally) acts.push(act('clearRally', 'Clear rally', 'ghost'));
         note = 'Right-click to set the rally point. Launches laser buoys when attacked.';
@@ -944,6 +974,8 @@ export class Hud {
       box.innerHTML = `<div class="card multi"><div class="hd"><span class="id"><span class="nm">${us.length} ships</span></span></div><div class="chips">${chips}</div>
         <div class="acts">${acts.join('')}${moreBtn}</div>${this.moreOpen ? `<div class="morebox">${power(pm)}${orders(sm)}</div>` : ''}</div>`;
     }
+    const hd = box.querySelector<HTMLElement>('.hd'), one = us.length === 1 ? us[0] : null;
+    if (hd && one && one.side === this.me && one.def.key.endsWith('starbase')) { hd.style.cursor = 'pointer'; hd.title = 'Build ships and research (N)'; hd.onclick = () => { this.toggleBuild(); this.selKey = ''; this.refresh(); }; }
     box.querySelectorAll<HTMLButtonElement>('[data-stance]').forEach(b => b.onclick = () => { s.setStance(b.dataset.stance as Stance); this.selKey = ''; this.refresh(); });
     box.querySelectorAll<HTMLButtonElement>('[data-patrol]').forEach(b => b.onclick = () => s.startPatrol(b.dataset.patrol as PatrolShape));
     box.querySelectorAll<HTMLButtonElement>('[data-pow]').forEach(b => b.onclick = () => { s.setPower(b.dataset.pow as PowerMode); this.selKey = ''; this.refresh(); });
@@ -952,10 +984,12 @@ export class Hud {
     box.querySelectorAll<HTMLButtonElement>('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act;
       if (a === 'more') { this.moreOpen = !this.moreOpen; this.refresh(); return; }
+      if (a === 'build') { this.toggleBuild(); this.selKey = ''; this.refresh(); return; }
       if (a === 'stasis') s.setMode('stasis');
       if (a === 'repair') s.repair();
       if (a === 'amove') s.setMode('amove');
       if (a === 'stop') s.stop();
+      if (a === 'recover') s.recover();
       if (a === 'hold') { s.toggleHoldFire(); this.selKey = ''; setTimeout(() => this.refresh(), 50); }
       if (a === 'rearm') s.rearm();
       if (a === 'buoy') s.dropBuoys();
@@ -1128,18 +1162,23 @@ const TEMPLATE = `
       <button class="pill blue" id="tZin" aria-label="Zoom in">+</button>
       <button class="pill blue" id="tZout" aria-label="Zoom out">-</button>
       <button class="pill ghost" id="tHome" title="Centre on starbase (H)">Base</button>
+      <button class="pill tan" id="tBuild" title="Build ships and research (N)">Build</button>
+    </div>
+    <div id="buildPop" aria-label="Starbase: build and research">
+      <div class="bph"><span>STARBASE</span><button class="pill ghost" id="bpClose" title="Close (N or Esc)">N · Close</button></div>
+      <div class="tabs"><button class="pill" data-tab="ships">Ships</button><button class="pill" data-tab="research">Research</button></div>
+      <div id="tiles"></div>
+      <div class="meter"><span style="color:var(--dim)">Command</span><span class="bar"><b id="cmdBar"></b></span><span id="cmdTxt"></span></div>
     </div>
     <div id="pausebox"><span class="big">Paused</span><span class="sm">Orders and builds still work</span><button class="pill peach" id="resume">Resume</button></div>
     <div id="sel"></div>
   </div>
   <aside id="side">
     <canvas id="mini" width="266" height="171"></canvas>
-    <div class="tabs"><button class="pill" data-tab="ships">Ships</button><button class="pill" data-tab="research">Research</button></div>
     <div class="groups" title="Control groups: Shift+number (or right-click a button) assigns the selected ships; number (or click) calls them up; press twice to jump the camera">${[1, 2, 3, 4, 5].map(n => `<button class="pill ghost" data-grp="${n}">${n}</button>`).join('')}</div>
-    <div id="tiles"></div>
+    <div id="feed"><div id="feedSlot"></div><div class="fh">COMMS<span>newest first</span></div><ol id="feedLog"></ol></div>
     <div class="sidefoot">
       <button class="pill blue" id="super">Superweapon</button>
-      <div class="meter"><span style="color:var(--dim)">Command</span><span class="bar"><b id="cmdBar"></b></span><span id="cmdTxt"></span></div>
     </div>
   </aside>
 </div>
@@ -1317,7 +1356,7 @@ const TEMPLATE = `
     <div class="help">
       <div><h4>Economy</h4><ul><li>Freighters mine Alloy (asteroids) and Lumen (crystal moons) on their own</li><li>Settle neutral planets with a colony ship for extra income</li><li>Seize a Belt Trade Alliance station: select warships, then right-click the station. Ships flying past never take it by accident</li><li>Command limits fleet size: you start with 30; each Officer academy rank adds 15 (5 ranks, up to 105). Freighters use no Command</li><li>Research unlocks the rest of your species' fleet</li><li>Select your starbase and right-click the map to set a rally point for new ships</li><li>Freighters run for cover under your station guns when enemy warships come close</li><li>Lost your fleet? Emergency footing kicks in: more Alloy, and free light ships from the yard until you rebuild</li></ul></div>
       <div><h4>Combat</h4><ul><li>Shields soak damage first, then hull and crew. Martian railguns punch partly through shields</li><li>Low crew means slower guns. A ship with no crew is a derelict and drifts</li><li>Beam crew (C): send 20 crew to one of our ships, rescue our derelicts, or board an enemy derelict once its shields are down</li><li>Blue ion storms knock shields out</li><li>Beams use energy and torpedoes run out: rearm at your starbase, a held station or a carrier (R)</li><li>Starbases recover slowly and launch laser buoys when attacked: a determined siege wins</li><li>A destroyed ship's warp core blasts out a shockwave that hurts every ship nearby</li></ul></div>
-      <div><h4>Command</h4><ul><li>Groups: Shift+number assigns, number recalls (buttons 1–5 under the tabs)</li><li>Stance and Power are under More on the ship card</li><li>Patrol: circle, square or figure 8 around a point</li><li>The insignia (top left) or J opens the menu and captain's log</li></ul></div>
+      <div><h4>Command</h4><ul><li>Groups: Shift+number assigns, number recalls (buttons 1–5 under the minimap)</li><li>Build: N, the Build button or the starbase card opens the build panel (Ships and Research)</li><li>Stance and Power are under More on the ship card</li><li>Patrol: circle, square or figure 8 around a point</li><li>The insignia (top left) or J opens the menu and captain's log</li></ul></div>
       <div><h4>Online</h4><ul><li>Main menu → Online: one player hosts and picks the map; empty seats can be friends or bots</li><li>Friends join with the 4-letter room code, the invite link or the QR code, then pick their species and colour</li><li>The host's device runs the battle, so the host should keep the game open on screen</li><li>Online battles can't be paused or sped up. If a player drops out, a bot takes over their fleet</li></ul></div>
       <div><h4>Specials</h4><ul><li>Ship specials fire on their own; switch Auto off on the ship card to fire them yourself</li><li>Superweapon (T): UESC Temporal Snare, Kharr War Cry, Mars Rail Barrage</li><li>The Kharr hit harder as they're damaged. Finish them!</li></ul></div>
       <div><h4>Laptop</h4><ul><li>Click or drag a box to select ships; right-click to move, attack, seize or settle</li><li>Space pauses · , and . change speed</li><li>A attack-move · S stop · Q all warships · T superweapon · L Stasis · C beam crew · R rearm · B buoy · M mine · K laser buoy · H home</li></ul></div>

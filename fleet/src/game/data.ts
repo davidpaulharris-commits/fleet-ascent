@@ -187,13 +187,13 @@ export const DEFS: Record<string, UnitDef> = {
     blurb: 'A Hauler-class freighter loaded with Lumen for Earth.' },
   // Fleet Academy (v0.18): the cadet trainer and the orange training targets
   c_trainer: { key: 'c_trainer', species: 'uesc', name: 'Kestrel-class trainer', short: 'Trainer', role: 'warship', sprite: 'c_escort', icon: 'icon_escort', cost: FREE, cmd: 0, build: 0,
-    hull: 220, shield: 140, crew: 60, speed: 78, turn: 3.2, radius: 9, sensor: 220, weapons: [W('beam', 8, 1.0, 120, 3)], energy: 120, eRegen: 4, tint: '#e8f0ff',
+    hull: 220, shield: 140, crew: 60, speed: 78, turn: 3.2, radius: 9, sensor: 330, weapons: [W('beam', 8, 1.0, 120, 3)], energy: 120, eRegen: 4, tint: '#e8f0ff',
     blurb: 'A Fleet Academy trainer: a Blade hull with practice-rated guns and extra shielding.' },
   t_drone: { key: 't_drone', species: 'uesc', name: 'Training drone', short: 'Drone', role: 'warship', sprite: 'c_escort', icon: 'icon_escort', cost: FREE, cmd: 0, build: 0,
-    hull: 45, shield: 15, crew: 1, speed: 64, turn: 3, radius: 8, sensor: 170, weapons: [W('beam', 3, 1.3, 105, 2)], energy: 90, eRegen: 2, crewless: true, tint: '#ff9a3a',
+    hull: 30, shield: 5, crew: 1, speed: 64, turn: 3, radius: 8, sensor: 170, weapons: [W('beam', 3, 1.3, 105, 2)], energy: 90, eRegen: 2, crewless: true, tint: '#ff9a3a',
     blurb: 'An orange-striped Academy target drone. Practice-rated guns: they sting, they don\'t kill.' },
   t_target: { key: 't_target', species: 'uesc', name: 'Target buoy', short: 'Target', role: 'warship', sprite: 'c_buoy', icon: 'icon_buoy', cost: FREE, cmd: 0, build: 0,
-    hull: 60, shield: 20, crew: 1, speed: 0, turn: 0, radius: 7, sensor: 60, weapons: [], crewless: true, tint: '#ff9a3a',
+    hull: 24, shield: 6, crew: 1, speed: 0, turn: 0, radius: 7, sensor: 60, weapons: [], crewless: true, tint: '#ff9a3a',
     blurb: 'An Academy target buoy, painted orange.' },
   t_barge: { key: 't_barge', species: 'uesc', name: 'Hardened target barge', short: 'Barge', role: 'warship', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
     hull: 150, shield: 60, crew: 1, speed: 0, turn: 0, radius: 11, sensor: 60, weapons: [], crewless: true, tint: '#ff9a3a',
@@ -378,7 +378,7 @@ export const SPECIALS = {
   repair: { below: 0.45, amount: 0.3, dur: 6, cd: 40 },
   transfer: { range: 120, crew: 20, cd: 18, keep: 10 },
   buoy: { maxActive: 10 },
-  mine: { trigger: 22, blast: 38, dmg: 80, arm: 2, maxActive: 30 },
+  mine: { trigger: 22, blast: 38, dmg: 80, arm: 2, maxActive: 30, pull: 130, drift: 55 },
   turret: { maxActive: 8 },
   rail: { pierce: 0.3 },
 };
@@ -418,4 +418,4 @@ export const FLEE = { threat: 170, clear: 260, wait: 4 };
 export interface SetupPlayer { species: SpeciesId; colour: string; team: number; human: boolean; name?: string }
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string }
-export const VERSION = 'v0.18.1 beta';
+export const VERSION = 'v0.19.0 beta';

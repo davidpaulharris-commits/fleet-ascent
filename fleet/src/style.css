@@ -464,3 +464,31 @@ body.reduce-motion .bcfoot .tk, body.reduce-motion .blink { animation: none; }
 #opening.intro .press { animation: none; }
 #opening.intro .shint { visibility: hidden; }
 .bcpanel p.dim { font-size: 18px; color: var(--blue); }
+
+/* ---------- layout B (v0.19): the side pane is the mission's voice; building pops up above the ship card */
+#buildPop { position: absolute; left: 8px; bottom: 64px; width: 300px; max-height: calc(100% - 140px); display: none; flex-direction: column; gap: 7px; z-index: 4;
+  background: rgba(0, 0, 0, 0.95); border: 3px solid var(--gold); border-radius: 16px 16px 16px 6px; padding: 8px 10px; }
+body.buildopen #buildPop { display: flex; animation: pin 0.2s ease-out; }
+#buildPop #tiles { flex: 1 1 auto; min-height: 0; }
+.bph { display: flex; align-items: center; justify-content: space-between; color: var(--gold); font-size: 15px; letter-spacing: 2px; }
+.bph .pill { font-size: 14px; min-height: 24px; padding: 2px 10px 1px; letter-spacing: 0; }
+#tBuild { display: none; }
+body.hasbase:not(.noeco) #tBuild { display: block; }
+body.buildopen #tBuild { filter: brightness(1.25); }
+#feed { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+#feedSlot { display: flex; flex-direction: column; gap: 7px; flex: none; }
+#feed .fh { display: flex; justify-content: space-between; align-items: baseline; color: var(--lilac); font-size: 15px; letter-spacing: 2px; border-top: 2px solid #2a2038; padding-top: 6px; }
+#feed .fh span { color: var(--dim); font-size: 12px; letter-spacing: 0; }
+#feedLog { list-style: none; margin: 0; padding: 0 2px 0 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 1.1; scrollbar-width: thin; }
+#feedLog li { border-left: 3px solid #3a3150; padding-left: 7px; }
+#feedLog li:first-child { color: #fff; }
+#feedLog li.k-comms { border-color: var(--blue); }
+#feedLog li.k-alert { border-color: var(--peach); color: var(--gold); } #feedLog li.k-bad { border-color: var(--red); } #feedLog li.k-good { border-color: var(--green); }
+#feedLog li:not(:first-child) { opacity: 0.78; }
+#feedLog .who { color: var(--gold); }
+#feed .m-obj { position: static; width: auto; max-width: none; }
+#feed .m-prompt { position: static; max-width: none; margin: 0; text-align: left; border-radius: 12px; padding: 6px 10px 6px; }
+#feed .m-prompt .t { font-size: 18px; }
+#feed .m-comms { position: static; width: auto; transform: none; border-radius: 10px; border-left-width: 6px; padding: 6px 8px; gap: 8px; align-items: flex-start; }
+#feed .m-comms .cport { width: 56px; height: 56px; }
+#feed .m-comms .who { font-size: 14px; } #feed .m-comms .txt { font-size: 17px; min-height: 0; } #feed .m-comms .more { font-size: 12px; }
