@@ -495,7 +495,7 @@ export class BattleScene extends Phaser.Scene {
       ctx.restore();
       // dotted sensor perimeter: only the outer edge of the combined sensor bubble
       ctx.fillStyle = 'rgba(120, 220, 255, 0.6)';
-      for (const c of cs) {
+      if (w.vision === 'full') for (const c of cs) {
         const n = Math.ceil((Math.PI * 2 * c.r) / 3);
         for (let i = 0; i < n; i += 2) {
           const a = (i / n) * Math.PI * 2, px = c.x + Math.cos(a) * c.r, py = c.y + Math.sin(a) * c.r;
@@ -657,7 +657,7 @@ export class BattleScene extends Phaser.Scene {
       if (u.def.role === 'buoy') {
         spr.clearTint();
         if (Math.floor(t * 2 + u.id) % 2 === 0) { f.fillStyle(0x8ce0ff, 1); f.fillRect(Math.round(u.x) - 1, Math.round(u.y) - 9, 3, 1); f.fillRect(Math.round(u.x), Math.round(u.y) - 10, 1, 3); }
-        if (s.selected.has(u.id)) { f.lineStyle(1, 0x8ce0ff, 0.4); dashedCircle(f, u.x, u.y, u.def.sensor, 40, t * 0.2); }
+        if (s.selected.has(u.id) && w.vision === 'full') { f.lineStyle(1, 0x8ce0ff, 0.4); dashedCircle(f, u.x, u.y, u.def.sensor, 40, t * 0.2); }
         continue;
       }
       if (u.def.role === 'station' && spr instanceof Phaser.GameObjects.Sprite) {
