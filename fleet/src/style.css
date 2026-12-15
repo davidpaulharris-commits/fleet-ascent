@@ -542,3 +542,15 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 #sel .hd { max-width: none; }
 #sel .id { flex: 0 0 auto; }
 #sel .cls { overflow: visible; text-overflow: clip; }
+/* v0.21.4: the BUILD button is also a progress ring */
+#tBuild { overflow: visible; }
+#tBuild .t { border-radius: 16px 0 0 16px; }
+#tBuild.building { border-color: #2a4a2a; }
+#tBuild.building::before { content: ''; position: absolute; inset: -3px; border-radius: 20px 8px 8px 20px; padding: 3px; pointer-events: none;
+  background: conic-gradient(#5dff7a var(--bp, 0%), transparent 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+#tBuild .i { position: relative; }
+#tBuild .qn { position: absolute; top: 0; right: 2px; color: #5dff7a; font-size: 14px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#tBuild .rb { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; display: none; background: #241a30; border-radius: 0 0 6px 18px; overflow: hidden; }
+#tBuild.researching .rb { display: block; }
+#tBuild .rb b { display: block; height: 100%; width: 0; background: #c89bff; }

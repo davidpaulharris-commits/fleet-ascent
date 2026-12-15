@@ -886,6 +886,14 @@ export class Hud {
     const sb = w.starbase(this.me), base = !!sb;
     document.body.classList.toggle('hasbase', base);
     if (sb) { const img = $('#tBuildImg') as HTMLImageElement, src = ASSETS[sb.def.sprite] ?? ASSETS[sb.def.icon]; if (img.getAttribute('src') !== src) img.src = src; }
+    {   // the BUILD button doubles as a progress ring: green for the ship being built, purple along the bottom for research
+      const tb = $('#tBuild') as HTMLElement, cur = q.filter(x => x.prog < 1 - 1e-6).reduce((m, x) => Math.max(m, x.prog), 0);
+      tb.classList.toggle('building', q.length > 0);
+      tb.style.setProperty('--bp', `${Math.round(cur * 1000) / 10}%`);
+      (tb.querySelector('.qn') as HTMLElement).textContent = q.length > 1 ? `x${q.length}` : '';
+      tb.classList.toggle('researching', !!p.rq);
+      (tb.querySelector('.rb b') as HTMLElement).style.width = `${p.rq ? Math.round(p.rq.prog * 100) : 0}%`;
+    }
     const card = document.querySelector<HTMLElement>('#sel.show .card');
     ($('#tBuild') as HTMLElement).style.height = `${card ? card.offsetHeight : 52}px`;
     if (!base && this.buildOpen) this.toggleBuild(false);
@@ -1179,7 +1187,7 @@ const TEMPLATE = `
     </div>
     <div id="pausebox"><span class="big">Paused</span><span class="sm">Orders and builds still work</span><button class="pill peach" id="resume">Resume</button></div>
     <div id="sel"></div>
-    <button id="tBuild" title="Build ships and research (N)"><span class="t">BUILD</span><span class="i"><img id="tBuildImg" alt=""></span></button>
+    <button id="tBuild" title="Build ships and research (N)"><span class="t">BUILD</span><span class="i"><img id="tBuildImg" alt=""><span class="qn"></span></span><span class="rb"><b></b></span></button>
   </div>
   <aside id="side">
     <canvas id="mini" width="266" height="171"></canvas>

@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.21.3 beta)
+# Fleet Ascent: The Lumen Wars (v0.21.4 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.21.4: The BUILD button is a progress ring: its border fills clockwise in green for the ship being built and restarts for each one queued (x3 shows the queue); a purple bar along the bottom shows research.
 - v0.21.3: The BUILD button shows the starbase's own round sprite instead of the squashed icon.
 - v0.21.2: The ship bar shows the full class and current action (no more cut-off status text).
 - v0.21.1: In Fog only and Open map vision, the dotted sensor rings round ships are hidden.
