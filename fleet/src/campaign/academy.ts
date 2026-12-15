@@ -506,7 +506,6 @@ const a3: MissionDef = {
       { who: 'hale', text: 'The fleet is the shield of humanity. Every colony, every lane, every family on every world. Remember it, whatever comes.' },
       { who: 'hale', text: 'Cadet Ash Calder. Top of the class. You\'ve earned your promotion to the rank of Commander. The UESC Resolute will be ready for your first command.' },
       { who: 'cadet', text: 'Thank you, Admiral. I won\'t let you down.' },
-      { who: '', text: 'Months later, the UESC Resolute leaves Olympus Dock under her new commander.' },
     ] },
   ],
 };

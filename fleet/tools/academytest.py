@@ -34,6 +34,8 @@ CHEAT = {
     const r = w.units.find(u => !u.dead && u.name === 'UESC Resolute'), hl = w.units.find(u => !u.dead && u.name === 'Hearthlight');
     if (r) r.hull = r.def.hull;
     if (act('beacon')) at(r, 1800, 640);
+    const mg = w.units.find(u => !u.dead && u.name === 'Magpie');
+    if (act('board') && r && mg && r.order.t !== 'transfer') s.send({ c: 'issue', ids: [r.id], order: { t: 'transfer', id: mg.id } });   // the real Beam crew order
     kill(); for (const u of w.units.filter(u => !u.dead && u.side === 1)) { if (w.time > 3) { u.frozenUntil = w.time + 3; } }
     if (act('escort') && hl) { hl.hull = hl.def.hull; if (hl.side === 0) hl.order = { t: 'move', x: 330, y: 700 }; hl.x += (330 - hl.x) * 0.05; hl.y += (700 - hl.y) * 0.05; }
   """,

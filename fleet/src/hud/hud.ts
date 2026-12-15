@@ -742,6 +742,7 @@ export class Hud {
     $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     box.innerHTML = '';
     box.classList.toggle('research', this.tab === 'research');
+    const fly = $('#rsFly'); fly.innerHTML = ''; fly.classList.remove('show');   // research items fly out to the right, one row
     if (this.tab === 'ships') {
       for (const key of w.buildable(this.me)) {
         const d = DEFS[key];
@@ -782,12 +783,14 @@ export class Hud {
         h.setAttribute('aria-expanded', String(open));
         h.innerHTML = `<span class="ar">${open ? '▾' : '▸'}</span><span class="hn">${sec.name}</span><span class="hc">${done}/${sec.items.length}</span><span class="hb"><b style="width:${sec.items.length ? done / sec.items.length * 100 : 0}%"></b></span>`;
         h.onclick = () => {
-          if (open) this.openSecs.delete(sec.id);
-          else this.openSecs.add(sec.id);
+          const was = open; this.openSecs.clear();
+          if (!was) this.openSecs.add(sec.id);
           this.buildTiles();
         };
         box.appendChild(h);
         if (!open) continue;
+        fly.classList.add('show');
+        requestAnimationFrame(() => { fly.style.top = `${Math.max(0, h.offsetTop - box.scrollTop - 11)}px`; });
         for (const r of sec.items) {
           // academy ranks: show only the next rank (or the last one once all are done)
           const rank = r.key.match(/^academy(\d)$/);
@@ -800,7 +803,7 @@ export class Hud {
           b.className = 'tile rs' + (un ? ' un' : '') + (this.flashRs === r.key ? ' flash' : ''); b.dataset.rs = r.key;
           b.innerHTML = `${un ? `<img class="ri" src="${ASSETS[DEFS[un].icon]}" alt="">` : ''}<span class="nm">${r.name}</span><span class="cost">${r.alloy ? r.alloy + ' · ' : ''}<span class="l">${r.lumen}</span> · ${r.time}s</span><span class="bl">${r.blurb}</span><span class="prog" style="top:auto;bottom:4px"><b></b></span>`;
           b.onclick = () => { s.send({ c: 'research', key: r.key }); this.update(); };
-          box.appendChild(b);
+          fly.appendChild(b);
           if (this.flashRs === r.key) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
         }
       }
@@ -1167,6 +1170,7 @@ const TEMPLATE = `
       <div class="bph"><span>STARBASE</span><button class="pill ghost" id="bpClose" title="Close (N or Esc)">N · Close</button></div>
       <div class="tabs"><button class="pill" data-tab="ships">Ships</button><button class="pill" data-tab="research">Research</button></div>
       <div id="tiles"></div>
+      <div id="rsFly"></div>
       <div class="meter"><span style="color:var(--dim)">Command</span><span class="bar"><b id="cmdBar"></b></span><span id="cmdTxt"></span></div>
     </div>
     <div id="pausebox"><span class="big">Paused</span><span class="sm">Orders and builds still work</span><button class="pill peach" id="resume">Resume</button></div>

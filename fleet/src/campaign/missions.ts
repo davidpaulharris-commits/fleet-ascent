@@ -113,8 +113,8 @@ export const warships = (d: Director) => d.w.units.filter(u => !u.dead && u.side
 // ================================================================== 1.01 First Command
 const m101: MissionDef = {
   id: '1.01', chapter: 1, title: 'First Command', map: 'c101', place: 'ceres', music: 'requiem',
-  blurb: 'Raiders are hitting colony freighters on the Ceres run. Take the Resolute out and bring the colonists home.',
-  teaches: 'The Resolute\'s Stasis Lance, and escorting a colony ship (the basics are taught at the Fleet Academy)',
+  blurb: 'Raiders are hitting colony freighters on the Ceres run. Take the Resolute and two Blades out and bring the colonists home.',
+  teaches: 'Commanding a small fleet, the Stasis Lance, boarding a derelict, and escorting a colony ship',
   rules: '1 star: finish. 2 stars: the Hearthlight keeps over half its hull. 3 stars: that, and no ships lost.',
   players: [
     { species: 'uesc', colour: UESC, team: 0, human: true },
@@ -136,23 +136,25 @@ const m101: MissionDef = {
     const r = d.spawn('c_cruiser', 0, 2150, 640, Math.PI, 'UESC Resolute');
     r.autoSpecial = false;
     d.flags.resolute = r.id;
+    d.spawn('c_escort', 0, 2230, 540, Math.PI, 'UESC Sabre'); d.spawn('c_escort', 0, 2230, 740, Math.PI, 'UESC Arrow');
     const st = d.spawn('c_starbase', 2, 330, 700, 0, 'Ceres Waystation');
     d.flags.station = st.id;
-    d.s.requestCamera = { x: 2050, y: 640 };
+    d.s.requestCamera = { x: 2100, y: 640 };
   },
   async script(d) {
     const w = d.w, R = () => w.get(d.flags.resolute as number);
     d.hero(R()!, 'The Resolute');
     raiderBrains(d, 1, [{ x: 1300, y: 260 }, { x: 640, y: 300 }, { x: 2050, y: 230 }]);
     await d.wait(0.5);
-    // 1. move (the camera, zoom and minimap are taught at the Fleet Academy now)
-    d.objective('beacon', 'Reach the Ceres approach beacon');
+    // 1. launch with the Blades
+    await d.say('hale', 'The Blades Sabre and Arrow fly with you, Commander. Three ships. Bring them all home.');
+    d.objective('beacon', 'Take your fleet to the Ceres approach beacon');
     d.objective('noloss', 'Lose no ships', true);
-    d.mark({ id: 'beacon', kind: 'beacon', x: 1800, y: 640, r: 40, label: 'APPROACH BEACON' });
-    d.prompt(`Select the <b>Resolute</b> and ${order()} the beacon.`);
-    await d.until(() => d.near(R(), 1800, 640, 70));
+    d.mark({ id: 'beacon', kind: 'beacon', x: 1800, y: 640, r: 60, label: 'APPROACH BEACON' });
+    d.prompt(`Press <kbd>Q</kbd> to select your whole fleet, then ${order()} the beacon.`);
+    await d.until(() => d.near(R(), 1800, 640, 90));
     d.complete('beacon'); d.unmark('beacon'); d.prompt(null);
-    await d.say('calder', 'On station. Helm, hold here.');
+    await d.say('calder', 'On station. All ships, hold here.');
     // 2. distress call
     const hl = d.spawn('c_hearthlight', 2, 1350, 560, Math.PI, 'Hearthlight');
     hl.order = { t: 'idle' };
@@ -160,20 +162,24 @@ const m101: MissionDef = {
     d.hero(hl, 'The Hearthlight', 'The Hearthlight was destroyed with three hundred settlers aboard.');
     const rA = d.spawn('r_gunboat', 1, 1210, 470, 0), rB = d.spawn('r_gunboat', 1, 1250, 680, 0);
     for (const x of [rA, rB]) chase(d, x, () => w.get(hl.id));
-    w.explore(1350, 560, 230);
+    // the drifting raider the Hearthlight's own guns crippled
+    const mg = d.spawn('r_gunboat', 1, 1480, 860, 2.4, 'Magpie');
+    mg.crew = 0; mg.shield = 0; mg.hull = mg.def.hull * 0.4; mg.immortal = true; mg.stance = 'holdfire'; mg.order = { t: 'idle' };
+    d.flags.magpie = mg.id;
+    w.explore(1350, 600, 260);
     await d.say('hearthlight', "Mayday, mayday! Colony freighter Hearthlight, three hundred settlers aboard. We're under fire east of Ceres!");
     d.cinema(true, 'DISTRESS CALL');
-    await d.camera(1330, 570, 2.2);
+    await d.camera(1330, 620, 2.0);
     await d.waitReal(1.6);
     await d.say('calder', "Hearthlight, this is UESC Resolute. Hold on. We're coming.");
     await d.camera(R()!.x, R()!.y, 1.4);
     d.cinema(false);
     d.objective('save', 'Save the Hearthlight from the raiders');
     // 3. attack
-    d.prompt(`Select the Resolute and ${order()} a raider to attack it.`);
+    d.prompt(`With your fleet selected, ${order()} a raider to attack it.`);
     d.mark({ id: 'rA', kind: 'unit', x: 0, y: 0, r: 0, unit: rA.id, col: 0xe8636a });
     d.mark({ id: 'rB', kind: 'unit', x: 0, y: 0, r: 0, unit: rB.id, col: 0xe8636a });
-    await d.until(() => { const u = R(); return !!u && (u.order.t === 'attack' || u.target === rA.id || u.target === rB.id) || gone(d, [rA.id, rB.id]); });
+    await d.until(() => w.units.some(u => u.side === 0 && u.ship && (u.order.t === 'attack' || u.target === rA.id || u.target === rB.id)) || gone(d, [rA.id, rB.id]));
     if (!gone(d, [rA.id, rB.id])) d.prompt('Good. Raiders run when they are badly hurt. Drive both of them off.');
     await d.until(() => gone(d, [rA.id, rB.id]));
     d.unmark('rA'); d.unmark('rB');
@@ -190,9 +196,30 @@ const m101: MissionDef = {
     d.unmark('rC'); d.prompt(null);
     const r0 = R(); if (r0) r0.autoSpecial = true;
     d.complete('save');
-    // 5. reinforcements
-    d.spawn('c_escort', 0, 1700, 450, Math.PI, 'UESC Sabre', true); d.spawn('c_escort', 0, 1700, 800, Math.PI, 'UESC Arrow', true);
-    await d.say('hale', 'Well flown, Commander. The Blades Sabre and Arrow are yours. Bring the Hearthlight in.');
+    // 5. board the drifting raider
+    if (w.get(mg.id) && mg.side === 1) {
+      d.cinema(true, 'DRIFTING CONTACT');
+      await d.camera(mg.x, mg.y, 2.2);
+      await d.say('hearthlight', 'Resolute, that gunboat to the south took a hit from our point defence. She went dark. Nobody aboard is answering.');
+      await d.say('calder', 'A raider ship, intact. I want to know who these people are.');
+      await d.camera(R()!.x, R()!.y, 1.4);
+      d.cinema(false);
+      d.objective('board', 'Board the drifting raider Magpie');
+      d.mark({ id: 'mg', kind: 'unit', x: 0, y: 0, r: 0, unit: mg.id, col: 0xffe066 });
+      d.prompt('Select the Resolute, press <kbd>C</kbd> (or <b>Beam crew</b> on its ship card), then click the <b>Magpie</b>.');
+      await d.until(() => !w.get(mg.id) || mg.side === 0);
+      d.unmark('mg'); d.prompt(null);
+      if (w.get(mg.id)) {
+        mg.immortal = false; mg.stance = 'defensive';
+        d.complete('board');
+        await d.beat('UESC RESOLUTE · BOARDING PARTY REPORT', [
+          ['calder', 'Boarding party reports the crew got away in a lifepod. But the nav log is intact.'],
+          ['calder', 'There\'s a claim registry in here. Belt miners, dozens of them. Every Ceres claim struck off, signed by the UESC Mining Directorate.'],
+          ['hale', 'Pirates keep all sorts of forgeries, Commander. Log it and move on.'],
+          ['calder', '...Aye, Admiral. The Magpie joins the fleet.'],
+        ], { x: mg.x, y: mg.y });
+      } else d.failObj('board');
+    }
     // 6. escort
     hl.side = 0; hl.order = { t: 'idle' }; hl.anchorX = hl.x; hl.anchorY = hl.y;
     w.explore(330, 700, 260);
@@ -213,7 +240,7 @@ const m101: MissionDef = {
     void (async () => {
       await d.until(() => !w.get(rD.id) || rD.hull < rD.def.hull * 0.75);
       if (w.get(rD.id)) { rD.hull = Math.min(rD.hull, rD.def.hull * 0.29); }
-      await d.beat('RAIDER GUNBOAT · LAST TRANSMISSION', [['raider', 'You took our claims, you—'], ['calder', 'Claims? What claims? …Signal\'s gone.']], w.get(rD.id) ? { x: rD.x, y: rD.y } : null);
+      await d.beat('RAIDER GUNBOAT · LAST TRANSMISSION', [['raider', 'You took our claims, you—'], ['calder', 'Claims. The same word as the Magpie\'s log... Signal\'s gone.']], w.get(rD.id) ? { x: rD.x, y: rD.y } : null);
       d.w.log('Signal lost.', 'note');
       d.unmark('rD');
     })().catch(() => {});
