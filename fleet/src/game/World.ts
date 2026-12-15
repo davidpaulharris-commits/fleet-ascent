@@ -105,7 +105,7 @@ export interface Player {
 }
 export interface Shock { x: number; y: number; r: number; max: number; dmg: number; side: Side; t: number; kind: 'core' | 'blast'; size: number; hit: Set<number> }
 export interface Strike { x: number; y: number; at: number; side: Side; r: number }
-export interface LogEntry { t: number; text: string; kind: 'info' | 'good' | 'bad' | 'alert' | 'note'; at?: { x: number; y: number } }
+export interface LogEntry { t: number; text: string; kind: 'info' | 'good' | 'bad' | 'alert' | 'note' | 'comms'; at?: { x: number; y: number } }
 export type Condition = 'green' | 'yellow' | 'red';
 
 /** Everything that depends on who is looking: one per human seat (fog of war, alerts, the captain's log). */
@@ -530,7 +530,7 @@ export class World {
   }
 
   // ------------------------------------------------------------ superweapons (one per species, fired from the starbase)
-  superReady(side: Side) { const p = this.players[side]; return !!p.sp.superweapon && p.superCd <= 0 && !!this.starbase(side); }
+  superReady(side: Side) { const p = this.players[side]; return !!p.sp.superweapon && !this.noSuper && p.superCd <= 0 && !!this.starbase(side); }
   /** Temporal Snare (UESC) and Rail Barrage (Mars) need a point; War Cry (Kharr) doesn't. */
   superNeedsTarget(side: Side) { return this.players[side].sp.superweapon !== 'warcry'; }
   castSuper(side: Side, x = 0, y = 0) {
@@ -606,6 +606,7 @@ export class World {
     if (this.visTimer <= 0) { this.visTimer = 0.25; this.computeVis(); }
     this.economy(dt);
     for (const u of this.units) if (!u.dead) this.think(u, dt);
+    this.keepOut();
     this.separate(dt);
     if (this.bounds) this.keepInside();
     this.moveProjectiles(dt);
@@ -653,6 +654,10 @@ export class World {
   alertKeys: Set<number> | null = null;
   /** Temporary sight lines, e.g. a campaign cutscene showing the player where enemies are. */
   peeks: { x: number; y: number; r: number; side: Side }[] = [];
+  /** Campaign difficulty: how hard enemy fire hits the player's ships (Cadet 0.7, Captain 1, Admiral 1.3). */
+  hurtMult = 1;
+  /** Campaign: no superweapon in this mission (the Fleet Academy's simulator). */
+  noSuper = false;
   /** Sensor upgrade levels researched (0 to 4), and the range they give. */
   sensorLevel(side: Side) { const r = this.players[side]?.research; let n = 0; if (r) for (let i = 1; i <= 4; i++) if (r.has(`scan${i}`)) n = i; return n; }
   sensorMult(side: Side) { return 1 + SENSOR_STEP * this.sensorLevel(side); }
@@ -818,7 +823,32 @@ export class World {
     return best;
   }
 
+  /** P7-1: a keep-out ring round every station. Ships stop at its edge instead of flying into the station and piling up there. */
+  private ringOf(st: Unit, u: Unit) { return st.def.radius + u.def.radius + 8; }
+  private keepOut() {
+    const sts = this.units.filter(s => !s.dead && s.def.role === 'station');
+    if (!sts.length) return;
+    for (const u of this.units) {
+      if (u.dead || u.def.speed === 0 || u.def.role === 'station' || u.def.role === 'fighter' || u.def.role === 'buoy' || u.def.role === 'mine' || u.def.role === 'turret') continue;
+      for (const st of sts) {
+        const r = this.ringOf(st, u), dx = u.x - st.x, dy = u.y - st.y, d = Math.hypot(dx, dy);
+        if (d >= r) continue;
+        const a = d > 0.5 ? Math.atan2(dy, dx) : (u.id * 2.39996) % (Math.PI * 2);   // a ship right on top spreads out by its id
+        u.x = st.x + Math.cos(a) * r; u.y = st.y + Math.sin(a) * r;
+      }
+    }
+  }
+  /** A move ordered into a station's keep-out ring ends at the ring's edge. */
+  private ringStop(u: Unit, tx: number, ty: number, stop: number) {
+    for (const st of this.units) {
+      if (st.dead || st.def.role !== 'station') continue;
+      const r = this.ringOf(st, u), dt = dist(tx, ty, st.x, st.y);
+      if (dt < r) return Math.max(stop, r - dt + 4);
+    }
+    return stop;
+  }
   private steer(u: Unit, tx: number, ty: number, dt: number, stop: number) {
+    if (u.def.role !== 'station' && u.def.role !== 'fighter') stop = this.ringStop(u, tx, ty, stop);
     const d = dist(u.x, u.y, tx, ty);
     if (d <= stop) { u.moving = false; return true; }
     const want = Math.atan2(ty - u.y, tx - u.x);
@@ -1356,6 +1386,7 @@ export class World {
 
   damage(t: Unit, amt: number, src?: Unit, from?: { x: number; y: number }, pierce = 0) {
     if (t.dead) return;
+    if (this.hurtMult !== 1 && src && this.isHuman(t.side) && !this.isHuman(src.side)) amt *= this.hurtMult;
     t.lastHit = this.time;
     if (src) t.hitBy = src.side;
     const o = from ?? src;
@@ -1547,7 +1578,7 @@ export class World {
     }
     const t = this.time;
     const f = this.fx;
-    f.beams = f.beams.filter(b => t - b.t < (b.stasis ? 0.35 : 0.18));
+    f.beams = f.beams.filter(b => t - b.t < (b.stasis ? 0.9 : 0.18));
     f.shieldHits = f.shieldHits.filter(b => t - b.t < (b.down ? 0.6 : 0.35));
     f.booms = f.booms.filter(b => t - b.t < 0.9);
     f.sparks = f.sparks.filter(b => t - b.t < 0.35);

@@ -212,17 +212,37 @@ export function playIntro(chapter = 1): Promise<void> {
       } else if (s.name === 'title') {
         if (!themeOn) { themeOn = true; audio.music(THEME); }
         // warp streaks, and the Resolute comes out of the deep towards us and sweeps past
-        starfield(t < 7 ? 3 : 1, t < 7 ? 1 : 0);
+        // P7-5: the ship is in warp: long streaks rushing past, a blue tunnel glow, and a trail of after-images,
+        // until she drops out of warp with a flash at about 6.6 s
+        const inWarp = t < 6.6;
+        starfield(inWarp ? 7 : 1, inWarp ? 3.2 : 0);
+        if (inWarp) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 9);
+          const tun = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) * 0.7);
+          tun.addColorStop(0, 'rgba(120,170,255,0)'); tun.addColorStop(0.6, `rgba(70,120,255,${0.05 + pulse * 0.04})`); tun.addColorStop(1, `rgba(150,190,255,${0.22 + pulse * 0.08})`);
+          g.fillStyle = tun; g.fillRect(0, 0, W, H);
+        }
         const k = Math.min(1, t / 6.5), e = k * k;
-        if (ok(A.hero) && t < 7.2) {
-          const sc = 0.04 + e * 0.85, x = W / 2 + e * W * 0.6, y = H / 2 + e * H * 0.2;
+        const drawHero = (ee: number, alpha: number) => {
+          const sc = 0.04 + ee * 0.85, x = W / 2 + ee * W * 0.6, y = H / 2 + ee * H * 0.2;
           const sz = 228 * sc;   // the in-game cruiser sprite, never blown past ~5x so it stays readable
-          g.save(); g.translate(x, y); g.rotate(e * 0.35);
+          g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(ee * 0.35);
           const hm = META.ships[T.hero];
           if (hm) g.drawImage(A.hero, 12 * hm.frame, 0, hm.frame, hm.frame, -sz / 2, -sz / 2, sz, sz);   // a ship sheet: the frame facing us
           else g.drawImage(A.hero, -sz / 2, -sz / 2, sz, sz);
-          g.restore();
+          g.restore(); g.globalAlpha = 1;
+          return { x, y, sz };
+        };
+        if (ok(A.hero) && t < 7.2) {
+          if (inWarp) for (let i = 5; i >= 1; i--) { const kk = Math.max(0, Math.min(1, (t - i * 0.07) / 6.5)); drawHero(kk * kk, 0.09 * (6 - i)); }   // after-images streaming behind her
+          const h = drawHero(e, 1);
+          if (inWarp) {   // the warp bubble round the hull
+            const gl = g.createRadialGradient(h.x, h.y, h.sz * 0.15, h.x, h.y, h.sz * 0.75);
+            gl.addColorStop(0, 'rgba(190,220,255,0.0)'); gl.addColorStop(0.7, 'rgba(140,190,255,0.18)'); gl.addColorStop(1, 'rgba(140,190,255,0)');
+            g.fillStyle = gl; g.beginPath(); g.arc(h.x, h.y, h.sz * 0.75, 0, Math.PI * 2); g.fill();
+          }
         }
+        flash(1 - Math.abs(t - 6.65) / 0.25);   // dropping out of warp
         if (t > 5.6) {
           const a = Math.min(1, (t - 5.6) / 1.4);
           if (ok(A.logo)) { g.globalAlpha = a; const lw = Math.min(W - 20, 390); g.drawImage(A.logo, Math.round(W / 2 - lw / 2), Math.round(H / 2 - lw * 160 / 390 / 2 - 8), lw, Math.round(lw * 160 / 390)); g.globalAlpha = 1; }

@@ -185,6 +185,19 @@ export const DEFS: Record<string, UnitDef> = {
   c_convoy: { key: 'c_convoy', species: 'uesc', name: 'Lumen freighter', short: 'Convoy', role: 'support', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
     hull: 420, shield: 140, crew: 20, speed: 24, turn: 1.6, radius: 9, sensor: 160, weapons: [],
     blurb: 'A Hauler-class freighter loaded with Lumen for Earth.' },
+  // Fleet Academy (v0.18): the cadet trainer and the orange training targets
+  c_trainer: { key: 'c_trainer', species: 'uesc', name: 'Kestrel-class trainer', short: 'Trainer', role: 'warship', sprite: 'c_escort', icon: 'icon_escort', cost: FREE, cmd: 0, build: 0,
+    hull: 220, shield: 140, crew: 60, speed: 78, turn: 3.2, radius: 9, sensor: 220, weapons: [W('beam', 8, 1.0, 120, 3)], energy: 120, eRegen: 4, tint: '#e8f0ff',
+    blurb: 'A Fleet Academy trainer: a Blade hull with practice-rated guns and extra shielding.' },
+  t_drone: { key: 't_drone', species: 'uesc', name: 'Training drone', short: 'Drone', role: 'warship', sprite: 'c_escort', icon: 'icon_escort', cost: FREE, cmd: 0, build: 0,
+    hull: 45, shield: 15, crew: 1, speed: 64, turn: 3, radius: 8, sensor: 170, weapons: [W('beam', 3, 1.3, 105, 2)], energy: 90, eRegen: 2, crewless: true, tint: '#ff9a3a',
+    blurb: 'An orange-striped Academy target drone. Practice-rated guns: they sting, they don\'t kill.' },
+  t_target: { key: 't_target', species: 'uesc', name: 'Target buoy', short: 'Target', role: 'warship', sprite: 'c_buoy', icon: 'icon_buoy', cost: FREE, cmd: 0, build: 0,
+    hull: 60, shield: 20, crew: 1, speed: 0, turn: 0, radius: 7, sensor: 60, weapons: [], crewless: true, tint: '#ff9a3a',
+    blurb: 'An Academy target buoy, painted orange.' },
+  t_barge: { key: 't_barge', species: 'uesc', name: 'Hardened target barge', short: 'Barge', role: 'warship', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
+    hull: 150, shield: 60, crew: 1, speed: 0, turn: 0, radius: 11, sensor: 60, weapons: [], crewless: true, tint: '#ff9a3a',
+    blurb: 'An armoured Academy target barge.' },
   // chapter 2
   c_aurora: { key: 'c_aurora', species: 'uesc', name: 'Aurora-class prototype cruiser', short: 'Prototype', role: 'warship', sprite: 'c_aurora', icon: 'icon_aurora', cost: FREE, cmd: 0, build: 0,
     hull: 620, shield: 360, crew: 160, speed: 58, turn: 2.2, radius: 15, sensor: 260, weapons: [W('beam', 15, 1.2, 150, 5), W('torp', 40, 5.0, 210)], energy: 190, eRegen: 2.2, torps: 8,
@@ -405,4 +418,4 @@ export const FLEE = { threat: 170, clear: 260, wait: 4 };
 export interface SetupPlayer { species: SpeciesId; colour: string; team: number; human: boolean; name?: string }
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string }
-export const VERSION = 'v0.17.5 beta';
+export const VERSION = 'v0.18.0 beta';

@@ -6,13 +6,13 @@ import type { GameSetup } from '../game/data';
 import { audio } from '../audio/audio';
 import { Director, type EndResult } from './director';
 import { MISSIONS, CHAPTERS, missionById, type MissionDef } from './missions';
-import { GalaxyMap, loadProgress, saveProgress, playArchive, markSeen, nextMission, setSlot, clearSlot, readSlot, slotName, setSlotName, activeSlot, unlocked } from './galaxy';
+import { GalaxyMap, loadProgress, saveProgress, playArchive, markSeen, nextMission, setSlot, clearSlot, readSlot, slotName, setSlotName, activeSlot, unlocked, academyDone, missionLabel } from './galaxy';
 import type { CampInfo } from '../hud/hud';
 import { Archives, campaignCinematics, stopJukebox } from './archives';
 import { playHistory, HISTORY_LENGTH } from './history';
 import { BOOKS, openBook } from './reader';
 import { playIntro } from './intro';
-import { playScene, showDebrief, setCommandShip } from './ui';
+import { playScene, showDebrief, setCommandShip, chooseAfterAcademy } from './ui';
 import type { MusicKind } from '../audio/audio';
 
 /** Story scenes play the theme of the side the chapter is told from: Kharr chapters get the Kharr theme, the rest the UESC one. */
@@ -75,38 +75,48 @@ export class Campaign {
   }
   /** Main menu → Archives. */
   openArchives() { this.hud.show('archives'); this.archives.render(); }
-  /** Main menu → Campaign. The first time in a save slot, the Archive briefing only, then the galaxy map
-   *  (Chapter 1 Opening Titles play when the player starts 1.01). */
+  /** Main menu → Campaign. A new save goes straight into Fleet Academy Part 1 (v0.18: no Archive briefing first;
+   *  it stays in Archives → Cinematics). After that, the galaxy map. */
   async open() {
     if (this.busy) return;
     const p = loadProgress();
-    if (!p.intro) {
-      this.busy = true;
-      this.hud.show(null);
-      await playArchive();
-      const q = loadProgress(); q.intro = true; q.archive = true; saveProgress(q);
-      this.busy = false;
-      this.toMap();
-      return;
-    }
+    if (!p.intro) return this.continueCampaign();
     this.toMap();
   }
-  /** Main menu → Continue: straight to the next mission's briefing in the active save. */
+  /** Main menu → Begin / Continue: straight to the next mission's briefing in the active save. */
   async continueCampaign() {
     const p = loadProgress();
-    if (!p.intro) return this.open();
+    if (!p.intro) { p.intro = true; saveProgress(p); }
     await this.play(nextMission(p));
+  }
+  /** Main menu → Skip Academy: for players who know the game. Choose a difficulty, offer the history, then 1.01. */
+  async skipAcademy() {
+    if (this.busy) return;
+    const p = loadProgress(); p.intro = true; p.skipAcademy = true; saveProgress(p);
+    await this.intoStory();
+  }
+  /** Between the Academy and Chapter 1: pick the campaign difficulty, offer "What came before", then on to 1.01. */
+  private async intoStory() {
+    this.busy = true;
+    this.hud.show(null);
+    audio.music('menu');
+    const c = await chooseAfterAcademy(historySeen(), loadProgress().difficulty ?? 'captain');
+    const p = loadProgress(); p.difficulty = c.difficulty; saveProgress(p);
+    if (c.watch) await seeHistory();
+    this.busy = false;
+    const first = MISSIONS.find(m => m.chapter === 1)!;
+    if ((loadProgress().stars[first.id] ?? 0) > 0) this.toMap(); else await this.play(first);
   }
   /** What a save slot holds, for the main menu's campaign panel and the save slots screen (the active slot by default). */
   info(slot?: number): CampInfo {
     const act = activeSlot(), n = slot ?? act, p = readSlot(n);
     const prog = p ?? { stars: {}, intro: false, archive: false };
     const next = nextMission(prog), ch = CHAPTERS.find(c => c.n === next.chapter)!;
-    const done = MISSIONS.filter(m => (prog.stars[m.id] ?? 0) > 0).length;
+    const done = MISSIONS.filter(m => m.chapter > 0 && (prog.stars[m.id] ?? 0) > 0).length;
     return {
       lead: ch.side === 'Kharr' ? 'Thane Korrath' : 'Cdr Ash Calder', nick: slotName(n),
-      slot: n, active: n === act, empty: !p, fresh: !prog.intro, suggestHistory: !prog.intro && !historySeen(), historyMins: Math.round(HISTORY_LENGTH / 60), chapter: next.chapter, chapterTitle: ch.title, mission: next.id, missionTitle: next.title, blurb: next.blurb,
-      chapters: CHAPTERS.filter(c => MISSIONS.some(m => m.chapter === c.n) && (c.n <= next.chapter || MISSIONS.some(m => m.chapter === c.n && unlocked(prog, m))))
+      slot: n, active: n === act, empty: !p, fresh: !prog.intro, academy: next.chapter === 0, canSkip: !academyDone(prog), label: missionLabel(next), suggestHistory: false, historyMins: Math.round(HISTORY_LENGTH / 60), chapter: next.chapter, chapterTitle: ch.title, mission: next.id, missionTitle: next.title, blurb: next.blurb,
+      chapters: CHAPTERS.filter(c => c.n > 0 && MISSIONS.some(m => m.chapter === c.n) && (c.n <= next.chapter || MISSIONS.some(m => m.chapter === c.n && unlocked(prog, m))))
         .map(c => { const ms = MISSIONS.filter(m => m.chapter === c.n); return { n: c.n, total: ms.length, done: ms.filter(m => (prog.stars[m.id] ?? 0) > 0).length }; }),
       done, planned: PLANNED, time: prog.time ?? 0, saved: prog.saved,
     };
@@ -132,7 +142,7 @@ export class Campaign {
     if (this.busy) return;
     this.busy = true;
     // starting a chapter's first mission plays that chapter's Opening Titles (the first time in this save)
-    const first = MISSIONS.find(x => x.chapter === m.chapter) === m;
+    const first = m.chapter > 0 && MISSIONS.find(x => x.chapter === m.chapter) === m;
     if (first && !(loadProgress().seen ?? []).includes(`ch${m.chapter}:titles`)) {
       this.hud.show(null);
       await playIntro(m.chapter);
@@ -149,7 +159,7 @@ export class Campaign {
   startById(id: string) { const m = missionById(id); if (m) this.start(m); }
   private start(m: MissionDef) {
     const p = loadProgress(); p.last = m.id; saveProgress(p);
-    const g: GameSetup = { map: m.map, difficulty: 'captain', players: structuredClone(m.players), mission: m.id };
+    const g: GameSetup = { map: m.map, difficulty: p.difficulty ?? 'captain', players: structuredClone(m.players), mission: m.id };
     this.hud.lastGame = structuredClone(g);
     this.hud.show(null);
     this.launch(g);
@@ -162,13 +172,16 @@ export class Campaign {
     if (!m) return;
     const d = new Director(s);
     this.dir = d;
+    s.world.hurtMult = m.chapter === 0 ? 1 : { cadet: 0.7, captain: 1, admiral: 1.3 }[loadProgress().difficulty ?? 'captain'];
     setCommandShip(m.ship);
     m.setup(d);
+    // a mission with no building has no economy: hide the resource bar, the build tabs and Command (review: busy HUD)
+    document.body.classList.toggle('noeco', !!s.world.buildLimit && s.world.buildLimit.length === 0 && !s.world.starbase(s.me));
     s.world.computeVis();
     d.onEnd = (r) => this.ended(m, r);
     d.run(m.script);
   }
-  detach() { this.dir?.destroy(); this.dir = null; setCommandShip(); }
+  detach() { this.dir?.destroy(); this.dir = null; setCommandShip(); document.body.classList.remove('noeco'); }
 
   private ended(m: MissionDef, r: EndResult) {
     const p = loadProgress();
@@ -181,17 +194,19 @@ export class Campaign {
     setTimeout(() => {
       if (!this.dir || this.dir.s.setup.mission !== m.id) return;
       showDebrief({
-        win: r.win, title: `${m.id} ${m.title}`, reason: r.reason, stars: r.stars, rules: m.rules,
+        win: r.win, title: m.chapter === 0 ? `Fleet Academy · ${m.title}` : `${m.id} ${m.title}`, reason: r.reason, stars: r.stars, rules: m.rules,
         lines: r.objectives.map(o => ({ text: (o.optional ? 'Optional: ' : '') + o.text + (o.count ? ` (${o.count})` : ''), state: o.state === 'done' ? 'done' : o.state === 'failed' ? 'failed' : 'miss' })),
         onRetry: () => { this.quit(); this.detach(); this.start(m); },
         onContinue: async () => {
           this.quit(); this.detach();
           this.hud.show(null);
           if (r.win && m.after) { markSeen(m.id + ':after'); setCommandShip(m.ship); for (const sc of m.after) await playScene(sc, storyMusic(m)); setCommandShip(); }
+          if (r.win && m.id === 'A.3') { await this.intoStory(); return; }   // graduation: on into the story
+          if (r.win && next && next.chapter === 0) { await this.play(next); return; }   // Academy parts run straight on
           if (r.win && next) { this.toMap(); this.map.select(next); }
           else this.toMap();
         },
-        continueLabel: r.win ? (m.after ? 'Continue' : 'Galaxy map') : 'Galaxy map',
+        continueLabel: r.win ? (m.after || m.chapter === 0 ? 'Continue' : 'Galaxy map') : 'Galaxy map',
       });
       this.hud.show('debrief');
     }, 2400);

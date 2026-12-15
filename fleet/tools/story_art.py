@@ -619,9 +619,66 @@ def cantor(f):
     for x, y in ((24, 52), (40, 52), (32, 58)): cv.px([(x, y)], CYAN[3])
     cv.outline(OUT); return frame_border(cv.img, CYAN[3])
 
+# ------------------------------------------------------------------ v0.18 Fleet Academy
+CADET = ramp('10182a', '1e2c48', '304468', '4a6088', '6a80a6')      # cadet blues: lighter than the fleet navy, no gold
+
+def cadet(f):
+    """Cadet Ash Calder at the Fleet Academy: the same face, younger and shorter-haired, a plain cadet collar."""
+    cv = Canvas(); background(cv, C('2a5a7a'), C('040a10'))
+    cv.part(mask_ell(32, 68, 31, 19), CADET)
+    cv.part(mask_rect(27, 38, 37, 50), SKIN_L, base=0.0, k=0.55)
+    cv.part(mask_poly([(22, 52), (32, 60), (42, 52), (42, 49), (32, 56), (22, 49)]), CADET, base=0.3)
+    for x in range(22, 43):                                                   # silver cadet piping
+        y = 49 + round((10 - abs(x - 32)) * 0.7); cv.px([(x, y)], C('b8c4d4') if x < 32 else C('8894a8'))
+    cv.px([(16, 58), (18, 58), (17, 59)], C('b8c4d4'))                       # one silver cadet bar
+    head = mask_ell(32, 27, 11.5, 13.5)
+    jaw = mask_poly([(22, 27), (42, 27), (41, 34), (36, 40), (33, 42), (31, 42), (28, 40), (23, 34)])
+    cv.part(mask_ell(20.5, 29, 2.2, 3.2), SKIN_L, base=0.0, k=0.8)
+    cv.part(mask_ell(43.5, 29, 2.2, 3.2), SKIN_L, base=-0.05, k=0.6)
+    cv.part(head | jaw, SKIN_L, light=dome_light(head | jaw), base=0.18, k=0.85)
+    hair = mask_poly([(20, 24), (21, 17), (25, 13), (32, 11), (39, 12), (43, 16), (44, 24), (41, 19), (35, 17), (28, 18), (23, 19)])
+    cv.part(hair, HAIR_BR, base=0.1)
+    cv.px([(27, 16), (29, 15), (31, 14)], HAIR_BR[3])
+    eyes(cv, f, 27, 37, 28, C('e8e8f0'), C('3a6aa8'), SKIN_L[0], HAIR_BR[1])
+    cv.px([(32, 30), (32, 31), (33, 32), (31, 33), (32, 33)], SKIN_L[1])
+    mouth(cv, f, 32, 37, 6, C('6a2a22'), SKIN_L[2], C('e8e0dc'))
+    cv.outline(OUT)
+    return frame_border(cv.img, C('b8c4d4'))
+
+def okafor(f):
+    """Chief Instructor Maren Okafor: Fleet Academy flight instructor. Close-cropped hair, a headset, silver wings on navy."""
+    cv = Canvas(); background(cv, C('2a4a9a'), C('040814'))
+    body(cv, NAVY, SKIN_DK, collar=NAVY)
+    for i in range(7): cv.px([(12 + i, 56 - abs(i - 3) // 2)], C('d8dce4'))   # silver flight wings
+    cv.px([(15, 57), (15, 58)], C('d8dce4'))
+    face(cv, f, SKIN_DK, 'f')
+    hair = mask_poly([(21, 24), (21, 17), (25, 12), (32, 10), (39, 12), (43, 17), (43, 24), (40, 18), (32, 16), (24, 18)])
+    cv.part(hair, HAIR_DK, base=0.2)
+    std_features(cv, f, SKIN_DK, HAIR_DK[1], C('3a2418'), mouth_w=5, fem=True, lips=(C('2a0e0a'), C('7a4a3a')))
+    cv.px([(25, 25), (39, 25)], SKIN_DK[1])                                   # stern brow lines
+    cv.px([(20, 26), (20, 27), (20, 28), (20, 29), (20, 30), (21, 31), (22, 32), (23, 33), (24, 34)], STEEL[3])   # headset boom
+    cv.px([(25, 35), (26, 35)], STEEL[4])
+    cv.outline(OUT); return frame_border(cv.img, C('d8dce4'))
+
+def reyes(f):
+    """Cadet Tamsin Reyes: Calder's wingmate and rival at the Academy. Dark curls tied back, a grin."""
+    cv = Canvas(); background(cv, C('2a5a7a'), C('040a10'))
+    body(cv, CADET, SKIN_M, collar=CADET)
+    cv.px([(46, 58), (48, 58), (47, 59)], C('b8c4d4'))
+    back = mask_poly([(42, 18), (47, 22), (49, 30), (46, 34), (44, 28)])     # tied-back curls
+    cv.part(back, HAIR_DK, base=0.1)
+    face(cv, f, SKIN_M, 'f')
+    hair = mask_poly([(20, 26), (20, 17), (24, 12), (31, 9), (39, 11), (44, 17), (44, 24), (40, 18), (33, 16), (26, 18), (22, 22)])
+    cv.part(hair, HAIR_DK, base=0.2)
+    cv.px([(24, 14), (27, 12), (30, 11), (35, 11)], HAIR_DK[3])
+    std_features(cv, f, SKIN_M, HAIR_DK[1], C('4a3020'), mouth_w=6, fem=True, lips=(C('3a1410'), C('9a5a48')))
+    cv.px([(26, 34), (38, 34)], SKIN_M[1])
+    cv.outline(OUT); return frame_border(cv.img, C('b8c4d4'))
+
 STORY_CAST = {'calder': calder, 'hale': hale, 'korrath': korrath, 'kade': kade, 'lyra': lyra, 'talon': talon,
               'nico': nico, 'virell': virell, 'kora': kora, 'solace': solace,
-              'cyrene': cyrene, 'osei': osei, 'vessa': vessa, 'keeper': keeper, 'cantor': cantor}
+              'cyrene': cyrene, 'osei': osei, 'vessa': vessa, 'keeper': keeper, 'cantor': cantor,
+              'cadet': cadet, 'okafor': okafor, 'reyes': reyes}
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art_build')

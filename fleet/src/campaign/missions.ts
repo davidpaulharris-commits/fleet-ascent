@@ -7,6 +7,7 @@ import type { Director } from './director';
 import type { Scene } from './ui';
 import { CHAPTER2 } from './chapter2';
 import { CHAPTER3 } from './chapter3';
+import { ACADEMY_MISSIONS } from './academy';
 
 export interface MissionDef {
   id: string; chapter: number; title: string; map: string;
@@ -113,7 +114,7 @@ export const warships = (d: Director) => d.w.units.filter(u => !u.dead && u.side
 const m101: MissionDef = {
   id: '1.01', chapter: 1, title: 'First Command', map: 'c101', place: 'ceres', music: 'requiem',
   blurb: 'Raiders are hitting colony freighters on the Ceres run. Take the Resolute out and bring the colonists home.',
-  teaches: 'Selecting, moving, attacking, the Stasis Lance, control groups and escorting',
+  teaches: 'The Resolute\'s Stasis Lance, and escorting a colony ship (the basics are taught at the Fleet Academy)',
   rules: '1 star: finish. 2 stars: the Hearthlight keeps over half its hull. 3 stars: that, and no ships lost.',
   players: [
     { species: 'uesc', colour: UESC, team: 0, human: true },
@@ -144,42 +145,14 @@ const m101: MissionDef = {
     d.hero(R()!, 'The Resolute');
     raiderBrains(d, 1, [{ x: 1300, y: 260 }, { x: 640, y: 300 }, { x: 2050, y: 230 }]);
     await d.wait(0.5);
-    await d.say('hale', 'Commander Calder. Your first command, and the whole fleet is watching. Make it count.');
-    // 1. move
+    // 1. move (the camera, zoom and minimap are taught at the Fleet Academy now)
     d.objective('beacon', 'Reach the Ceres approach beacon');
     d.objective('noloss', 'Lose no ships', true);
     d.mark({ id: 'beacon', kind: 'beacon', x: 1800, y: 640, r: 40, label: 'APPROACH BEACON' });
-    d.mark({ id: 'hl', kind: 'unit', x: 0, y: 0, r: 0, unit: R()!.id });
-    d.prompt(`${pick()} the <b>Resolute</b> to select it.`);
-    await d.until(() => d.s.selected.has(d.flags.resolute as number));
-    d.unmark('hl');
-    d.prompt(`Now ${order()} the beacon to fly there.`);
+    d.prompt(`Select the <b>Resolute</b> and ${order()} the beacon.`);
     await d.until(() => d.near(R(), 1800, 640, 70));
     d.complete('beacon'); d.unmark('beacon'); d.prompt(null);
-    // 1b. finding your way around: pan, zoom out, zoom in, the minimap
-    await d.say('calder', 'On station. Helm, hold here. Let\'s get a proper look at the neighbourhood.');
-    d.objective('nav', 'Learn to look around the map');
-    const V = () => d.s.view, mid = () => ({ x: V().x + V().w / 2, y: V().y + V().h / 2 });
-    const step = (cond: () => boolean, secs = 30) => Promise.race([d.until(cond), d.waitReal(secs)]);
-    let p0 = mid();
-    d.prompt('<b>Look around.</b> Drag with the right mouse button, or use the <kbd>arrow keys</kbd>, to scroll the map.');
-    await step(() => Math.hypot(mid().x - p0.x, mid().y - p0.y) > 260);
-    // a zoom press counts even when the view is already at that limit (zooming out early used to leave this step waiting out its 30 s)
-    let z0 = V().zoom, n0 = d.s.zoomPresses.out;
-    d.prompt('<b>Zoom out</b> to see more of space: scroll the mouse wheel down, press <kbd>−</kbd>, or click <b>−</b>.', '#tZout');
-    await step(() => V().zoom < z0 - 0.01 || d.s.zoomPresses.out > n0);
-    await d.waitReal(0.6);
-    z0 = V().zoom; n0 = d.s.zoomPresses.in;
-    d.prompt('<b>Zoom in</b> for a close look: scroll the wheel up, press <kbd>+</kbd>, or click <b>+</b>.', '#tZin');
-    await step(() => V().zoom > z0 + 0.01 || d.s.zoomPresses.in > n0);
-    await d.waitReal(0.6);
-    p0 = mid();
-    d.prompt(`The <b>minimap</b> shows the whole area. ${pick()} anywhere on it to jump the view there.`, '#mini');
-    await step(() => Math.hypot(mid().x - p0.x, mid().y - p0.y) > 400, 25);
-    d.prompt(`Good. ${'Click'} the minimap near the <b>Resolute</b> to come back to her.`, '#mini');
-    await step(() => { const r = R(); return !!r && Math.hypot(mid().x - r.x, mid().y - r.y) < 300; }, 20);
-    d.complete('nav'); d.prompt(null);
-    await d.waitReal(0.5);
+    await d.say('calder', 'On station. Helm, hold here.');
     // 2. distress call
     const hl = d.spawn('c_hearthlight', 2, 1350, 560, Math.PI, 'Hearthlight');
     hl.order = { t: 'idle' };
@@ -197,7 +170,7 @@ const m101: MissionDef = {
     d.cinema(false);
     d.objective('save', 'Save the Hearthlight from the raiders');
     // 3. attack
-    d.prompt(`Select the Resolute, then ${order()} a raider to attack it. Shields (blue) soak damage first, then the hull (orange).`);
+    d.prompt(`Select the Resolute and ${order()} a raider to attack it.`);
     d.mark({ id: 'rA', kind: 'unit', x: 0, y: 0, r: 0, unit: rA.id, col: 0xe8636a });
     d.mark({ id: 'rB', kind: 'unit', x: 0, y: 0, r: 0, unit: rB.id, col: 0xe8636a });
     await d.until(() => { const u = R(); return !!u && (u.order.t === 'attack' || u.target === rA.id || u.target === rB.id) || gone(d, [rA.id, rB.id]); });
@@ -217,13 +190,9 @@ const m101: MissionDef = {
     d.unmark('rC'); d.prompt(null);
     const r0 = R(); if (r0) r0.autoSpecial = true;
     d.complete('save');
-    // 5. control groups
-    const b1 = d.spawn('c_escort', 0, 1700, 450, Math.PI, 'UESC Sabre', true), b2 = d.spawn('c_escort', 0, 1700, 800, Math.PI, 'UESC Arrow', true);
+    // 5. reinforcements
+    d.spawn('c_escort', 0, 1700, 450, Math.PI, 'UESC Sabre', true); d.spawn('c_escort', 0, 1700, 800, Math.PI, 'UESC Arrow', true);
     await d.say('hale', 'Well flown, Commander. The Blades Sabre and Arrow are yours. Bring the Hearthlight in.');
-    d.objective('group', 'Put your three warships in control group 1');
-    d.prompt('Select all three warships: drag a box round them, or press <kbd>Q</kbd>. Then press <kbd>Shift</kbd>+<kbd>1</kbd> to save them as group 1.', '[data-grp="1"]');
-    await d.until(() => d.s.groupUnits(1).filter(u => u.def.role === 'warship').length >= Math.min(3, warships(d).length));
-    d.complete('group');
     // 6. escort
     hl.side = 0; hl.order = { t: 'idle' }; hl.anchorX = hl.x; hl.anchorY = hl.y;
     w.explore(330, 700, 260);
@@ -231,10 +200,9 @@ const m101: MissionDef = {
     d.objective('escort', 'Escort the Hearthlight to Ceres Waystation');
     d.mark({ id: 'dock', kind: 'beacon', x: 330, y: 700, r: 90, label: 'CERES WAYSTATION' });
     d.mark({ id: 'hlh', kind: 'unit', x: 0, y: 0, r: 0, unit: hl.id, col: 0x7dff7a });
-    d.prompt(`Select the <b>Hearthlight</b> and ${order()} the waystation (far west). Then press <kbd>1</kbd> to call up your group and send them along too.`, '[data-grp="1"]');
+    d.prompt(`Select the <b>Hearthlight</b> and ${order()} the waystation (far west). Bring your warships along.`);
     await d.until(() => hl.order.t === 'move' || hl.x < 1200);
     d.unmark('hlh');
-    d.prompt('Keep your warships close to the Hearthlight. Press <kbd>1</kbd> twice to jump the camera to your group.');
     await d.wait(6); d.prompt(null);
     // one last raider
     await d.until(() => hl.x < 1050 || d.near(hl, 330, 700, 300));
@@ -827,11 +795,12 @@ const m104: MissionDef = {
   ],
 };
 
-export const MISSIONS: MissionDef[] = [m101, m102, m103, m104, ...CHAPTER2, ...CHAPTER3];
+export const MISSIONS: MissionDef[] = [...ACADEMY_MISSIONS, m101, m102, m103, m104, ...CHAPTER2, ...CHAPTER3];
 export const missionById = (id: string) => MISSIONS.find(m => m.id === id);
 
 export interface ChapterDef { n: number; title: string; side: string; blurb: string }
 export const CHAPTERS: ChapterDef[] = [
+  { n: 0, title: 'Fleet Academy', side: 'UESC', blurb: 'Cadet Ash Calder\'s last weeks at the Fleet Academy, high over Earth. Learn to command before the story begins.' },
   { n: 1, title: 'Shining Fleet', side: 'UESC', blurb: 'Your first command. The fleet is the shield of humanity.' },
   { n: 2, title: 'First Contact', side: 'UESC', blurb: 'Nyx Point, and the Kharr.' },
   { n: 3, title: 'Grave-Robbers', side: 'Kharr', blurb: 'The other side of the story.' },

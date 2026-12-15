@@ -166,8 +166,15 @@ export function campaignCinematics(p: Progress, play: { intro: (chapter: number)
     { id: 'archive', title: 'Archive briefing', sub: 'UESC public archive', open: p.archive, play: play.archive, group: 'History' },
   ];
   for (const ch of CHAPTERS) {
-    const group = `Chapter ${ch.n}: ${ch.title}`, sub = `Chapter ${ch.n} · ${ch.title}`;
+    const group = ch.n === 0 ? ch.title : `Chapter ${ch.n}: ${ch.title}`, sub = ch.n === 0 ? ch.title : `Chapter ${ch.n} · ${ch.title}`;
     const first = MISSIONS.find(m => m.chapter === ch.n);
+    if (ch.n === 0) {   // the Fleet Academy has no Opening Titles: just its briefings and the graduation
+      for (const m of MISSIONS.filter(x => x.chapter === 0)) {
+        out.push({ id: m.id + ':brief', title: `${m.title}: briefing`, sub, open: seen.has(m.id + ':brief') || p.stars[m.id] !== undefined, play: () => play.scene(m.id, 'brief'), group });
+        if (m.after) out.push({ id: m.id + ':after', title: 'Graduation', sub, open: seen.has(m.id + ':after') || (p.stars[m.id] ?? 0) > 0, play: () => play.scene(m.id, 'after'), group });
+      }
+      continue;
+    }
     if (!first || !TITLES[ch.n]) { out.push({ id: `ch${ch.n}:soon`, title: '', sub: 'Coming in a later build', open: false, play: async () => {}, group }); continue; }
     out.push({ id: `ch${ch.n}:titles`, title: `Chapter ${ch.n} Opening Titles`, sub, open: seen.has(`ch${ch.n}:titles`) || p.stars[first.id] !== undefined, play: () => play.intro(ch.n), group });
     for (const m of MISSIONS.filter(x => x.chapter === ch.n)) {

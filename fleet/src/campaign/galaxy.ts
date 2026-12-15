@@ -135,7 +135,11 @@ function sunSprite(R: number, ramp0?: number[][]): HTMLCanvasElement {
 }
 
 // ------------------------------------------------------------------ progress
-export interface Progress { stars: Record<string, number>; intro: boolean; archive: boolean; last?: string; seen?: string[]; name?: string; time?: number; saved?: number }
+export interface Progress { stars: Record<string, number>; intro: boolean; archive: boolean; last?: string; seen?: string[]; name?: string; time?: number; saved?: number;
+  skipAcademy?: boolean;                       // the player chose Skip Academy (or this save started before the Academy existed)
+  difficulty?: 'cadet' | 'captain' | 'admiral' }   // campaign difficulty (review 2026-12-14): how hard enemy fire hits
+/** The Fleet Academy (chapter 0) is done or skipped: the story is open. A save that has played any story mission counts. */
+export const academyDone = (p: Progress) => !!p.skipAcademy || (p.stars['A.3'] ?? 0) > 0 || MISSIONS.some(m => m.chapter > 0 && (p.stars[m.id] ?? 0) > 0);
 // Three save slots: 'fa-campaign-1..3', with the active one in 'fa-slot'. A save from before slots becomes slot 1.
 export const SLOTS = 3;
 const slotKey = (n: number) => `fa-campaign-${n}`;
@@ -152,10 +156,9 @@ export function readSlot(n: number): Progress | null {
   try { const p = JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); if (p && p.stars) return p; } catch { /* no storage */ }
   return null;
 }
-/** Skirmish and Online open once any save has finished every Chapter 1 mission (Dave, playtest 3). */
+/** Skirmish and Online open once any save has finished the Fleet Academy or Mission 1.01 (review 2026-12-14; was all of Chapter 1). */
 export function modesUnlocked(): boolean {
-  const ch1 = MISSIONS.filter(m => m.chapter === 1);
-  for (let n = 1; n <= SLOTS; n++) { const p = readSlot(n); if (p && ch1.every(m => (p.stars[m.id] ?? 0) > 0)) return true; }
+  for (let n = 1; n <= SLOTS; n++) { const p = readSlot(n); if (p && ((p.stars['A.3'] ?? 0) > 0 || (p.stars['1.01'] ?? 0) > 0)) return true; }
   try { if (localStorage.getItem('fa-unlock-all') === '1') return true; } catch { /* no storage */ }
   return false;
 }
@@ -173,8 +176,18 @@ export function loadProgress(): Progress {
 }
 export function saveProgress(p: Progress) { p.saved = Date.now(); try { localStorage.setItem(slotKey(activeSlot()), JSON.stringify(p)); } catch { /* no storage */ } }
 /** The next mission to play in a save: the first unlocked one without stars. */
-export function nextMission(p: Progress): MissionDef { return MISSIONS.find(m => unlocked(p, m) && !p.stars[m.id]) ?? MISSIONS.find(m => m.id === p.last) ?? MISSIONS[0]; }
-export const unlocked = (p: Progress, m: MissionDef) => { const i = MISSIONS.indexOf(m); return i <= 0 || (p.stars[MISSIONS[i - 1].id] ?? 0) > 0; };
+export function nextMission(p: Progress): MissionDef {
+  const done = academyDone(p);
+  return MISSIONS.find(m => unlocked(p, m) && !p.stars[m.id] && !(done && m.chapter === 0)) ?? MISSIONS.find(m => m.id === p.last) ?? MISSIONS.find(m => m.chapter > 0)!;
+}
+export const unlocked = (p: Progress, m: MissionDef) => {
+  const i = MISSIONS.indexOf(m);
+  if (i <= 0) return true;
+  if (academyDone(p) && (m.chapter === 0 || MISSIONS[i - 1].chapter === 0)) return true;   // the Academy can be replayed; skipping it opens 1.01
+  return (p.stars[MISSIONS[i - 1].id] ?? 0) > 0;
+};
+/** How a mission is labelled: "Fleet Academy · Part 2" or "Chapter 1 · Episode 3". */
+export const missionLabel = (m: MissionDef) => m.chapter === 0 ? `FLEET ACADEMY · PART ${MISSIONS.filter(x => x.chapter === 0).indexOf(m) + 1}` : `CHAPTER ${m.chapter} · EPISODE ${MISSIONS.filter(x => x.chapter === m.chapter).indexOf(m) + 1}`;
 
 // ------------------------------------------------------------------ galaxy map screen
 export class GalaxyMap {
@@ -282,7 +295,7 @@ export class GalaxyMap {
     this.el.querySelector('#gmChapters')!.innerHTML = CHAPTERS.map(c => {
       const ms = MISSIONS.filter(x => x.chapter === c.n);
       const open = ms.length > 0, exp = open && this.openChs.has(c.n), got = ms.filter(x => (p.stars[x.id] ?? 0) > 0).length;
-      return `<div class="ch ${open ? 'open' : 'locked'} ${exp ? 'exp' : 'shut'}"><button class="chh" ${open ? `data-ch="${c.n}"` : 'disabled'}><span class="cn">${open ? (exp ? '▾' : '▸') : '·'} CHAPTER ${c.n} · ${esc(c.side.toUpperCase())}</span><span class="ct">${esc(c.title)}</span>${open ? `<span class="cc">${got}/${ms.length}</span>` : ''}</button>
+      return `<div class="ch ${open ? 'open' : 'locked'} ${exp ? 'exp' : 'shut'}"><button class="chh" ${open ? `data-ch="${c.n}"` : 'disabled'}><span class="cn">${open ? (exp ? '▾' : '▸') : '·'} ${c.n === 0 ? 'TRAINING · UESC' : `CHAPTER ${c.n} · ${esc(c.side.toUpperCase())}`}</span><span class="ct">${esc(c.title)}</span>${open ? `<span class="cc">${got}/${ms.length}</span>` : ''}</button>
         ${exp ? `<div class="ms">${ms.map(x => `<button class="mi ${x === m ? 'on' : ''}" data-m="${x.id}" ${unlocked(p, x) ? '' : 'disabled'}><span class="n">${x.id}</span>${unlocked(p, x) ? esc(x.title) : 'Classified'}<span class="st">${unlocked(p, x) ? stars(p.stars[x.id] ?? 0) : 'LOCKED'}</span></button>`).join('')}</div>` : open ? '' : `<div class="cn" style="color:#6a6276;padding-left:18px">${c.n === Math.min(...CHAPTERS.filter(q => !MISSIONS.some(x => x.chapter === q.n)).map(q => q.n)) ? 'Coming next' : 'Locked'}</div>`}</div>`;
     }).join('');
     this.el.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { const x = MISSIONS.find(y => y.id === b.dataset.m)!; this.select(x); });
@@ -293,10 +306,14 @@ export class GalaxyMap {
     const pl = placeOf(m.place);
     const si = SYSTEMS.findIndex(s => s.places.includes(pl)); if (si >= 0 && si !== this.sys && this.sysOpen(si)) { this.sys = si; this.z = 1; this.cx = this.bw / 2; this.cy = this.bh / 2; this.renderTabs(); }
     const can = unlocked(p, m);
-    this.el.querySelector('#gmCard')!.innerHTML = `<div class="card"><div class="loc">CHAPTER ${m.chapter} · EPISODE ${MISSIONS.filter(x => x.chapter === m.chapter).indexOf(m) + 1}</div><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${esc(pl.name.toUpperCase())}${si > 0 ? ' · ' + esc(SYSTEMS[si].name.toUpperCase()) + ' SYSTEM' : ''} · ${esc(pl.note)}</div>
+    this.el.querySelector('#gmCard')!.innerHTML = `<div class="card"><div class="loc">${missionLabel(m)}</div><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${esc(pl.name.toUpperCase())}${si > 0 ? ' · ' + esc(SYSTEMS[si].name.toUpperCase()) + ' SYSTEM' : ''} · ${esc(pl.note)}</div>
       <p>${esc(m.blurb)}</p><p style="color:var(--dim);font-size:17px">Teaches: ${esc(m.teaches)}</p>
-      <button class="pill peach big" id="gmGo" ${can ? '' : 'disabled'}>${can ? (p.stars[m.id] ? 'Play again' : 'Launch mission') : 'Finish the mission before'}</button></div>`;
+      <button class="pill peach big" id="gmGo" ${can ? '' : 'disabled'}>${can ? (p.stars[m.id] ? 'Play again' : 'Launch mission') : 'Finish the mission before'}</button>
+      ${m.chapter > 0 ? `<div class="diffrow">Difficulty: ${(['cadet', 'captain', 'admiral'] as const).map(k => `<button class="pill ${(p.difficulty ?? 'captain') === k ? 'on peach' : 'ghost'}" data-diff="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>` : ''}</div>`;
     (this.el.querySelector('#gmGo') as HTMLButtonElement).onclick = () => { if (can) this.onLaunch(m); };
+    this.el.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach(b => b.onclick = () => {
+      const q = loadProgress(); q.difficulty = b.dataset.diff as Progress['difficulty']; saveProgress(q); this.prog = q; audio.play('click'); this.select(m);
+    });
   }
   // view: z is the zoom (1 = whole system), (cx, cy) the world point at the centre of the screen
   private z = 1; private cx = -1; private cy = -1; private k = 1;

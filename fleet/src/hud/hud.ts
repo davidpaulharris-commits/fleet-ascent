@@ -41,7 +41,7 @@ export class Hud {
   get me() { return this.s?.me ?? 0; }
   tab: 'ships' | 'research' = 'ships';
   resSig = '';
-  logFilter: 'all' | 'alert' | 'bad' | 'good' | 'info' = 'all';
+  logFilter: 'all' | 'alert' | 'bad' | 'good' | 'info' | 'comms' = 'all';
   logSig = '';
   flashRs = '';
   selKey = '';
@@ -100,13 +100,14 @@ export class Hud {
   /** Filled in by the campaign: what the active save (or a given slot) holds. */
   campInfo: (slot?: number) => CampInfo | null = () => null;
   onContinue: () => void = () => {};
+  onSkipAcademy: () => void = () => {};
   /** Skirmish and Online stay locked until Chapter 1 of the campaign is done. */
   modesOpen: () => boolean = () => true;
   private renderLocks() {
     const open = this.modesOpen();
     for (const id of ['#mmSkirmish', '#mmOnline']) {
       const b = $(id); b.classList.toggle('locked', !open);
-      b.title = open ? '' : 'Locked: finish Chapter 1 of the campaign to unlock';
+      b.title = open ? '' : 'Locked: finish the Fleet Academy (or Mission 1.01) to unlock';
       const i = b.querySelector('i'); if (i) i.remove();
       if (!open) b.insertAdjacentHTML('beforeend', '<i>LOCKED</i>');
     }
@@ -114,7 +115,7 @@ export class Hud {
   private lockedNote() {
     audio.play('click');
     const el = $('#mmCamp'); const n = document.createElement('div'); n.className = 'locknote';
-    n.textContent = 'Skirmish and Online unlock when you finish Chapter 1 of the campaign.';
+    n.textContent = 'Skirmish and Online unlock when you finish the Fleet Academy (or Mission 1.01) in the campaign.';
     el.querySelector('.locknote')?.remove(); el.prepend(n); setTimeout(() => n.remove(), 4000);
   }
   onSlot: (n: number, act: 'play' | 'restart' | 'delete' | 'new') => void = () => {};
@@ -136,6 +137,19 @@ export class Hud {
       $('#mmSkipHist').onclick = () => { audio.unlock(); this.onContinue(); };
       return;
     }
+    if (c.academy) {
+      // a new player (or one part-way through training): the Fleet Academy comes first; old hands can skip it
+      el.innerHTML = `<div class="k1">CAMPAIGN · SAVE ${c.slot}${c.nick ? ' · ' + esc(c.nick.toUpperCase()) : ''} · CADET ASH CALDER</div>
+        <div class="k2">${esc(c.label ?? 'Fleet Academy')}</div>
+        <h1>Fleet Academy · ${esc(c.missionTitle)}</h1>
+        <p>${esc(c.blurb)}</p>
+        <p class="dim">Three short training missions, then the story. New to Fleet Ascent? Start here.</p>
+        <div class="bcbtns"><button class="go" id="mmContinue">${c.fresh ? 'BEGIN' : 'CONTINUE'}</button>${c.canSkip ? '<button class="alt" id="mmSkipAcad">SKIP ACADEMY</button>' : ''}<button class="alt" id="mmSlots">SAVE SLOTS</button></div>`;
+      $('#mmContinue').onclick = () => { audio.unlock(); this.onContinue(); };
+      const sk = document.getElementById('mmSkipAcad'); if (sk) sk.onclick = () => { audio.unlock(); this.onSkipAcademy(); };
+      $('#mmSlots').onclick = () => this.show('saveSlots');
+      return;
+    }
     el.innerHTML = `<div class="k1">CAMPAIGN · SAVE ${c.slot}${c.nick ? ' · ' + esc(c.nick.toUpperCase()) : ''} · ${esc((c.lead ?? 'Cdr Ash Calder').toUpperCase())}</div>
       <div class="k2">Chapter ${c.chapter} · ${esc(c.chapterTitle)}</div>
       <h1>Mission ${c.mission} · ${esc(c.missionTitle)}</h1>
@@ -152,11 +166,11 @@ export class Hud {
       const nick = c?.nick ?? '';
       const nameBox = this.naming === n ? `<span class="nick"><input id="nickIn" maxlength="20" placeholder="Nickname, e.g. Dad" value="${esc(nick)}"><button class="go" data-nick="${n}">SAVE NAME</button></span>` : '';
       const nameBtn = `<button class="el nickb" data-nick-edit="${n}" title="Give this save a nickname">${nick ? 'RENAME' : 'NAME'}</button>`;
-      if (!c || c.empty) return `<div class="slot empty"><span class="tab" style="background:${cols[n - 1]}">SAVE ${n}</span><div class="info">${nameBox || `<b>${nick ? `<span class="nk">${esc(nick)}</span> · ` : ''}Empty slot</b>`}<span>Start the campaign from Chapter 1</span></div><div class="acts">${nameBtn}<button class="go" data-slot="${n}" data-sa="new">NEW CAMPAIGN</button></div></div>`;
+      if (!c || c.empty) return `<div class="slot empty"><span class="tab" style="background:${cols[n - 1]}">SAVE ${n}</span><div class="info">${nameBox || `<b>${nick ? `<span class="nk">${esc(nick)}</span> · ` : ''}Empty slot</b>`}<span>Start the campaign at the Fleet Academy</span></div><div class="acts">${nameBtn}<button class="go" data-slot="${n}" data-sa="new">NEW CAMPAIGN</button></div></div>`;
       const when = c.saved ? new Date(c.saved) : null;
       const ago = when ? (when.toDateString() === new Date().toDateString() ? `today ${when.toTimeString().slice(0, 5)}` : when.toLocaleDateString()) : '';
       return `<div class="slot ${c.active ? 'active' : ''}"><span class="tab" style="background:${cols[n - 1]}">SAVE ${n}</span>
-        <div class="info">${nameBox || `<b>${nick ? `<span class="nk">${esc(nick)}</span> · ` : ''}${esc(c.lead ?? 'Cdr Ash Calder')}${c.active ? ' · <em>playing</em>' : ''}</b>`}<span>Chapter ${c.chapter} · ${esc(c.chapterTitle)} · Next: ${c.mission} ${esc(c.missionTitle)}</span><span class="dim">${c.done} of ${c.planned} missions${c.time ? ' · ' + hm(c.time) : ''}${ago ? ' · ' + ago : ''}</span></div>
+        <div class="info">${nameBox || `<b>${nick ? `<span class="nk">${esc(nick)}</span> · ` : ''}${esc(c.lead ?? 'Cdr Ash Calder')}${c.active ? ' · <em>playing</em>' : ''}</b>`}<span>${c.academy ? 'Fleet Academy' : `Chapter ${c.chapter} · ${esc(c.chapterTitle)}`} · Next: ${c.mission} ${esc(c.missionTitle)}</span><span class="dim">${c.done} of ${c.planned} missions${c.time ? ' · ' + hm(c.time) : ''}${ago ? ' · ' + ago : ''}</span></div>
         <div class="acts">${nameBtn}<button class="go" data-slot="${n}" data-sa="play">CONTINUE</button><button class="red" data-slot="${n}" data-sa="restart">${conf ? 'CONFIRM?' : 'RESTART'}</button><button class="blue" data-slot="${n}" data-sa="delete">${this.confirmSlot === -n ? 'CONFIRM?' : 'DELETE'}</button></div></div>`;
     }).join('');
     el.querySelectorAll<HTMLButtonElement>('[data-nick-edit]').forEach(b => b.onclick = () => {
@@ -688,6 +702,7 @@ export class Hud {
   }
 
   addLog(text: string, kind: string) {
+    if (kind === 'comms') return;   // comms lines are kept in the captain's log only (the comms box already showed them)
     const box = $('#log');
     const d = document.createElement('div');
     d.className = kind; d.innerHTML = this.colourise(text);
@@ -839,7 +854,7 @@ export class Hud {
       b.classList.toggle('ghost', !c);
     });
     const sn = $('#super') as HTMLButtonElement;
-    document.body.classList.toggle('superok', !!w.starbase(this.me) && !!sp.superweapon);   // campaign: shown only where it can fire
+    document.body.classList.toggle('superok', !!w.starbase(this.me) && !!sp.superweapon && !w.noSuper);   // campaign: shown only where it can fire
     const ready = w.superReady(this.me);
     sn.disabled = !ready;
     sn.classList.toggle('on', s.mode === 'super');
@@ -1055,7 +1070,7 @@ function orderText(u: Unit) {
 
 const STRIP = `<div class="strip"><span class="sl"></span><span class="sm">© 2027 Harvak Systems</span><span class="sm dim">Created by David Novak</span><span class="sm ver">${VERSION}</span><span class="sr"></span></div>`;
 
-export interface CampInfo { lead?: string; nick?: string; suggestHistory?: boolean; historyMins?: number;
+export interface CampInfo { lead?: string; nick?: string; suggestHistory?: boolean; historyMins?: number; academy?: boolean; canSkip?: boolean; label?: string;
   slot: number; active: boolean; empty: boolean; fresh: boolean; chapter: number; chapterTitle: string; mission: string; missionTitle: string; blurb: string;
   chapters: { n: number; done: number; total: number }[]; done: number; planned: number; time: number; saved?: number;
 }
@@ -1132,7 +1147,7 @@ const TEMPLATE = `
 <div id="gmenu" hidden>
   <aside id="clog" aria-label="Captain's log">
     <div class="ch"><span class="cbar"></span><h2>Captain's log</h2></div>
-    <div class="cf">${(['all', 'alert', 'bad', 'good', 'info'] as const).map(f => `<button class="pill ghost" data-lf="${f}">${{ all: 'All', alert: 'Alerts', bad: 'Losses', good: 'Victories', info: 'Fleet' }[f]}</button>`).join('')}</div>
+    <div class="cf">${(['all', 'comms', 'alert', 'bad', 'good', 'info'] as const).map(f => `<button class="pill ghost" data-lf="${f}">${{ all: 'All', comms: 'Comms', alert: 'Alerts', bad: 'Losses', good: 'Victories', info: 'Fleet' }[f]}</button>`).join('')}</div>
     <ol class="cl" id="clogList" reversed></ol>
   </aside>
   <div class="gm">

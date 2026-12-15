@@ -173,3 +173,72 @@ if "c203" in sys.argv[1:]:
     meta["maps"]["c203"] = {"planets": [], "stars": erebus()}
     print("erebus hollow interior")
 json.dump(meta, open(mp, "w"))
+
+# ---------------------------------------------------------------- v0.18 Fleet Academy
+def big_earth(img, B):
+    """A huge Earth filling the west of the Academy Range: oceans, broad continents, cloud bands, a lit rim
+    and city lights on the night side. Backdrop art only (ships fly over it)."""
+    arr = np.array(img.convert("RGB")); H, W = arr.shape[:2]
+    cx, cy, r = B["x"], B["y"], B["r"]
+    yy, xx = np.mgrid[0:H, 0:W]
+    dx, dy = (xx + 0.5 - cx) / r, (yy + 0.5 - cy) / r
+    rr = dx * dx + dy * dy; m = rr <= 1
+    z = np.sqrt(np.clip(1 - rr, 0, 1))
+    L = np.array([0.55, -0.45, 0.35]); L /= np.linalg.norm(L)      # sunlit from the east, so the night side is off the map edge
+    lit = np.clip(dx * L[0] + dy * L[1] + z * L[2], 0, 1)
+    u = np.clip((np.arctan2(dx, z) * r * 0.9 + cx + 2000).astype(int), 0, W * 2)
+    v = np.clip((np.arcsin(np.clip(dy, -1, 1)) * r * 0.75 + cy + 600).astype(int), 0, H * 2)
+    land_n = R.fbm(W * 2 + 1, H * 2 + 1, B["seed"], 150, 5)
+    cl_n = R.fbm(W * 2 + 1, H * 2 + 1, B["seed"] + 7, 60, 4)
+    isl = land_n[v, u] > 0.55
+    ocean = [(4, 14, 40), (8, 30, 78), (14, 54, 120), (30, 90, 160), (60, 130, 196)]
+    land = [(20, 30, 14), (40, 62, 26), (74, 96, 44), (122, 128, 76), (170, 160, 110)]
+    R.quant(arr, m & ~isl, lit, ocean, ST["dither"] * 0.8)
+    R.quant(arr, m & isl, lit, land, ST["dither"] * 0.8)
+    cu = cl_n[np.clip((v * 1.0).astype(int), 0, H * 2), np.clip((u * 0.5 + 300).astype(int), 0, W * 2)]
+    cloud = m & (cu > 0.62) & (lit > 0.12) & (BAYER[yy % 4, xx % 4] + 0.5 < (cu - 0.62) * 14)
+    arr[cloud] = (np.array([214, 224, 236]) * (0.55 + 0.45 * lit[cloud, None])).astype(np.uint8)
+    night = m & (lit < 0.1 + BAYER[yy % 4, xx % 4] * 0.06)
+    arr[night] = (6, 8, 18)
+    rnd = np.random.default_rng(5)
+    city = night & isl & (rnd.random((H, W)) < 0.03)
+    arr[city] = (255, 214, 120)
+    # atmosphere: a soft blue rim, brightest on the lit side
+    d = np.sqrt(rr)
+    halo = (d > 1) & (d < 1 + 18 / r)
+    t = np.clip(1 - (d - 1) * r / 18, 0, 1) * (0.25 + 0.75 * np.clip(dx * L[0] + dy * L[1], 0, 1))
+    sel = halo & (BAYER[yy % 4, xx % 4] + 0.5 < t * 1.4)
+    arr[sel] = (90, 150, 230)
+    rim = m & (d > 1 - 4 / r) & (lit > 0.15)
+    arr[rim] = (150, 200, 255)
+    return Image.fromarray(arr, "RGB"), m
+
+def sim_grid(img):
+    """The command simulator: everything recoloured into a dark holographic blue, on a cyan grid."""
+    a = np.array(img.convert("RGB")).astype(np.int32); H, W = a.shape[:2]
+    lum = a.mean(2)
+    out = np.zeros((H, W, 3), np.int32)
+    out[:] = (3, 10, 24)
+    out += (np.clip(lum, 0, 255)[..., None] * np.array([0.25, 0.75, 0.95])).astype(np.int32)
+    yy, xx = np.mgrid[0:H, 0:W]
+    out[(xx % 50 == 0) | (yy % 50 == 0)] = np.maximum(out[(xx % 50 == 0) | (yy % 50 == 0)], (10, 46, 64))
+    out[(xx % 250 == 0) | (yy % 250 == 0)] = (24, 110, 140)
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
+
+if "a01" in sys.argv[1:]:
+    MAPa = next(m for m in MAPS if m["id"] == "a01")
+    WW, WH = MAPa["world"]["w"], MAPa["world"]["h"]
+    wimg, em = big_earth(Image.open(f"{OUT}/world_a01.png"), MAPa["backdrop"])
+    wimg.save(f"{OUT}/world_a01.png", optimize=True)
+    s = np.array(Image.open(f"{OUT}/world_sensor_a01.png").convert("RGB"))
+    yy, xx = np.mgrid[0:WH, 0:WW]
+    s[em & ((xx + yy) % 6 == 0)] = (14, 48, 24)
+    pe = np.pad(em, 1); edge = em & ~(pe[:-2, 1:-1] & pe[2:, 1:-1] & pe[1:-1, :-2] & pe[1:-1, 2:])
+    s[edge] = (160, 255, 170)
+    Image.fromarray(s, "RGB").save(f"{OUT}/world_sensor_a01.png", optimize=True)
+    print("academy range: big Earth")
+if "a03" in sys.argv[1:]:
+    sim_grid(Image.open(f"{OUT}/world_a03.png")).save(f"{OUT}/world_a03.png", optimize=True)
+    g = np.zeros((1100, 1900, 4), np.uint8)
+    Image.fromarray(g, "RGBA").save(f"{OUT}/neb_a03.png", optimize=True)   # no nebula in the sim
+    print("command simulator: grid")

@@ -690,7 +690,7 @@ export class BattleScene extends Phaser.Scene {
         g.lineStyle(1, this.pc(u.side), 0.7); dashedCircle(g, u.x, u.y, u.def.radius + 8, 20, -t * 0.15);
         if (u.capture) arc(g, u.x, u.y, u.def.radius + 12, u.capture.t / 12, this.pc(u.capture.side));
       }
-      if (frozen) { f.lineStyle(1, COL.stasis, 0.8); f.strokeCircle(Math.round(u.x), Math.round(u.y), u.def.radius + 3); }
+      if (frozen) { f.fillStyle(0x4a9aff, 0.22); f.fillCircle(Math.round(u.x), Math.round(u.y), u.def.radius + 5); f.lineStyle(2, 0x8cc8ff, 0.9); f.strokeCircle(Math.round(u.x), Math.round(u.y), u.def.radius + 5); }
       const selected = s.selected.has(u.id);
       if (selected) brackets(f, u.x, u.y, u.def.radius + 3, u.side === this.me ? COL.select : w.hostile(this.me, u.side) ? 0xe8636a : this.pc(u.side));
       else if (u.side !== this.me && u.side !== NEUTRAL && u.ship && this.zoomIdx >= 2) {
@@ -708,9 +708,17 @@ export class BattleScene extends Phaser.Scene {
     for (const b of w.fx.beams) {
       const v1 = this.visPoint(b.x1, b.y1), v2 = this.visPoint(b.x2, b.y2);
       if (!v1 && !v2) continue;
-      const a = 1 - (t - b.t) / (b.stasis ? 0.35 : 0.18);
+      if (b.stasis) {   // P7-4: the Stasis Lance is a thick, bright blue lance that lingers, unlike ordinary beam fire
+        const a = Math.max(0, 1 - (t - b.t) / 0.9);
+        f.lineStyle(9, 0x2a6cff, 0.22 * a); f.lineBetween(b.x1, b.y1, b.x2, b.y2);
+        f.lineStyle(5, 0x4a9aff, 0.55 * a); f.lineBetween(b.x1, b.y1, b.x2, b.y2);
+        f.lineStyle(2, 0xbfe0ff, a); f.lineBetween(b.x1, b.y1, b.x2, b.y2);
+        f.fillStyle(0x8cc8ff, 0.6 * a); f.fillCircle(b.x2, b.y2, 6 + (1 - a) * 10);
+        continue;
+      }
+      const a = 1 - (t - b.t) / 0.18;
       const wc = this.wcol(b.side);
-      const [outer, core] = b.stasis ? [COL.stasis, 0xffffff] : [wc.outer, wc.core];
+      const [outer, core] = [wc.outer, wc.core];
       f.lineStyle(2, outer, 0.55 * a); f.lineBetween(b.x1, b.y1, b.x2, b.y2);
       f.lineStyle(1, core, a); f.lineBetween(b.x1, b.y1, b.x2, b.y2);
     }

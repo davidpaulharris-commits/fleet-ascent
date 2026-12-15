@@ -678,6 +678,9 @@ for key, deg in ROT.items():
 
 # ---- every skirmish map: real view, sensor-grid view, drifting nebula glow, turning planets, twinkling stars
 def kinds(p):
+    if p["kind"] == "grey":   # a grey airless moon (Luna)
+        g = [(30, 30, 34), (70, 70, 76), (120, 120, 126), (180, 180, 184)]
+        return g, [(22, 22, 26), (52, 52, 58), (92, 92, 98), (140, 140, 146)]
     oc = ST["ocean"] if p["kind"] == "ocean" else [(40, 18, 14), (90, 40, 26), (150, 74, 40), (205, 120, 70)]
     ld = ST["land"] if p["kind"] == "ocean" else [(60, 40, 30), (110, 80, 50), (165, 125, 80), (215, 180, 130)]
     return oc, ld

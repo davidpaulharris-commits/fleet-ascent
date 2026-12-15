@@ -3,7 +3,7 @@
 import type { Session, Mark } from '../game/Session';
 import type { World, Unit } from '../game/World';
 import { DEFS, type Side } from '../game/data';
-import { MissionUI, type ObjView } from './ui';
+import { MissionUI, CAST, type ObjView } from './ui';
 
 export interface Objective extends ObjView { }
 export interface EndResult { win: boolean; reason: string; stars: number; objectives: Objective[] }
@@ -38,8 +38,10 @@ export class Director {
     this.waits = [];
     this.ui.destroy();
     this.s.locked = false;
-    document.body.classList.remove('mission');
+    document.body.classList.remove('mission', 'simview');
   }
+  /** The Academy's command simulator: a SIMULATION tag and holographic tint (body.simview). */
+  simView(on: boolean) { document.body.classList.toggle('simview', on); }
 
   tick(realDt: number) {
     if (this.over) { this.ui.tick(realDt); return; }
@@ -82,8 +84,11 @@ export class Director {
   say(who: string, text: string, hold?: number): Promise<void> {
     if (this.over) return Promise.reject(new Over());
     if (this.skipping && document.body.classList.contains('cine')) return Promise.resolve();
+    this.logComms(who, text);
     return this.ui.say(who, text, hold).then(() => { if (this.over) throw new Over(); });
   }
+  /** Every comms line is kept in the captain's log (J), so a missed line can be read again (review 2026-12-14). */
+  private logComms(who: string, text: string) { const sp = CAST[who]; const name = sp ? sp.name : who ? who.toUpperCase() : ''; this.w.log(name ? `${name}: ${text}` : text, 'comms'); }
   async talk(lines: [string, string][]) { for (const [w, t] of lines) await this.say(w, t); }
   /** Comms that don't hold the script up. */
   radio(who: string, text: string) { this.say(who, text).catch(() => {}); }
@@ -188,7 +193,7 @@ export class Director {
     const me = this.s.me, w = this.w;
     await this.until(() => w.time > 25 && !!w.starbase(me) && !this.s.locked && !document.body.classList.contains('cine'));
     const sp = w.players[me].sp, base = w.starbase(me);
-    if (!sp.superweapon || !base) return;
+    if (!sp.superweapon || !base || w.noSuper) return;
     w.log(`${sp.superName} online at ${base.name}. ${sp.superBlurb} Press T or the ${sp.superName} button.`, 'good');
     if (sp.superweapon === 'warcry') this.radio('vessa', `Thane, ${base.name} stands ready to sound the War Cry. On your word every Kharr gun burns hotter. Press T when the moment comes.`);
     else if (sp.superweapon === 'snare') this.radio('hale', `Commander, ${base.name}'s Temporal Snare is yours to call. It freezes every enemy ship in an area for a few seconds. Press T, then pick the spot.`);

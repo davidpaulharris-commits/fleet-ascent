@@ -46,6 +46,10 @@ export const CAST: Record<string, Speaker> = {
   wildfire: { name: 'UESC Wildfire', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
   deepwatch: { name: 'Station computer', title: 'Deepwatch Station', tone: 'uesc', static: 'TELEMETRY' },
   log: { name: 'Weapons log', title: 'UESC Wildfire', tone: 'unknown', static: 'LOG' },
+  cadet: { name: 'Cadet Ash Calder', title: 'Fleet Academy', port: 'portrait_cadet', tone: 'uesc' },
+  okafor: { name: 'Chief Instructor Okafor', title: 'Fleet Academy', port: 'portrait_okafor', tone: 'uesc' },
+  reyes: { name: 'Cadet Tamsin Reyes', title: 'UESC Merlin', port: 'portrait_reyes', tone: 'uesc' },
+  quill: { name: 'UESC Quill', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
   broadcast: { name: 'SNN', title: 'Solar News Network · all channels', tone: 'civil', static: 'SNN LIVE' },
 };
 
@@ -113,7 +117,7 @@ export class MissionUI {
     const r = document.createElement('div');
     r.id = 'mission';
     r.innerHTML = `<div class="m-obj" id="mObj"></div>
-      <div class="m-prompt" id="mPrompt"><div class="k">TUTORIAL</div><div class="t"></div></div>
+      <div class="m-prompt" id="mPrompt"><div class="k">ORDERS</div><div class="t"></div></div>
       <div class="m-comms" id="mComms"><div class="cport"></div><div style="flex:1;min-width:0"><div class="who"></div><div class="txt"></div><div class="more"></div></div></div>`;
     document.getElementById('app')!.appendChild(r);
     for (const c of ['top', 'bot']) { const b = document.createElement('div'); b.className = 'm-bar ' + c; document.body.appendChild(b); }
@@ -130,6 +134,7 @@ export class MissionUI {
     this.objEl.onclick = () => this.objEl.classList.toggle('min');
   }
   destroy() {
+    for (const id of ['banner', 'pausebox']) { const e = document.getElementById(id); if (e) e.style.top = ''; }
     this.root.remove(); this.caption.remove(); this.skip.remove();
     document.querySelectorAll('.m-bar').forEach(e => e.remove());
     document.body.classList.remove('cine');
@@ -150,6 +155,10 @@ export class MissionUI {
     // keep the overlay over the battle view (it moves when the window resizes)
     const v = document.getElementById('view');
     if (v) { const r = v.getBoundingClientRect(); const st = this.root.style; st.left = r.left + 'px'; st.top = r.top + 'px'; st.width = r.width + 'px'; st.height = r.height + 'px'; }
+    // P7-3: the mode banner (Stasis Lance: choose an enemy ship...) and the pause box sit below the prompt, never on top of it
+    const shown = this.promptEl.classList.contains('show') && getComputedStyle(this.promptEl).display !== 'none';
+    const below = shown ? `${this.promptEl.offsetTop + this.promptEl.offsetHeight + 8}px` : '';
+    for (const id of ['banner', 'pausebox']) { const e = document.getElementById(id); if (e && e.style.top !== below) e.style.top = below; }
     if (!this.cur && this.queue.length) {
       this.cur = this.queue.shift()!;
       const sp = CAST[this.cur.who] ?? { name: this.cur.who, title: '', tone: 'uesc' as const, static: 'AUDIO' };
@@ -185,6 +194,8 @@ export class MissionUI {
     this.objEl.style.display = list.length ? '' : 'none';
   }
 
+  /** The prompt box's label: ORDERS in the story, TRAINING at the Fleet Academy (review: no TUTORIAL label after the Academy). */
+  promptLabel(t: string) { $('.k', this.promptEl).textContent = t; }
   /** A tutorial prompt at the top of the view. Text may use <kbd>…</kbd>. Optionally highlight a HUD element. */
   prompt(html: string | null, hlSelector?: string) {
     if (!html || !prefs.get().prompts) { this.promptEl.classList.remove('show'); this.highlight(null); return; }
@@ -596,6 +607,28 @@ export interface DebriefInfo {
   lines: { text: string; state: 'done' | 'failed' | 'miss' }[];
   onRetry: () => void; onContinue: () => void; continueLabel: string;
 }
+/** Between the Fleet Academy and Chapter 1: choose the campaign difficulty, then watch "What came before" or go straight
+ *  to Mission 1.01. One small screen, two clicks (review 2026-12-14: no long text before play). */
+export function chooseAfterAcademy(historySeen: boolean, cur: 'cadet' | 'captain' | 'admiral'): Promise<{ difficulty: 'cadet' | 'captain' | 'admiral'; watch: boolean }> {
+  return new Promise(res => {
+    const el = document.createElement('div'); el.id = 'postAcad';
+    let diff = cur;
+    const DIFFS = [['cadet', 'Cadet', 'Enemy fire hits softer. For the story.'], ['captain', 'Captain', 'As the game was made to be played.'], ['admiral', 'Admiral', 'Enemy fire hits harder. For veterans.']] as const;
+    const draw = () => {
+      el.innerHTML = `<div class="panel">
+        <div class="endh"><img src="${ASSETS.badge_uesc}" alt=""><div><div class="title">Your posting, Commander</div><div class="subtitle">Choose the campaign difficulty. You can change it on the galaxy map.</div></div></div>
+        <div class="diffs">${DIFFS.map(([k, n, t]) => `<button class="pill ${k === diff ? 'on peach' : 'ghost'}" data-d="${k}"><b>${n}</b><span>${t}</span></button>`).join('')}</div>
+        <p class="hist">${historySeen ? 'Want a reminder of the story so far before Chapter 1?' : 'New to the story? "What came before" tells it in about four minutes, from the Jupiter Civil War to 2240.'}</p>
+        <div class="btnrow"><button class="pill tan big" id="paWatch">Watch "What came before"</button><button class="pill peach launch" id="paGo">Begin Chapter 1</button></div></div>`;
+      el.querySelectorAll<HTMLButtonElement>('[data-d]').forEach(b => b.onclick = () => { diff = b.dataset.d as typeof diff; audio.play('click'); draw(); });
+      ($('#paWatch', el) as HTMLButtonElement).onclick = () => { el.remove(); res({ difficulty: diff, watch: true }); };
+      ($('#paGo', el) as HTMLButtonElement).onclick = () => { el.remove(); res({ difficulty: diff, watch: false }); };
+    };
+    draw();
+    document.getElementById('app')!.appendChild(el);
+  });
+}
+
 export function showDebrief(d: DebriefInfo) {
   let el = document.getElementById('debrief');
   if (!el) {

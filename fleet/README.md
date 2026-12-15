@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.17.5 beta)
+# Fleet Ascent: The Lumen Wars (v0.18.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,33 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.18.0: the Fleet Academy and the training overhaul. A new campaign opens with **Fleet Academy**, three short training missions
+  set in 2239 with Cadet Ash Calder, Chief Instructor Maren Okafor and Cadet Tamsin Reyes (src/campaign/academy.ts):
+  A.1 Flight School (the trainer UESC Kestrel on the new Academy Range map over a huge Earth: select and move, the camera, zoom
+  and minimap, the three map views (live sensors, charted space, uncharted space), target practice, an Engines time trial between
+  two gates, Weapons and Shields drills, patrols, wingmates and control groups, then three waves of orange training drones);
+  A.2 Specialist Rotation (beam across to the minelayer UESC Bastion and mine an old comsat, then to the science ship UESC Quill:
+  sensor buoys on three probe points and a scan of the Moon); A.3 The Simulator (the command simulator, drawn as a holographic
+  grid with a SIMULATION tag: starbase, freighters, Alloy and Lumen, Command, research, rally points, a simulated raid and a bonus
+  colony). A.3 ends with the graduation (Fleet Admiral Hale), then a new screen to choose the campaign difficulty and to watch
+  "What came before" or go straight to Chapter 1. Each part has its own debrief and stars, runs straight into the next, and can be
+  replayed from the galaxy map (TRAINING · UESC, at Earth).
+  Campaign flow (from the 2026-12-14 review): the main menu's campaign panel leads with BEGIN (Fleet Academy) with SKIP ACADEMY beside
+  it for players who know the game; the Archive briefing no longer plays by itself (Archives → Cinematics); "What came before" is
+  offered after the Academy (or on Skip Academy) instead of on the main menu. Saves that already played the story skip the Academy.
+  1.01 First Command is now a story mission: the camera, zoom, minimap and control group lessons moved to the Academy, and Hale's
+  opening line is said once. Prompt boxes read TRAINING at the Academy and ORDERS in the story (no more TUTORIAL label).
+  Campaign difficulty: Cadet (enemy fire hits 30% softer), Captain, Admiral (30% harder); chosen after the Academy, changeable on
+  the galaxy map's mission card. Every comms line is kept in the captain's log (J), with a Comms filter, so a missed line can be read
+  again. Skirmish and Online unlock once a save finishes the Fleet Academy or 1.01. Missions with nothing to build hide the resource
+  bar, the Ships/Research tabs and the Command meter.
+  Playtest 7: stations have a keep-out ring, so ships ordered onto a station stop at its edge instead of piling into it (P7-1);
+  highlighted words in prompts never split across lines (P7-2); the mode banner and pause box sit below the prompt box, never on top
+  of it (P7-3); the Stasis Lance is a thick, bright blue lance that lingers, and a frozen ship glows blue (P7-4); the chapter
+  Opening Titles show the ship in warp (long streaks, a blue tunnel and after-images) before she drops out with a flash (P7-5).
+  New art in art.json: the Academy Range (a01, tools/campaign_maps.py big_earth) and Command Simulator (a03, sim_grid) maps, Luna as a
+  grey moon, and portraits of Cadet Calder, Okafor and Reyes (tools/story_art.py). New ships: c_trainer, t_drone, t_target, t_barge.
+  Test: tools/academytest.py plays A.1, A.2, A.3 (and 1.01) headless to the debrief with test cheats.
 - Chapter 1 Opening Titles (when you start 1.01) open like a TV space drama: a cold open with the Commander's log
   over Earth orbit, the theme and main titles with the UESC Resolute sweeping past, cast credits (Calder, Hale, the Resolute), the episode card,
   then the 1.01 briefing. The Archive briefing (8 panels in the UESC Information Office's voice) plays the first time you choose Campaign in a save. Everything is skippable
@@ -211,7 +238,7 @@ Laptop or desktop, mouse and keyboard (also listed in Settings → Controls):
 
 ## Uploading to GitHub
 
-The project is about 78 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
+The project is about 81 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
 Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebuilt automatically).
 
 ## Project layout
@@ -231,6 +258,7 @@ src/
   hud/ticker.ts          main menu ticker headlines (news, gossip, weather, sport)
   game/prefs.ts          Settings screen preferences (master volume, text speed, prompts, klaxon, reduce motion)
   campaign/index.ts      campaign flow: opening, archive, galaxy map, briefings, missions, debriefs, saved progress
+  campaign/academy.ts    the Fleet Academy training missions (A.1-A.3), played before Chapter 1
   campaign/missions.ts   chapter list and the mission scripts (1.01-1.04)
   campaign/chapter2.ts   chapter 2 mission scripts (2.01-2.05)
   campaign/chapter3.ts   chapter 3 mission scripts (3.01-3.05), told from the Kharr side

@@ -231,3 +231,23 @@ body.cine .m-skip { display: block; }
 #campMap #gmChapters { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
 #campMap #gmChapters > .ch { flex: none; }
 #campMap .foot { flex: none; margin-top: 0; }
+
+/* ---------- v0.18: after the Fleet Academy (difficulty + "What came before") */
+#postAcad { position: fixed; inset: 0; z-index: 40; background: #000; display: flex; padding: 16px; overflow-y: auto; }
+#postAcad .panel { margin: auto; }
+#postAcad .title { color: var(--gold); font-size: 34px; }
+#postAcad .subtitle { color: var(--dim); font-size: 19px; }
+#postAcad .diffs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#postAcad .diffs button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 14px; text-align: left; height: auto; border-radius: 18px; }
+#postAcad .diffs b { font-size: 24px; } #postAcad .diffs span { font-size: 16px; line-height: 1.1; white-space: normal; }
+#postAcad .hist { font-size: 20px; color: var(--tan); margin: 0; }
+/* galaxy map: campaign difficulty row on the mission card */
+#campMap .diffrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 16px; color: var(--dim); }
+#campMap .diffrow .pill { padding: 2px 10px; font-size: 16px; }
+/* the Academy's command simulator */
+body.simview #view::after { content: 'SIMULATION'; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); color: #8ce0ff; font-size: 20px; letter-spacing: 6px; padding: 2px 14px; border: 2px solid #8ce0ff; border-radius: 10px; background: rgba(2, 14, 24, 0.75); pointer-events: none; z-index: 5; animation: simblink 2.4s steps(1) infinite; }
+@keyframes simblink { 50% { opacity: 0.55; } }
+/* P7-2: highlighted words in prompts never break across lines */
+.m-prompt .t b, .m-prompt .t kbd { white-space: nowrap; }
+/* a mission with no economy (nothing to build): no resource bar, build tabs, tiles or Command meter (review 2026-12-14) */
+body.noeco #top .res, body.noeco #side .tabs, body.noeco #side #tiles, body.noeco #side .sidefoot .meter, body.noeco #tHome { display: none; }
