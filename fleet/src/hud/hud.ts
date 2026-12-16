@@ -215,6 +215,12 @@ export class Hud {
     // a click or key during the intro just skips to the finished title screen (and lets the music start)
     $('#opening').onclick = (e) => { if (skipIntro()) return; if ((e.target as HTMLElement).id === 'pressStart') return; if (this.soundWasOff) { this.soundWasOff = false; return; } toMain(); };
     document.addEventListener('keydown', (e) => {
+      if ($('#helpScreen').classList.contains('show')) {
+        const cur = +($('#helpScreen [data-htab].on') as HTMLElement).dataset.htab!;
+        if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { e.preventDefault(); this.helpTab(cur + (e.code === 'ArrowDown' ? 1 : -1)); }
+        else if (e.code === 'Escape' || e.code === 'Backspace') { e.preventDefault(); ($('#helpClose') as HTMLElement).click(); }
+        return;
+      }
       if ($('#opening').classList.contains('show') && !e.repeat) {
         e.preventDefault();
         if (skipIntro()) return;
@@ -239,7 +245,7 @@ export class Hud {
     $('#lbLeave').onclick = () => this.leaveLobby();
     $('#lbCopy').onclick = () => { navigator.clipboard?.writeText(this.lobbyLink).then(() => { $('#lbCopy').textContent = 'Copied'; setTimeout(() => { $('#lbCopy').textContent = 'Copy link'; }, 1500); }).catch(() => {}); };
     $('#mmCodex').onclick = () => { audio.unlock(); this.onArchives(); };
-    $('#mmHelp').onclick = () => { this.helpBack = 'mainMenu'; this.show('helpScreen'); };
+    $('#mmHelp').onclick = () => this.openHelp('mainMenu');
     $('#mmCredits').onclick = () => this.show('credits');
     $('#mmSettings').onclick = () => { this.renderSettings(); this.show('settings'); };
     $$<HTMLButtonElement>('[data-stab]').forEach(b => b.onclick = () => {
@@ -258,6 +264,13 @@ export class Hud {
     addEventListener('resize', fitStage); fitStage();
     $$('[data-back]').forEach(b => b.onclick = () => this.show(b.dataset.back!));
     $('#skLaunch').onclick = () => this.go();
+    const helpTab = (i: number) => {
+      const n = HELP.length; i = (i + n) % n;
+      $$('[data-htab]').forEach(x => x.classList.toggle('on', x.dataset.htab === String(i)));
+      $$('[data-hpage]').forEach(pg => { pg.hidden = pg.dataset.hpage !== String(i); });
+    };
+    this.helpTab = helpTab;
+    $$<HTMLButtonElement>('[data-htab]').forEach(b => b.onclick = () => { audio.play('click'); helpTab(+b.dataset.htab!); });
     $('#helpClose').onclick = () => {
       if (this.helpBack === 'game') { this.show(null); this.openGameMenu(); }
       else this.show(this.helpBack);
@@ -267,6 +280,13 @@ export class Hud {
     $('#endMenu').onclick = () => { this.ended = false; this.quit(); this.show('mainMenu'); };
   }
   private helpBack = 'mainMenu';
+  private helpTab: (i: number) => void = () => {};
+  /** From the main menu How to play sits on the menu backdrop; in a battle it covers the paused game with a dark veil (no menu music). */
+  private openHelp(from: string) {
+    this.helpBack = from;
+    $('#helpScreen').classList.toggle('menu', from !== 'game');
+    this.show('helpScreen');
+  }
   private usedJoinLink = false;
   // online play
   private hosting = false;
@@ -593,7 +613,7 @@ export class Hud {
     // in-game menu with the captain's log down the side
     $('#capBtn').onclick = () => this.toggleGameMenu();
     $('#gmResume').onclick = () => this.closeGameMenu();
-    $('#gmHelp').onclick = () => { $('#gmenu').hidden = true; this.helpBack = 'game'; this.show('helpScreen'); };
+    $('#gmHelp').onclick = () => { $('#gmenu').hidden = true; this.openHelp('game'); };
     $('#gmRestart').onclick = () => { if (this.lastGame) { this.menuOpen = false; audio.duck(false); this.launch(structuredClone(this.lastGame)); } };
     $('#gmQuit').onclick = () => { this.menuOpen = false; $('#gmenu').hidden = true; audio.duck(false); this.quit(); if (s.setup.mission && this.afterQuit) this.afterQuit(); else this.show('mainMenu'); };
     $('#gmRestart').textContent = s.setup.mission ? 'Restart mission' : 'Restart skirmish';
@@ -1134,6 +1154,54 @@ const KEYS: [string, string][] = [
   ['Shift+1–5', 'Save a control group'], ['1–5', 'Call up a group (twice: jump to it)'], ['J / Esc', 'Game menu and captain\'s log'],
 ];
 
+/** How to play: one page per section, picked from the list on the left. Tips are [title, text]; Keys has none and shows KEYS instead. */
+const HELP: { name: string; title: string; col: string; lead: string; tips: [string, string][] }[] = [
+  { name: 'BASICS', title: 'First steps', col: '#ffcc66', lead: 'Built for a mouse or trackpad and a keyboard.', tips: [
+    ['Select', 'Click a ship, or drag a box to select several. Q selects all your warships'],
+    ['Move and attack', 'Right-click empty space to move, an enemy to attack. A attack-moves: ships fight anything on the way'],
+    ['Pause and speed', 'Space pauses the battle. , and . slow it down or speed it up'],
+    ['Camera', 'Right-drag or the arrow keys scroll the map. The wheel or + and − zoom. H jumps home to your starbase'],
+    ['Menu and log', 'The insignia at the top left, or J, opens the game menu and the captain\'s log'],
+    ['Stop', 'S stops the selected ships. F switches between hold fire and weapons free'],
+  ] },
+  { name: 'ECONOMY', title: 'Economy', col: '#f5c77e', lead: 'Two resources to gather: Alloy and Lumen.', tips: [
+    ['Mining', 'Freighters mine Alloy from asteroids and Lumen from crystal moons on their own'],
+    ['Colonies', 'Settle a neutral planet with a colony ship for extra income'],
+    ['Trade stations', 'Seize a Belt Trade Alliance station: select warships, then right-click it. Ships flying past never take one by accident'],
+    ['Safe freighters', 'Freighters run for cover under your station guns when enemy warships come close'],
+    ['Emergency footing', 'Lost your fleet? You get more Alloy and free light ships from the yard until you rebuild'],
+  ] },
+  { name: 'FLEET', title: 'Building your fleet', col: '#ff9e5e', lead: 'Your starbase builds ships and runs research.', tips: [
+    ['Build panel', 'N, the BUILD button or the starbase card opens it, with tabs for Ships and Research'],
+    ['Research', 'Unlocks the rest of your species\' fleet'],
+    ['Command', 'Limits fleet size. You start with 30 and each Officer academy rank adds 15, up to 105. Freighters use none'],
+    ['Rally point', 'Select your starbase and right-click the map: new ships fly there'],
+    ['Control groups', 'Shift+number saves a group, the number calls it up (twice jumps to it). Buttons 1–5 sit under the minimap'],
+    ['Stance, power, patrol', 'Under More on the ship card. Patrol flies a circle, square or figure 8 around a point'],
+  ] },
+  { name: 'COMBAT', title: 'Combat', col: '#e8636a', lead: 'Shields, then hull, then crew.', tips: [
+    ['Shields', 'Soak damage first. Martian railguns punch partly through. Blue ion storms knock shields out'],
+    ['Crew', 'Low crew means slower guns. A ship with no crew is a derelict and drifts'],
+    ['Beam crew (C)', 'Send 20 crew to one of our ships, rescue our derelicts, or board an enemy derelict once its shields are down'],
+    ['Rearm (R)', 'Beams use energy and torpedoes run out. Rearm at your starbase, a held station or a carrier'],
+    ['Starbases', 'Recover slowly and launch laser buoys when attacked. A determined siege still wins'],
+    ['Warp cores', 'A destroyed ship\'s core blasts out a shockwave that hurts every ship nearby'],
+  ] },
+  { name: 'SPECIALS', title: 'Specials', col: '#c99cf2', lead: 'Each species fights its own way.', tips: [
+    ['Ship specials', 'Fire on their own. Switch Auto off on the ship card to fire them yourself'],
+    ['Superweapon (T)', 'UESC Temporal Snare, Kharr War Cry, Mars Rail Barrage. Only while you hold a starbase'],
+    ['The Kharr', 'Hit harder as they\'re damaged. Finish them!'],
+    ['Deployables', 'B drops a sensor buoy, K a laser buoy, M a mine. L fires the Stasis Lance'],
+  ] },
+  { name: 'ONLINE', title: 'Playing online', col: '#9db6ff', lead: 'Main menu, then Online. Play with friends, bots or both.', tips: [
+    ['Hosting', 'One player hosts and picks the map. Empty seats can be friends or bots'],
+    ['Joining', 'Friends join with the 4-letter room code, the invite link or the QR code, then pick their species and colour'],
+    ['Keep it open', 'The host\'s computer runs the battle, so the host should keep the game open on screen'],
+    ['No pausing', 'Online battles can\'t be paused or sped up. If a player drops out, a bot takes over their fleet'],
+  ] },
+  { name: 'ALL KEYS', title: 'All keys', col: '#7fd4ff', lead: 'Also under Settings, Controls.', tips: [] },
+];
+
 /** A pixel speaker for the top bar: sound waves when on, a red cross when muted. */
 function speakerIcon(muted: boolean) {
   const px = (x: number, y: number, w: number, h: number, c = 'currentColor') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
@@ -1370,19 +1438,22 @@ const TEMPLATE = `
   </div>
 </div>
 
-<div class="screen" id="helpScreen">
-  <div class="panel">
-    <div class="subtitle">How to play</div>
-    <div class="help">
-      <div><h4>Economy</h4><ul><li>Freighters mine Alloy (asteroids) and Lumen (crystal moons) on their own</li><li>Settle neutral planets with a colony ship for extra income</li><li>Seize a Belt Trade Alliance station: select warships, then right-click the station. Ships flying past never take it by accident</li><li>Command limits fleet size: you start with 30; each Officer academy rank adds 15 (5 ranks, up to 105). Freighters use no Command</li><li>Research unlocks the rest of your species' fleet</li><li>Select your starbase and right-click the map to set a rally point for new ships</li><li>Freighters run for cover under your station guns when enemy warships come close</li><li>Lost your fleet? Emergency footing kicks in: more Alloy, and free light ships from the yard until you rebuild</li></ul></div>
-      <div><h4>Combat</h4><ul><li>Shields soak damage first, then hull and crew. Martian railguns punch partly through shields</li><li>Low crew means slower guns. A ship with no crew is a derelict and drifts</li><li>Beam crew (C): send 20 crew to one of our ships, rescue our derelicts, or board an enemy derelict once its shields are down</li><li>Blue ion storms knock shields out</li><li>Beams use energy and torpedoes run out: rearm at your starbase, a held station or a carrier (R)</li><li>Starbases recover slowly and launch laser buoys when attacked: a determined siege wins</li><li>A destroyed ship's warp core blasts out a shockwave that hurts every ship nearby</li></ul></div>
-      <div><h4>Command</h4><ul><li>Groups: Shift+number assigns, number recalls (buttons 1–5 under the minimap)</li><li>Build: N, the Build button or the starbase card opens the build panel (Ships and Research)</li><li>Stance and Power are under More on the ship card</li><li>Patrol: circle, square or figure 8 around a point</li><li>The insignia (top left) or J opens the menu and captain's log</li></ul></div>
-      <div><h4>Online</h4><ul><li>Main menu → Online: one player hosts and picks the map; empty seats can be friends or bots</li><li>Friends join with the 4-letter room code, the invite link or the QR code, then pick their species and colour</li><li>The host's device runs the battle, so the host should keep the game open on screen</li><li>Online battles can't be paused or sped up. If a player drops out, a bot takes over their fleet</li></ul></div>
-      <div><h4>Specials</h4><ul><li>Ship specials fire on their own; switch Auto off on the ship card to fire them yourself</li><li>Superweapon (T): UESC Temporal Snare, Kharr War Cry, Mars Rail Barrage</li><li>The Kharr hit harder as they're damaged. Finish them!</li></ul></div>
-      <div><h4>Laptop</h4><ul><li>Click or drag a box to select ships; right-click to move, attack, seize or settle</li><li>Space pauses · , and . change speed</li><li>A attack-move · S stop · Q all warships · T superweapon · L Stasis · C beam crew · R rearm · B buoy · M mine · K laser buoy · H home</li></ul></div>
-    </div>
-    <button class="pill peach launch" id="helpClose">Back</button>
+<div class="screen bc" id="helpScreen">
+  <div class="bcstage">
+    <img class="bclogo" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
+    <div class="bctitle"><span class="cap blue"></span><span class="t">HOW TO PLAY</span><button class="el back" id="helpClose">BACK</button></div>
+    <nav class="bcnav hnav">
+      <div class="bchdr"><span></span><span>SECTIONS</span></div>
+      ${HELP.map((h, i) => `<button class="el${i ? '' : ' on'}" style="--hc:${h.col}" data-htab="${i}"><span>${h.name}</span><i>▶</i></button>`).join('')}
+    </nav>
+    ${HELP.map((h, i) => `<section class="hpanel" style="--hc:${h.col}" data-hpage="${i}"${i ? ' hidden' : ''}>
+      <div class="hhead"><h2>${h.title}</h2><p>${h.lead}</p></div>
+      ${h.tips.length ? `<div class="htips">${h.tips.map(([t, d]) => `<div class="tip"><b>${t}</b><span>${d}</span></div>`).join('')}</div>`
+        : `<div class="keys hkeys">${KEYS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>`}
+    </section>`).join('')}
+    <p class="hfoot">↑ ↓ change section · Esc goes back</p>
   </div>
+  ${TICKERBAR}
 </div>`;
 
 void MAPS;

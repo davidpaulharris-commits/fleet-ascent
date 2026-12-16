@@ -258,3 +258,10 @@ body.noeco #top .res, body.noeco #buildPop, body.noeco #tHome { display: none !i
 #gmDiff option { background: #000; color: var(--text); }
 /* v0.22: skip the rest of the Academy after Part 1 */
 #debrief .dbskip { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; padding-top: 10px; border-top: 2px solid #2a2038; color: var(--dim); font-size: 17px; }
+/* v0.22.1 (Dave): new prompt text pulses the yellow border twice, with the ping, to catch the eye */
+.m-prompt.show { animation: pin 0.3s ease-out, ppulse 0.6s ease-in-out 0.05s 2; }
+@keyframes ppulse {
+  0%, 100% { border-color: var(--gold); box-shadow: 0 0 0 0 rgba(255, 204, 102, 0); }
+  45% { border-color: #fff6c8; box-shadow: 0 0 0 4px rgba(255, 204, 102, .9), 0 0 22px 6px rgba(255, 204, 102, .55); }
+}
+body.reduce-motion .m-prompt.show { animation: ppulse 0.6s ease-in-out 1; }

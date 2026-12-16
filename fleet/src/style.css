@@ -203,9 +203,6 @@ body.cond-red #view { box-shadow: inset 0 0 0 3px rgba(255, 59, 59, 0.55); }
 .optrow .k { width: 100px; color: var(--tan); }
 .optrow .btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .optrow .hint { color: var(--dim); font-size: 15px; }
-.help { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; font-size: 17px; color: var(--text); line-height: 1.15; }
-.help h4 { margin: 0 0 4px; font-weight: normal; color: var(--peach); font-size: 20px; }
-.help ul { margin: 0; padding-left: 16px; }
 .launch { font-size: 30px; padding: 6px 30px; }
 .btnrow { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 20px; font-size: 22px; }
@@ -567,3 +564,23 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 /* v0.22: the host picks map vision for an online game */
 .lbvis { display: inline-flex; gap: 4px; align-items: center; margin-left: 10px; }
 .lbvis .pill { font-size: 14px; min-height: 24px; padding: 2px 8px 1px; }
+
+/* v0.22.1 How to play: bridge-console layout, section list on the left, one page at a time */
+#helpScreen:not(.menu) { background: rgba(2, 4, 14, .9); }
+.bctitle .cap.blue { background: var(--blue); }
+.hnav .el { height: 50px; font-size: 27px; background: var(--hc); filter: brightness(.5) saturate(.7); }
+.hnav .el i { opacity: 0; }
+.hnav .el.on { filter: none; } .hnav .el.on i { opacity: 1; }
+.hnav .el:not(.on):hover { filter: brightness(.75) saturate(.85); }
+.hpanel { position: absolute; left: 400px; top: 140px; width: 840px; height: 532px; background: rgba(0, 0, 0, .88); border: 4px solid var(--hc); border-radius: 0 30px 30px 30px; padding: 22px 30px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
+.hpanel[hidden] { display: none; }
+.hhead { display: flex; align-items: baseline; gap: 20px; border-bottom: 3px solid #2a2432; padding-bottom: 12px; }
+.hhead h2 { margin: 0; font-weight: normal; font-size: 46px; color: var(--hc); line-height: 1; }
+.hhead p { margin: 0; font-size: 22px; color: var(--blue); }
+.htips { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 30px; }
+.tip { border-left: 6px solid var(--hc); padding: 2px 0 2px 14px; display: flex; flex-direction: column; gap: 5px; }
+.tip b { font-weight: normal; font-size: 26px; color: var(--gold); letter-spacing: .5px; }
+.tip span { font-size: 22px; line-height: 1.12; color: var(--text); }
+.hkeys { grid-template-columns: 1fr 1fr; gap: 6px 28px; font-size: 21px; }
+.hkeys kbd { min-width: 120px; }
+.hfoot { position: absolute; left: 34px; top: 640px; margin: 0; font-size: 18px; color: var(--dim); }

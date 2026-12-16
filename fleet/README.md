@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.22.0 beta)
+# Fleet Ascent: The Lumen Wars (v0.22.1 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.22.1: How to play redesigned as a full-screen bridge-console page like Settings: seven sections down the left (Basics, Economy, Fleet, Combat, Specials, Online, All keys), one page at a time with bigger text and titled tips; arrow keys change section, Esc goes back; in a battle it opens over the paused game. The yellow Training/Orders box pulses its border twice when new text arrives.
 - v0.22.0: Skip to Chapter 1 after Academy Part 1 (a short fast-track graduation, then the galaxy map with 1.01 ready; Parts 2 and 3 stay playable). Map vision rules: the Academy always uses Full, Skirmish always Fog only, campaign chapters follow Settings, and online the host picks the vision in the lobby for everyone. Talk blips: each speaker has a short pitched blip while comms and briefings type out (Settings, Audio toggle). Campaign missions open one zoom step closer. A loading bar while the game downloads. Polish: Archive briefing says Ceres run; galaxy map labels stay on screen (Mercury); no NEUTRAL tag on the Vault in 3.04.
 - v0.21.7: The Simulator (Academy Part 3) sounds red alert when any of your ships comes under fire, freighters included.
 - v0.21.6: Research progress is a purple ring round the BUILD button (just outside the green build ring when both run), replacing the bottom bar.
