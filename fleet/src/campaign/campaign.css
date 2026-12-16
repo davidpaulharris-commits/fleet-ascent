@@ -256,3 +256,5 @@ body.noeco #top .res, body.noeco #buildPop, body.noeco #tHome { display: none !i
 #gmCard .card > .loc:first-of-type { padding-right: 118px; }
 #gmDiff { position: absolute; top: 10px; right: 10px; font: inherit; font-size: 15px; color: #000; background: var(--peach); border: 2px solid var(--peach); border-radius: 12px; padding: 2px 6px 1px 10px; cursor: pointer; }
 #gmDiff option { background: #000; color: var(--text); }
+/* v0.22: skip the rest of the Academy after Part 1 */
+#debrief .dbskip { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; padding-top: 10px; border-top: 2px solid #2a2038; color: var(--dim); font-size: 17px; }

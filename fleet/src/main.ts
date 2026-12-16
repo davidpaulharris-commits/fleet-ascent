@@ -16,6 +16,7 @@ let session: Session | null = null;
 const params = new URLSearchParams(location.search);
 
 (window as any).__faAudio = audio;
+document.getElementById('boot')?.remove();   // the loading screen (index.html) gives way to the game
 const hud = new Hud(document.getElementById('app')!, (g, o) => launch(g, false, o), () => quit());
 const campaign = new Campaign(hud, (g) => launch(g), () => quit());
 hud.onCampaign = () => campaign.open();
@@ -34,7 +35,9 @@ function launch(g: GameSetup, autoplay = false, o: LaunchOpts = {}) {
   session?.net?.leave();
   session = new Session(g, autoplay, o.me ?? 0);
   if (o.net) session.net = o.net(session);
-  session.world.setVision(session.online ? 'full' : prefs.get().vision);   // online games stay fair: full fog for everyone
+  // map vision: online = the host's choice for everyone; Fleet Academy = always Full; campaign = Settings; Skirmish = Fog only
+  const mis = g.mission ? missionById(g.mission) : undefined;
+  session.world.setVision(session.online || g.vision ? (g.vision ?? 'full') : mis ? (mis.chapter === 0 ? 'full' : prefs.get().vision) : 'fog');
   if (params.has('speed')) session.speed = +params.get('speed')!;
   if (g.mission) campaign.attach(session); else campaign.detach();
   document.body.classList.add('ingame');

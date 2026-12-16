@@ -5,11 +5,11 @@ import { SnapWriter, SnapReader, type Snap } from './sync';
 import type { Session, NetLink } from '../game/Session';
 import type { Command } from '../game/World';
 import { BotAI } from '../game/ai';
-import { SPECIES, PLAYER_COLOURS, type GameSetup, type SpeciesId, type Difficulty, type Side } from '../game/data';
+import { SPECIES, PLAYER_COLOURS, type GameSetup, type SpeciesId, type Difficulty, type Side, type Vision } from '../game/data';
 
 export type SeatKind = 'host' | 'friend' | 'bot' | 'open';
 export interface Seat { kind: SeatKind; pid?: string; name?: string; species: SpeciesId; colour: string; team: number; seen?: number }
-export interface LobbyState { code: string; map: string; difficulty: Difficulty; seats: Seat[] }
+export interface LobbyState { code: string; map: string; difficulty: Difficulty; seats: Seat[]; vision?: Vision }
 
 const SNAP_EVERY = 0.2;      // seconds between snapshots (5 a second keeps well inside Supabase's free message allowance)
 const TIMEOUT = 15;          // seconds without word from a player before a bot takes over their fleet
@@ -18,7 +18,7 @@ const seatTopic = (code: string, seat: number) => `fleetascent-${code}-s${seat}`
 export const myPid = (() => { try { let p = sessionStorage.getItem('fa-pid'); if (!p) { p = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('fa-pid', p); } return p; } catch { return Math.random().toString(36).slice(2, 10); } })();
 export function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; return Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); }
 export function joinLink(code: string) { return `${location.origin}${location.pathname}?join=${code}`; }
-export const toSetup = (st: LobbyState): GameSetup => ({ map: st.map, difficulty: st.difficulty,
+export const toSetup = (st: LobbyState): GameSetup => ({ map: st.map, difficulty: st.difficulty, vision: st.vision ?? 'full',
   players: st.seats.map(s => ({ species: s.species, colour: s.colour, team: s.team, human: s.kind === 'host' || s.kind === 'friend' })) });
 
 // ================================================================ lobby (before the battle)

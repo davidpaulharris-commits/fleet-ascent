@@ -364,6 +364,11 @@ export class GalaxyMap {
     };
     const label = (txt: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign) => {
       screen(); g.font = `${size}px "Jersey 10", monospace`; g.textAlign = align; g.textBaseline = 'alphabetic';
+      {   // keep every label on screen (Mercury sits right by the left edge on smaller screens)
+        const tr = g.getTransform(), W = g.canvas.width / (tr.a || 1), tw = g.measureText(txt).width;
+        const left = (align === 'center' ? x - tw / 2 : align === 'right' || align === 'end' ? x - tw : x) + tr.e / (tr.a || 1);
+        if (left < 4) x += 4 - left; else if (left + tw > W - 4) x -= left + tw - (W - 4);
+      }
       g.fillStyle = 'rgba(2,3,10,0.85)'; g.fillText(txt, x + 0.6, y + 0.6);
       g.fillStyle = col; g.fillText(txt, x, y); world();
     };
@@ -455,7 +460,7 @@ const PANELS: Panel[] = [
   { ref: 'PERSONS OF NOTE', year: '2240', title: 'FILES', pic: 'cast',
     text: '<ul><li><b>Fleet Admiral Corwen Hale.</b> Commander of the UESC. Architect of the Lumen programme.</li><li><b>Commander Ash Calder.</b> Newly commissioned. Top of his class. Your posting.</li><li><b>Kade Renn.</b> Former test pilot. Wanted for theft and desertion. Do not engage.</li><li><b>Lyra Voss.</b> Activist. Wanted for questioning.</li><li><b>Talon Raithe.</b> Survivor of Callirrhoe. Under medical watch.</li></ul>' },
   { ref: 'YOUR ORDERS', year: '2240.112', title: 'COMMANDER CALDER', pic: 'img:c_cruiser_one',
-    text: 'Raiders are striking colony freighters on the Belt run. Commander Calder, take your ship out and bring those colonists home. The system is watching. Make us proud.' },
+    text: 'Raiders are striking colony freighters on the Ceres run. Commander Calder, take your ship out and bring those colonists home. The system is watching. Make us proud.' },
 ];
 
 export function playArchive(): Promise<void> {

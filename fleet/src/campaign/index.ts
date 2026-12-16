@@ -13,6 +13,7 @@ import { playHistory, HISTORY_LENGTH } from './history';
 import { BOOKS, openBook } from './reader';
 import { playIntro } from './intro';
 import { playScene, showDebrief, setCommandShip, chooseAfterAcademy } from './ui';
+import { FAST_TRACK } from './academy';
 import type { MusicKind } from '../audio/audio';
 
 /** Story scenes play the theme of the side the chapter is told from: Kharr chapters get the Kharr theme, the rest the UESC one. */
@@ -208,6 +209,14 @@ export class Campaign {
           else this.toMap();
         },
         continueLabel: r.win ? (m.after || m.chapter === 0 ? 'Continue' : 'Galaxy map') : 'Galaxy map',
+        // after Part 1, a player can skip the rest of the Academy: a short fast-track graduation, then the galaxy map with 1.01 ready
+        skip: r.win && m.id === 'A.1' && !academyDone(loadProgress()) ? { label: 'Skip to Chapter 1', note: 'Parts 2 and 3 stay on the galaxy map to play any time.', onClick: async () => {
+          this.quit(); this.detach(); this.hud.show(null);
+          const q = loadProgress(); q.skipAcademy = true; q.intro = true; saveProgress(q);
+          markSeen('A.1:fasttrack');
+          await playScene(FAST_TRACK, 'cine_uesc');
+          this.toMap(); this.map.select(MISSIONS.find(x => x.chapter === 1)!);
+        } } : undefined,
       });
       this.hud.show('debrief');
     }, 2400);

@@ -459,7 +459,10 @@ export class Hud {
     $('#lbCode').textContent = st.code;
     $('#lbLink').textContent = this.lobbyLink;
     $('#lbShare').style.display = host ? '' : 'none';
-    $('#lbInfo').innerHTML = `${esc(map.name)} · ${map.players} players · bots on ${DIFFICULTY[st.difficulty].label}`;
+    const VIS = { full: 'Full', fog: 'Fog only', open: 'Open map' } as const, vis = st.vision ?? 'full';
+    $('#lbInfo').innerHTML = `${esc(map.name)} · ${map.players} players · bots on ${DIFFICULTY[st.difficulty].label}`
+      + (host ? `<span class="lbvis">Vision: ${(Object.keys(VIS) as (keyof typeof VIS)[]).map(v => `<button class="pill sm ${v === vis ? 'on' : 'ghost'}" data-lvis="${v}">${VIS[v]}</button>`).join('')}</span>` : ` · vision: ${VIS[vis]}`);
+    $$('[data-lvis]').forEach(b => b.onclick = () => this.hostLobby?.update(s2 => { s2.vision = b.dataset.lvis as keyof typeof VIS; }));
     const teamsOn = new Set(st.seats.map(x => x.team)).size < st.seats.length;
     $('#lbSeats').innerHTML = st.seats.map((x, i) => {
       const sp = SPECIES[x.species];
@@ -1265,6 +1268,7 @@ const TEMPLATE = `
           <label class="tg"><input type="checkbox" data-snd-mute><span class="sw"></span>Mute all sound</label>
           <label class="tg"><input type="checkbox" data-pref="duckComms"><span class="sw"></span>Quieter music under comms</label>
           <label class="tg"><input type="checkbox" data-pref="klaxon"><span class="sw"></span>Red alert klaxon</label>
+          <label class="tg"><input type="checkbox" data-pref="blips"><span class="sw"></span>Talk blips while comms type out</label>
         </div>
       </div>
       <div class="spage" data-spage="display" hidden>
@@ -1280,7 +1284,7 @@ const TEMPLATE = `
           <label class="tg"><input type="checkbox" data-pref="prompts"><span class="sw"></span>Tutorial prompts in missions</label>
         </div>
         <div class="srow"><span class="k">Map vision</span>${[['full', 'Full'], ['fog', 'Fog only'], ['open', 'Open map']].map(([v, l]) => `<button class="el sm" data-vision="${v}">${l.toUpperCase()}</button>`).join('')}</div>
-        <p class="snote">Full: black uncharted space plus the sensor layer. Fog only: once charted, you see everything there live. Open map: the whole map, always. Starts with the next battle; online games always use Full.</p>
+        <p class="snote">Full: black uncharted space plus the sensor layer. Fog only: once charted, you see everything there live. Open map: the whole map, always. Applies to campaign chapters from the next battle. The Fleet Academy always uses Full, Skirmish uses Fog only, and online the host chooses.</p>
         <p class="snote">Campaign saves live in three slots on this computer: Main menu → Campaign panel → Save slots.</p>
       </div>
       <div class="spage" data-spage="controls" hidden>

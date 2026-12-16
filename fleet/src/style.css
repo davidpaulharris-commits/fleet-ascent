@@ -564,3 +564,6 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 #tBuild.researching:not(.building)::after { inset: -3px; border-radius: 20px 8px 8px 20px; }
 #tBuild.researching:not(.building) { border-color: #3a2450; }
 #tBuild { left: 10px; bottom: 8px; } body.hasbase:not(.noeco) #sel { left: 148px; }
+/* v0.22: the host picks map vision for an online game */
+.lbvis { display: inline-flex; gap: 4px; align-items: center; margin-left: 10px; }
+.lbvis .pill { font-size: 14px; min-height: 24px; padding: 2px 8px 1px; }

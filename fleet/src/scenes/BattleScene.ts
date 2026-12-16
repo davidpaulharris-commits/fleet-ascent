@@ -194,7 +194,7 @@ export class BattleScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, WORLD.w, WORLD.h);
     cam.setBackgroundColor('#000000');
-    this.zoomIdx = this.scale.width < 700 ? 0 : 2;
+    this.zoomIdx = this.scale.width < 700 ? 0 : this.s.setup.mission ? 3 : 2;   // campaign missions open one step closer on the fleet
     cam.setZoom(ZOOMS[this.zoomIdx]);
     this.home();
     cam.roundPixels = true;
@@ -549,7 +549,7 @@ export class BattleScene extends Phaser.Scene {
     w.planets.forEach((p, i) => {
       const dome = this.domes[i], tag = this.ownerTags[i];
       if (!w.isExplored(p.x, p.y)) { dome.setVisible(false); this.status[i].setVisible(false); tag.setVisible(false); return; }
-      tag.setVisible(true);
+      tag.setVisible(!(p.owner === NEUTRAL && p.name === 'The Vault'));   // the Heart's vault is nobody's colony: no owner tag
       const tagText = p.owner === NEUTRAL ? 'NEUTRAL' : p.owner === this.me ? `${w.players[this.me].sp.short.toUpperCase()} COLONY` : `${w.players[p.owner].sp.short.toUpperCase()} OCCUPIED`;
       if (tag.text !== tagText) tag.setText(tagText).setColor(p.owner === NEUTRAL ? '#b0a080' : w.players[p.owner].colour);
       // takeover / settling progress, drawn on the planet itself

@@ -417,5 +417,6 @@ export const FLEE = { threat: 170, clear: 260, wait: 4 };
 // ------------------------------------------------------------------ game setup (skirmish)
 export interface SetupPlayer { species: SpeciesId; colour: string; team: number; human: boolean; name?: string }
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
-export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string }
-export const VERSION = 'v0.21.7 beta';
+export type Vision = 'full' | 'fog' | 'open';
+export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
+export const VERSION = 'v0.22.0 beta';

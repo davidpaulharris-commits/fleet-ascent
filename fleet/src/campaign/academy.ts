@@ -3,6 +3,18 @@
 // orbit (map a01); Part 3 is the Academy's command simulator (map a03, drawn as a holographic grid).
 // Every prompt waits for the player to do the thing it asks, then moves on. Instructor Okafor is the voice of the range.
 import { DEFS, WORLD } from '../game/data';
+import type { Scene } from './ui';
+
+/** Skip after Part 1: Okafor fast-tracks Calder and Hale hands over the Resolute (the graduation, remixed). */
+export const FAST_TRACK: Scene = {
+  bg: 'orbit', loc: 'FLEET ACADEMY · PARADE DECK · HIGH EARTH ORBIT · 2239', left: 'cadet', right: 'hale', lines: [
+    { who: 'okafor', text: 'Cadet Calder. Top marks at Flight School, and you flew that trial like you were born to it. I\'ve seen enough.' },
+    { who: 'okafor', text: 'The Specialist Rotation and the Command Simulator will still be here if you want them. The fleet is short of captains, and I\'m recommending you for fast-track.' },
+    { who: 'hale', text: 'Fast-track. Instructor Okafor doesn\'t say that lightly. I\'ll take her word for it.' },
+    { who: 'hale', text: 'Cadet Ash Calder. You\'ve earned your promotion to the rank of Commander. The UESC Resolute will be ready for your first command.' },
+    { who: 'cadet', text: 'Thank you, Admiral. I won\'t let you down.' },
+  ],
+};
 import type { Unit } from '../game/World';
 import type { Director } from './director';
 import { hunt, chase, gone, warships, type MissionDef } from './missions';

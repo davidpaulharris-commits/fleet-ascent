@@ -6,9 +6,10 @@ export interface Prefs {
   klaxon: boolean;         // red-alert klaxon
   duckComms: boolean;      // quieter music while someone is talking
   reduceMotion: boolean;   // stop tickers, blinking and screen glides in menus
-  vision: 'full' | 'fog' | 'open';   // map vision: full (shroud + sensor layer), fog only (charted space stays live), open map
+  vision: 'full' | 'fog' | 'open';
+  blips: boolean;          // talk blips while comms and briefings type out   // map vision: full (shroud + sensor layer), fog only (charted space stays live), open map
 }
-const DEFAULTS: Prefs = { master: 1, textSpeed: 1, prompts: true, klaxon: true, duckComms: true, reduceMotion: false, vision: 'full' };
+const DEFAULTS: Prefs = { master: 1, textSpeed: 1, prompts: true, klaxon: true, duckComms: true, reduceMotion: false, vision: 'full', blips: true };
 let cur: Prefs = { ...DEFAULTS };
 try { cur = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('fa-prefs') || '{}') }; } catch { /* no storage */ }
 const subs: (() => void)[] = [];

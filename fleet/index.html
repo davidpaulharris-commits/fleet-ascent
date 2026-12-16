@@ -7,6 +7,11 @@
 <title>Fleet Ascent: The Lumen Wars</title>
 </head>
 <body>
+<div id="boot" style="position:fixed;inset:0;background:#000;color:#ffcc66;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 18px/1.2 system-ui,sans-serif;letter-spacing:3px;z-index:99">
+  <div>FLEET ASCENT</div>
+  <div style="width:min(420px,70vw);height:14px;border:2px solid #ffcc66;border-radius:8px;padding:2px;box-sizing:border-box"><div id="bootBar" style="height:100%;width:3%;background:#ffcc66;border-radius:4px;transition:width .2s"></div></div>
+  <div id="bootTxt" style="font-size:14px;color:#c8a0ff;letter-spacing:1px">Loading…</div>
+</div>
 <div id="app"></div>
 <script type="module" src="/src/main.ts"></script>
 </body>

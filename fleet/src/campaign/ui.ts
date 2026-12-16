@@ -83,16 +83,31 @@ export class Portrait {
   private mouthFrame = 0;
 }
 
-/** Type text out a few letters at a time. */
+/** Each speaker's talk blip: a pitch and a wave that suit them (others get one from their name and side). */
+const VOICES: Record<string, [number, OscillatorType]> = {
+  calder: [210, 'square'], cadet: [210, 'square'], hale: [140, 'square'], okafor: [250, 'square'], reyes: [330, 'square'],
+  hearthlight: [290, 'triangle'], raider: [120, 'sawtooth'], korrath: [95, 'sawtooth'], cyrene: [400, 'triangle'],
+};
+function voiceOf(who: string): [number, OscillatorType] {
+  if (VOICES[who]) return VOICES[who];
+  let h = 0; for (const c of who) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const tone = CAST[who]?.tone;
+  return [150 + (h % 220), tone === 'raider' ? 'sawtooth' : tone === 'civil' || tone === 'unknown' ? 'triangle' : 'square'];
+}
+
+/** Type text out a few letters at a time, with a talk blip every few letters. */
 class Typer {
-  text = ''; shown = 0; done = true;
+  text = ''; shown = 0; done = true; private voice: [number, OscillatorType] | null = null; private lastBlip = 0;
   constructor(private el: HTMLElement, private cps = 42) {}
-  start(text: string) { this.text = text; this.shown = 0; this.done = false; this.el.textContent = ''; }
+  start(text: string, who = '') { this.text = text; this.shown = 0; this.done = false; this.el.textContent = ''; this.voice = who ? voiceOf(who) : null; this.lastBlip = -9; }
   finish() { this.shown = this.text.length; this.el.textContent = this.text; this.done = true; }
   tick(dt: number) {
     if (this.done) return;
+    const was = Math.floor(this.shown);
     this.shown = Math.min(this.text.length, this.shown + dt * this.cps * prefs.get().textSpeed);
-    this.el.textContent = this.text.slice(0, Math.floor(this.shown));
+    const now = Math.floor(this.shown);
+    this.el.textContent = this.text.slice(0, now);
+    if (this.voice && prefs.get().blips && now > was && now - this.lastBlip >= 3 && /[A-Za-z0-9]/.test(this.text[now - 1] ?? '')) { this.lastBlip = now; audio.blip(...this.voice); }
     if (this.shown >= this.text.length) this.done = true;
   }
 }
@@ -177,7 +192,7 @@ export class MissionUI {
       this.comms.className = 'm-comms show ' + sp.tone;
       this.cWho.textContent = sp.title ? `${sp.name.toUpperCase()} · ${sp.title}` : sp.name.toUpperCase();
       this.port.set(CAST[this.cur.who] ? this.cur.who : null);
-      this.typer.start(this.cur.text);
+      this.typer.start(this.cur.text, this.cur.who);
       this.holdLeft = this.cur.hold;
       audio.play('ready', 0.35);
       if (prefs.get().duckComms) audio.duck(true, 0.6);
@@ -647,7 +662,7 @@ export function playScene(sc: Scene, music?: MusicKind): Promise<void> {
       $('.actor.r', root).classList.toggle('dim', ln.who !== right);
       if (ln.cue && cueT < 0) cueT = t;
       if (ln.sfx) audio.play(ln.sfx);
-      typer.start(ln.text);
+      typer.start(ln.text, ln.who);
       audio.play('click', 0.5);
     };
     const advance = () => { if (!typer.done) typer.finish(); else next(); };
@@ -680,6 +695,7 @@ export interface DebriefInfo {
   win: boolean; title: string; reason: string; stars: number; rules: string;
   lines: { text: string; state: 'done' | 'failed' | 'miss' }[];
   onRetry: () => void; onContinue: () => void; continueLabel: string;
+  skip?: { label: string; note: string; onClick: () => void };   // A.1: fast-track to Chapter 1
 }
 /** Between the Fleet Academy and Chapter 1: choose the campaign difficulty, then watch "What came before" or go straight
  *  to Mission 1.01. One small screen, two clicks (review 2026-12-14: no long text before play). */
@@ -716,7 +732,9 @@ export function showDebrief(d: DebriefInfo) {
     <ul class="dl">${d.lines.map(l => `<li class="${l.state}">${l.state === 'done' ? '✓' : l.state === 'failed' ? '✗' : '·'} ${esc(l.text)}</li>`).join('')}</ul>
     ${d.win ? `<div class="rule">${esc(d.rules)}</div>` : ''}
     <div class="btnrow"><button class="pill tan big" id="dbRetry">${d.win ? 'Replay' : 'Try again'}</button><button class="pill peach launch" id="dbGo">${esc(d.continueLabel)}</button></div>
+    ${d.skip ? `<div class="dbskip"><span>${esc(d.skip.note)}</span><button class="pill blue big" id="dbSkip">${esc(d.skip.label)}</button></div>` : ''}
   </div>`;
+  if (d.skip) ($('#dbSkip', el) as HTMLButtonElement).onclick = d.skip.onClick;
   ($('#dbRetry', el) as HTMLButtonElement).onclick = d.onRetry;
   ($('#dbGo', el) as HTMLButtonElement).onclick = d.onContinue;
   return el;

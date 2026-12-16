@@ -231,6 +231,12 @@ class AudioSys {
     this.lastPlay.set(name, now);
     return true;
   }
+  /** Talk blip: one short pitched note while comms type out (pitch and wave are the speaker's voice). */
+  blip(pitch: number, wave: OscillatorType = 'square') {
+    if (!this.ctx || this.voices > 24) return;
+    const p = pitch * (0.94 + Math.random() * 0.12);
+    this.tone(this.out(0.07, 0, 0.08), wave, p, p * 0.9, 0, 0.045, 0.5, 0.003);
+  }
   private out(vol: number, pan: number, dur: number) {
     const ctx = this.ctx!;
     const g = ctx.createGain(); g.gain.value = vol;
