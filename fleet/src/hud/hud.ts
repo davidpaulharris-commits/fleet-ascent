@@ -2,7 +2,7 @@
 import type { Session } from '../game/Session';
 import type { Unit, World } from '../game/World';
 import {
-  DEFS, RESEARCH, POWER_MODES, SPECIALS, WORLD, DIFFICULTY, STANCES, SPECIES, SPECIES_ORDER, PLAYER_COLOURS, MAPS, SKIRMISH_MAPS, NEUTRAL, NEUTRAL_COLOUR, VERSION,
+  RES, DEFS, RESEARCH, POWER_MODES, SPECIALS, WORLD, DIFFICULTY, STANCES, SPECIES, SPECIES_ORDER, PLAYER_COLOURS, MAPS, SKIRMISH_MAPS, NEUTRAL, NEUTRAL_COLOUR, VERSION,
   type Difficulty, type PowerMode, type Stance, type PatrolShape, type GameSetup, type SpeciesId, type ResearchDef,
 } from '../game/data';
 import { TICKER_COLS, tickerRun } from './ticker';
@@ -360,7 +360,7 @@ export class Hud {
       <span class="mpf"><span class="mp" style="width:${iw}%;height:${ih}%"><img src="${ASSETS['world_' + m.id]}" alt="">
       ${m.starts.map((s, i) => `<i style="left:${s.x / m.world.w * 100}%;top:${s.y / m.world.h * 100}%;background:${st.players[i].colour}"></i>`).join('')}
       ${m.posts.map(p => `<i class="post" style="left:${p.x / m.world.w * 100}%;top:${p.y / m.world.h * 100}%"></i>`).join('')}</span></span>
-      <span class="mn">${m.name}</span><span class="mi">${m.players} players · ${m.world.w > 1600 ? 'large' : m.world.w > 1400 ? 'long' : 'standard'}</span><span class="mb">${m.blurb}</span></button>`; }).join('');
+      <span class="mn">${m.name}</span><span class="mi">${m.players} players · ${m.xl ? 'XL' : m.world.w > 1600 ? 'large' : m.world.w > 1400 ? 'long' : 'standard'}</span><span class="mb">${m.blurb}</span></button>`; }).join('');
     // commanders
     const rows = [];
     for (let i = 0; i < n; i++) {
@@ -859,6 +859,7 @@ export class Hud {
     const setRes = (id: string, v: string, low = false) => { const e = $('#' + id); e.querySelector('.val')!.textContent = v; e.classList.toggle('low', low); };
     setRes('rAlloy', fmt(p.alloy), p.alloy < 100);
     setRes('rLumen', fmt(p.lumen), p.lumen < 30);
+    { const el = document.querySelector('#rLumen .lab'); if (el && el.textContent !== RES.name) { el.textContent = RES.name; (el.parentElement as HTMLElement).title = RES.lumen ? 'Lumen crystal: big ships and research' : 'Helite, helium-3 ice ore: big ships and research'; } }
     setRes('rCrew', fmt(p.crew), p.crew < 40);
     const used = w.cmdUsed(this.me), cap = w.cmdCap(this.me);
     setRes('rCmd', `${used}/${cap}`, used >= cap);
@@ -960,7 +961,7 @@ export class Hud {
         if (u.def.turrets) acts.push(act('turret', 'Laser buoy', 'blue', 'turBtn', 'Deploy a laser buoy turret (K)'));
         if (u.def.mines || u.def.turrets) acts.push(act('recover', 'Recover', 'ghost', 'recBtn', 'Take the nearest of your mines or laser buoys back aboard, to lay it again (G)'));
         if (u.def.buoys) acts.push(act('buoy', 'Buoy', 'blue', 'buoyBtn', 'Drop a sensor buoy (B)'));
-        if (u.def.cargo) acts.push(`<button class="pill tan" data-mine="alloy">Alloy</button><button class="pill blue" data-mine="lumen">Lumen</button>`);
+        if (u.def.cargo) acts.push(`<button class="pill tan" data-mine="alloy">Alloy</button><button class="pill gold" data-mine="lumen">${RES.name}</button>`);
         acts.push(act('transfer', 'Beam crew', 'lilac', 'trBtn', `Beam ${SPECIALS.transfer.crew} crew to one of our ships, or board a derelict (C)`));
         if (u.def.role === 'warship') acts.push(u.stance === 'holdfire' ? act('hold', 'Hold fire', 'ghost on', 'holdBtn', 'Hold fire is ON: click (or F) to go back to Defend and fire at enemies in range') : act('hold', 'Hold fire', 'ghost', 'holdBtn', 'Weapons hold: never shoot, even when fired on, unless you order an attack (F)'));
         if (u.def.role === 'warship' && (u.def.energy || u.def.torps)) acts.push(act('rearm', 'Rearm', 'tan', '', 'Go to the nearest station or carrier to recharge and rearm (R)'));
@@ -1164,8 +1165,8 @@ const HELP: { name: string; title: string; col: string; lead: string; tips: [str
     ['Menu and log', 'The insignia at the top left, or J, opens the game menu and the captain\'s log'],
     ['Stop', 'S stops the selected ships. F switches between hold fire and weapons free'],
   ] },
-  { name: 'ECONOMY', title: 'Economy', col: '#f5c77e', lead: 'Two resources to gather: Alloy and Lumen.', tips: [
-    ['Mining', 'Freighters mine Alloy from asteroids and Lumen from crystal moons on their own'],
+  { name: 'ECONOMY', title: 'Economy', col: '#f5c77e', lead: 'Two resources to gather: Alloy and Helite.', tips: [
+    ['Mining', 'Freighters mine Alloy from asteroids and Helite (pale gold ice ore) on their own. At Nyx Point the fields are Lumen crystal instead'],
     ['Colonies', 'Settle a neutral planet with a colony ship for extra income'],
     ['Trade stations', 'Seize a Belt Trade Alliance station: select warships, then right-click it. Ships flying past never take one by accident'],
     ['Safe freighters', 'Freighters run for cover under your station guns when enemy warships come close'],
@@ -1219,7 +1220,7 @@ const TEMPLATE = `
   <img class="fbadge" id="myBadge" src="${ASSETS.badge_uesc}" alt="">
   <div class="cond" id="cond" role="status" aria-live="polite"><i></i><span>Condition green</span></div>
   <div class="res" id="rAlloy" title="Alloy: hulls and stations"><i style="background:#f5c77e"></i><span class="lab">Alloy</span><span class="val">0</span></div>
-  <div class="res" id="rLumen" title="Lumen crystal: big ships and research"><i style="background:#8ce0ff"></i><span class="lab">Lumen</span><span class="val">0</span></div>
+  <div class="res" id="rLumen" title="Helite: big ships and research"><i style="background:var(--res2, #e8b84a)"></i><span class="lab">Helite</span><span class="val">0</span></div>
   <div class="res" id="rCrew" title="Crew: needed to man new ships"><i style="background:#c99cf2"></i><span class="lab">Crew</span><span class="val">0</span></div>
   <div class="res" id="rCmd" title="Command: fleet size limit"><i style="background:#ff9e5e"></i><span class="lab">Command</span><span class="val">0</span></div>
   <div class="spacer"></div>

@@ -31,6 +31,8 @@ const SAMPLES: Record<string, Sample[]> = {
   transfer_soft: [{ f: SFX.teleport, g: 0.2 }],   // v0.17: scripted rescue beams (1.02), quiet so it doesn't grate on repeat
   // v0.17: campaign mission success. "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound); credited in Credits and README
   mission_complete: [{ f: SFX.mission_complete, g: 0.5 }],
+  // F6 (v0.24): Dave's sensor scan, a continuous loop while a science ship scans (loop('scan', on))
+  scan: [{ f: SFX.sensor_scan, g: 0.5 }],
   beam_uesc: [{ f: SFX.beam_uesc, g: 0.6 }],
   torp_uesc: [{ f: SFX.torp_uesc, g: 0.63 }],
   bolt_kharr: [{ f: SFX.bolt_kharr, g: 0.15 }],
@@ -286,6 +288,24 @@ class AudioSys {
     }
     const dst = this.out(vol * S.vol, pan, S.dur);
     S.make(this, dst);
+  }
+  /** A held loop (the science scan): starts on true, fades out on false. Only one of each name plays at a time. */
+  private loops = new Map<string, { src: AudioBufferSourceNode; g: GainNode }>();
+  loop(name: string, on: boolean) {
+    const cur = this.loops.get(name);
+    if (!this.ctx) return;
+    if (!on || this.settings.muted) {
+      if (cur) { const t = this.ctx.currentTime; cur.g.gain.setTargetAtTime(0, t, 0.12); cur.src.stop(t + 0.6); this.loops.delete(name); }
+      return;
+    }
+    if (cur || this.ctx.state !== 'running') return;
+    const bl = this.buffers.get(name)?.[0];
+    if (!bl) return;
+    const src = this.ctx.createBufferSource(); src.buffer = bl.buf; src.loop = true;
+    src.loopStart = 0.03; src.loopEnd = Math.max(0.1, bl.buf.duration - 0.05);   // skip the mp3 padding at each end, so the loop has no click
+    const g = this.ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(bl.g, this.ctx.currentTime, 0.15);
+    src.connect(g); g.connect(this.sfxBus); src.start();
+    this.loops.set(name, { src, g });
   }
   /** used by SOUNDS */
   _t = (d: AudioNode, ty: OscillatorType, f0: number, f1: number, at: number, dur: number, v: number, a?: number) => this.tone(d, ty, f0, f1, at, dur, v, a);

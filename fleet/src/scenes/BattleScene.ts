@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import type { Session } from '../game/Session';
+import type { Session, Mark } from '../game/Session';
 import type { Unit, Order } from '../game/World';
-import { WORLD, SPECIALS, FOG, NEUTRAL, NEUTRAL_COLOUR, SPECIES, STATION, MAPS, ION_PALETTES, type Side } from '../game/data';
+import { WORLD, SPECIALS, FOG, NEUTRAL, NEUTRAL_COLOUR, SPECIES, STATION, MAPS, ION_PALETTES, RES, LUMEN_MAPS, type Side } from '../game/data';
 import { ASSETS, META } from '../assets';
+import { audio } from '../audio/audio';
 
 const hex = (s: string) => parseInt(s.slice(1), 16);
 
@@ -150,6 +151,7 @@ export class BattleScene extends Phaser.Scene {
     this.fogCtx = this.fogCanvas.getContext('2d')!;
     this.fogCtx.imageSmoothingEnabled = false;
     this.buildIon();
+    this.realImg = this.heliteWorld();
     this.shroud = document.createElement('canvas');
     this.shroud.width = this.s.world.exW; this.shroud.height = this.s.world.exH;
     if (this.textures.exists('fogworld')) this.textures.remove('fogworld');
@@ -157,6 +159,7 @@ export class BattleScene extends Phaser.Scene {
     this.add.image(0, 0, 'fogworld').setOrigin(0, 0).setDepth(0);
     this.s.fogCanvas = this.fogCanvas;
     this.refreshFog();
+    this.makeShade('s_choir');
     this.g = this.add.graphics().setDepth(5);
     this.fxg = this.add.graphics().setDepth(20);
     this.smokeG = this.add.graphics().setDepth(9);
@@ -464,14 +467,14 @@ export class BattleScene extends Phaser.Scene {
     const wv = cam.worldView;
     s.view = { x: wv.x, y: wv.y, w: wv.width, h: wv.height, zoom: cam.zoom };
     this.fogTimer -= delta / 1000;
-    if (this.fogTimer <= 0) { this.fogTimer = 0.15; this.refreshFog(); }
+    if (this.fogTimer <= 0) { this.fogTimer = 0.15 * Math.max(1, WORLD.w * WORLD.h / 5.2e6); this.refreshFog(); }   // XL maps (F10) redraw the fog a little less often
     this.draw();
   }
 
   /** Composite the map: sensor grid where charted, real space where live, black where uncharted. */
   private refreshFog() {
     const w = this.s.world, ctx = this.fogCtx;
-    const real = this.textures.get(`world_${this.mapId}`).getSourceImage() as HTMLImageElement;
+    const real = this.realImg ?? this.textures.get(`world_${this.mapId}`).getSourceImage() as HTMLImageElement;
     const grid = this.textures.get(`world_sensor_${this.mapId}`).getSourceImage() as HTMLImageElement;
     const neb = this.textures.get(`neb_${this.mapId}`).getSourceImage() as HTMLImageElement;
     ctx.drawImage(grid, 0, 0);
@@ -617,9 +620,12 @@ export class BattleScene extends Phaser.Scene {
       alive.add(u.id);
       let spr = this.sprites.get(u.id);
       if (!spr) {
-        spr = u.def.role === 'station' ? (META.rot[u.def.sprite] ? this.add.sprite(u.x, u.y, u.def.sprite + '_rot', 0) : this.add.image(u.x, u.y, u.def.sprite)) : this.add.sprite(u.x, u.y, u.def.sprite, 0);
+        const shade = SHADE.has(u.def.key) && this.textures.exists(u.def.sprite + '_shade');
+        spr = u.def.role === 'station' ? (META.rot[u.def.sprite] ? this.add.sprite(u.x, u.y, u.def.sprite + '_rot', 0) : this.add.image(u.x, u.y, u.def.sprite)) : this.add.sprite(u.x, u.y, shade ? u.def.sprite + '_shade' : u.def.sprite, 0);
+        if (shade) this.outlines.set(u.id, this.add.sprite(u.x, u.y, u.def.sprite + '_ol', 0).setDepth(10));
         spr.setDepth(u.def.role === 'station' ? 8 : u.def.role === 'fighter' ? 12 : 10);
         if (u.def.key === 's_temple') spr.setScale(1.9);   // the Erebus cathedral: far bigger than any station
+        if (u.def.key === 't_target') spr.setScale(1.5);   // F1: Academy target buoys a little bigger
         this.sprites.set(u.id, spr);
       }
       const live = u.side === this.me || (u.def.role === 'station' ? w.isLive(u.x, u.y) : w.visibleTo(this.me, u));
@@ -674,10 +680,17 @@ export class BattleScene extends Phaser.Scene {
       if (frozen) spr.setTint(Math.floor(t * 8) % 2 ? 0x9db6ff : 0xc8d8ff);
       else if (u.disabled) spr.setTint(0x6a6a6a);
       else if (big && hpf < 0.2 && Math.sin(t * (6 + (0.2 - hpf) * 60)) > 0.25) spr.setTint(0xff7a5a);
-      else if (u.def.tint) spr.setTint(hex(u.def.tint));
+      else if (u.def.tint && !SHADE.has(u.def.key)) spr.setTint(hex(u.def.tint));
       else spr.clearTint();
       if (big && hpf < 0.7) this.damageFx(u, hpf, wdt, t);
       if (u.disabled && Math.floor(t * 1.5 + u.id) % 2 === 0) { f.fillStyle(0xff3030, 1); f.fillRect(Math.round(u.x), Math.round(u.y) - 1, 1, 1); }
+      if (u.def.key === 't_target') {   // F1: a pulsing orange beacon light, so the five targets stand out
+        const ph = (t * 1.4 + u.id * 0.37) % 1, on = Math.floor(t * 2.8 + u.id) % 2 === 0;
+        f.fillStyle(0xff9a3a, 0.35 * (1 - ph)); f.fillCircle(u.x, u.y, 6 + ph * 16);
+        f.lineStyle(1, 0xffb060, 0.7 * (1 - ph)); f.strokeCircle(u.x, u.y, 8 + ph * 18);
+        f.fillStyle(on ? 0xffe0a0 : 0xff7a20, 1); f.fillRect(Math.round(u.x) - 1, Math.round(u.y) - 14, 3, 3);
+        if (on) { f.fillStyle(0xff9a3a, 0.6); f.fillRect(Math.round(u.x) - 3, Math.round(u.y) - 13, 7, 1); f.fillRect(Math.round(u.x), Math.round(u.y) - 16, 1, 7); }
+      }
       if (u.def.key === 'm_frigate' && u.wcd[0] < 1.2 && u.energy >= 14) {
         const k = 1 - u.wcd[0] / 1.2, mx = u.x + Math.cos(u.angle) * u.def.radius * 1.3, my = u.y + Math.sin(u.angle) * u.def.radius * 1.3;
         f.fillStyle(0xffb070, 0.3 + 0.4 * k * (Math.floor(t * 12) % 2)); f.fillRect(Math.round(mx) - 1, Math.round(my) - 1, 2, 2);
@@ -700,9 +713,19 @@ export class BattleScene extends Phaser.Scene {
       }
       const dmg = u.hull < u.def.hull - 0.5 || u.shield < w.maxShield(u) - 0.5;
       if ((selected || dmg) && u.def.role !== 'fighter') this.bars(u, selected);
-      if (u.cargo && selected) { f.fillStyle(u.cargo.kind === 'lumen' ? 0x8ce0ff : 0xd8b878, 1); f.fillRect(Math.round(u.x) + u.def.radius, Math.round(u.y) - 2, 2, 2); }
+      if (u.cargo && selected) { f.fillStyle(u.cargo.kind === 'lumen' ? RES.hex : 0xd8b878, 1); f.fillRect(Math.round(u.x) + u.def.radius, Math.round(u.y) - 2, 2, 2); }
     }
     for (const [id, spr] of this.sprites) if (!alive.has(id)) { spr.destroy(); this.sprites.delete(id); }
+    for (const [id, ol] of this.outlines) {   // F11: the shimmering blue-violet outline round Solancy shadow ships
+      const spr = this.sprites.get(id) as Phaser.GameObjects.Sprite | undefined;
+      if (!spr || !alive.has(id)) { ol.destroy(); this.outlines.delete(id); continue; }
+      ol.setVisible(spr.visible).setPosition(spr.x, spr.y).setAlpha(spr.alpha * (0.75 + 0.25 * Math.sin(t * 3.1 + id)));
+      if (spr.visible) {
+        ol.setFrame(spr.frame.name);
+        const c = (k: number) => { const m = 0.5 + 0.5 * Math.sin(t * 2.4 + id * 0.7 + k); return lerpCol(0x5aa8ff, 0xc07cff, m); };
+        ol.setTint(c(0), c(1.6), c(3.1), c(4.7));
+      }
+    }
     this.drawMarks(t);
 
     // beams
@@ -842,6 +865,7 @@ export class BattleScene extends Phaser.Scene {
   private drawMarks(t: number) {
     const s = this.s, w = s.world, g = this.g, f = this.fxg, now = this.time.now / 1000;
     const seen = new Set<string>();
+    let scanning = false;
     for (const m of s.marks) {
       let x = m.x, y = m.y;
       if (m.unit !== undefined) { const u = w.get(m.unit); if (!u) continue; x = u.x; y = u.y; if (m.kind === 'detect' && !w.visibleTo(this.me, u)) continue; }
@@ -859,6 +883,7 @@ export class BattleScene extends Phaser.Scene {
         case 'scan': {
           g.lineStyle(1, col, 0.55); dashedCircle(g, x, y, m.r, 40, -now * 0.15);
           if (m.prog) arc(f, x, y, m.r + 3, Math.min(1, m.prog), col);
+          if (m.sensor && this.sensorWave(m, x, y, now)) scanning = true;
           break;
         }
         case 'detect': {
@@ -955,7 +980,100 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     for (const [id, tx] of this.markTexts) if (!seen.has(id)) tx.setVisible(false);
+    if (scanning !== this.scanSound) { this.scanSound = scanning; audio.loop('scan', scanning); }
     void t;
+  }
+  /** F11 (v0.24): Solancy shadow ships (the unknown contacts) are grey-black hulls with shimmering blue-violet light,
+   *  and a 1-pixel outline sheet that the game tints in a slow shimmer, so they read on the map instead of vanishing. */
+  private outlines = new Map<number, Phaser.GameObjects.Sprite>();
+  private makeShade(key: string) {
+    const m = META.ships[key];
+    if (!m || this.textures.exists(key + '_shade') || !this.textures.exists(key)) return;
+    const src = this.textures.get(key).getSourceImage() as HTMLImageElement;
+    const W = src.width, H = src.height, f = m.frame;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d')!; g.drawImage(src, 0, 0);
+    const im = g.getImageData(0, 0, W, H), d = im.data;
+    const ol = new ImageData(W, H), o = ol.data;
+    let xx = 0;
+    const op = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 40 && Math.floor(x / f) === Math.floor(xx / f);
+    for (let y = 0; y < H; y++) for (xx = 0; xx < W; xx++) {
+      const i = (y * W + xx) * 4;
+      if (d[i + 3] > 40) {
+        const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), lum = (r * 3 + gg * 6 + b) / 10;
+        if (mx - mn > 60 && mx > 120) { const v = b > r ? [110, 170, 255] : [190, 120, 255]; d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; }   // shard-light: blue or violet
+        else { const v = Math.round(28 + lum * 0.42); d[i] = v; d[i + 1] = v + 2; d[i + 2] = v + 8; }   // the hull: grey to near-black
+      } else if (op(xx - 1, y) || op(xx + 1, y) || op(xx, y - 1) || op(xx, y + 1)) { o[i] = o[i + 1] = o[i + 2] = 255; o[i + 3] = 255; }
+    }
+    g.putImageData(im, 0, 0);
+    const oc = document.createElement('canvas'); oc.width = W; oc.height = H; oc.getContext('2d')!.putImageData(ol, 0, 0);
+    this.textures.addSpriteSheet(key + '_shade', cv as unknown as HTMLImageElement, { frameWidth: f, frameHeight: f });
+    this.textures.addSpriteSheet(key + '_ol', oc as unknown as HTMLImageElement, { frameWidth: f, frameHeight: f });
+  }
+  /** F12 (v0.24): away from Nyx Point the resource fields are Helite, pale gold helium-3 ice ore. The map art still has
+   *  the old blue crystal moons baked in, so a copy of the map is painted with Helite ore clusters over them. */
+  private realImg: HTMLCanvasElement | null = null;
+  private heliteWorld(): HTMLCanvasElement | null {
+    const w = this.s.world;
+    if (LUMEN_MAPS.has(this.mapId) || !w.nodes.some(n => n.kind === 'lumen')) return null;
+    const src = this.textures.get(`world_${this.mapId}`).getSourceImage() as HTMLImageElement;
+    const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
+    const g = cv.getContext('2d')!; g.drawImage(src, 0, 0);
+    const RAMP = ['#2a1c0a', '#5a3e14', '#8e6420', '#c08a30', '#e8b84a', '#fbe08c'];
+    for (const n of w.nodes) {
+      if (n.kind !== 'lumen') continue;
+      let seed = (n.x * 73856093) ^ (n.y * 19349663);
+      const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      // a cluster of lumpy ice-ore rocks: one big one over the old crystal moon, a few smaller around it
+      const rocks = [{ x: 0, y: 0, r: 12 }, ...Array.from({ length: 5 }, () => { const a = rnd() * 6.28, d = 12 + rnd() * 9; return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: 3 + rnd() * 4 }; })];
+      for (const rk of rocks) {
+        const R0 = Math.ceil(rk.r) + 1, bump = [rnd(), rnd(), rnd()];
+        for (let y = -R0; y <= R0; y++) for (let x = -R0; x <= R0; x++) {
+          const a = Math.atan2(y, x), rr = rk.r * (0.86 + 0.08 * Math.sin(a * 3 + bump[0] * 6) + 0.06 * Math.sin(a * 5 + bump[1] * 6));
+          const d = Math.hypot(x, y); if (d > rr) continue;
+          const z = Math.sqrt(Math.max(0, 1 - (d / rr) ** 2)), lit = Math.max(0, (-x * 0.6 - y * 0.55) / rr + z * 0.58);
+          const dith = (((x + y) & 1) ? 0.06 : -0.06);
+          let k = Math.max(0, Math.min(RAMP.length - 1, Math.floor((lit + dith) * 4.2)));
+          if (d > rr - 1 && k > 1) k--;   // dark rim
+          g.fillStyle = RAMP[k]; g.fillRect(Math.round(n.x + rk.x + x), Math.round(n.y + rk.y + y), 1, 1);
+        }
+        for (let i = 0; i < rk.r * 0.8; i++) {   // ice flecks catching the light
+          const a = rnd() * 6.28, q = rnd() * rk.r * 0.7;
+          g.fillStyle = rnd() < 0.5 ? '#fff4d0' : '#fbe08c';
+          g.fillRect(Math.round(n.x + rk.x + Math.cos(a) * q), Math.round(n.y + rk.y + Math.sin(a) * q), 1, 1);
+        }
+      }
+    }
+    return cv;
+  }
+  /** Science scans (F6): while a sensor scan mark's progress is climbing, a light-blue sensor wave pulses out from the
+   *  scanning ship to the target. Returns true while the scan is live (it drives the looping scan sound). */
+  private scanSeen = new Map<string, { p: number; t: number }>();
+  private scanSound = false;
+  private sensorWave(m: Mark, x: number, y: number, now: number) {
+    const prev = this.scanSeen.get(m.id), p = m.prog ?? 0;
+    if (!prev || p > prev.p + 1e-6) this.scanSeen.set(m.id, { p, t: prev || p > 0 ? now : -9 });
+    else if (p < prev.p) prev.p = p;
+    const live = p > 0 && p < 1 && now - (this.scanSeen.get(m.id)!.t) < 0.5;
+    if (!live) return false;
+    const w = this.s.world, me = this.me;
+    let ship: Unit | undefined, best = Infinity;
+    for (const u of w.units) {
+      if (u.dead || u.side !== me || u.def.role === 'station' || u.def.role === 'mine' || u.def.role === 'buoy') continue;
+      const d = Math.hypot(u.x - x, u.y - y) - (u.def.key === 'c_science' ? 200 : 0);   // a science ship wins over a warship beside her
+      if (d < best && Math.hypot(u.x - x, u.y - y) < m.r + 80) { best = d; ship = u; }
+    }
+    if (!ship) return true;
+    const f = this.fxg, C = 0x9fe8ff, dx = x - ship.x, dy = y - ship.y, dist = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const reach = Math.max(40, dist);
+    for (let k = 0; k < 4; k++) {
+      const ph = (now * 0.75 + k / 4) % 1, rr = ship.def.radius + 4 + ph * reach, al = 0.75 * (1 - ph) * Math.min(1, ph * 6);
+      f.lineStyle(2, C, al);
+      if (dist < 30) f.strokeCircle(ship.x, ship.y, rr);
+      else { const sp = 0.5 - ph * 0.2; f.beginPath(); f.arc(ship.x, ship.y, rr, a - sp, a + sp); f.strokePath(); }
+    }
+    f.fillStyle(C, 0.5 + 0.4 * Math.sin(now * 8)); f.fillCircle(ship.x, ship.y, 2);
+    return true;
   }
 
   private navLights(u: Unit) {
@@ -1107,6 +1225,12 @@ function brackets(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: num
   g.lineBetween(x1, y0, x1 - k, y0); g.lineBetween(x1, y0, x1, y0 + k);
   g.lineBetween(x0, y1, x0 + k, y1); g.lineBetween(x0, y1, x0, y1 - k);
   g.lineBetween(x1, y1, x1 - k, y1); g.lineBetween(x1, y1, x1, y1 - k);
+}
+/** Ships drawn as Solancy shadow ships (F11). */
+const SHADE = new Set(['u_drone', 'u_watcher']);
+function lerpCol(a: number, b: number, k: number) {
+  const ch = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * k);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 function dashedCircle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, n: number, rot: number) {
   for (let i = 0; i < n; i++) {

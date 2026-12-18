@@ -12,6 +12,8 @@ export const ION_PALETTES: Record<IonStyle, string[]> = {
 };
 export interface MapDef {
   id: string; name: string; blurb: string; players: number;
+  /** F10 (v0.24): an XL skirmish map, about four times the area of Trinity */
+  xl?: boolean;
   world: { w: number; h: number };
   starts: { x: number; y: number }[];
   posts: { x: number; y: number; name: string }[];
@@ -27,7 +29,16 @@ export const MAPS: MapDef[] = (MAPS_JSON as unknown as { maps: MapDef[] }).maps;
 export const SKIRMISH_MAPS: MapDef[] = MAPS.filter(m => !m.campaign);
 /** Size of the map being played. Mutated by setMap() before a World is built. */
 export const WORLD = { w: 1400, h: 900 };
-export function setMap(m: MapDef) { WORLD.w = m.world.w; WORLD.h = m.world.h; }
+export function setMap(m: MapDef) { WORLD.w = m.world.w; WORLD.h = m.world.h; setRes(m.id); }
+/** F12 (v0.24): the second resource. Everywhere it is Helite, the everyday helium-3 ice ore (pale gold); only at Nyx Point
+ *  and on the Vharos side of its gate is it real Lumen crystal. The code key stays 'lumen' (saves, online play). */
+export const LUMEN_MAPS = new Set(['c201', 'c202', 'c302', 'c303', 'c304', 'deepwatch']);
+export const RES = { name: 'Helite', col: '#e8b84a', hex: 0xe8b84a, lumen: false };
+export function setRes(mapId: string) {
+  const l = LUMEN_MAPS.has(mapId);
+  Object.assign(RES, l ? { name: 'Lumen', col: '#8ce0ff', hex: 0x8ce0ff, lumen: true } : { name: 'Helite', col: '#e8b84a', hex: 0xe8b84a, lumen: false });
+  if (typeof document !== 'undefined') document.documentElement.style.setProperty('--res2', RES.col);
+}
 
 // ------------------------------------------------------------------ sides and species
 export type Side = number;            // 0 = the human player, 1.. = bots
@@ -95,10 +106,10 @@ export const DEFS: Record<string, UnitDef> = {
     blurb: 'Restores crew and patches hulls of nearby ships.' },
   c_colony: { key: 'c_colony', species: 'uesc', name: 'Hearth-class colony ship', short: 'Colony', role: 'support', sprite: 'c_colony', icon: 'icon_colony', cost: { alloy: 500, lumen: 100, crew: 100 }, cmd: 1, build: 20,
     hull: 160, shield: 60, crew: 100, speed: 40, turn: 2, radius: 12, sensor: 180, weapons: [], colonist: true,
-    blurb: 'Settles a free planet: +Alloy, +Lumen, +Crew.' },
+    blurb: 'Settles a free planet: +Alloy, +Helite, +Crew.' },
   c_freighter: { key: 'c_freighter', species: 'uesc', name: 'Hauler-class freighter', short: 'Freighter', role: 'support', sprite: 'c_freighter', icon: 'icon_freighter', cost: { alloy: 200, lumen: 0, crew: 20 }, cmd: 0, build: 10,
     hull: 110, shield: 40, crew: 20, speed: 52, turn: 2.6, radius: 9, sensor: 160, weapons: [], cargo: true,
-    blurb: 'Mines Alloy and Lumen automatically. Uses no Command.' },
+    blurb: 'Mines Alloy and Helite automatically. Uses no Command.' },
   c_science: { key: 'c_science', species: 'uesc', name: 'Veilcutter-class scout', short: 'Science', role: 'support', sprite: 'c_science', icon: 'icon_science', cost: { alloy: 300, lumen: 80, crew: 40 }, cmd: 1, build: 14,
     hull: 140, shield: 130, crew: 40, speed: 66, turn: 2.8, radius: 10, sensor: 330, weapons: [], buoys: 3,
     blurb: 'Long-range sensors. Drops sensor buoys that give a live view of charted space.' },
@@ -133,9 +144,9 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 1050, shield: 420, crew: 280, speed: 30, turn: 0.9, radius: 24, sensor: 260, weapons: [W('bolt', 28, 2.3, 160, 10)], energy: 260, eRegen: 3, fighters: { key: 'k_fighter', max: 6, every: 6 }, special: 'bloodoath',
     blurb: 'Kharr mothership with Talon fighters. Rearms nearby ships.' },
   k_colony: { key: 'k_colony', species: 'kharr', name: 'Kharr settler', short: 'Colony', role: 'support', sprite: 'k_colony', icon: 'icon_kcolony', cost: { alloy: 500, lumen: 100, crew: 100 }, cmd: 1, build: 20,
-    hull: 160, shield: 60, crew: 100, speed: 40, turn: 2, radius: 12, sensor: 180, weapons: [], colonist: true, blurb: 'Settles a free planet: +Alloy, +Lumen, +Crew.' },
+    hull: 160, shield: 60, crew: 100, speed: 40, turn: 2, radius: 12, sensor: 180, weapons: [], colonist: true, blurb: 'Settles a free planet: +Alloy, +Helite, +Crew.' },
   k_freighter: { key: 'k_freighter', species: 'kharr', name: 'Kharr hauler', short: 'Freighter', role: 'support', sprite: 'k_freighter', icon: 'icon_kfreighter', cost: { alloy: 200, lumen: 0, crew: 20 }, cmd: 0, build: 10,
-    hull: 110, shield: 40, crew: 20, speed: 52, turn: 2.6, radius: 9, sensor: 160, weapons: [], cargo: true, blurb: 'Mines Alloy and Lumen automatically. Uses no Command.' },
+    hull: 110, shield: 40, crew: 20, speed: 52, turn: 2.6, radius: 9, sensor: 160, weapons: [], cargo: true, blurb: 'Mines Alloy and Helite automatically. Uses no Command.' },
   k_starbase: { key: 'k_starbase', species: 'kharr', name: 'Kharr fortress', role: 'station', sprite: 'k_starbase', icon: 'icon_kstarbase', cost: FREE, cmd: 0, build: 0,
     hull: 6000, shield: 1900, crew: 600, speed: 0, turn: 0, radius: 30, sensor: 300, weapons: [W('bolt', 14, 1.8, 200), W('torp', 28, 4.5, 230)],
     blurb: 'Kharr headquarters and shipyard. Launches laser buoys when attacked.' },
@@ -157,9 +168,9 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 190, shield: 110, crew: 50, speed: 56, turn: 2.6, radius: 9, sensor: 200, weapons: [], heal: true,
     blurb: 'Restores crew and patches hulls of nearby ships.' },
   m_colony: { key: 'm_colony', species: 'mars', name: 'Homestead colony ship', short: 'Colony', role: 'support', sprite: 'm_colony', icon: 'icon_mcolony', cost: { alloy: 460, lumen: 90, crew: 100 }, cmd: 1, build: 17,
-    hull: 190, shield: 50, crew: 100, speed: 40, turn: 2, radius: 12, sensor: 180, weapons: [], colonist: true, blurb: 'Settles a free planet: +Alloy, +Lumen, +Crew.' },
+    hull: 190, shield: 50, crew: 100, speed: 40, turn: 2, radius: 12, sensor: 180, weapons: [], colonist: true, blurb: 'Settles a free planet: +Alloy, +Helite, +Crew.' },
   m_freighter: { key: 'm_freighter', species: 'mars', name: 'Ore-hauler', short: 'Freighter', role: 'support', sprite: 'm_freighter', icon: 'icon_mfreighter', cost: { alloy: 180, lumen: 0, crew: 20 }, cmd: 0, build: 8,
-    hull: 130, shield: 30, crew: 20, speed: 52, turn: 2.6, radius: 9, sensor: 160, weapons: [], cargo: true, blurb: 'Mines Alloy and Lumen automatically. Uses no Command.' },
+    hull: 130, shield: 30, crew: 20, speed: 52, turn: 2.6, radius: 9, sensor: 160, weapons: [], cargo: true, blurb: 'Mines Alloy and Helite automatically. Uses no Command.' },
   m_starbase: { key: 'm_starbase', species: 'mars', name: 'Tharsis Dock', role: 'station', sprite: 'm_starbase', icon: 'icon_mstarbase', cost: FREE, cmd: 0, build: 0,
     hull: 6400, shield: 1600, crew: 600, speed: 0, turn: 0, radius: 30, sensor: 300, weapons: [W('rail', 15, 1.9, 210), W('torp', 28, 4.5, 230)],
     blurb: 'Mars Free States shipyard. Rearms and repairs nearby ships. Launches laser buoys when attacked.' },
@@ -206,7 +217,7 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 30, shield: 5, crew: 1, speed: 64, turn: 3, radius: 8, sensor: 170, weapons: [W('beam', 3, 1.3, 105, 2)], energy: 90, eRegen: 2, crewless: true, tint: '#ff9a3a',
     blurb: 'An orange-striped Academy target drone. Practice-rated guns: they sting, they don\'t kill.' },
   t_target: { key: 't_target', species: 'uesc', name: 'Target buoy', short: 'Target', role: 'warship', sprite: 'c_buoy', icon: 'icon_buoy', cost: FREE, cmd: 0, build: 0,
-    hull: 24, shield: 6, crew: 1, speed: 0, turn: 0, radius: 7, sensor: 60, weapons: [], crewless: true, tint: '#ff9a3a',
+    hull: 24, shield: 6, crew: 1, speed: 0, turn: 0, radius: 10, sensor: 60, weapons: [], crewless: true, tint: '#ff9a3a',
     blurb: 'An Academy target buoy, painted orange.' },
   t_barge: { key: 't_barge', species: 'uesc', name: 'Hardened target barge', short: 'Barge', role: 'warship', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
     hull: 150, shield: 60, crew: 1, speed: 0, turn: 0, radius: 11, sensor: 60, weapons: [], crewless: true, tint: '#ff9a3a',
@@ -261,7 +272,7 @@ export const DEFS: Record<string, UnitDef> = {
   // ---------------- neutral (Belt Trade Alliance)
   n_post: { key: 'n_post', species: 'neutral', name: 'Helix Station', role: 'station', sprite: 'n_post', icon: 'icon_post', cost: FREE, cmd: 0, build: 0,
     hull: 1200, shield: 600, crew: 100, speed: 0, turn: 0, radius: 18, sensor: 220, weapons: [W('beam', 12, 1.2, 150)],
-    blurb: 'A Belt Trade Alliance port. Order ships to seize it: steady Alloy and Lumen, a freighter drop-off and a place to rearm.' },
+    blurb: 'A Belt Trade Alliance port. Order ships to seize it: steady Alloy and Helite, a freighter drop-off and a place to rearm.' },
 };
 
 export interface SpeciesDef {
@@ -432,4 +443,4 @@ export interface SetupPlayer { species: SpeciesId; colour: string; team: number;
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export type Vision = 'full' | 'fog' | 'open';
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
-export const VERSION = 'v0.23.0 beta';
+export const VERSION = 'v0.24.0 beta';

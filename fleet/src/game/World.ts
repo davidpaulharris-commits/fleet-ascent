@@ -3,7 +3,7 @@
 import {
   DEFS, RESEARCH, CMD, ECON, EMERGENCY, FLEE, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, WORLD, FOG, STATION, SPECIES, MAPS, NEUTRAL, setMap,
   STANCES, SENSOR_STEP, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape, type SpeciesId, type SpeciesDef,
-  type GameSetup, type MapDef,
+  type GameSetup, type MapDef, RES,
 } from './data';
 
 export type Order =
@@ -542,7 +542,7 @@ export class World {
     const r = RESEARCH.find(r => r.key === key)!;
     if (p.rq || p.research.has(key)) return false;
     if (r.needs && !p.research.has(r.needs)) { this.tell(side, `${r.name} needs ${RESEARCH.find(x => x.key === r.needs)!.name} first.`, 'note'); return false; }
-    if (p.alloy < r.alloy || p.lumen < r.lumen) { this.tell(side, `Need ${r.alloy ? r.alloy + ' Alloy and ' : ''}${r.lumen} Lumen for ${r.name}.`, 'note'); return false; }
+    if (p.alloy < r.alloy || p.lumen < r.lumen) { this.tell(side, `Need ${r.alloy ? r.alloy + ' Alloy and ' : ''}${r.lumen} ${RES.name} for ${r.name}.`, 'note'); return false; }
     p.alloy -= r.alloy; p.lumen -= r.lumen;
     p.rq = { key, prog: 0 };
     return true;
@@ -755,7 +755,7 @@ export class World {
       for (const u of this.units) if (!u.dead && u.side === side && u.def.key === 'n_post') { p.alloy += ECON.postIncome.alloy * dt * m; p.lumen += ECON.postIncome.lumen * dt * m; }
       if (p.superCd > 0) p.superCd -= dt;
       // build queue (pay as you go, like Command & Conquer). The first item that can afford its next slice
-      // progresses, so a ship waiting on Lumen doesn't block cheaper ships behind it.
+      // progresses, so a ship waiting on Helite doesn't block cheaper ships behind it.
       if (sb && p.queue.length) {
         for (const q of p.queue) {
           if (q.prog >= 1 - 1e-6) continue;
@@ -1025,7 +1025,7 @@ export class World {
           if (u.colonizeTimer > 4) {
             pl.owner = u.side; u.dead = true;
             this.sfx('capture', pl.x, pl.y, u.side);
-            for (const V of this.humans) this.tell(V, u.side === V ? `${pl.name} colonised! +Alloy, +Lumen and +Crew every cycle.` : `${this.adj(u.side)} settlers have claimed ${pl.name}.`, u.side === V ? 'good' : this.allied(V, u.side) ? 'info' : 'alert', pl);
+            for (const V of this.humans) this.tell(V, u.side === V ? `${pl.name} colonised! +Alloy, +${RES.name} and +Crew every cycle.` : `${this.adj(u.side)} settlers have claimed ${pl.name}.`, u.side === V ? 'good' : this.allied(V, u.side) ? 'info' : 'alert', pl);
           }
         }
         break;
@@ -1563,7 +1563,7 @@ export class World {
         u.side = s; u.shield = u.def.shield * 0.5; u.hull = Math.max(u.hull, u.def.hull * 0.5); u.crew = u.def.crew;
         for (const x of seizers) { x.order = { t: 'idle' }; x.anchorX = x.x; x.anchorY = x.y; }
         for (const V of this.humans) {
-          if (s === V) this.tell(V, `${u.name} seized! +Alloy and +Lumen income, a closer freighter drop-off and a rearming point.`, 'good', u);
+          if (s === V) this.tell(V, `${u.name} seized! +Alloy and +${RES.name} income, a closer freighter drop-off and a rearming point.`, 'good', u);
           else if (was === V) this.tell(V, `The ${this.adj(s)} have taken ${u.name} from us.`, 'bad', u);
           else if (this.allied(V, s)) this.tell(V, `Our ${this.adj(s)} allies have seized ${u.name}.`, 'info', u);
           else if (this.isExplored(u.x, u.y, V)) this.tell(V, `The ${this.adj(s)} have taken ${u.name}.`, 'alert', u);

@@ -345,7 +345,7 @@ const m202: MissionDef = {
       { id: 'sc2', x: 1890, y: 970, r: 80, label: 'BARRIER SWEEP', t: 9, prog: 0, done: false,
         lines: [['lantern', 'Barrier sweep two. It\'s not keeping things out. The field bends inward. It\'s keeping something in.'], ['calder', 'Keeping what in?'], ['lantern', 'Whatever is in that vault. And it\'s getting brighter.']] as [string, string][] },
     ];
-    for (const q of sci) d.mark({ id: q.id, kind: 'scan', x: q.x, y: q.y, r: q.r, col: 0x7dff7a, label: q.label, prog: 0 });
+    for (const q of sci) d.mark({ id: q.id, kind: 'scan', sensor: true, x: q.x, y: q.y, r: q.r, col: 0x7dff7a, label: q.label, prog: 0 });
     let found = 0, crossed = false, sawVault = false, sciDone = 0;
     const lines: [string, string][][] = [
       [['deepwatch', 'Contact on the buoy. A UESC survey beacon is already here. Registry date: 2234. Six years ago, Commander.'], ['calder', 'Six years. Before first contact. Before the treaty. Before anyone said the word Kharr.']],

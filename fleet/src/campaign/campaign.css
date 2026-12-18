@@ -14,6 +14,14 @@
 .m-obj li .c { color: var(--gold); margin-left: 4px; }
 .m-obj.min ul { display: none; }
 .m-obj li.new { animation: objnew 0.4s steps(1) 4; }
+/* F7 (v0.24): current objective on top with a marker; other open ones blue; finished ones struck through */
+.m-obj li.active { color: var(--blue); }
+.m-obj li.active.opt { color: var(--blue); opacity: 0.85; }
+.m-obj li.cur { color: #fff; }
+.m-obj li.cur::before { background: var(--gold); }
+.m-obj li .curk { display: inline-block; font-size: 13px; letter-spacing: 1px; color: #000; background: var(--gold); border-radius: 4px; padding: 0 4px; margin-right: 5px; vertical-align: 2px; line-height: 1.2; }
+.m-obj li.done { text-decoration: line-through; text-decoration-thickness: 2px; }
+.m-obj li.done .c, .m-obj li.failed .c { text-decoration: none; }
 @keyframes objnew { 50% { color: #fff; } }
 .m-timer { color: var(--peach); font-size: 20px; margin-top: 4px; }
 .m-timer.low { color: var(--red); animation: objnew 0.8s steps(1) infinite; }
@@ -76,6 +84,17 @@ body.cine .m-skip { display: block; }
 #debrief .dl li.done { color: var(--green); } #debrief .dl li.failed { color: var(--red); } #debrief .dl li.miss { color: var(--dim); }
 #debrief .why { color: var(--tan); font-size: 21px; margin-bottom: 10px; line-height: 1.15; }
 #debrief .rule { color: var(--dim); font-size: 17px; margin-bottom: 12px; }
+
+/* F3 (v0.24): the results screen always fits one screen: wider box, smaller badge, stars beside the title, objectives in two columns when there are many */
+#debrief { padding: 10px; overflow-y: auto; }
+#debrief .panel { width: min(1080px, 96vw); padding: 16px 24px; gap: 10px; }
+#debrief .endh img { width: 84px; height: 84px; }
+#debrief .endh .endt { flex: 1; min-width: 0; }
+#debrief .endh .stars { margin: 0; flex: none; }
+#debrief .dl.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; row-gap: 5px; }
+#debrief .why, #debrief .rule { margin-bottom: 0; }
+#debrief .dbskip { margin-top: 0; }
+@media (max-height: 760px) { #debrief .panel { gap: 7px; padding: 12px 20px; } #debrief .dl { font-size: 18px; } #debrief .why { font-size: 19px; } #debrief .endh img { width: 64px; height: 64px; } }
 
 /* ---------- episode intro */
 #intro { position: fixed; inset: 0; z-index: 26; background: #000; display: none; }
@@ -204,6 +223,9 @@ body.cine .m-skip { display: block; }
 #reader article h2 { font-family: 'Jersey 10', system-ui, sans-serif; color: var(--lilac); font-size: 1.5em; letter-spacing: 1px; margin: 0.4em 0 0.8em; line-height: 1.1; }
 #reader article p { margin: 0 0 0.9em; }
 #reader .rcredit { color: var(--dim); font-size: 0.8em; font-family: 'Jersey 10', system-ui, sans-serif; }
+#reader article h3 { font-family: 'Jersey 10', system-ui, sans-serif; color: var(--peach); font-size: 1.15em; letter-spacing: 1px; margin: 1.3em 0 0.5em; font-weight: normal; }
+#reader article h4.rsub { font-style: italic; color: var(--tan); font-weight: normal; margin: -0.4em 0 1em; }
+#reader article p.rsign { font-style: italic; color: var(--tan); text-align: right; margin-top: 1.2em; }
 #reader .rnav { display: flex; justify-content: space-between; gap: 10px; margin-top: 2em; font-family: 'Jersey 10', system-ui, sans-serif; }
 #reader .rend { color: var(--gold); font-size: 22px; }
 

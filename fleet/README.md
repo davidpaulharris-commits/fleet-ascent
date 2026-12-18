@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.23.0 beta)
+# Fleet Ascent: The Lumen Wars (v0.24.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,25 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.24.0: Helite, the XL maps, the Ochrai novella and Dave's feedback F1-F13.
+  Helite (F12): the everyday economy resource is now Helite, a pale-gold He-3 ice ore (display only: the internal key stays 'lumen'). data.ts RES and
+  setRes() pick the name and colour per map (LUMEN_MAPS: c201, c202, c302, c303, c304, deepwatch keep violet Lumen); the HUD, costs, mine button,
+  messages and How to play follow it (CSS var --res2). Helite fields are drawn gold over the map art (BattleScene heliteWorld). 1.02 Kessler Deep is
+  a Helite post holding a trial Lumen core. Lore: Lumen only at Nyx Point; Archives 2236 "UESC announces the discovery of Lumen"; Belt evictions are
+  UESC striking off Helite claims; Helite is what UE-Space made the Ochrai mine on Mars (2100-2210).
+  Novella (F13): "The Red Stone Remembers" by David Novak (written 2239) on the Archives novels shelf: reader text in books.json (light markdown),
+  PDF in public/books. Lore fixes: first landing 2038 (Elena Castellan), the Ochrai underground some 300,000 years, the Deep Ledger found 2228, read 2239.
+  Skirmish (F10): two XL maps, The Wide Dark (2 players, 4200x2700) and Far Reach (3 players, 4400x2800), mostly empty space; fog refresh scales with
+  map area; about 45 fps against 50 on Trinity in software rendering.
+  Academy: A.1 buoys bigger with a flashing orange light (F1); Tamsin Reyes rivalry lines through A.1-A.3, the fast-track and graduation, range record
+  14.8 s (F4); A.2 probe points moved west (F5). 1.01 finale: the last raider comes in from the east, astern of you, weaker, with a warning, and the
+  mission ends when it is beaten off or the Halflight is safe (F9).
+  Scanning (F6): a light-blue sensor wave pulses from the scanning ship (science ship first) to the target, with a looping scan sound (audio.loop).
+  HUD: debrief fits one screen (wider panel, stars beside the title, objectives in two columns) (F3); objectives list the current one on top with a
+  CURRENT marker, then open ones in blue, done ones green and struck through, failed red (F7); selected-ship bar 54 px to match BUILD (F8).
+  Chapter title cinematics: the ring is gone; the ship flies out along the star streaks with an engine trail (F2).
+  Solancy shadow ships (drones, watchers) are grey with a shimmering blue-violet outline so they read on the map (F11).
+  Size: art.json +1.65 MB for the XL map art; 83 files, zip 36 MB.
 - v0.23.0: Chapter 4, Free Mars, told from the Mars side, and a much smaller build.
   Chapter 4 (src/campaign/chapter4.ts, maps c401 Phobos Run, c402 Port Helios, c403 Helix Treaty Zone): Commodore Rhea Vantor (Rhe'Vanthor, Ochrai)
   on the railcruiser MFS Valles. 4.01 Running Red (run the UESC blockade to Vesta Rock unseen; picket sensor rings and a detection meter; fire first and

@@ -28,9 +28,9 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 export interface CineEntry { id: string; title: string; sub: string; open: boolean; play: () => Promise<void>; group: string }
 
 const TIMELINE: [string, string][] = [
-  ['Long ago', 'The Scouring: a disaster nobody remembers kills the Martian surface. The Ochrai, the native Martians, flee into the caves and deep mines under Tharsis, and in time forget why.'],
-  ['Late 2060s', 'The first human explorers land on Mars. The Ochrai feel them arrive, come up into the light for the first time in living memory, and make peace with the first colonies.'],
-  ['c. 2100 – 2210', 'UE-Space buys up Martian mining and forces the Ochrai to dig ore for Earth. Earth is told very little.'],
+  ['c. 300,000 years ago', 'The Scouring: a disaster nobody remembers kills the Martian surface. The Ochrai, the native Martians, flee into the caves and deep mines under Tharsis, and in time forget why. (Their Deep Ledger, found under Arsia in 2228, was finally read in 2239.)'],
+  ['2038', 'The first human explorers land on Mars, led by Commander Elena Castellan. The Ochrai feel them arrive, come up into the light for the first time in living memory, and make peace with the first colonies.'],
+  ['c. 2100 – 2210', 'UE-Space buys up Martian mining and forces the Ochrai to cut Helite, the fusion ore, for Earth. Earth is told very little.'],
   ['c. 2160', 'The Jupiter Civil War. UE-Space rises to hold the solar system together, keeping the shipping lanes open from the pirate bands.'],
   ['2200s', 'Project ECHO: deep under Ganymede, Dr Isolde Virell grows an AI Core from stolen ancient technology, meant to think for and control every ship in the fleet.'],
   ['2210', 'Kade Renn and Lyra Voss steal the AI Core in the Marauder\'s Blade and hand it to the Solar Council. UE-Space falls apart.'],
@@ -43,7 +43,7 @@ const TIMELINE: [string, string][] = [
   ['2230', 'On Charon, Talon, Lyra and Kade burn out the Temple of Transmission as Solace tries to send itself to the stars. The Solancy scatter, waiting for its return.'],
   ['2231', 'United Earth Space Command founded from the ruins of UE-Space, under Fleet Admiral Corwen Hale.'],
   ['2234', 'A UESC survey ship visits Nyx Point in secret, six years before first contact. Its report is sealed.'],
-  ['2236', 'UESC surveyors find Lumen crystal at Nyx Point.'],
+  ['2236', 'UESC announces the discovery of Lumen crystal at Nyx Point.'],
   ['2240', 'Ten years after the final fall of Solace, Commander Ash Calder takes the UESC Resolute out on her first mission. The Lumen Wars begin.'],
 ];
 
@@ -62,8 +62,8 @@ const CHARACTERS: { id: string; name: string; role: string; bio: string }[] = [
   { id: 'vessa', name: 'Arkh Vessa', role: 'First officer · Ancestor\'s Oath', bio: 'Thane Korrath\'s first officer, and the one captain in the Dominion who tells him when he is wrong. Lean, scarred and patient. Found the 2234 survey file in a captured Lumen freighter.' },
   { id: 'keeper', name: 'The Eldest Keeper', role: 'Keepers of the Heart', bio: 'The oldest of the Kharr priests who tend the Heart of Nyx. Her eyes went violet from a lifetime beside it. She says it sings, and that it can be hurt.' },
   { id: 'cantor', name: 'The Cantor', role: 'Voice of the Solancy', bio: 'Speaks for the Solancy through a cracked shard of Lumen where a face should be. Wants the Heart\'s light for "one who is sleeping".' },
-  { id: 'vantor', name: 'Rhea Vantor', role: 'Commodore · Mars Free States Navy · MFS Valles', bio: 'Ochrai, born Rhe\'Vanthor in the UE-Space labour mines under Tharsis, where her mother dug ore in chains. Fought in the 2210 uprising beside Lyra Voss. Patient, dry and immovable. Mars doesn\'t shoot first, and neither does she.' },
-  { id: 'castellan', name: 'Ione Castellan', role: 'First Speaker of the Mars Free States', bio: 'Mars-born, descended from the explorers who landed in the late 2060s, with the red eyes many Mars-born families now have. A miners\' advocate turned statesman, who speaks for humans and Ochrai alike.' },
+  { id: 'vantor', name: 'Rhea Vantor', role: 'Commodore · Mars Free States Navy · MFS Valles', bio: 'Ochrai, born Rhe\'Vanthor in the UE-Space labour mines under Tharsis, where her mother cut Helite in chains. Fought in the 2210 uprising beside Lyra Voss. Patient, dry and immovable. Mars doesn\'t shoot first, and neither does she.' },
+  { id: 'castellan', name: 'Ione Castellan', role: 'First Speaker of the Mars Free States', bio: 'Mars-born, descended from Elena Castellan, who led the first landing in 2038, with the red eyes many Mars-born families now have. A miners\' advocate turned statesman, who speaks for humans and Ochrai alike.' },
   { id: 'xenk', name: 'Daro Xenk', role: 'Fixer · smuggler · Port Helios', bio: 'A fixture of the Martian underworld since before the uprising, and the man Kade Renn still owes. Knows every gap in the Phobos debris, and charges for each one.' },
   { id: 'solace', name: 'Solace', role: 'Rogue intelligence', bio: 'Born from the ECHO shards and fed by the Heart of Nyx. Driven into the sun in 2210, burned out on Charon in 2230. The archives say it is gone.' },
 ];
@@ -77,7 +77,7 @@ const ERAS: { year: string; title: string; note: string; ids: string[] }[] = [
 const POWERS: { badge: string; name: string; col: string; text: string }[] = [
   { badge: 'badge_uespace', name: 'UE-Space (dissolved)', col: '#ff5a44', text: 'The corporation that held the system together after the Jupiter Civil War. Its secret AI experiments gave birth to Solace. Broken up in 2210.' },
   { badge: 'badge_uesc', name: 'United Earth Space Command', col: '#9db6ff', text: 'Founded in 2231 from the ruins of UE-Space by the Solar Council. Patrols, rescue, science and defence: the shield of humanity, and the keeper of the Lumen programme.' },
-  { badge: 'badge_mars', name: 'Mars Free States', col: '#ff9e5e', text: 'Independent since 2211, and two peoples in one state: the Ochrai, red-scaled native Martians who lived for centuries in the caves under Tharsis, and the Mars-born humans, descended from the first explorers of the 2060s (after a few generations, many have red eyes). Proud, prickly and armed with railguns. The Ochrai remember the UE-Space mines, and do not trust the UESC that grew from its ruins.' },
+  { badge: 'badge_mars', name: 'Mars Free States', col: '#ff9e5e', text: 'Independent since 2211, and two peoples in one state: the Ochrai, red-scaled native Martians who lived some 300,000 years in the caves under Tharsis, and the Mars-born humans, descended from the first explorers of 2038 (after a few generations, many have red eyes). Proud, prickly and armed with railguns. The Ochrai remember the UE-Space Helite mines, and do not trust the UESC that grew from its ruins.' },
   { badge: 'icon_post', name: 'Belt Trade Alliance', col: '#e0c890', text: 'Free colonies scattered among the asteroids, with their own ports and their own rules.' },
   { badge: 'badge_fang', name: 'Black Fang', col: '#ff6a5e', text: 'A smuggling syndicate in the Belt. To the UESC, criminals. To the Belt, sometimes the only ones who answer a call.' },
   { badge: 'badge_kharr', name: 'The Kharr Dominion', col: '#c4a06a', text: 'An alien warrior people from Vharos, a red star about seven light years from Sol. Their home is Khar\'Tuun, with its two moons Ossa and Rhel. The gateway at Nyx Point joins Vharos to our system, and the Kharr have guarded the Heart of Nyx beside it for longer than humans have had ships. Honour-bound and very old.' },

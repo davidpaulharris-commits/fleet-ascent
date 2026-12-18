@@ -30,7 +30,7 @@ export const TITLES: Record<number, Titles> = {
     place: 'UESC RESOLUTE · DEPARTING OLYMPUS STATION',
     log: [
       'Commander\'s log, Starcycle 2240.112.',
-      'Thirty years after the Solace crisis, the lanes between the worlds are busy again, and Lumen lights every one of them.',
+      'Thirty years after the Solace crisis, the lanes between the worlds are busy again. Helite fuels every one of them. Lumen is the promise.',
       'Today I take command of the UESC Resolute. A Vigil-class cruiser, a hundred and twenty crew, and a name to live up to.',
     ],
     fleet: [['c_cruiser', 2], ['c_escort', 1.4], ['c_escort', 1.4]], hero: 'hero_resolute',
@@ -247,24 +247,29 @@ export function playIntro(chapter = 1): Promise<void> {
           g.fillStyle = tun; g.fillRect(0, 0, W, H);
         }
         const k = Math.min(1, t / 6.5), e = k * k;
+        // F2 (v0.24): no bubble or ring. The hero flies top-down, nose along her path out of the vanishing point,
+        // so she moves in line with the star streaks, with an engine trail pointing back where she came from.
+        const dirA = Math.atan2(H * 0.2, W * 0.6), hFrame = ((Math.round(dirA / (Math.PI / 8)) % 16) + 16) % 16;
         const drawHero = (ee: number, alpha: number) => {
           const sc = 0.04 + ee * 0.85, x = W / 2 + ee * W * 0.6, y = H / 2 + ee * H * 0.2;
           const sz = 228 * sc;   // the in-game cruiser sprite, never blown past ~5x so it stays readable
-          g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(ee * 0.35);
+          g.save(); g.globalAlpha = alpha; g.translate(x, y);
           const hm = META.ships[T.hero];
-          if (hm) g.drawImage(A.hero, 12 * hm.frame, 0, hm.frame, hm.frame, -sz / 2, -sz / 2, sz, sz);   // a ship sheet: the frame facing us
-          else g.drawImage(A.hero, -sz / 2, -sz / 2, sz, sz);
+          if (hm) { g.rotate(dirA - hFrame * Math.PI / 8); g.drawImage(A.hero, hFrame * hm.frame, 0, hm.frame, hm.frame, -sz / 2, -sz / 2, sz, sz); }   // a ship sheet: the heading along her path
+          else { g.rotate(dirA); g.drawImage(A.hero, -sz / 2, -sz / 2, sz, sz); }
           g.restore(); g.globalAlpha = 1;
           return { x, y, sz };
         };
         if (ok(A.hero) && t < 7.2) {
           if (inWarp) for (let i = 5; i >= 1; i--) { const kk = Math.max(0, Math.min(1, (t - i * 0.07) / 6.5)); drawHero(kk * kk, 0.09 * (6 - i)); }   // after-images streaming behind her
-          const h = drawHero(e, 1);
-          if (inWarp) {   // the warp bubble round the hull
-            const gl = g.createRadialGradient(h.x, h.y, h.sz * 0.15, h.x, h.y, h.sz * 0.75);
-            gl.addColorStop(0, 'rgba(190,220,255,0.0)'); gl.addColorStop(0.7, 'rgba(140,190,255,0.18)'); gl.addColorStop(1, 'rgba(140,190,255,0)');
-            g.fillStyle = gl; g.beginPath(); g.arc(h.x, h.y, h.sz * 0.75, 0, Math.PI * 2); g.fill();
+          if (inWarp) {   // engine trail: a streak back along her path, like the stars rushing by
+            const hx = W / 2 + e * W * 0.6, hy = H / 2 + e * H * 0.2, sz = 228 * (0.04 + e * 0.85), len = sz * 0.4 + 30 * e;
+            const tx = hx - Math.cos(dirA) * (sz * 0.25 + len), ty = hy - Math.sin(dirA) * (sz * 0.25 + len);
+            const tr = g.createLinearGradient(tx, ty, hx, hy);
+            tr.addColorStop(0, 'rgba(150,190,255,0)'); tr.addColorStop(1, 'rgba(200,225,255,0.55)');
+            g.strokeStyle = tr; g.lineWidth = Math.max(1, sz * 0.06); g.beginPath(); g.moveTo(tx, ty); g.lineTo(hx - Math.cos(dirA) * sz * 0.2, hy - Math.sin(dirA) * sz * 0.2); g.stroke();
           }
+          drawHero(e, 1);
         }
         flash(1 - Math.abs(t - 6.65) / 0.25);   // dropping out of warp
         if (t > 5.6) {

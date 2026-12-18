@@ -126,7 +126,7 @@ class Typer {
 }
 
 // ------------------------------------------------------------------ in-mission overlay
-export interface ObjView { id: string; text: string; state: 'active' | 'done' | 'failed'; optional?: boolean; count?: string; fresh?: boolean }
+export interface ObjView { id: string; text: string; state: 'active' | 'done' | 'failed'; optional?: boolean; count?: string; fresh?: boolean; seq?: number }
 interface Line { who: string; text: string; hold: number; res: () => void }
 
 export class MissionUI {
@@ -227,10 +227,15 @@ export class MissionUI {
   }
 
   objectives(list: ObjView[], title = 'OBJECTIVES') {
-    const vis = list;
+    // F7 (v0.24): the newest unfinished objective on top, marked CURRENT; other open ones next (newest first, required
+    // before optional); then completed ones (green, struck through); failed ones (red, struck through) last
+    const newest = (a: ObjView, b: ObjView) => (b.seq ?? 0) - (a.seq ?? 0);
+    const open = list.filter(o => o.state === 'active').sort((a, b) => Number(!!a.optional) - Number(!!b.optional) || newest(a, b));
+    const vis = [...open, ...list.filter(o => o.state === 'done').sort(newest), ...list.filter(o => o.state === 'failed').sort(newest)];
+    const cur = open[0];
     const done = vis.filter(o => !o.optional && o.state === 'done').length, req = vis.filter(o => !o.optional).length;
     this.objEl.innerHTML = `<div class="h"><span>${esc(title)}</span><b>${done}/${req}</b></div><ul>${vis.map(o =>
-      `<li class="${o.state}${o.optional ? ' opt' : ''}${o.fresh ? ' new' : ''}">${o.optional ? 'Optional: ' : ''}${esc(o.text)}${o.count ? `<span class="c">${esc(o.count)}</span>` : ''}</li>`).join('')}</ul>${this.timerText ? `<div class="m-timer${/^0:[0-5]/.test(this.timerText) ? ' low' : ''}">${esc(this.timerText)}</div>` : ''}`;
+      `<li class="${o.state}${o.optional ? ' opt' : ''}${o === cur ? ' cur' : ''}${o.fresh ? ' new' : ''}">${o === cur ? '<span class="curk">CURRENT</span>' : ''}${o.optional ? 'Optional: ' : ''}${esc(o.text)}${o.count ? `<span class="c">${esc(o.count)}</span>` : ''}</li>`).join('')}</ul>${this.timerText ? `<div class="m-timer${/^0:[0-5]/.test(this.timerText) ? ' low' : ''}">${esc(this.timerText)}</div>` : ''}`;
     for (const o of list) o.fresh = false;
     this.objEl.style.display = list.length ? '' : 'none';
   }
@@ -798,10 +803,10 @@ export function showDebrief(d: DebriefInfo) {
     document.getElementById('app')!.appendChild(el);
   }
   el.innerHTML = `<div class="panel">
-    <div class="endh"><img src="${ASSETS.badge_uesc}" alt=""><div><div class="title" style="color:${d.win ? 'var(--green)' : 'var(--red)'}">${d.win ? 'Mission complete' : 'Mission failed'}</div><div class="subtitle">${esc(d.title)}</div></div></div>
-    ${d.win ? `<div class="stars">${[0, 1, 2].map(i => `<i class="${i < d.stars ? 'on' : ''}" style="animation-delay:${0.3 + i * 0.35}s"></i>`).join('')}</div>` : ''}
+    <div class="endh"><img src="${ASSETS.badge_uesc}" alt=""><div class="endt"><div class="title" style="color:${d.win ? 'var(--green)' : 'var(--red)'}">${d.win ? 'Mission complete' : 'Mission failed'}</div><div class="subtitle">${esc(d.title)}</div></div>
+    ${d.win ? `<div class="stars">${[0, 1, 2].map(i => `<i class="${i < d.stars ? 'on' : ''}" style="animation-delay:${0.3 + i * 0.35}s"></i>`).join('')}</div>` : ''}</div>
     <div class="why">${esc(d.reason)}</div>
-    <ul class="dl">${d.lines.map(l => `<li class="${l.state}">${l.state === 'done' ? '✓' : l.state === 'failed' ? '✗' : '·'} ${esc(l.text)}</li>`).join('')}</ul>
+    <ul class="dl${d.lines.length > 4 ? ' two' : ''}">${d.lines.map(l => `<li class="${l.state}">${l.state === 'done' ? '✓' : l.state === 'failed' ? '✗' : '·'} ${esc(l.text)}</li>`).join('')}</ul>
     ${d.win ? `<div class="rule">${esc(d.rules)}</div>` : ''}
     <div class="btnrow"><button class="pill tan big" id="dbRetry">${d.win ? 'Replay' : 'Try again'}</button><button class="pill peach launch" id="dbGo">${esc(d.continueLabel)}</button></div>
     ${d.skip ? `<div class="dbskip"><span>${esc(d.skip.note)}</span><button class="pill blue big" id="dbSkip">${esc(d.skip.label)}</button></div>` : ''}

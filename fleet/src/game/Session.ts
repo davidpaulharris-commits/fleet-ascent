@@ -21,6 +21,8 @@ export interface Mark {
   x: number; y: number; r: number; col?: number; label?: string; unit?: number; prog?: number; pts?: { x: number; y: number }[]; t0?: number;
   /** warp: a jump OUT (the ship leaves along `ang`, radius `size`), not a warp-in */
   out?: boolean; ang?: number; size?: number;
+  /** scan: a science sensor scan (F6): a sensor wave from the scanning ship and the scan sound while it climbs */
+  sensor?: boolean;
 }
 
 export type Mode = 'none' | 'super' | 'stasis' | 'amove' | 'transfer' | 'rally' | 'patrol-circle' | 'patrol-square' | 'patrol-eight';

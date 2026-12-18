@@ -4,6 +4,7 @@ import type { Session, Mark } from '../game/Session';
 import type { World, Unit } from '../game/World';
 import { DEFS, type Side } from '../game/data';
 import { MissionUI, CAST, type ObjView } from './ui';
+import { audio } from '../audio/audio';
 
 export interface Objective extends ObjView { }
 export interface EndResult { win: boolean; reason: string; stars: number; objectives: Objective[] }
@@ -16,6 +17,7 @@ export class Director {
   over = false;
   flags: Record<string, number | boolean | string> = {};
   objs: Objective[] = [];
+  private objSeq = 0;
   private waits: { pred: () => boolean; res: () => void; rej: (e: Error) => void }[] = [];
   private watches: { pred: () => boolean; reason: string }[] = [];
   private everys: ((dt: number) => void)[] = [];
@@ -37,6 +39,7 @@ export class Director {
     for (const w of this.waits) w.rej(new Over());
     this.waits = [];
     this.ui.destroy();
+    audio.loop('scan', false);
     this.s.locked = false;
     document.body.classList.remove('mission', 'simview');
   }
@@ -99,7 +102,8 @@ export class Director {
   objective(id: string, text: string, optional = false) {
     if (this.over) return;
     const o = this.objs.find(x => x.id === id);
-    if (o) { o.text = text; o.state = 'active'; } else this.objs.push({ id, text, state: 'active', optional, fresh: true });
+    const seq = ++this.objSeq;
+    if (o) { o.text = text; o.state = 'active'; o.seq = seq; } else this.objs.push({ id, text, state: 'active', optional, fresh: true, seq });
     this.refreshObjectives();
   }
   complete(id: string) { if (this.over) return; const o = this.objs.find(x => x.id === id); if (o && o.state === 'active') { o.state = 'done'; o.fresh = true; this.w.log(`Objective complete: ${o.text}`, 'good'); } this.refreshObjectives(); }

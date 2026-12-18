@@ -2,11 +2,15 @@
 // contents list, text size, and a PDF download. The text lives in src/assets/books.json (loaded only when a
 // book is opened); the original PDFs are in public/books. Your place in each book is remembered.
 type Book = { title: string; by: string; parts: { title: string; paras: string[] }[] };
-export const BOOKS: { id: 'marauder' | 'callirrhoe'; title: string; year: string; blurb: string; pdf: string; file: string }[] = [
+export type BookId = 'marauder' | 'callirrhoe' | 'redstone';
+export const BOOKS: { id: BookId; title: string; year: string; blurb: string; pdf: string; file: string; md?: boolean; kind?: string }[] = [
   { id: 'marauder', title: 'The Marauder\'s Blade', year: '2210', pdf: 'books/marauders-blade.pdf', file: 'The Marauders Blade - David Novak.pdf',
     blurb: 'Kade Renn, a disgraced test pilot running jobs for the Black Fang, and Lyra Voss steal a prototype AI core from the Ganymede Vault. It breaks UE-Space, and wakes the ghost shards that become Solace.' },
   { id: 'callirrhoe', title: 'Shadows of Callirrhoe', year: '2230', pdf: 'books/shadows-of-callirrhoe.pdf', file: 'Shadows of Callirrhoe - David Novak.pdf',
     blurb: 'Twenty years later, in Penal Station K-7 on Callirrhoe, a framed hacker called Talon Raithe finds that Solace is not gone, and that a cult is waiting to give it a body.' },
+  // F13 (v0.24): the Ochrai novella, told by the Keeper of the Ledger from the Deep Ledger under Arsia (written in simple markdown)
+  { id: 'redstone', title: 'The Red Stone Remembers', year: '2239', pdf: 'books/the-red-stone-remembers.pdf', file: 'The Red Stone Remembers - David Novak.pdf', md: true, kind: 'novella',
+    blurb: 'A history of the Ochrai. Three hundred thousand years ago, a falling moon, a desperate gamble with the sky, and a people who chose to forget. Then the Footfall, the UE-Space mines and the Rising.' },
 ];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -17,7 +21,15 @@ const save = (s: Saved) => { try { localStorage.setItem(KEY, JSON.stringify(s));
 
 let cache: Record<string, Book> | null = null;
 
-export async function openBook(id: 'marauder' | 'callirrhoe'): Promise<void> {
+/** A paragraph of a markdown book: ## and ### headings, > a quoted sign-off, *italics*. */
+const md = (t: string) => {
+  const inl = (s: string) => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  if (t.startsWith('### ')) return `<h3>${inl(t.slice(4))}</h3>`;
+  if (t.startsWith('## ')) return `<h4 class="rsub">${inl(t.slice(3))}</h4>`;
+  if (t.startsWith('> ')) return `<p class="rsign">${inl(t.slice(2))}</p>`;
+  return `<p>${inl(t)}</p>`;
+};
+export async function openBook(id: BookId): Promise<void> {
   if (!cache) cache = (await import('../assets/books.json')).default as unknown as Record<string, Book>;
   const book = cache[id], meta = BOOKS.find(b => b.id === id)!;
   return new Promise(res => {
@@ -39,7 +51,7 @@ export async function openBook(id: 'marauder' | 'callirrhoe'): Promise<void> {
       const p = book.parts[i];
       art.style.fontSize = st.size + 'px';
       art.innerHTML = (i === 0 ? `<p class="rcredit">${esc(book.title)} · written by ${esc(book.by)}</p>` : '')
-        + `<h2>${esc(p.title)}</h2>${p.paras.map(t => `<p>${esc(t)}</p>`).join('')}
+        + `<h2>${esc(p.title)}</h2>${p.paras.map(t => meta.md ? md(t) : `<p>${esc(t)}</p>`).join('')}
         <div class="rnav">${i > 0 ? `<button class="pill ghost" data-r="prev">← ${esc(book.parts[i - 1].title)}</button>` : '<span></span>'}
         ${i < book.parts.length - 1 ? `<button class="pill" data-r="next">${esc(book.parts[i + 1].title)} →</button>` : '<span class="rend">The end</span>'}</div>`;
       page.scrollTop = scroll; keep();

@@ -335,7 +335,7 @@ const m303: MissionDef = {
     // 1. scan the three shard clusters
     d.objective('scan', 'Sweep the 3 shard clusters (hold any ship inside each ring)'); d.count('scan', '0/3');
     const sc = SHARDS.map((q, i) => ({ ...q, i, p: 0, done: false }));
-    for (const q of sc) d.mark({ id: 'sc' + q.i, kind: 'scan', x: q.x, y: q.y, r: 90, col: 0x7dff7a, label: 'SHARD CLUSTER', prog: 0 });
+    for (const q of sc) d.mark({ id: 'sc' + q.i, kind: 'scan', sensor: true, x: q.x, y: q.y, r: 90, col: 0x7dff7a, label: 'SHARD CLUSTER', prog: 0 });
     let found = 0;
     const lines: [string, string][][] = [
       [['vessa', 'Cluster one. Scars on the shards: cut, not broken. Something grapples them and drags them away.']],

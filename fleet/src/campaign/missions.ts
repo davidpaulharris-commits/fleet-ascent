@@ -232,21 +232,34 @@ const m101: MissionDef = {
     await d.until(() => hl.order.t === 'move' || hl.x < 1200);
     d.unmark('hlh');
     await d.wait(6); d.prompt(null);
-    // one last raider
-    await d.until(() => hl.x < 1050 || d.near(hl, 330, 700, 300));
-    const rD = d.spawn('r_gunboat', 1, 560, 330, 0.6);
+    // one last raider (F9, v0.24): it comes up from astern, out of the east, so the fleet escorting the Hearthlight
+    // can turn and catch it. A warning and a quick look at it first; a softer hull; the mission waits for it.
+    await d.until(() => hl.x < 1150 || d.near(hl, 330, 700, 300));
+    const fx = Math.max(hl.x, ...warships(d).map(u => u.x));
+    const rD = d.spawn('r_gunboat', 1, Math.min(2300, fx + 650), 300, Math.PI * 0.9);
+    rD.shield = 0; rD.hull = rD.def.hull * 0.6;
+    const h0 = rD.hull;
     chase(d, rD, () => w.get(hl.id));
-    w.explore(560, 330, 150);
+    w.explore(rD.x, rD.y, 170);
     d.mark({ id: 'rD', kind: 'unit', x: 0, y: 0, r: 0, unit: rD.id, col: 0xe8636a });
+    await d.beat('CONTACT ASTERN', [['calder', 'Contact astern! One more raider, coming up behind us out of the east.'], ['calder', 'All ships, come about. Stop it before it reaches the Hearthlight!']], { x: rD.x, y: rD.y });
+    d.objective('last', 'Intercept the last raider before it reaches the Hearthlight');
+    d.prompt(`Turn your warships round: ${order()} the raider coming up from the east.`);
+    void d.wait(10).then(() => d.prompt(null)).catch(() => {});
     void (async () => {
-      await d.until(() => !w.get(rD.id) || rD.hull < rD.def.hull * 0.75);
+      await d.until(() => !w.get(rD.id) || rD.hull < h0 * 0.7);
       if (w.get(rD.id)) { rD.hull = Math.min(rD.hull, rD.def.hull * 0.29); }
       await d.beat('RAIDER GUNBOAT · LAST TRANSMISSION', [['raider', 'You took our claims, you—'], ['calder', 'Claims. The same word as the Magpie\'s log... Signal\'s gone.']], w.get(rD.id) ? { x: rD.x, y: rD.y } : null);
       d.w.log('Signal lost.', 'note');
       d.unmark('rD');
     })().catch(() => {});
+    // the Hearthlight docks, and the mission ends once the raider is dead or driven off (or she has sat safe in dock a while)
     await d.until(() => d.near(hl, 330, 700, 120));
     d.complete('escort'); d.unmark('dock');
+    const docked = w.time;
+    await d.until(() => (!w.get(rD.id) || rD.order.t === 'move' && rD.stance === 'hold') || w.time - docked > 40);
+    d.complete('last'); d.unmark('rD'); d.prompt(null);
+    await d.wait(1.5);
     // 7. arrival
     d.cinema(true, 'CERES WAYSTATION');
     hl.side = 2; hl.order = { t: 'move', x: 330, y: 700 };
@@ -265,9 +278,9 @@ const m101: MissionDef = {
 // ================================================================== 1.02 Dead Air
 const m102: MissionDef = {
   id: '1.02', chapter: 1, title: 'Dead Air', map: 'c102', place: 'saturn',
-  blurb: 'Kessler Deep, a Lumen mining post in Saturn\'s rings, has gone silent. Sixty miners. No word for two days.',
+  blurb: 'Kessler Deep, a Helite mining post in Saturn\'s rings trialling a Lumen core, has gone silent. Sixty miners. No word for two days.',
   teaches: 'Hospital ships, rescues, ion storms and holding out',
-  rules: '1 star: finish. 2 stars: 50 crew saved. 3 stars: all 60 saved and the Lumen core scanned.',
+  rules: '1 star: finish. 2 stars: 50 crew saved. 3 stars: all 60 saved and the trial Lumen core scanned.',
   players: [
     { species: 'uesc', colour: UESC, team: 0, human: true },
     { species: 'solace', colour: UNKNOWN, team: 1, human: false, name: 'Unidentified' },
@@ -275,7 +288,7 @@ const m102: MissionDef = {
   ],
   brief: {
     bg: 'mining', loc: 'KESSLER DEEP · SATURN\'S RINGS · LAST KNOWN IMAGE', left: 'calder', right: 'hale', lines: [
-      { who: 'hale', text: 'Kessler Deep has gone silent. A Lumen mining post in Saturn\'s rings. Sixty crew, no word for two days.' },
+      { who: 'hale', text: 'Kessler Deep has gone silent. A Helite mining post in Saturn\'s rings, one of the first to run on a trial Lumen core from Nyx Point. Sixty crew, no word for two days.' },
       { who: 'calder', text: 'Raiders?' },
       { who: 'hale', text: 'Maybe. There is an ion storm sitting on the post, so expect half your sensor range, and no shields inside the storm itself.' },
       { who: 'hale', text: 'I\'m giving you the Grace, our best hospital ship. Bring those miners home, Commander.' },
@@ -331,7 +344,7 @@ const m102: MissionDef = {
     d.objective('rescue', 'Rescue at least 40 miners from the drifting tugs');
     d.count('rescue', '0/40');
     d.objective('all', 'Rescue all 60 miners', true);
-    d.objective('scan', 'Scan the post\'s Lumen core with the Resolute', true);
+    d.objective('scan', 'Scan the post\'s trial Lumen core with the Resolute', true);
     for (const t of tugs) d.mark({ id: 'tug' + t.id, kind: 'scan', x: 0, y: 0, r: 46, unit: t.id, col: 0x7dff7a, label: `BEAM ${amt.get(t.id)} CREW`, prog: 0 });
     d.mark({ id: 'gr', kind: 'unit', x: 0, y: 0, r: 0, unit: G()!.id, col: 0x7dff7a });
     d.prompt(`Select the <b>Grace</b> and ${order()} beside a drifting tug. Hold her there while her crew beam the miners across.`);
@@ -362,7 +375,7 @@ const m102: MissionDef = {
       const r = R();
       if (!d.isDone('scan') && r && Math.hypot(r.x - post.x, r.y - post.y) < 90) {
         scanT += dt / 6;
-        if (!d.getMark('core')) d.mark({ id: 'core', kind: 'scan', x: post.x, y: post.y, r: 90, col: 0xc99cf2, label: 'SCANNING CORE', prog: 0 });
+        if (!d.getMark('core')) d.mark({ id: 'core', kind: 'scan', sensor: true, x: post.x, y: post.y, r: 90, col: 0xc99cf2, label: 'SCANNING CORE', prog: 0 });
         const m = d.getMark('core'); if (m) m.prog = scanT;
         if (scanT >= 1) { d.complete('scan'); d.unmark('core'); d.beatLater('KESSLER DEEP · CORE SCAN', [['calder', 'The core\'s… resonating. Like it\'s listening to something.']], { x: post.x, y: post.y }); }
       }
@@ -566,7 +579,7 @@ const m103: MissionDef = {
     d.objective('scan', 'Scan the four great moons'); d.count('scan', '0/4');
     d.objective('probe', 'Drop a sensor buoy on each of the 3 probe points'); d.count('probe', '0/3');
     d.objective('quiet', 'Never let the UESC Lantern be spotted', true);
-    for (const m of moons) d.mark({ id: 'moon' + m.i, kind: 'scan', x: m.p.x, y: m.p.y, r: m.p.r + 70, col: 0x8ce0ff, label: `SCAN ${m.p.name.toUpperCase()}`, prog: 0 });
+    for (const m of moons) d.mark({ id: 'moon' + m.i, kind: 'scan', sensor: true, x: m.p.x, y: m.p.y, r: m.p.r + 70, col: 0x8ce0ff, label: `SCAN ${m.p.name.toUpperCase()}`, prog: 0 });
     for (const p of probes) d.mark({ id: 'probe' + p.i, kind: 'beacon', x: p.x, y: p.y, r: 28, col: 0x9db6ff, label: 'PROBE POINT · DROP BUOY' });
     d.timer = { end: w.time + 480, label: 'Signal window' };
     // first, show the player the three probe points, so the buoy job is clear from the start
@@ -600,7 +613,7 @@ const m103: MissionDef = {
       if (!foundDer && Math.hypot(l.x - der.x, l.y - der.y) < l.def.sensor) {   // the derelict counts as friendly, so test the Lantern's own sensor range
         foundDer = true;
         d.objective('der', 'Scan the old derelict hidden in the rocks', true);
-        d.mark({ id: 'der', kind: 'scan', x: der.x, y: der.y, r: 60, col: 0xf5c77e, label: 'DERELICT', prog: 0 });
+        d.mark({ id: 'der', kind: 'scan', sensor: true, x: der.x, y: der.y, r: 60, col: 0xf5c77e, label: 'DERELICT', prog: 0 });
         d.beatLater('UNKNOWN RETURN', [['lantern', 'Faint return in the rocks. Old hull. UE-Space registry. Thirty years cold.']], { x: der.x, y: der.y });
       }
       if (foundDer && !d.isDone('der') && Math.hypot(l.x - der.x, l.y - der.y) < 60) {

@@ -93,7 +93,7 @@ body.cond-red #view { box-shadow: inset 0 0 0 3px rgba(255, 59, 59, 0.55); }
 .tile img { width: 72px; height: 48px; image-rendering: pixelated; display: block; }
 .tile .nm { font-size: 17px; }
 .tile .cost { font-size: 14px; color: var(--tan); }
-.tile .cost .l { color: #8ce0ff; }
+.tile .cost .l { color: var(--res2, #e8b84a); }
 .tile .badge { position: absolute; top: 2px; right: 5px; color: var(--gold); font-size: 18px; }
 .tile .prog { position: absolute; left: 6px; right: 6px; top: 50px; height: 5px; background: #222; border-radius: 3px; overflow: hidden; display: none; }
 .tile .prog b { display: block; height: 100%; width: 0; background: var(--gold); }
@@ -584,3 +584,8 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 .hkeys { grid-template-columns: 1fr 1fr; gap: 6px 28px; font-size: 21px; }
 .hkeys kbd { min-width: 120px; }
 .hfoot { position: absolute; left: 34px; top: 640px; margin: 0; font-size: 18px; color: var(--dim); }
+
+/* F8 (v0.24): the selected-ship bar is as tall as the 54 px BUILD button beside it, and sits on the same line */
+#sel { bottom: 8px; }
+#sel .card { min-height: 54px; }
+.pill.gold { background: var(--res2, #e8b84a); }
