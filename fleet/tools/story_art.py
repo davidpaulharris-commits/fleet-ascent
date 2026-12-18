@@ -689,10 +689,102 @@ def reyes(f):
     cv.px([(26, 34), (38, 34)], SKIN_M[1])
     cv.outline(OUT); return frame_border(cv.img, C('b8c4d4'))
 
+# ------------------------------------------------------------------ v0.23 Chapter 4: Mars Free States
+# Rhea Vantor is Ochrai (native Martian: red scales, bone crest, amber slit eyes); Castellan is a Mars-born human (red eyes).
+OCH = ramp('3a0e0a', '6a1c14', '9a2e1e', 'c4482c', 'e2704a', 'f49a6c')   # Ochrai red skin
+OCH_BONE = ramp('2a0a08', '4e1810', '7a2a1a', 'a4442a', 'c8684a')
+MARS_UNI = ramp('1a0c08', '3a1a10', '5e2c18', '8a4422', 'b0602e')         # rust uniform
+OCHRE = ramp('5a3a10', '9a6a1e', 'd09a34', 'f0c868')
+DUST = ramp('3a342e', '6a6056', '9a8e80', 'c8bcac', 'ece2d4')
+SKIN_MB = ramp('3a2218', '64402e', '92644a', 'b98a6a', 'dcae8c')        # Mars-born human
+HAIR_SALT = ramp('1e1a1a', '3e3838', '6a6262', '9a9292', 'c8c2c2')
+JACK = ramp('140e0a', '2a1e16', '463224', '664a34', '8a6648')
+STUB = ramp('2a1a12', '3e2a1e')
+
+def mars_body(cv, rp, neck):
+    cv.part(mask_ell(32, 68, 31, 19), rp)
+    cv.part(mask_rect(27, 38, 37, 50), neck, base=0.0, k=0.55)
+
+def scales(cv, m, col, step=3, seed=1):
+    ys, xs = np.nonzero(m)
+    for x, y in zip(xs, ys):
+        if (x + 2 * y) % step == 0 and (x * 7 + y * 3) % 5 < 2: cv.img[y, x] = col
+
+def rhea(f):
+    cv = Canvas(); background(cv, C('b0401e'), C('100404'))
+    mars_body(cv, MARS_UNI, OCH)
+    cv.part(mask_poly([(19, 50), (27, 45), (32, 55), (37, 45), (45, 50), (41, 58), (32, 61), (23, 58)]), MARS_UNI, base=0.35)
+    for x in range(20, 45):
+        y = 50 + round((12 - abs(x - 32)) * 0.6); cv.px([(x, y)], OCHRE[2 if x < 32 else 1])
+    cv.px([(46, 57), (47, 56), (48, 57), (47, 58)], OCHRE[3])                       # commodore pip
+    cv.px([(15, 57), (16, 57), (17, 57), (16, 56), (16, 58)], OCHRE[3])
+    head = mask_ell(32, 27, 11, 13.5)
+    jaw = mask_poly([(21, 27), (43, 27), (42, 36), (37, 42), (33, 44), (31, 44), (27, 42), (22, 36)])
+    face_m = head | jaw
+    cv.part(face_m, OCH, light=dome_light(face_m), base=0.18, k=0.85)
+    neck = mask_rect(27, 38, 37, 50)
+    scales(cv, (face_m & (YY < 25)) | (neck & (YY > 42)) | (face_m & (XX < 25)) | (face_m & (XX > 39)), OCH[1])
+    crest = mask_poly([(27, 17), (29, 8), (32, 4), (35, 8), (37, 17), (34, 14), (32, 12), (30, 14)])
+    cv.part(crest, OCH_BONE, base=0.15)
+    ridge = mask_poly([(21, 24), (25, 21), (30, 22), (30, 24), (25, 24), (22, 26)]) | mask_poly([(43, 24), (39, 21), (34, 22), (34, 24), (39, 24), (42, 26)])
+    cv.part(ridge, OCH_BONE, base=0.35)
+    for ex in (27, 37):                                                               # amber slit eyes
+        if f == 1:
+            cv.px([(ex - 2, 28), (ex - 1, 29), (ex, 29), (ex + 1, 29), (ex + 2, 28)], OCH[0])
+        else:
+            cv.px([(ex - 2, 28), (ex - 1, 27), (ex, 27), (ex + 1, 27), (ex + 2, 28), (ex - 1, 29), (ex + 1, 29)], C('e8a020'))
+            cv.px([(ex - 1, 28), (ex + 1, 28)], C('ffd060')); cv.px([(ex, 27), (ex, 28), (ex, 29)], C('140806'))
+            cv.px([(ex - 3, 28), (ex + 3, 28)], OCH[0])
+    cv.px([(31, 32), (33, 32)], OCH[0])                                               # nostril slits
+    mouth(cv, f, 32, 37, 7, C('3a0a08'), OCH[2], C('f0e0c8'))
+    cv.px([(25, 34), (26, 35), (39, 34), (38, 35)], OCH[1])                           # cheek ridges
+    cv.outline(OUT); return frame_border(cv.img, OCHRE[2])
+
+def castellan(f):
+    cv = Canvas(); background(cv, C('8a3a1e'), C('0c0606'))
+    mars_body(cv, DUST, SKIN_MB)
+    cv.part(mask_poly([(18, 52), (26, 45), (32, 58), (38, 45), (46, 52), (40, 62), (24, 62)]), MARS_UNI, base=0.3)   # sash/lapels
+    cv.part(mask_poly([(29, 47), (32, 58), (35, 47)]), DUST, base=0.5)
+    cv.px([(32, 51), (31, 52), (33, 52), (32, 53)], OCHRE[3])                         # MFS seal
+    face(cv, f, SKIN_MB, 'w')
+    hair = mask_poly([(20, 27), (20, 19), (24, 13), (32, 11), (40, 13), (44, 19), (44, 27), (42, 21), (36, 18), (28, 18), (22, 21)])
+    cv.part(hair, HAIR_SALT, base=0.25)
+    cv.px([(21, 24), (21, 25), (43, 24), (43, 25)], HAIR_SALT[4])
+    eyes(cv, f, 27, 37, 28, C('f0d8d0'), C('d02a1c'), SKIN_MB[0], HAIR_SALT[1])      # red irises
+    if f != 1: cv.px([(28, 29), (38, 29)], C('ff6a4a'))
+    cv.px([(32, 30), (32, 31), (33, 32), (31, 33), (32, 33)], SKIN_MB[1])
+    beard = mask_poly([(26, 36), (38, 36), (37, 41), (33, 44), (31, 44), (27, 41)]) & ~mask_rect(29, 36, 36, 40)
+    cv.part(beard, HAIR_SALT, base=0.2, k=0.6)
+    mouth(cv, f, 32, 37, 6, C('4a1a14'), SKIN_MB[2], C('e8e0dc'))
+    cv.outline(OUT); return frame_border(cv.img, OCHRE[2])
+
+def xenk(f):
+    cv = Canvas(); background(cv, C('6a4a1e'), C('0a0604'))
+    mars_body(cv, JACK, SKIN_MB)
+    cv.part(mask_poly([(17, 52), (26, 44), (32, 56), (38, 44), (47, 52), (44, 56), (38, 50), (32, 62), (26, 50), (20, 56)]), JACK, base=0.4)
+    cv.px([(44, 58), (45, 58), (44, 59), (45, 59)], C('c9a04a'))                     # coin on a cord
+    face(cv, f, SKIN_MB, 'm')
+    hair = mask_poly([(21, 22), (24, 13), (33, 10), (41, 13), (44, 21), (40, 17), (34, 15), (27, 16)])
+    cv.part(hair, HAIR_BR, base=0.15)
+    cv.px([(24, 14), (23, 16), (41, 14)], HAIR_BR[3])
+    eyes(cv, f, 27, 37, 28, C('e8e8f0'), C('6a5030'), SKIN_MB[0], HAIR_BR[1])
+    cv.part(mask_rect(34, 25, 41, 31), ramp('101418', '283038', '485868'), base=0.3)  # cyber eyepiece
+    if f != 1: cv.px([(37, 28), (38, 28)], C('40e0a0'))
+    cv.px([(32, 30), (32, 31), (33, 32), (31, 33), (32, 33)], SKIN_MB[1])
+    stub = mask_poly([(24, 34), (40, 34), (38, 41), (33, 44), (31, 44), (26, 41)])
+    ys, xs = np.nonzero(stub)
+    for x, y in zip(xs, ys):
+        if (x + 2*y) % 4 == 0 and y > 35: cv.img[y, x] = STUB[1]
+    mouth(cv, f, 33, 37, 6, C('4a1a14'), SKIN_MB[2], C('d8d0b8'))
+    cv.px([(25, 25), (26, 26), (26, 27)], SKIN_MB[0])                                  # scar over left brow
+    cv.outline(OUT); return frame_border(cv.img, C('c9a04a'))
+
+
 STORY_CAST = {'calder': calder, 'hale': hale, 'korrath': korrath, 'kade': kade, 'lyra': lyra, 'talon': talon,
               'nico': nico, 'virell': virell, 'kora': kora, 'solace': solace,
               'cyrene': cyrene, 'osei': osei, 'vessa': vessa, 'keeper': keeper, 'cantor': cantor,
-              'cadet': cadet, 'okafor': okafor, 'reyes': reyes}
+              'cadet': cadet, 'okafor': okafor, 'reyes': reyes,
+              'vantor': rhea, 'castellan': castellan, 'xenk': xenk}
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art_build')

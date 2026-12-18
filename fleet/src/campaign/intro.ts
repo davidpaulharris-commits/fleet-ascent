@@ -85,6 +85,30 @@ TITLES[3] = {
     { key: 's_litany', name: 'UNKNOWN CONTACT', sub: 'SOLANCY · CLASS UNKNOWN', rows: ['No crew', 'No registry', 'Seen where the Lumen is'], tag: 'Something is harvesting the shards' },
   ],
 };
+TITLES[4] = {
+  n: 4, word: 'F O U R', mission: '4.01', chapter: 'FREE MARS', episode: 'RUNNING RED',
+  place: 'MFS VALLES · HIGH ORBIT OF MARS · PORT HELIOS',
+  logLabel: 'COMMODORE\'S LOG', lead: 'portrait_vantor', badge: 'badge_mars', theme: 'cine_mars',
+  accent: '#ff9e5e', gold: '#f0c868', frame: '#e8703a', bg: 'helios',
+  log: [
+    'Commodore\'s log, MFS Valles. Starcycle 2240.390.',
+    'Earth and the Kharr are at war, and Earth has drawn a blockade round the inner worlds. The Belt is going hungry.',
+    'My people dug Earth\'s ore in chains for a hundred years. Mars will not choose a side in this war. We will choose who eats.',
+  ],
+  fleet: [['m_cruiser', 2], ['m_escort', 1.4], ['m_freighter', 1.3]], hero: 'm_cruiser',
+  cast: [
+    { port: 'portrait_vantor', role: 'COMMODORE · OCHRAI', name: 'RHEA VANTOR', line: 'Mars does not shoot first. Neither does she.', starring: true },
+    { port: 'portrait_castellan', role: 'FIRST SPEAKER', name: 'IONE CASTELLAN', line: 'Mars-born. He speaks for both peoples.' },
+    { port: 'portrait_xenk', role: 'PORT HELIOS', name: 'DARO XENK', line: 'Fixer, smuggler, creditor. Mostly creditor.' },
+    { port: 'portrait_vessa', role: 'KHARR ENVOY', name: 'ARKH VESSA', line: 'She came to take back the dead.' },
+    { port: 'portrait_osei', role: 'AMBASSADOR', name: 'AMARA OSEI', line: 'Words first. Always words first.' },
+    { port: 'portrait_lyra', role: 'AN OLD COMRADE', name: 'LYRA VOSS', line: 'She fought for Mars once. She remembers.' },
+  ],
+  ships: [
+    { key: 'm_cruiser', name: 'MFS VALLES', sub: 'THARSIS-CLASS RAILCRUISER · MARS FREE STATES NAVY', rows: ['Built at Tharsis Dock', 'Crewed by Ochrai and Mars-born', 'Railguns that punch through shields'], tag: 'The pride of Free Mars' },
+    { key: 'c_cruiser', name: 'UESC VIGIL', sub: 'VIGIL-CLASS CRUISER · LUMEN CORE', rows: ['A hundred and twenty crew', 'Or none at all'], tag: 'Something answers when they call' },
+  ],
+};
 const shotsFor = (T: Titles): Shot[] => [
   { name: 'cold', dur: 14 },
   { name: 'title', dur: 12 },

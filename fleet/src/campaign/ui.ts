@@ -8,7 +8,7 @@ const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = 
 export const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 // ------------------------------------------------------------------ the cast
-export interface Speaker { name: string; title: string; port?: string; tone: 'uesc' | 'raider' | 'unknown' | 'civil'; static?: string }
+export interface Speaker { name: string; title: string; port?: string; tone: 'uesc' | 'raider' | 'unknown' | 'civil' | 'mars'; static?: string }
 export const CAST: Record<string, Speaker> = {
   calder: { name: 'Cdr Ash Calder', title: 'UESC Resolute', port: 'portrait_calder', tone: 'uesc' },
   hale: { name: 'Fleet Admiral Hale', title: 'UESC Command', port: 'portrait_hale', tone: 'uesc' },
@@ -51,6 +51,18 @@ export const CAST: Record<string, Speaker> = {
   reyes: { name: 'Cadet Tamsin Reyes', title: 'UESC Merlin', port: 'portrait_reyes', tone: 'uesc' },
   quill: { name: 'UESC Quill', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
   broadcast: { name: 'SNN', title: 'Solar News Network · all channels', tone: 'civil', static: 'SNN LIVE' },
+  // chapter 4 (v0.23): the Mars Free States
+  vantor: { name: 'Commodore Rhea Vantor', title: 'MFS Valles', port: 'portrait_vantor', tone: 'mars' },
+  castellan: { name: 'First Speaker Castellan', title: 'Mars Free States', port: 'portrait_castellan', tone: 'mars' },
+  xenk: { name: 'Daro Xenk', title: 'Port Helios', port: 'portrait_xenk', tone: 'civil' },
+  sensors: { name: 'Sensors', title: 'MFS Valles', tone: 'mars', static: 'INTERNAL' },
+  picket: { name: 'UESC blockade', title: 'Mars picket line', tone: 'uesc', static: 'UESC' },
+  colony: { name: 'Vesta Rock', title: 'Belt colony', tone: 'civil', static: 'AUDIO ONLY' },
+  helix: { name: 'Helix Control', title: 'Helix Station', tone: 'civil', static: 'HELIX' },
+  belt: { name: 'Speaker Anwen Tal', title: 'Belt Trade Alliance', tone: 'civil', static: 'BELT' },
+  choir: { name: 'The Red Choir', title: 'unregistered hermit ship', tone: 'unknown', static: '- - -' },
+  dark: { name: 'UESC command signal', title: 'no crew aboard', tone: 'unknown', static: 'NO LIFE' },
+  marsdock: { name: 'Tharsis Dock', title: 'Port Helios', tone: 'mars', static: 'DOCK' },
 };
 
 /** Calder's speaker box names the ship he commands in the mission being played (data-driven: MissionDef.ship). */
@@ -87,6 +99,7 @@ export class Portrait {
 const VOICES: Record<string, [number, OscillatorType]> = {
   calder: [210, 'square'], cadet: [210, 'square'], hale: [140, 'square'], okafor: [250, 'square'], reyes: [330, 'square'],
   hearthlight: [290, 'triangle'], raider: [120, 'sawtooth'], korrath: [95, 'sawtooth'], cyrene: [400, 'triangle'],
+  vantor: [175, 'sawtooth'], castellan: [150, 'square'], xenk: [230, 'triangle'], lyra: [300, 'triangle'],
 };
 function voiceOf(who: string): [number, OscillatorType] {
   if (VOICES[who]) return VOICES[who];
@@ -261,7 +274,7 @@ export class MissionUI {
 
 // ------------------------------------------------------------------ story scenes
 export interface StoryLine { who: string; text: string; cue?: boolean; sfx?: string }   // sfx: a sound effect as the line starts   // cue: the backdrop's action starts on this line (the shuttle launches, say)
-export type Backdrop = 'classroom' | 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle' | 'council' | 'khartuun' | 'vault';
+export type Backdrop = 'classroom' | 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle' | 'council' | 'khartuun' | 'vault' | 'assembly' | 'helios' | 'summit';
 export interface Scene { bg: Backdrop; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind; chyron?: string }   // chyron: the SNN ticker text
 const CHYRON = 'OLYMPUS STATION · CONVOY WATCH · LUMEN: LIGHT FOR EVERY WORLD · KHARR TALKS AT NYX POINT';
 let chyron = CHYRON;
@@ -278,6 +291,7 @@ export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: nu
   if (bg === 'hollow' || bg === 'k7' || bg === 'charon') { drawSolancy(g, bg, t); return; }
   if (bg === 'ssn' || bg === 'neptune' || bg === 'shuttle') { drawNews(g, bg, t, cue); return; }
   if (bg === 'council' || bg === 'khartuun' || bg === 'vault') { drawKharr(g, bg, t, cue); return; }
+  if (bg === 'assembly' || bg === 'helios' || bg === 'summit') { drawMars(g, bg, t, cue); return; }
   if (bg === 'classroom') { drawClassroom(g, t); return; }
   if (bg === 'hold' || bg === 'stars') {
     g.fillStyle = '#030308'; g.fillRect(0, 0, 320, 180);
@@ -614,6 +628,64 @@ function drawKharr(g: CanvasRenderingContext2D, bg: 'council' | 'khartuun' | 'va
   }
   for (let i = 0; i < 6; i++) { const x = 48 + i * 46 + (i > 2 ? 20 : 0); if (Math.abs(x - 160) < 30) continue; px('#d0c8b0', x, 140, 10, 14); px('#a49a84', x + 2, 134, 6, 6); px('#8a6ac0', x + 4, 136, 2, 1); }
   g.fillStyle = '#0c0814'; g.fillRect(0, 156, 320, 24);
+}
+
+/** Chapter 4's Mars backdrops, drawn by hand: the Assembly hall on Port Helios, Port Helios from orbit over the Martian
+ *  equator, and the summit hall on Helix Station (from the cue line on, the windows flash violet as the dark ships fire). */
+function drawMars(g: CanvasRenderingContext2D, bg: 'assembly' | 'helios' | 'summit', t: number, cue = -1) {
+  const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  if (bg === 'helios') {
+    // Mars fills the bottom of the frame; Port Helios hangs over the equator on its tether, traffic streaming out
+    g.fillStyle = '#060304'; g.fillRect(0, 0, 320, 180);
+    for (let i = 0; i < 110; i++) px(['#2a2024', '#4a383a', '#d8c0b0'][(i * 37) % 3], (i * 97 + 13) % 320, (i * 61 + 7) % 120);
+    const sun = g.createRadialGradient(300, 14, 2, 300, 14, 70); sun.addColorStop(0, 'rgba(255,240,220,0.9)'); sun.addColorStop(0.25, 'rgba(255,180,120,0.3)'); sun.addColorStop(1, 'rgba(255,120,60,0)');
+    g.fillStyle = sun; g.fillRect(220, 0, 100, 90);
+    const cx = 150, cy = 330, r = 220;
+    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
+    g.fillStyle = '#8a3a1e'; g.fillRect(0, 100, 320, 80);
+    for (let i = 0; i < 60; i++) { const x = (i * 53) % 330 - 5, y = 112 + (i * 29) % 70; px(i % 3 ? '#a8502a' : '#6a2a16', x, y, 12 + (i % 4) * 7, 2 + (i % 3)); }
+    px('#5a2210', 40, 140, 220, 2); px('#4a1a0c', 70, 146, 160, 1);   // Valles Marineris, a long dark scar
+    px('#f0e0d0', 120, 110, 60, 2);   // the north polar haze
+    const sh = g.createLinearGradient(0, 100, 0, 180); sh.addColorStop(0, 'rgba(255,170,120,0.25)'); sh.addColorStop(1, 'rgba(10,0,0,0.55)');
+    g.fillStyle = sh; g.fillRect(0, 100, 320, 80);
+    g.restore();
+    g.strokeStyle = 'rgba(255,150,100,0.45)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r + 1, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+    // the tether and the station: a ring of docks round a long spine, lights blinking
+    px('#6a5a50', 159, 60, 1, 54);
+    const bob = Math.sin(t * 0.6) * 0.8;
+    px('#3a2e2a', 118, 40 + bob, 84, 12); px('#5a4840', 118, 40 + bob, 84, 2); px('#2a201c', 150, 28 + bob, 20, 36);
+    for (let i = 0; i < 9; i++) px(Math.floor(t * 2 + i) % 3 ? '#ffcc66' : '#ff7a3a', 122 + i * 9, 46 + bob, 3, 2);
+    px('#d09a34', 156, 24 + bob, 8, 4);
+    // freighters leaving in a line, north-east towards Earth
+    for (let i = 0; i < 4; i++) { const k = ((t * 0.05 + i * 0.25) % 1); drawShip(g, 'm_freighter', 0, 175 + k * 150, 50 - k * 44 + bob, 0.7); }
+    drawShip(g, 'm_cruiser', 0, 92, 72 - bob, 1.3);
+    return;
+  }
+  if (bg === 'assembly') {
+    // the Assembly of the Mars Free States: a carved Ochrai rock chamber with human steel galleries, the red dome above
+    g.fillStyle = '#140806'; g.fillRect(0, 0, 320, 180);
+    const dome = g.createRadialGradient(160, -40, 10, 160, -40, 220); dome.addColorStop(0, 'rgba(255,140,80,0.55)'); dome.addColorStop(1, 'rgba(60,10,0,0)');
+    g.fillStyle = dome; g.fillRect(0, 0, 320, 120);
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (0.1 + i * 0.1); g.strokeStyle = 'rgba(255,170,110,0.25)'; g.beginPath(); g.moveTo(160, -20); g.lineTo(160 + Math.cos(a) * 260, -20 + Math.sin(a) * 140); g.stroke(); }
+    for (let y = 60; y < 150; y += 6) for (let x = (y / 6) % 2 * 6; x < 320; x += 12) px(y % 12 ? '#2a120c' : '#32160e', x, y, 11, 5);   // carved rock
+    for (const y of [70, 96, 122]) { px('#4a4a52', 0, y, 320, 3); px('#7a7a84', 0, y, 320, 1); for (let x = 6; x < 320; x += 14) px(Math.floor(t * 1.5 + x) % 5 ? '#e8a060' : '#ffe0a0', x, y - 4, 2, 3); }   // steel galleries, delegates' lamps
+    px('#5a2a18', 130, 128, 60, 30); px('#8a4a24', 130, 128, 60, 3); px('#d09a34', 157, 134, 6, 6);   // the lectern and the MFS seal
+    g.fillStyle = '#0c0504'; g.fillRect(0, 158, 320, 22);
+    return;
+  }
+  // the summit hall on Helix Station: a long table, four flags (Earth, Mars, the Belt, the Kharr), big windows on the dark
+  g.fillStyle = '#05060a'; g.fillRect(0, 0, 320, 180);
+  for (let i = 0; i < 4; i++) {
+    const x = 20 + i * 76; px('#0a0c14', x, 14, 66, 74); px('#1c2030', x, 14, 66, 2); px('#1c2030', x, 86, 66, 2);
+    for (let k = 0; k < 14; k++) px(['#3a4050', '#7a8098', '#c8d0e8'][(k * 7 + i) % 3], x + (k * 23 + i * 11) % 64 + 1, 18 + (k * 17) % 66);
+  }
+  const fl = cue >= 0 ? Math.max(0, Math.sin(cue * 9)) * Math.max(0, 1 - cue / 6) : 0;
+  if (fl > 0) { g.fillStyle = `rgba(200,150,255,${0.55 * fl})`; for (let i = 0; i < 4; i++) g.fillRect(20 + i * 76, 14, 66, 74); }
+  const cols = ['#5a9ae8', '#e0703a', '#e0c890', '#c4a06a'];
+  for (let i = 0; i < 4; i++) { const x = 52 + i * 72, sway = Math.sin(t * 1.3 + i) * 1.2; px('#6a6a70', x, 96, 1, 34); g.fillStyle = cols[i]; g.beginPath(); g.moveTo(x + 1, 96); g.lineTo(x + 19 + sway, 98); g.lineTo(x + 18 + sway, 110); g.lineTo(x + 1, 108); g.fill(); }
+  px('#2a2420', 40, 140, 240, 10); px('#4a4038', 40, 140, 240, 2);   // the table
+  for (let i = 0; i < 8; i++) px(i % 2 ? '#9a8a7a' : '#c8b8a0', 56 + i * 28, 132, 6, 8);   // delegates' chairs
+  g.fillStyle = '#0a0a0e'; g.fillRect(0, 158, 320, 22);
 }
 
 /** An SNN segment: the studio, or any scene broadcast live on SNN. */

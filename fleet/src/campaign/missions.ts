@@ -7,6 +7,7 @@ import type { Director } from './director';
 import type { Scene } from './ui';
 import { CHAPTER2 } from './chapter2';
 import { CHAPTER3 } from './chapter3';
+import { CHAPTER4 } from './chapter4';
 import { ACADEMY_MISSIONS } from './academy';
 
 export interface MissionDef {
@@ -822,7 +823,7 @@ const m104: MissionDef = {
   ],
 };
 
-export const MISSIONS: MissionDef[] = [...ACADEMY_MISSIONS, m101, m102, m103, m104, ...CHAPTER2, ...CHAPTER3];
+export const MISSIONS: MissionDef[] = [...ACADEMY_MISSIONS, m101, m102, m103, m104, ...CHAPTER2, ...CHAPTER3, ...CHAPTER4];
 export const missionById = (id: string) => MISSIONS.find(m => m.id === id);
 
 export interface ChapterDef { n: number; title: string; side: string; blurb: string }

@@ -677,6 +677,8 @@ export class World {
   hurtMult = 1;
   /** Campaign: no superweapon in this mission (the Fleet Academy's simulator). */
   noSuper = false;
+  /** Campaign (4.04): sides whose ships carry friendly recognition codes, so mines neither drift to them nor go off. */
+  mineIgnore = new Set<Side>();
   /** Ships a crew may beam across to although they aren't ours (the Academy's training ships). */
   beamTo = new Set<number>();
   /** Sensor upgrade levels researched (0 to 4), and the range they give. */
@@ -1116,13 +1118,13 @@ export class World {
     // AP-10: magnetic. An armed mine drifts towards the nearest enemy ship close by.
     let pull: Unit | null = null, pd = SPECIALS.mine.pull;
     for (const e of this.units) {
-      if (e.dead || !e.ship || !this.hostile(m.side, e.side)) continue;
+      if (e.dead || !e.ship || !this.hostile(m.side, e.side) || this.mineIgnore.has(e.side)) continue;
       const d = dist(m.x, m.y, e.x, e.y); if (d < pd) { pd = d; pull = e; }
     }
     if (pull && pd > 1) { const s = Math.min(pd, SPECIALS.mine.drift * dt); m.x += (pull.x - m.x) / pd * s; m.y += (pull.y - m.y) / pd * s; }
     let hit = false;
     for (const e of this.units) {
-      if (e.dead || !this.hostile(m.side, e.side) || e.def.role === 'station' || e.def.role === 'mine' || e.def.role === 'buoy' || e.def.role === 'turret') continue;
+      if (e.dead || !this.hostile(m.side, e.side) || this.mineIgnore.has(e.side) || e.def.role === 'station' || e.def.role === 'mine' || e.def.role === 'buoy' || e.def.role === 'turret') continue;
       if (dist(m.x, m.y, e.x, e.y) < SPECIALS.mine.trigger + e.def.radius * 0.5) { hit = true; break; }
     }
     if (!hit) return;

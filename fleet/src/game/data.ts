@@ -185,6 +185,19 @@ export const DEFS: Record<string, UnitDef> = {
   c_convoy: { key: 'c_convoy', species: 'uesc', name: 'Lumen freighter', short: 'Convoy', role: 'support', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
     hull: 420, shield: 140, crew: 20, speed: 24, turn: 1.6, radius: 9, sensor: 160, weapons: [],
     blurb: 'A Hauler-class freighter loaded with Lumen for Earth.' },
+  // chapter 4 (v0.23): Mars campaign ships
+  m_minelayer: { key: 'm_minelayer', species: 'mars', name: 'Furrow-class minelayer', short: 'Minelayer', role: 'support', sprite: 'm_freighter', icon: 'icon_minelayer', cost: FREE, cmd: 0, build: 0,
+    hull: 240, shield: 90, crew: 50, speed: 54, turn: 2.4, radius: 10, sensor: 200, weapons: [W('rail', 5, 1.3, 105, 2)], energy: 80, eRegen: 1.2, mines: 8, turrets: 2, tint: '#ffd8a0',
+    blurb: 'An Ochrai ore-hauler refitted to sow magnetic mines and laser buoys. Restocks at Tharsis Dock or a held station.' },
+  m_courier: { key: 'm_courier', species: 'mars', name: 'Fast courier', short: 'Courier', role: 'support', sprite: 'm_escort', icon: 'icon_mescort', cost: FREE, cmd: 0, build: 0,
+    hull: 420, shield: 160, crew: 12, speed: 70, turn: 3, radius: 9, sensor: 220, weapons: [], tint: '#f0e0c0',
+    blurb: 'Daro Xenk\'s courier: stripped-out gunboat, oversized engines, a hold full of things nobody is meant to know about.' },
+  c_dark: { key: 'c_dark', species: 'uesc', name: 'Vigil-class cruiser (dark)', short: 'Dark Vigil', role: 'warship', sprite: 'c_cruiser', icon: 'icon_cruiser', cost: FREE, cmd: 0, build: 0,
+    hull: 380, shield: 270, crew: 1, speed: 48, turn: 1.8, radius: 14, sensor: 240, weapons: [W('beam', 15, 1.3, 150, 5), W('torp', 42, 5.0, 200)], energy: 200, eRegen: 2.4, torps: 6, crewless: true, tint: '#c8a0ff',
+    blurb: 'A Lumen-cored Vigil with no crew aboard. Its lights burn violet and it answers no hail.' },
+  c_darkfr: { key: 'c_darkfr', species: 'uesc', name: 'Lumen tender (dark)', short: 'Dark tender', role: 'warship', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
+    hull: 260, shield: 140, crew: 1, speed: 52, turn: 2.4, radius: 9, sensor: 200, weapons: [W('beam', 8, 1.1, 125, 3)], energy: 120, eRegen: 2, crewless: true, tint: '#c8a0ff',
+    blurb: 'A Lumen tender with no crew aboard, running dark.' },
   // Fleet Academy (v0.18): the cadet trainer and the orange training targets
   c_trainer: { key: 'c_trainer', species: 'uesc', name: 'Kestrel-class trainer', short: 'Trainer', role: 'warship', sprite: 'c_escort', icon: 'icon_escort', cost: FREE, cmd: 0, build: 0,
     hull: 220, shield: 140, crew: 60, speed: 78, turn: 3.2, radius: 9, sensor: 330, weapons: [W('beam', 8, 1.0, 120, 3)], energy: 120, eRegen: 4, tint: '#e8f0ff',
@@ -291,7 +304,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   mars: {
     id: 'mars', name: 'Mars Free States', short: 'Mars', adj: 'Martian', playable: true, lockNote: '',
     colour: '#ff9e5e', weapon: { outer: '#ffb070', core: '#fff0dc', torp: '#ffcf8a' }, shield: '#ffc89a',
-    badge: 'badge_mars', tagline: 'Tough, cheap, quick to build', traits: ['Railguns punch through shields', 'Emergency Repairs on cruisers', 'Ares siege frigate'],
+    badge: 'badge_mars', tagline: 'Ochrai and human: tough, cheap, quick to build', traits: ['Railguns punch through shields', 'Emergency Repairs on cruisers', 'Ares siege frigate'],
     station: 'Tharsis Dock', prefix: 'MFS ',
     names: ['Tharsis', 'Hellas', 'Arsia', 'Pavonis', 'Elysium', 'Utopia', 'Argyre', 'Noctis', 'Syrtis', 'Acidalia', 'Chryse', 'Isidis'],
     buildable: ['m_freighter', 'm_escort', 'm_cruiser', 'm_frigate', 'm_carrier', 'm_hospital', 'm_colony'],
@@ -419,4 +432,4 @@ export interface SetupPlayer { species: SpeciesId; colour: string; team: number;
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export type Vision = 'full' | 'fog' | 'open';
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
-export const VERSION = 'v0.22.1 beta';
+export const VERSION = 'v0.23.0 beta';

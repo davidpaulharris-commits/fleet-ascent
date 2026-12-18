@@ -16,8 +16,10 @@ import { playScene, showDebrief, setCommandShip, chooseAfterAcademy } from './ui
 import { FAST_TRACK } from './academy';
 import type { MusicKind } from '../audio/audio';
 
-/** Story scenes play the theme of the side the chapter is told from: Kharr chapters get the Kharr theme, the rest the UESC one. */
-const storyMusic = (m: MissionDef): MusicKind => CHAPTERS.find(c => c.n === m.chapter)?.side.toLowerCase() === 'kharr' ? 'cine_kharr' : 'cine_uesc';
+/** Story scenes play the theme of the side the chapter is told from: Kharr chapters the Kharr theme, Mars chapters the Mars theme, the rest the UESC one. */
+const storyMusic = (m: MissionDef): MusicKind => ({ kharr: 'cine_kharr', mars: 'cine_mars' } as Record<string, MusicKind>)[CHAPTERS.find(c => c.n === m.chapter)?.side.toLowerCase() ?? ''] ?? 'cine_uesc';
+/** Who the player is in each chapter, for the campaign panel. */
+const LEADS: Record<string, string> = { Kharr: 'Thane Korrath', Mars: 'Commodore Rhea Vantor' };
 import './campaign.css';
 
 // "What came before" watched (or started) on this device: the main menu stops suggesting it to new players
@@ -115,7 +117,7 @@ export class Campaign {
     const next = nextMission(prog), ch = CHAPTERS.find(c => c.n === next.chapter)!;
     const done = MISSIONS.filter(m => m.chapter > 0 && (prog.stars[m.id] ?? 0) > 0).length;
     return {
-      lead: ch.side === 'Kharr' ? 'Thane Korrath' : 'Cdr Ash Calder', nick: slotName(n),
+      lead: LEADS[ch.side] ?? 'Cdr Ash Calder', nick: slotName(n),
       slot: n, active: n === act, empty: !p, fresh: !prog.intro, academy: next.chapter === 0, canSkip: !academyDone(prog), label: missionLabel(next), suggestHistory: false, historyMins: Math.round(HISTORY_LENGTH / 60), chapter: next.chapter, chapterTitle: ch.title, mission: next.id, missionTitle: next.title, blurb: next.blurb,
       chapters: CHAPTERS.filter(c => c.n > 0 && MISSIONS.some(m => m.chapter === c.n) && (c.n <= next.chapter || MISSIONS.some(m => m.chapter === c.n && unlocked(prog, m))))
         .map(c => { const ms = MISSIONS.filter(m => m.chapter === c.n); return { n: c.n, total: ms.length, done: ms.filter(m => (prog.stars[m.id] ?? 0) > 0).length }; }),

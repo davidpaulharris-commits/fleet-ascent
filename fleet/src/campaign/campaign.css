@@ -24,7 +24,7 @@
 .m-comms .who { color: var(--gold); font-size: 19px; letter-spacing: 1px; margin-bottom: 3px; }
 .m-comms .txt { font-size: 21px; line-height: 1.12; min-height: 46px; }
 .m-comms .more { color: var(--dim); font-size: 15px; text-align: right; margin-top: 2px; }
-.m-comms.uesc { border-color: var(--blue); } .m-comms.raider { border-color: #a8a29a; } .m-comms.unknown { border-color: #6ff0ff; } .m-comms.civil { border-color: var(--tan); }
+.m-comms.uesc { border-color: var(--blue); } .m-comms.raider { border-color: #a8a29a; } .m-comms.unknown { border-color: #6ff0ff; } .m-comms.civil { border-color: var(--tan); } .m-comms.mars { border-color: #e8703a; }
 .cport { width: 96px; height: 96px; flex: none; background-repeat: no-repeat; background-size: 400% 100%; image-rendering: pixelated; border: 2px solid var(--blue); border-radius: 10px; background-color: #05070c; }
 .cport.static { background-image: repeating-linear-gradient(0deg, #111 0 2px, #1c1f26 2px 4px); animation: stat 0.25s steps(2) infinite; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 15px; text-align: center; }
 @keyframes stat { 50% { background-position: 0 2px; } }

@@ -28,7 +28,7 @@ export class Director {
   constructor(s: Session) {
     this.s = s; this.w = s.world;
     this.ui = new MissionUI();
-    this.ui.onSkip = () => { this.skipping = true; this.ui.clearComms(); };
+    this.ui.onSkip = () => { this.skipping = true; this.ui.clearComms(); (document.querySelector('#story.show .skip') as HTMLElement | null)?.click(); };   // a story scene played mid-mission sits under the Skip scene button
     s.director = this;
     document.body.classList.add('mission');
   }
@@ -196,6 +196,7 @@ export class Director {
     if (!sp.superweapon || !base || w.noSuper) return;
     w.log(`${sp.superName} online at ${base.name}. ${sp.superBlurb} Press T or the ${sp.superName} button.`, 'good');
     if (sp.superweapon === 'warcry') this.radio('vessa', `Thane, ${base.name} stands ready to sound the War Cry. On your word every Kharr gun burns hotter. Press T when the moment comes.`);
+    else if (sp.superweapon === 'barrage') this.radio('marsdock', `Commodore, ${base.name}'s rail batteries are yours. Press T, then pick a spot: two seconds later, everything there gets shelled.`);
     else if (sp.superweapon === 'snare') this.radio('hale', `Commander, ${base.name}'s Temporal Snare is yours to call. It freezes every enemy ship in an area for a few seconds. Press T, then pick the spot.`);
   }
 }

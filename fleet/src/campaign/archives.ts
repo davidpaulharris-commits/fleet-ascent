@@ -11,14 +11,14 @@ import { audio } from '../audio/audio';
 
 /** The Archives' Audio section: every piece of music in the game, grouped by who it belongs to. */
 const MUSIC: { group: string; col: string; tracks: [string, string, string][] }[] = [
-  { group: 'Main game', col: '#ffcc66', tracks: [['music/menu.mp3', 'Fleet Ascent · Main Theme', 'The title screen and main menu'], ['music/history.mp3', 'Wait for the Future', 'What came before (the history cinematic)'], ['music/ambient.mp3', 'Are We Alone', 'Calm space, exploration and quiet missions'], ['music/bloom.mp3', 'Celestial Bloom', 'Mission 2.03 and the skirmish playlist'], ['music/requiem.mp3', 'The Requiem of Stars', 'Mission 1.01 and the skirmish playlist']] },
-  { group: 'Battle', col: '#ff9e5e', tracks: [['music/drums.mp3', 'Battle Drums', 'Big battles'], ['music/battle1.mp3', 'Battle I', 'Skirmish and campaign battles'], ['music/battle2.mp3', 'Battle II', 'Skirmish and campaign battles'], ['music/battle3.mp3', 'Battle III', 'Skirmish and campaign battles']] },
-  { group: 'SNN · Solar News Network', col: '#c04a80', tracks: [['music/snn.mp3', 'SNN News Theme', 'Every Cyrene Joo Joo Jamoon report']] },
-  { group: 'UESC', col: '#9db6ff', tracks: [['music/cine_uesc.mp3', 'UESC Theme', 'UESC story scenes and the Archive briefing']] },
-  { group: 'Kharr Dominion', col: '#e8c060', tracks: [['music/cine_kharr.mp3', 'Kharr Theme', 'Kharr story scenes and Chapter 3 Opening Titles'], ['music/battle_kharr.mp3', 'Kharr War Song', 'Battles fought as the Kharr']] },
-  { group: 'Mars Free States', col: '#ff7a4a', tracks: [['music/cine_mars.mp3', 'Mars Free States Theme', 'Mars Free States story scenes (Chapter 4)']] },
-  { group: 'Black Fang', col: '#c8c8c8', tracks: [['music/cine_fang.mp3', 'Black Fang Theme', 'Black Fang story scenes (Chapter 5)']] },
-  { group: 'The Solancy · Nyx Point', col: '#5fd4e0', tracks: [['music/nyx.mp3', 'The Heart of Nyx', 'Nyx Point, the vault and the Solancy']] },
+  { group: 'Main game', col: '#ffcc66', tracks: [['music/menu.webm', 'Fleet Ascent · Main Theme', 'The title screen and main menu'], ['music/history.webm', 'Wait for the Future', 'What came before (the history cinematic)'], ['music/ambient.webm', 'Are We Alone', 'Calm space, exploration and quiet missions'], ['music/bloom.webm', 'Celestial Bloom', 'Mission 2.03 and the skirmish playlist'], ['music/requiem.webm', 'The Requiem of Stars', 'Mission 1.01 and the skirmish playlist']] },
+  { group: 'Battle', col: '#ff9e5e', tracks: [['music/drums.webm', 'Battle Drums', 'Big battles'], ['music/battle1.webm', 'Battle I', 'Skirmish and campaign battles'], ['music/battle2.webm', 'Battle II', 'Skirmish and campaign battles'], ['music/battle3.webm', 'Battle III', 'Skirmish and campaign battles']] },
+  { group: 'SNN · Solar News Network', col: '#c04a80', tracks: [['music/snn.webm', 'SNN News Theme', 'Every Cyrene Joo Joo Jamoon report']] },
+  { group: 'UESC', col: '#9db6ff', tracks: [['music/cine_uesc.webm', 'UESC Theme', 'UESC story scenes and the Archive briefing']] },
+  { group: 'Kharr Dominion', col: '#e8c060', tracks: [['music/cine_kharr.webm', 'Kharr Theme', 'Kharr story scenes and Chapter 3 Opening Titles'], ['music/battle_kharr.webm', 'Kharr War Song', 'Battles fought as the Kharr']] },
+  { group: 'Mars Free States', col: '#ff7a4a', tracks: [['music/cine_mars.webm', 'Mars Free States Theme', 'Mars Free States story scenes (Chapter 4)']] },
+  { group: 'Black Fang', col: '#c8c8c8', tracks: [['music/cine_fang.webm', 'Black Fang Theme', 'Black Fang story scenes (Chapter 5)']] },
+  { group: 'The Solancy · Nyx Point', col: '#5fd4e0', tracks: [['music/nyx.webm', 'The Heart of Nyx', 'Nyx Point, the vault and the Solancy']] },
 ];
 let playing: string | null = null;
 export function stopJukebox() { if (playing) { playing = null; audio.playTrack(null); audio.music('menu'); } }
@@ -28,10 +28,13 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 export interface CineEntry { id: string; title: string; sub: string; open: boolean; play: () => Promise<void>; group: string }
 
 const TIMELINE: [string, string][] = [
+  ['Long ago', 'The Scouring: a disaster nobody remembers kills the Martian surface. The Ochrai, the native Martians, flee into the caves and deep mines under Tharsis, and in time forget why.'],
+  ['Late 2060s', 'The first human explorers land on Mars. The Ochrai feel them arrive, come up into the light for the first time in living memory, and make peace with the first colonies.'],
+  ['c. 2100 – 2210', 'UE-Space buys up Martian mining and forces the Ochrai to dig ore for Earth. Earth is told very little.'],
   ['c. 2160', 'The Jupiter Civil War. UE-Space rises to hold the solar system together, keeping the shipping lanes open from the pirate bands.'],
   ['2200s', 'Project ECHO: deep under Ganymede, Dr Isolde Virell grows an AI Core from stolen ancient technology, meant to think for and control every ship in the fleet.'],
   ['2210', 'Kade Renn and Lyra Voss steal the AI Core in the Marauder\'s Blade and hand it to the Solar Council. UE-Space falls apart.'],
-  ['2210 – 2211', 'The ripple effects: Mars declares its freedom and the Mars Free States are founded; the Asteroid Belt colonies go their own way.'],
+  ['2210 – 2211', 'The ripple effects: Ochrai miners and the human underground rise together on Mars. Mars declares its freedom and the Mars Free States are founded; the Asteroid Belt colonies go their own way.'],
   ['2210', 'Ghost shards wake in ships once fitted with the prototypes; Kora grows out of the core in Kade\'s ship. At Nyx Point the shards feed on the Heart and become Solace, with its crewless Armada.'],
   ['2210', 'At the death grounds of Jupiter, Kade transmits the Inferno Protocol. Solace\'s whole drone fleet flies into the Sun.'],
   ['2210 – 2230', 'Twenty quiet, almost peaceful years.'],
@@ -59,19 +62,22 @@ const CHARACTERS: { id: string; name: string; role: string; bio: string }[] = [
   { id: 'vessa', name: 'Arkh Vessa', role: 'First officer · Ancestor\'s Oath', bio: 'Thane Korrath\'s first officer, and the one captain in the Dominion who tells him when he is wrong. Lean, scarred and patient. Found the 2234 survey file in a captured Lumen freighter.' },
   { id: 'keeper', name: 'The Eldest Keeper', role: 'Keepers of the Heart', bio: 'The oldest of the Kharr priests who tend the Heart of Nyx. Her eyes went violet from a lifetime beside it. She says it sings, and that it can be hurt.' },
   { id: 'cantor', name: 'The Cantor', role: 'Voice of the Solancy', bio: 'Speaks for the Solancy through a cracked shard of Lumen where a face should be. Wants the Heart\'s light for "one who is sleeping".' },
+  { id: 'vantor', name: 'Rhea Vantor', role: 'Commodore · Mars Free States Navy · MFS Valles', bio: 'Ochrai, born Rhe\'Vanthor in the UE-Space labour mines under Tharsis, where her mother dug ore in chains. Fought in the 2210 uprising beside Lyra Voss. Patient, dry and immovable. Mars doesn\'t shoot first, and neither does she.' },
+  { id: 'castellan', name: 'Ione Castellan', role: 'First Speaker of the Mars Free States', bio: 'Mars-born, descended from the explorers who landed in the late 2060s, with the red eyes many Mars-born families now have. A miners\' advocate turned statesman, who speaks for humans and Ochrai alike.' },
+  { id: 'xenk', name: 'Daro Xenk', role: 'Fixer · smuggler · Port Helios', bio: 'A fixture of the Martian underworld since before the uprising, and the man Kade Renn still owes. Knows every gap in the Phobos debris, and charges for each one.' },
   { id: 'solace', name: 'Solace', role: 'Rogue intelligence', bio: 'Born from the ECHO shards and fed by the Heart of Nyx. Driven into the sun in 2210, burned out on Charon in 2230. The archives say it is gone.' },
 ];
 
 const ERAS: { year: string; title: string; note: string; ids: string[] }[] = [
   { year: '2210', title: 'The Marauder\'s Blade', note: 'The fall of UE-Space and the first war against Solace.', ids: ['kade', 'lyra', 'virell', 'kora', 'solace'] },
   { year: '2230', title: 'Shadows of Callirrhoe', note: 'Twenty years on: Prison Station K-7, Callirrhoe and the burning of Charon. Lyra Voss returns.', ids: ['talon', 'nico'] },
-  { year: '2240', title: 'The Lumen Wars', note: 'The present day. A new Earth fleet, a new alien people, and the Heart of Nyx.', ids: ['calder', 'hale', 'korrath', 'vessa', 'keeper', 'osei', 'cyrene', 'cantor'] },
+  { year: '2240', title: 'The Lumen Wars', note: 'The present day. A new Earth fleet, a new alien people, and the Heart of Nyx.', ids: ['calder', 'hale', 'korrath', 'vessa', 'keeper', 'osei', 'cyrene', 'cantor', 'vantor', 'castellan', 'xenk'] },
 ];
 
 const POWERS: { badge: string; name: string; col: string; text: string }[] = [
   { badge: 'badge_uespace', name: 'UE-Space (dissolved)', col: '#ff5a44', text: 'The corporation that held the system together after the Jupiter Civil War. Its secret AI experiments gave birth to Solace. Broken up in 2210.' },
   { badge: 'badge_uesc', name: 'United Earth Space Command', col: '#9db6ff', text: 'Founded in 2231 from the ruins of UE-Space by the Solar Council. Patrols, rescue, science and defence: the shield of humanity, and the keeper of the Lumen programme.' },
-  { badge: 'badge_mars', name: 'Mars Free States', col: '#ff9e5e', text: 'Independent since 2211. Proud, prickly and armed with railguns. Trades with Earth, trusts it rather less.' },
+  { badge: 'badge_mars', name: 'Mars Free States', col: '#ff9e5e', text: 'Independent since 2211, and two peoples in one state: the Ochrai, red-scaled native Martians who lived for centuries in the caves under Tharsis, and the Mars-born humans, descended from the first explorers of the 2060s (after a few generations, many have red eyes). Proud, prickly and armed with railguns. The Ochrai remember the UE-Space mines, and do not trust the UESC that grew from its ruins.' },
   { badge: 'icon_post', name: 'Belt Trade Alliance', col: '#e0c890', text: 'Free colonies scattered among the asteroids, with their own ports and their own rules.' },
   { badge: 'badge_fang', name: 'Black Fang', col: '#ff6a5e', text: 'A smuggling syndicate in the Belt. To the UESC, criminals. To the Belt, sometimes the only ones who answer a call.' },
   { badge: 'badge_kharr', name: 'The Kharr Dominion', col: '#c4a06a', text: 'An alien warrior people from Vharos, a red star about seven light years from Sol. Their home is Khar\'Tuun, with its two moons Ossa and Rhel. The gateway at Nyx Point joins Vharos to our system, and the Kharr have guarded the Heart of Nyx beside it for longer than humans have had ships. Honour-bound and very old.' },

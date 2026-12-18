@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.22.1 beta)
+# Fleet Ascent: The Lumen Wars (v0.23.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,24 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.23.0: Chapter 4, Free Mars, told from the Mars side, and a much smaller build.
+  Chapter 4 (src/campaign/chapter4.ts, maps c401 Phobos Run, c402 Port Helios, c403 Helix Treaty Zone): Commodore Rhea Vantor (Rhe'Vanthor, Ochrai)
+  on the railcruiser MFS Valles. 4.01 Running Red (run the UESC blockade to Vesta Rock unseen; picket sensor rings and a detection meter; fire first and
+  the mission fails), 4.02 Neutral Ground (Port Helios base, Kharr raids only hit the Lumen haulers, beat the Ashen Vow down without killing her and let
+  Vessa go), 4.03 The Treaty Zone (clear Red Dust pirates, Mars minelayers sow mines and laser buoys round Helix, scan a Red Choir hermit and the summit's
+  advance ships: the UESC Vigil has no crew; Lyra Voss on comms), 4.04 The Helix Summit (escort three delegations, the summit scene, the Vigils go dark,
+  Ambassador Amara Osei is killed, Calder's Resolute fights its own escorts, the mines read the dark ships as friendly, save the delegates' shuttles),
+  4.05 Red Line (Hale's emergency powers on SNN, hold Port Helios against UESC and crewless Vigils, Xenk's courier takes the logs to Kade Renn, Lyra's
+  Larkspur joins, get the Ashen Vow home; Castellan's Red Line speech, SNN, Xenk calls Kade). Chapter 4 Opening Titles (Commodore's log over Port Helios).
+  New portraits: Rhea Vantor, First Speaker Ione Castellan, Daro Xenk. Mars backdrops: Port Helios, the Free Assembly, the Helix treaty room.
+  New ships: Furrow-class minelayer, fast courier, dark Vigil and dark Lumen tender (crewless, violet). World.mineIgnore lets a side's ships pass mines.
+  Mars superweapon (Rail Barrage) gets its own "online" line. The mission "Skip scene" button now also skips a story scene played mid-mission.
+  Lore: the Ochrai, the native Martians (red scales, slightly reptilian), who went underground after the Scouring, a disaster they no longer remember,
+  came up when the first humans landed in the late 2060s, were made to mine for UE-Space, and rose with the human underground to found the Mars Free
+  States in 2211. Mars-born humans have red eyes after a few generations. Archives: three new timeline entries, Mars powers text, three new characters.
+  Size: art.json is losslessly repacked (tools/pack_assets.py keeps any image that fits a 256-colour palette as an exact 8-bit PNG, pixel-checked;
+  --repack re-optimises everything): 12.5 MB down to 6.8 MB before the new Chapter 4 art. Music is now Opus in .webm at 64 kbps (was 112 kbps MP3):
+  44 MB down to 26 MB. netlify.toml caches built assets for a year and music for a week, so returning players download almost nothing.
 - v0.22.1: How to play redesigned as a full-screen bridge-console page like Settings: seven sections down the left (Basics, Economy, Fleet, Combat, Specials, Online, All keys), one page at a time with bigger text and titled tips; arrow keys change section, Esc goes back; in a battle it opens over the paused game. The yellow Training/Orders box pulses its border twice when new text arrives.
 - v0.22.0: Skip to Chapter 1 after Academy Part 1 (a short fast-track graduation, then the galaxy map with 1.01 ready; Parts 2 and 3 stay playable). Map vision rules: the Academy always uses Full, Skirmish always Fog only, campaign chapters follow Settings, and online the host picks the vision in the lobby for everyone. Talk blips: each speaker has a short pitched blip while comms and briefings type out (Settings, Audio toggle). Campaign missions open one zoom step closer. A loading bar while the game downloads. Polish: Archive briefing says Ceres run; galaxy map labels stay on screen (Mercury); no NEUTRAL tag on the Vault in 3.04.
 - v0.21.7: The Simulator (Academy Part 3) sounds red alert when any of your ships comes under fire, freighters included.
@@ -254,7 +272,7 @@ Laptop or desktop, mouse and keyboard (also listed in Settings → Controls):
 
 ## Uploading to GitHub
 
-The project is about 81 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
+The project is about 83 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
 Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebuilt automatically).
 
 ## Project layout
@@ -278,6 +296,7 @@ src/
   campaign/missions.ts   chapter list and the mission scripts (1.01-1.04)
   campaign/chapter2.ts   chapter 2 mission scripts (2.01-2.05)
   campaign/chapter3.ts   chapter 3 mission scripts (3.01-3.05), told from the Kharr side
+  campaign/chapter4.ts   chapter 4 mission scripts (4.01-4.05), told from the Mars side
   campaign/director.ts   mission runtime: waits, objectives, comms, markers, camera, hero ships, win/fail
   campaign/ui.ts         comms box, portraits, prompts, cinema bars, story scenes, debrief
   campaign/intro.ts      Chapter N Opening Titles (cold open, titles, cast and ships, episode card), one entry per chapter in TITLES
@@ -291,7 +310,7 @@ src/
   net/sync.ts            per-player snapshots: what each seat can see
   net/transport.ts       Supabase Realtime channels (or same-computer BroadcastChannel)
   net/config.ts          Supabase project URL and anon key
-public/music/            the music tracks (menu, three battle, Kharr battle, UESC, Kharr, Mars and Black Fang story themes, Nyx theme, history cinematic, SNN, drums, ambient, Celestial Bloom)
+public/music/            the music tracks, Opus .webm at 64 kbps (menu, three battle, Kharr battle, UESC, Kharr, Mars and Black Fang story themes, Nyx theme, history cinematic, SNN, drums, ambient, Celestial Bloom)
 src/assets/sfx.json      recorded effects as data URLs (red alert, transporter, weapons, explosions); rebuild with tools/pack_sfx.py
   style.css              the Bridge Console look
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)
