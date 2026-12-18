@@ -7,6 +7,9 @@
 html, body { margin: 0; height: 100%; background: #000; color: var(--text); overflow: hidden;
   font-family: 'Jersey 10', system-ui, sans-serif; font-size: 20px; line-height: 1; -webkit-tap-highlight-color: transparent;
   user-select: none; -webkit-user-select: none; touch-action: none; }
+/* The pixel font has one weight: never let the browser smear a fake bold over it (Dave, v0.25). Bold words read as gold instead. */
+html, body { font-synthesis: none; }
+b, strong { font-weight: normal; }
 button { font: inherit; cursor: pointer; color: #000; }
 button:focus { outline: none; } button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #app { position: fixed; inset: 0; display: flex; flex-direction: column; }

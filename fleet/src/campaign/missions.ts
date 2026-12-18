@@ -149,6 +149,7 @@ const m101: MissionDef = {
     await d.wait(0.5);
     // 1. launch with the Blades
     await d.say('hale', 'The Blades Sabre and Arrow fly with you, Commander. Three ships. Bring them all home.');
+    await d.say('xo', 'All decks report ready, Commander. Your ship, your call. I\'ll keep the advice coming whether you want it or not.');
     d.objective('beacon', 'Take your fleet to the Ceres approach beacon');
     d.objective('noloss', 'Lose no ships', true);
     d.mark({ id: 'beacon', kind: 'beacon', x: 1800, y: 640, r: 60, label: 'APPROACH BEACON' });
@@ -323,6 +324,7 @@ const m102: MissionDef = {
     await d.wait(0.5);
     await d.say('calder', 'Kessler Deep, this is UESC Resolute. Respond.');
     await d.say('calder', '…Nothing. Not even a carrier wave. Take us in.');
+    await d.say('xo', 'Ion storms on the approach, sir. They\'ll strip our shields. I\'d go round them.');
     d.objective('reach', 'Reach Kessler Deep');
     d.mark({ id: 'post', kind: 'beacon', x: 1450, y: 850, r: 120, label: 'KESSLER DEEP' });
     d.prompt(`Select your ships and ${order()} near Kessler Deep. Blue ion storms knock shields out: go round them if you can.`);
@@ -562,6 +564,7 @@ const m103: MissionDef = {
       d.cinema(true, 'UESC RESOLUTE · TRANSPORTER ROOM');
       await d.camera((res.x + l.x) / 2, l.y, 1.2, 3);
       await d.say('calder', 'Number One, you have the Resolute. Hold her here at the edge of the zone. I\'m taking the Lantern in myself.');
+      await d.say('xo', 'Aye, sir. I have the Resolute. Try to bring the Lantern back in one piece.');
       await d.say('calder', 'Transporter room. One to beam across. Energise.');
       w.fx.transfers.push({ from: res.id, to: l.id, t: w.time, side: 0 });
       audio.play('transfer');
@@ -745,6 +748,7 @@ const m104: MissionDef = {
     d.prompt(null);
     await d.say('convoy', 'Contacts in the rocks at the choke! Convoy holding position!');
     await d.say('calder', 'Raiders. All ships, clear that choke.');
+    d.radio('xo', 'Advice, Commander: keep the warships together. Raiders always go for the slowest hauler.');
     d.mark({ id: 'choke', kind: 'ring', x: 2400, y: 600, r: 220, col: 0xe8636a, label: 'AMBUSH' });
     await d.until(() => gone(d, amb1.map(u => u.id)));
     d.unmark('choke');

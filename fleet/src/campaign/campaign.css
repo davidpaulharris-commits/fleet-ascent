@@ -271,6 +271,8 @@ body.simview #view::after { content: 'SIMULATION'; position: absolute; bottom: 6
 @keyframes simblink { 50% { opacity: 0.55; } }
 /* P7-2: highlighted words in prompts never break across lines */
 .m-prompt .t b, .m-prompt .t kbd { white-space: nowrap; }
+.m-prompt .t b, .m-prompt .t strong { color: var(--gold); }
+#reader article b, #reader article strong { font-weight: bold; }
 /* a mission with no economy (nothing to build): no resource bar, build tabs, tiles or Command meter (review 2026-12-14) */
 body.noeco #top .res, body.noeco #buildPop, body.noeco #tHome { display: none !important; }
 /* v0.21: difficulty is a small dropdown in the mission box's top-right corner */

@@ -49,6 +49,7 @@ export const CAST: Record<string, Speaker> = {
   cadet: { name: 'Cadet Ash Calder', title: 'Fleet Academy', port: 'portrait_cadet', tone: 'uesc' },
   okafor: { name: 'Chief Instructor Okafor', title: 'Fleet Academy', port: 'portrait_okafor', tone: 'uesc' },
   reyes: { name: 'Cadet Tamsin Reyes', title: 'UESC Merlin', port: 'portrait_reyes', tone: 'uesc' },
+  xo: { name: 'Lt Cdr Tamsin Reyes', title: 'First Officer · UESC Resolute', port: 'portrait_reyes', tone: 'uesc' },
   quill: { name: 'UESC Quill', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
   broadcast: { name: 'SNN', title: 'Solar News Network · all channels', tone: 'civil', static: 'SNN LIVE' },
   // chapter 4 (v0.23): the Mars Free States
@@ -95,32 +96,17 @@ export class Portrait {
   private mouthFrame = 0;
 }
 
-/** Each speaker's talk blip: a pitch and a wave that suit them (others get one from their name and side). */
-const VOICES: Record<string, [number, OscillatorType]> = {
-  calder: [210, 'square'], cadet: [210, 'square'], hale: [140, 'square'], okafor: [250, 'square'], reyes: [330, 'square'],
-  hearthlight: [290, 'triangle'], raider: [120, 'sawtooth'], korrath: [95, 'sawtooth'], cyrene: [400, 'triangle'],
-  vantor: [175, 'sawtooth'], castellan: [150, 'square'], xenk: [230, 'triangle'], lyra: [300, 'triangle'],
-};
-function voiceOf(who: string): [number, OscillatorType] {
-  if (VOICES[who]) return VOICES[who];
-  let h = 0; for (const c of who) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const tone = CAST[who]?.tone;
-  return [150 + (h % 220), tone === 'raider' ? 'sawtooth' : tone === 'civil' || tone === 'unknown' ? 'triangle' : 'square'];
-}
-
-/** Type text out a few letters at a time, with a talk blip every few letters. */
+/** Type text out a few letters at a time. */
 class Typer {
-  text = ''; shown = 0; done = true; private voice: [number, OscillatorType] | null = null; private lastBlip = 0;
+  text = ''; shown = 0; done = true;
   constructor(private el: HTMLElement, private cps = 42) {}
-  start(text: string, who = '') { this.text = text; this.shown = 0; this.done = false; this.el.textContent = ''; this.voice = who ? voiceOf(who) : null; this.lastBlip = -9; }
+  start(text: string) { this.text = text; this.shown = 0; this.done = false; this.el.textContent = ''; }
   finish() { this.shown = this.text.length; this.el.textContent = this.text; this.done = true; }
   tick(dt: number) {
     if (this.done) return;
-    const was = Math.floor(this.shown);
     this.shown = Math.min(this.text.length, this.shown + dt * this.cps * prefs.get().textSpeed);
     const now = Math.floor(this.shown);
     this.el.textContent = this.text.slice(0, now);
-    if (this.voice && prefs.get().blips && now > was && now - this.lastBlip >= 3 && /[A-Za-z0-9]/.test(this.text[now - 1] ?? '')) { this.lastBlip = now; audio.blip(...this.voice); }
     if (this.shown >= this.text.length) this.done = true;
   }
 }
@@ -205,7 +191,7 @@ export class MissionUI {
       this.comms.className = 'm-comms show ' + sp.tone;
       this.cWho.textContent = sp.title ? `${sp.name.toUpperCase()} · ${sp.title}` : sp.name.toUpperCase();
       this.port.set(CAST[this.cur.who] ? this.cur.who : null);
-      this.typer.start(this.cur.text, this.cur.who);
+      this.typer.start(this.cur.text);
       this.holdLeft = this.cur.hold;
       audio.play('ready', 0.35);
       if (prefs.get().duckComms) audio.duck(true, 0.6);
@@ -739,7 +725,7 @@ export function playScene(sc: Scene, music?: MusicKind): Promise<void> {
       $('.actor.r', root).classList.toggle('dim', ln.who !== right);
       if (ln.cue && cueT < 0) cueT = t;
       if (ln.sfx) audio.play(ln.sfx);
-      typer.start(ln.text, ln.who);
+      typer.start(ln.text);
       audio.play('click', 0.5);
     };
     const advance = () => { if (!typer.done) typer.finish(); else next(); };

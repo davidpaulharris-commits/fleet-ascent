@@ -1337,7 +1337,6 @@ const TEMPLATE = `
           <label class="tg"><input type="checkbox" data-snd-mute><span class="sw"></span>Mute all sound</label>
           <label class="tg"><input type="checkbox" data-pref="duckComms"><span class="sw"></span>Quieter music under comms</label>
           <label class="tg"><input type="checkbox" data-pref="klaxon"><span class="sw"></span>Red alert klaxon</label>
-          <label class="tg"><input type="checkbox" data-pref="blips"><span class="sw"></span>Talk blips while comms type out</label>
         </div>
       </div>
       <div class="spage" data-spage="display" hidden>

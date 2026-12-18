@@ -18,9 +18,10 @@ const TRACKS = { menu: ['music/menu.webm'], nyx: ['music/nyx.webm'], cine_uesc: 
   // v0.16: the Mars Free States theme (chapter 4 story scenes), the Black Fang theme (chapter 5) and "Celestial Bloom" (mission BGM, also in the shuffle)
   cine_mars: ['music/cine_mars.webm'], cine_fang: ['music/cine_fang.webm'], bloom: ['music/bloom.webm'],
   requiem: ['music/requiem.webm'],   // v0.17: "The Requiem of Stars" (1.01 and the skirmish shuffle)
-  battle: ['music/battle1.webm', 'music/battle2.webm', 'music/battle3.webm', 'music/drums.webm', 'music/ambient.webm', 'music/bloom.webm', 'music/requiem.webm'],
+  // v0.25: "Calm Space Night" (Dave), in both shuffles
+  battle: ['music/battle1.webm', 'music/battle2.webm', 'music/battle3.webm', 'music/drums.webm', 'music/ambient.webm', 'music/bloom.webm', 'music/requiem.webm', 'music/night.webm'],
   // campaign missions with no track of their own: the battle shuffle without "The Requiem of Stars", which belongs to 1.01 alone (Dave, playtest 6)
-  battle_campaign: ['music/battle1.webm', 'music/battle2.webm', 'music/battle3.webm', 'music/drums.webm', 'music/ambient.webm', 'music/bloom.webm'] };
+  battle_campaign: ['music/battle1.webm', 'music/battle2.webm', 'music/battle3.webm', 'music/drums.webm', 'music/ambient.webm', 'music/bloom.webm', 'music/night.webm'] };
 // recorded effects: sound name -> one or more files (picked at random), each with its own gain so they sit level
 // with each other and with the synth sounds. Loaded once audio is unlocked.
 type Sample = { f: string; g: number };
@@ -233,12 +234,6 @@ class AudioSys {
     this.lastPlay.set(name, now);
     return true;
   }
-  /** Talk blip: one short pitched note while comms type out (pitch and wave are the speaker's voice). */
-  blip(pitch: number, wave: OscillatorType = 'square') {
-    if (!this.ctx || this.voices > 24) return;
-    const p = pitch * (0.94 + Math.random() * 0.12);
-    this.tone(this.out(0.07, 0, 0.08), wave, p, p * 0.9, 0, 0.045, 0.5, 0.003);
-  }
   private out(vol: number, pan: number, dur: number) {
     const ctx = this.ctx!;
     const g = ctx.createGain(); g.gain.value = vol;
@@ -362,7 +357,8 @@ const SOUNDS: Record<string, { vol: number; gap: number; dur: number; make: Make
   yellow: { vol: 0.4, gap: 2, dur: 1.4, make: (a, d) => { a._s(d, 'triangle', [659, 880, 659, 880], 0.28, 0.26, 0.6); } },
   red: { vol: 0.42, gap: 6, dur: 2.4, make: (a, d) => { for (let i = 0; i < 3; i++) { a._t(d, 'sawtooth', 440, 880, i * 0.75, 0.6, 0.45, 0.02); a._t(d, 'square', 220, 440, i * 0.75, 0.6, 0.15, 0.02); } } },
   green: { vol: 0.28, gap: 2, dur: 0.8, make: (a, d) => { a._s(d, 'sine', [523, 659, 784], 0.12, 0.3, 0.5); } },
-  ready: { vol: 0.2, gap: 0.4, dur: 0.35, make: (a, d) => { a._s(d, 'square', [880, 1320], 0.09, 0.09, 0.35); } },
+  // comms ping, "squelch chirp": a radio squelch burst, then a rising chirp and a softer tail note (Dave's pick, v0.25)
+  ready: { vol: 0.2, gap: 0.4, dur: 0.35, make: (a, d) => { a._n(d, 'bandpass', 2600, 2600, 0, 0.07, 0.41, 0.87, 0.002); a._t(d, 'sine', 1100, 1800, 0.05, 0.12, 0.61, 0.003); a._t(d, 'sine', 1800, 1800, 0.17, 0.08, 0.34, 0.003); } },
   research: { vol: 0.28, gap: 0.5, dur: 0.8, make: (a, d) => { a._s(d, 'triangle', [784, 988, 1175, 1568], 0.08, 0.3, 0.5); } },
   underattack: { vol: 0.32, gap: 3, dur: 0.8, make: (a, d) => { a._s(d, 'square', [1046, 1046, 1046], 0.16, 0.1, 0.45); } },
   click: { vol: 0.12, gap: 0.04, dur: 0.06, make: (a, d) => { a._t(d, 'square', 1400, 1100, 0, 0.035, 0.5); } },

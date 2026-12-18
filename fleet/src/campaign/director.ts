@@ -190,6 +190,36 @@ export class Director {
   run(script: (d: Director) => Promise<void>) {
     script(this).catch(e => { if (!(e instanceof Over)) console.error('mission script', e); });
     this.superBeat().catch(() => {});
+    this.xoAdvice();
+  }
+  /** Reyes, the Resolute's First Officer, now and then suggests a power mode when the Resolute is in a hard fight
+   *  (Dave, v0.25). Only while the Resolute is ours; at most one tip every 70 s of battle and five a mission. */
+  private xoAdvice() {
+    const w = this.w, me = this.s.me;
+    let next = 30, given = 0;
+    const used: Record<string, number> = {};
+    const LINES: Record<string, string[]> = {
+      shields: ['Shields are buckling, Commander. Shall we divert power to shields?', 'We\'re taking a beating, sir. Recommend Shields mode until they come back up.', 'Shields at {s} percent. Divert power to shields, Commander?'],
+      hull: ['Hull at {h} percent, Commander. I\'d pull us back out of their guns.', 'She can\'t take much more of this, sir. Fall back and let the shields recover.'],
+      weapons: ['Shields are holding fine, Commander. Increase power to weapons?', 'We\'ve shields to spare, sir. Divert to Weapons and finish this?'],
+      balance: ['Shields are back up, Commander. Return to balanced power?'],
+    };
+    this.every(() => {
+      if (this.over || given >= 5 || w.time < next || this.s.locked || this.ui.talking || document.body.classList.contains('cine')) return;
+      const r = w.units.find(u => !u.dead && u.side === me && u.name === 'UESC Resolute');
+      if (!r || r.disabled) return;
+      const ms = w.maxShield(r) || 1, sh = r.shield / ms, hu = r.hull / r.def.hull, hit = w.time - r.lastHit;
+      const foes = w.units.some(u => !u.dead && u.ship && w.hostile(me, u.side) && Math.hypot(u.x - r.x, u.y - r.y) < 520);
+      let k = '';
+      if (hit < 3 && hu < 0.4) k = 'hull';
+      else if (hit < 2 && sh < 0.2 && hu < 0.85 && r.power !== 'defend') k = 'shields';
+      else if (foes && hit < 3 && sh > 0.8 && hu > 0.6 && r.power !== 'attack' && r.target >= 0) k = 'weapons';
+      else if (!foes && hit > 10 && sh > 0.9 && r.power === 'defend') k = 'balance';
+      if (!k || (used[k] ?? 0) >= 2) return;
+      const opts = LINES[k], line = opts[(used[k] ?? 0) % opts.length].replace('{s}', String(Math.round(sh * 100))).replace('{h}', String(Math.round(hu * 100)));
+      used[k] = (used[k] ?? 0) + 1; given++; next = w.time + 70;
+      this.radio('xo', given === 1 && k !== 'hull' ? line + ' (Power is under More on the ship card.)' : line);
+    });
   }
   /** The superweapon fires from the starbase, so it only exists in missions where we hold one (P4-12).
    *  The first time it can be used in a mission, it comes online as a small story beat. */

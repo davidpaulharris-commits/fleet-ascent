@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.24.0 beta)
+# Fleet Ascent: The Lumen Wars (v0.25.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,17 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.25.0: Dave's queue after v0.24.0.
+  Comms ping: the "squelch chirp" (option 3 of sfx/comms-pings) replaces the old two-note square ping (audio.ts SOUNDS.ready, still synthesised:
+  a 2.6 kHz band of noise, a 1100-1800 Hz sine chirp and a softer 1800 Hz tail, level-matched to the old ping). Talk blips removed entirely
+  (audio.blip, the speaker voices, prefs.blips and the Settings toggle). Bold text: the pixel font has one weight, so the browser's fake bold
+  is switched off everywhere (font-synthesis: none; b/strong normal weight); bold words in the Orders/Training box show in gold instead.
+  The novels reader keeps real serif bold. Story: Tamsin Reyes is the Resolute's First Officer, Calder's "Number One" (speaker 'xo',
+  Lt Cdr Tamsin Reyes), not the Arrow's pilot: new graduation lines, XO lines in 1.01, 1.02, 1.03, 1.04 and 2.03 (she keeps the Resolute
+  while Calder is on the Wildfire). In battle she now and then suggests a power mode when the Resolute is ours and in a hard fight
+  (Director.xoAdvice: shields failing -> Shields, hull under 40% -> fall back, shields full while firing -> Weapons, fight over -> Balanced;
+  first tip after 30 s, at most one per 70 s of battle and five per mission). Music: "Calm Space Night" (public/music/night.webm, Opus 64 kbps,
+  about -16.6 LUFS) joins the skirmish/online shuffle and the campaign shuffle, and the Archives' Audio list. 84 files.
 - v0.24.0: Helite, the XL maps, the Ochrai novella and Dave's feedback F1-F13.
   Helite (F12): the everyday economy resource is now Helite, a pale-gold He-3 ice ore (display only: the internal key stays 'lumen'). data.ts RES and
   setRes() pick the name and colour per map (LUMEN_MAPS: c201, c202, c302, c303, c304, deepwatch keep violet Lumen); the HUD, costs, mine button,
@@ -167,7 +178,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   --repack re-optimises everything): 12.5 MB down to 6.8 MB before the new Chapter 4 art. Music is now Opus in .webm at 64 kbps (was 112 kbps MP3):
   44 MB down to 26 MB. netlify.toml caches built assets for a year and music for a week, so returning players download almost nothing.
 - v0.22.1: How to play redesigned as a full-screen bridge-console page like Settings: seven sections down the left (Basics, Economy, Fleet, Combat, Specials, Online, All keys), one page at a time with bigger text and titled tips; arrow keys change section, Esc goes back; in a battle it opens over the paused game. The yellow Training/Orders box pulses its border twice when new text arrives.
-- v0.22.0: Skip to Chapter 1 after Academy Part 1 (a short fast-track graduation, then the galaxy map with 1.01 ready; Parts 2 and 3 stay playable). Map vision rules: the Academy always uses Full, Skirmish always Fog only, campaign chapters follow Settings, and online the host picks the vision in the lobby for everyone. Talk blips: each speaker has a short pitched blip while comms and briefings type out (Settings, Audio toggle). Campaign missions open one zoom step closer. A loading bar while the game downloads. Polish: Archive briefing says Ceres run; galaxy map labels stay on screen (Mercury); no NEUTRAL tag on the Vault in 3.04.
+- v0.22.0: Skip to Chapter 1 after Academy Part 1 (a short fast-track graduation, then the galaxy map with 1.01 ready; Parts 2 and 3 stay playable). Map vision rules: the Academy always uses Full, Skirmish always Fog only, campaign chapters follow Settings, and online the host picks the vision in the lobby for everyone. Talk blips: each speaker has a short pitched blip while comms and briefings type out (Settings, Audio toggle; removed in v0.25.0). Campaign missions open one zoom step closer. A loading bar while the game downloads. Polish: Archive briefing says Ceres run; galaxy map labels stay on screen (Mercury); no NEUTRAL tag on the Vault in 3.04.
 - v0.21.7: The Simulator (Academy Part 3) sounds red alert when any of your ships comes under fire, freighters included.
 - v0.21.6: Research progress is a purple ring round the BUILD button (just outside the green build ring when both run), replacing the bottom bar.
 - v0.21.5: The BUILD button keeps a fixed size instead of matching the ship bar's height.
@@ -329,7 +340,7 @@ src/
   net/sync.ts            per-player snapshots: what each seat can see
   net/transport.ts       Supabase Realtime channels (or same-computer BroadcastChannel)
   net/config.ts          Supabase project URL and anon key
-public/music/            the music tracks, Opus .webm at 64 kbps (menu, three battle, Kharr battle, UESC, Kharr, Mars and Black Fang story themes, Nyx theme, history cinematic, SNN, drums, ambient, Celestial Bloom)
+public/music/            the music tracks, Opus .webm at 64 kbps (menu, three battle, Kharr battle, UESC, Kharr, Mars and Black Fang story themes, Nyx theme, history cinematic, SNN, drums, ambient, Celestial Bloom, Calm Space Night)
 src/assets/sfx.json      recorded effects as data URLs (red alert, transporter, weapons, explosions); rebuild with tools/pack_sfx.py
   style.css              the Bridge Console look
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)

@@ -557,10 +557,10 @@ const a3: MissionDef = {
       { who: 'hale', text: 'The fleet is the shield of humanity. Every colony, every lane, every family on every world. Remember it, whatever comes.' },
       { who: 'hale', text: 'Cadet Ash Calder. Top of the class. You\'ve earned your promotion to the rank of Commander. The UESC Resolute will be ready for your first command.' },
       { who: 'cadet', text: 'Thank you, Admiral. I won\'t let you down.' },
-      { who: 'hale', text: 'Cadet Tamsin Reyes. Second in the class. You\'ll fly the UESC Arrow, escort to the Resolute.' },
+      { who: 'hale', text: 'Cadet Tamsin Reyes. Second in the class. Lieutenant Commander, and First Officer of the Resolute. Commander Calder\'s Number One.' },
       { who: 'reyes', text: 'Second. By two points. I checked.' },
       { who: 'cadet', text: 'Two points is two points, Reyes.' },
-      { who: 'reyes', text: 'Enjoy the view from the front, Commander. I\'ll be right behind you. Closer than you think.' },
+      { who: 'reyes', text: 'Enjoy the centre seat, Commander. I\'ll be standing right behind it. Closer than you think.' },
     ] },
   ],
 };
