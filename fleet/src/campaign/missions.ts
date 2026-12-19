@@ -213,6 +213,8 @@ const m101: MissionDef = {
       await d.camera(R()!.x, R()!.y, 1.4);
       d.cinema(false);
       const NX = mg.x, NY = mg.y - 115;
+      { const r = R(); if (r) { d.flags.rStance = r.stance; d.flags.rAuto = r.autoSpecial ? 1 : 0; r.stance = 'holdfire'; r.autoSpecial = false; } }   // hold fire on the approach (v0.27.6)
+      w.log('Resolute: weapons on hold for the approach.', 'note');
       const blades = w.units.filter(u => !u.dead && u.side === 0 && (u.name === 'UESC Sabre' || u.name === 'UESC Arrow'));
       for (const b of blades) { b.order = { t: 'move', x: hl.x + 60, y: hl.y + 40 }; b.anchorX = hl.x + 60; b.anchorY = hl.y + 40; }
       d.objective('nav', 'Take the Resolute alone to the nav point north of the Magpie');
@@ -237,6 +239,7 @@ const m101: MissionDef = {
         mg.side = 0; mg.crew = Math.max(mg.crew || 0, 4); mg.order = { t: 'idle' }; mg.anchorX = mg.x; mg.anchorY = mg.y; mg.wasDerelict = false;
         w.log('Boarding party aboard! We have captured the raider gunboat Magpie.', 'good');
       }
+      { const r = R(); if (r && d.flags.rStance) { r.stance = d.flags.rStance as typeof r.stance; r.autoSpecial = !!d.flags.rAuto; w.log('Resolute: weapons free.', 'note'); } }
       if (w.get(mg.id)) {
         mg.immortal = false; mg.stance = 'defensive';
         d.complete('board');
