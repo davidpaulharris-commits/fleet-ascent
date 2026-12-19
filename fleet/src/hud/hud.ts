@@ -55,6 +55,7 @@ export class Hud {
   private bg: MenuBg;
   private intro: LogoIntro | null = null;
   private setup: SetupState;
+  private mapSize = '';
   private menuOpen = false;
   private wasPaused = false;
   private ended = false;
@@ -364,11 +365,16 @@ export class Hud {
     // map cards
     // every preview sits in the same-shaped frame (so the card text lines up), with the map letterboxed inside it
     const FR = 14 / 9;
-    $('#skMaps').innerHTML = SKIRMISH_MAPS.map(m => { const r = m.world.w / m.world.h, iw = r >= FR ? 100 : r / FR * 100, ih = r >= FR ? FR / r * 100 : 100; return `<button class="mapcard ${m.id === st.map ? 'on' : ''}" data-map="${m.id}" aria-pressed="${m.id === st.map}">
+    // maps are grouped by size: one tab per size, so only that size's cards show
+    const sizeOf = (m: typeof map) => m.xl ? 'xl' : m.world.w > 1600 ? 'large' : m.world.w > 1400 ? 'long' : 'standard';
+    const SIZES = ([['standard', 'Standard'], ['long', 'Long'], ['large', 'Large'], ['xl', 'XL']] as [string, string][]).filter(([k]) => SKIRMISH_MAPS.some(m => sizeOf(m) === k));
+    if (!this.mapSize || !SIZES.some(([k]) => k === this.mapSize)) this.mapSize = sizeOf(map);
+    $('#skSizes').innerHTML = SIZES.map(([k, l]) => `<button class="pill ${this.mapSize === k ? 'on' : 'ghost'}" data-msize="${k}">${l} <small>(${SKIRMISH_MAPS.filter(m => sizeOf(m) === k).length})</small></button>`).join('');
+    $('#skMaps').innerHTML = SKIRMISH_MAPS.filter(m => sizeOf(m) === this.mapSize).map(m => { const r = m.world.w / m.world.h, iw = r >= FR ? 100 : r / FR * 100, ih = r >= FR ? FR / r * 100 : 100; return `<button class="mapcard ${m.id === st.map ? 'on' : ''}" data-map="${m.id}" aria-pressed="${m.id === st.map}">
       <span class="mpf"><span class="mp" style="width:${iw}%;height:${ih}%"><img src="${ASSETS['world_' + m.id]}" alt="">
       ${m.starts.map((s, i) => `<i style="left:${s.x / m.world.w * 100}%;top:${s.y / m.world.h * 100}%;background:${st.players[i].colour}"></i>`).join('')}
       ${m.posts.map(p => `<i class="post" style="left:${p.x / m.world.w * 100}%;top:${p.y / m.world.h * 100}%"></i>`).join('')}</span></span>
-      <span class="mn">${m.name}</span><span class="mi">${m.players} players · ${m.xl ? 'XL' : m.world.w > 1600 ? 'large' : m.world.w > 1400 ? 'long' : 'standard'}</span><span class="mb">${m.blurb}</span></button>`; }).join('');
+      <span class="mn">${m.name}</span><span class="mi">${m.players} players</span><span class="mb">${m.blurb}</span></button>`; }).join('');
     // commanders
     const rows = [];
     for (let i = 0; i < n; i++) {
@@ -395,6 +401,7 @@ export class Hud {
     $('#skDiffBtns').innerHTML = (Object.keys(DIFFICULTY) as Difficulty[]).map(d => `<button class="pill ${st.difficulty === d ? 'on' : 'ghost'}" data-diff="${d}">${DIFFICULTY[d].label}</button>`).join('');
     // wiring
     $$('[data-map]').forEach(b => b.onclick = () => { st.map = b.dataset.map!; this.saveSetup(); this.renderSkirmish(); });
+    $$('[data-msize]').forEach(b => b.onclick = () => { this.mapSize = b.dataset.msize!; this.renderSkirmish(); });
     $$('.spb[data-sp]').forEach(b => b.onclick = () => {
       const i = +b.dataset.pl!, id = b.dataset.sp as SpeciesId;
       const p = st.players[i];
@@ -1376,6 +1383,7 @@ const TEMPLATE = `
   <div class="panel wide">
     <div class="mmbar"><span class="l"></span><span class="t" id="skTitle">SKIRMISH SETUP</span><span class="r"></span></div>
     <div class="sk-h">Map</div>
+    <div class="msizes btns" id="skSizes"></div>
     <div class="maps" id="skMaps"></div>
     <div class="sk-h">Commanders</div>
     <div id="skPlayers"></div>
