@@ -153,6 +153,8 @@ const m101: MissionDef = {
     d.objective('beacon', 'Take your fleet to the Ceres approach beacon');
     d.objective('noloss', 'Lose no ships', true);
     d.mark({ id: 'beacon', kind: 'beacon', x: 1800, y: 640, r: 60, label: 'APPROACH BEACON' });
+    w.explore(1800, 640, 120);
+    await d.camera(1990, 640, 1.2, 2);   // pull back so the beacon and the fleet are both on screen (v0.27.1)
     d.prompt(`Press <kbd>Q</kbd> to select your whole fleet, then ${order()} the beacon.`);
     await d.until(() => d.near(R(), 1800, 640, 90));
     d.complete('beacon'); d.unmark('beacon'); d.prompt(null);
@@ -165,7 +167,7 @@ const m101: MissionDef = {
     const rA = d.spawn('r_gunboat', 1, 1210, 470, 0), rB = d.spawn('r_gunboat', 1, 1250, 680, 0);
     for (const x of [rA, rB]) chase(d, x, () => w.get(hl.id));
     // the drifting raider the Hearthlight's own guns crippled
-    const mg = d.spawn('r_gunboat', 1, 1480, 860, 2.4, 'Magpie');
+    const mg = d.spawn('r_gunboat', 1, 1500, 1130, 2.4, 'Magpie');
     mg.crew = 0; mg.shield = 0; mg.hull = mg.def.hull * 0.4; mg.immortal = true; mg.stance = 'holdfire'; mg.order = { t: 'idle' };
     d.flags.magpie = mg.id;
     w.explore(1350, 600, 260);
@@ -198,14 +200,35 @@ const m101: MissionDef = {
     d.unmark('rC'); d.prompt(null);
     const r0 = R(); if (r0) r0.autoSpecial = true;
     d.complete('save');
-    // 5. board the drifting raider
+    // 5. the drifting raider: the Hearthlight spots it far to the south, and the Resolute goes alone (v0.27.1)
     if (w.get(mg.id) && mg.side === 1) {
+      w.explore(mg.x, mg.y, 200);
       d.cinema(true, 'DRIFTING CONTACT');
       await d.camera(mg.x, mg.y, 2.2);
-      await d.say('hearthlight', 'Resolute, that gunboat to the south took a hit from our point defence. She went dark. Nobody aboard is answering.');
+      await d.say('hearthlight', 'Resolute, our sensors have a ship drifting off the south edge of the shoal. One of the raiders. Our point defence must have hit her.');
+      await d.say('hearthlight', 'She went dark. Nobody aboard is answering.');
       await d.say('calder', 'A raider ship, intact. I want to know who these people are.');
+      await d.say('calder', 'Sabre, Arrow, stay with the Hearthlight. The Resolute will take a look.');
       await d.camera(R()!.x, R()!.y, 1.4);
       d.cinema(false);
+      const NX = mg.x, NY = mg.y - 115;
+      const blades = w.units.filter(u => !u.dead && u.side === 0 && (u.name === 'UESC Sabre' || u.name === 'UESC Arrow'));
+      for (const b of blades) { b.order = { t: 'move', x: hl.x + 60, y: hl.y + 40 }; b.anchorX = hl.x + 60; b.anchorY = hl.y + 40; }
+      d.objective('nav', 'Take the Resolute alone to the nav point north of the Magpie');
+      d.mark({ id: 'nav', kind: 'beacon', x: NX, y: NY, r: 55, label: 'NAV POINT' });
+      d.prompt(`Click the <b>Resolute</b> on its own, then ${order()} the nav point to the south. The Blades stay with the Hearthlight.`);
+      let told = false;
+      await d.until(() => {
+        for (const b of blades) if (!b.dead && Math.hypot(b.x - NX, b.y - NY) < 320) {   // the Blades turn back to guard the freighter
+          b.order = { t: 'move', x: hl.x + 60, y: hl.y + 40 };
+          if (!told) { told = true; d.prompt('The Blades stay with the Hearthlight. Send the <b>Resolute</b> on its own.'); }
+        }
+        return !w.get(mg.id) || d.near(R(), NX, NY, 75);
+      });
+      d.complete('nav'); d.unmark('nav'); d.prompt(null);
+      if (w.get(mg.id)) { const r = R(); if (r) { r.order = { t: 'idle' }; r.anchorX = r.x; r.anchorY = r.y; } await d.say('calder', 'All stop. Hold us off her bow, helm. Number One, with me.'); }
+    }
+    if (w.get(mg.id) && mg.side === 1) {
       d.objective('board', 'Board the drifting raider Magpie');
       // on foot (v0.26.12): walk Reyes down to the Transit Room and see the boarding party across, then take the chair
       await d.walk('b101');
