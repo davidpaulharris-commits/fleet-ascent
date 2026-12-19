@@ -575,7 +575,7 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 /* v0.22.1 How to play: bridge-console layout, section list on the left, one page at a time */
 #helpScreen:not(.menu) { background: rgba(2, 4, 14, .9); }
 .bctitle .cap.blue { background: var(--blue); }
-.hnav .el { height: 50px; font-size: 27px; background: var(--hc); filter: brightness(.5) saturate(.7); }
+.hnav .el { height: 42px; font-size: 25px; background: var(--hc); filter: brightness(.5) saturate(.7); }
 .hnav .el i { opacity: 0; }
 .hnav .el.on { filter: none; } .hnav .el.on i { opacity: 1; }
 .hnav .el:not(.on):hover { filter: brightness(.75) saturate(.85); }
@@ -590,7 +590,7 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 .tip span { font-size: 22px; line-height: 1.12; color: var(--text); }
 .hkeys { grid-template-columns: 1fr 1fr; gap: 6px 28px; font-size: 21px; }
 .hkeys kbd { min-width: 120px; }
-.hfoot { position: absolute; left: 34px; top: 640px; margin: 0; font-size: 18px; color: var(--dim); }
+.hfoot { position: absolute; left: 34px; top: 664px; margin: 0; font-size: 18px; color: var(--dim); }
 
 /* F8 (v0.24): the selected-ship bar is as tall as the 54 px BUILD button beside it, and sits on the same line */
 #sel { bottom: 8px; }

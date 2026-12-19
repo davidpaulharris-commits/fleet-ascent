@@ -258,7 +258,6 @@ export class Hud {
     $('#lbCopy').onclick = () => { navigator.clipboard?.writeText(this.lobbyLink).then(() => { $('#lbCopy').textContent = 'Copied'; setTimeout(() => { $('#lbCopy').textContent = 'Copy link'; }, 1500); }).catch(() => {}); };
     $('#mmCodex').onclick = () => { audio.unlock(); this.onArchives(); };
     $('#mmHelp').onclick = () => this.openHelp('mainMenu');
-    $('#mmCredits').onclick = () => this.show('credits');
     $('#mmSettings').onclick = () => { this.renderSettings(); this.show('settings'); };
     $$<HTMLButtonElement>('[data-stab]').forEach(b => b.onclick = () => {
       $$('[data-stab]').forEach(x => x.classList.toggle('on', x === b));
@@ -1212,7 +1211,17 @@ const HELP: { name: string; title: string; col: string; lead: string; tips: [str
     ['The Kharr', 'Hit harder as they\'re damaged. Finish them!'],
     ['Deployables', 'B drops a sensor buoy, K a laser buoy, M a mine. L fires the Stasis Lance'],
   ] },
-  { name: 'ONLINE', title: 'Playing online', col: '#9db6ff', lead: 'Main menu, then Online. Play with friends, bots or both.', tips: [
+  { name: 'CREW MODE', title: 'Crew Mode', col: '#7dff7a', lead: 'Leave the battle map and walk the Resolute and Olympus Station on foot. Unlocks with Skirmish.', tips: [
+    ['Walking', 'WASD or the arrow keys move you. Walk into an open door to go through it'],
+    ['Talk and use', 'E talks to people and uses things: lifts, locked doors, consoles and the firing range'],
+    ['Sit down', 'Walk up to an empty seat and press E to sit, E again to stand. The captain\'s chair too'],
+    ['Lifts', 'E at a lift opens the deck panel. Pick a deck or level with UP and DOWN, or click it'],
+    ['Going ashore', 'The Deck 2 airlock leads to Olympus Station at Berth 1. The station lift reaches every level, the Academy included'],
+    ['Who\'s who', 'U shows the uniform key: ship crew, station crew, Fleet Command, cadets, station staff and civilians'],
+    ['Objectives', 'The side bar shows where you are and what to do next. Esc pauses or goes back to the menu. Progress saves'],
+    ['In the campaign', 'Some missions stop the battle for an on-foot part, like the walk to the Transit Room in 1.01. Esc there lets you skip it'],
+  ] },
+  { name: 'ONLINE', title: 'Playing online', col: '#9db6ff', lead: 'Main menu, Multiplayer, then Online. Play with friends, bots or both.', tips: [
     ['Hosting', 'One player hosts and picks the map. Empty seats can be friends or bots'],
     ['Joining', 'Friends join with the 4-letter room code, the invite link or the QR code, then pick their species and colour'],
     ['Keep it open', 'The host\'s computer runs the battle, so the host should keep the game open on screen'],
@@ -1330,7 +1339,6 @@ const TEMPLATE = `
       <button class="el" style="background:#c99cf2" id="mmCodex"><span>ARCHIVES</span></button>
       <button class="el" style="background:#9db6ff" id="mmHelp"><span>HOW TO PLAY</span></button>
       <button class="el" style="background:#f5c77e" id="mmSettings"><span>SETTINGS</span></button>
-      <button class="el" style="background:#f5c77e" id="mmCredits"><span>CREDITS</span></button>
     </nav>
     <section class="bcpanel" id="mmCamp"></section>
   </div>
@@ -1352,7 +1360,13 @@ const TEMPLATE = `
     <img class="bclogo" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
     <div class="bctitle"><span class="cap tan"></span><span class="t">SETTINGS</span><button class="el back" data-back="mainMenu">BACK</button></div>
     <section class="setpanel">
-      <div class="stabs">${['audio', 'display', 'gameplay', 'controls'].map((t, i) => `<button class="el ${i ? '' : 'on'}" data-stab="${t}">${t.toUpperCase()}</button>`).join('')}</div>
+      <div class="stabs">${['audio', 'display', 'gameplay', 'controls', 'credits'].map((t, i) => `<button class="el ${i ? '' : 'on'}" data-stab="${t}">${t.toUpperCase()}</button>`).join('')}</div>
+      <div class="spage" data-spage="credits" hidden>
+        <img class="midlogo sm" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
+        <div class="cred"><p><span>Created by</span> David Novak</p><p><span>Published by</span> Harvak Systems</p><p><span>Version</span> ${VERSION}</p>
+      <p class="mus"><span>Music</span> "Starfleet Command" by Geoff Harvey · "Space" by Luceris · "Space" by Leberch · "Space" by Sub_Clair<br><span class="dim">Royalty-free tracks</span></p>
+      <p class="mus"><span>Sound effects</span> "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound)</p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
+      </div>
       <div class="spage" data-spage="audio">
         <div class="vbars"><div class="vbar" data-vol="master"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MASTER</span></div><div class="vbar" data-vol="music"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MUSIC</span></div><div class="vbar" data-vol="sfx"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">EFFECTS</span></div></div>
         <div class="toggles">
@@ -1436,18 +1450,6 @@ const TEMPLATE = `
   <div class="panel wide">
     <div class="mmbar"><span class="l"></span><span class="t">FLEET CODEX · KNOWN SPECIES</span><span class="r"></span></div>
     <div class="codex" id="codexList"></div>
-    <div class="btnrow"><button class="pill ghost big" data-back="mainMenu">Back</button></div>
-  </div>
-  ${STRIP}
-</div>
-
-<div class="screen menu" id="credits">
-  <div class="panel">
-    <div class="mmbar"><span class="l"></span><span class="t">CREDITS</span><span class="r"></span></div>
-    <img class="midlogo sm" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
-    <div class="cred"><p><span>Created by</span> David Novak</p><p><span>Published by</span> Harvak Systems</p><p><span>Version</span> ${VERSION}</p>
-      <p class="mus"><span>Music</span> "Starfleet Command" by Geoff Harvey · "Space" by Luceris · "Space" by Leberch · "Space" by Sub_Clair<br><span class="dim">Royalty-free tracks</span></p>
-      <p class="mus"><span>Sound effects</span> "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound)</p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
     <div class="btnrow"><button class="pill ghost big" data-back="mainMenu">Back</button></div>
   </div>
   ${STRIP}
