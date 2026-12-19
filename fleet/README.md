@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.27.14 beta)
+# Fleet Ascent: The Lumen Wars (v0.28.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -151,6 +151,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.12: Crew Mode: bridge crew (and Reyes) get up now and then, one or two at a time, to stand by a colleague or a spare panel; EXIT button at the bottom of the side bar; start, pause and end cards are solid boxes with bigger text.
 - v0.27.13: Main menu: the middle panel starts hidden. CAMPAIGN opens it (BEGIN MISSION, GALAXY MAP, SAVE SLOTS); CREW MODE opens its own panel (what it is, where you left off, CONTINUE or START AFRESH). Crew Mode saves remember the place name.
 - v0.27.14: Main menu arrows: Campaign, Crew Mode and Multiplayer all use the same size arrow (Multiplayer turns down when open).
+- v0.28.0: Ship formations. Select two or more ships and a Formation button leads the bottom bar: No formation, Triangle (arrowhead pointing the way you send them, heaviest ship at the tip), Circle (a ring round the point; ordered to attack, the group spreads out round the target and surrounds it) or Line (line abreast across the direction of travel). V cycles them. A group in formation turns to face the way it travels and keeps to its slowest ship's speed so the shape holds; picking a formation forms the group up at once. Bots and story scripts are unchanged.
 - v0.26.4: the Resolute lift shows a close-up side view (Dave's reference): the saucer edge, the white hull with rows of windows, a
   nacelle in front with its glowing red cap, deck tags D1 to D5 by the lift shaft, and the chosen deck lit gold.
 - v0.26.3: the Olympus lift shows the station from above, as on the station map; the picture stays put and a gold tag moves to the
@@ -337,7 +338,7 @@ Laptop or desktop, mouse and keyboard (also listed in Settings → Controls):
 
 - Click / drag a box to select · right-click to move, attack, seize, settle, board
 - Space pause · , and . speed · J or Esc menu and log
-- A attack-move · S stop · Q all warships · F hold fire · T superweapon · L Stasis · C beam crew · R rearm · B buoy · M mine · K laser buoy · H home
+- A attack-move · S stop · Q all warships · F hold fire · V formation · T superweapon · L Stasis · C beam crew · R rearm · B buoy · M mine · K laser buoy · H home
 - Shift+1–5 save a group · 1–5 call it up
 - Wheel zoom · right-drag or arrows pan
 

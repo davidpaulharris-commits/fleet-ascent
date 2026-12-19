@@ -2,7 +2,7 @@
 // (its team's ships in full; enemies only while its sensors see them), and the client copies it into its own
 // World, which it never simulates: it just smooths movement between snapshots and works out its own fog of war.
 import { World, Unit, type Order, type Projectile, type Shock, type LogEntry, type Condition } from '../game/World';
-import { DEFS, SHOCK, NEUTRAL, type Side, type PowerMode, type Stance, type PatrolShape } from '../game/data';
+import { DEFS, SHOCK, NEUTRAL, type Side, type PowerMode, type Stance, type PatrolShape, type Formation } from '../game/data';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const r0 = Math.round;
@@ -12,7 +12,7 @@ type URec = {
   fz?: number; cap?: [Side, number]; tg?: number;
   // own team only
   e?: number; tp?: number; bu?: number; mi?: number; tu?: number; o?: string; ps?: PatrolShape; cg?: [string, number];
-  st?: Stance; pw?: PowerMode; scd?: number; au?: 0 | 1; tcd?: number; mk?: string; rp?: number; pa?: number; cz?: number; kl?: number;
+  st?: Stance; pw?: PowerMode; scd?: number; au?: 0 | 1; tcd?: number; mk?: string; rp?: number; pa?: number; cz?: number; kl?: number; fm?: Formation;
 };
 type PRec = { a: number; l: number; c: number; q: [string, number][]; r: string[]; rq: [string, number] | null; sc: number; wc: number;
   st: { built: number; lost: number; destroyed: number; mined: number }; ra: { x: number; y: number; attack: boolean } | null; em: 0 | 1 };
@@ -54,6 +54,7 @@ export class SnapWriter {
       if (team(x.side)) {
         Object.assign(rec, { e: r0(x.energy), tp: x.torps, bu: x.buoys, mi: x.mines, tu: x.turrets, o: x.order.t, st: x.stance, pw: x.power, scd: r1(x.specialCd),
           au: x.autoSpecial ? 1 : 0, tcd: r1(x.transferCd), mk: x.mineKind, pa: x.parent, cz: r1(x.colonizeTimer), kl: x.kills });
+        if (x.formation !== 'none') rec.fm = x.formation;
         if (x.order.t === 'patrol') rec.ps = x.order.shape;
         if (x.cargo) rec.cg = [x.cargo.kind, r0(x.cargo.amt)];
         if (x.repairUntil > w.time) rec.rp = r1(x.repairUntil - w.time);
@@ -127,7 +128,7 @@ export class SnapReader {
       if (r.e !== undefined) {
         u.energy = r.e; u.torps = r.tp!; u.buoys = r.bu!; u.mines = r.mi!; u.turrets = r.tu!;
         u.stance = r.st!; u.power = r.pw!; u.specialCd = r.scd!; u.autoSpecial = !!r.au; u.transferCd = r.tcd!; u.mineKind = r.mk as 'alloy' | 'lumen';
-        u.colonizeTimer = r.cz!; u.kills = r.kl!;
+        u.colonizeTimer = r.cz!; u.kills = r.kl!; u.formation = r.fm ?? 'none';
         u.order = (r.o === 'patrol' ? { t: 'patrol', pts: [], i: 0, shape: r.ps ?? 'circle' } : { t: r.o ?? 'idle' }) as Order;
         u.cargo = r.cg ? { kind: r.cg[0] as 'alloy' | 'lumen', amt: r.cg[1] } : null;
         u.repairUntil = r.rp ? sn.t + r.rp : -1;

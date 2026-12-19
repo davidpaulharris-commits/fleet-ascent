@@ -2,8 +2,8 @@
 import type { Session } from '../game/Session';
 import type { Unit, World } from '../game/World';
 import {
-  RES, DEFS, RESEARCH, POWER_MODES, SPECIALS, WORLD, DIFFICULTY, STANCES, SPECIES, SPECIES_ORDER, PLAYER_COLOURS, MAPS, SKIRMISH_MAPS, NEUTRAL, NEUTRAL_COLOUR, VERSION,
-  type Difficulty, type PowerMode, type Stance, type PatrolShape, type GameSetup, type SpeciesId, type ResearchDef,
+  RES, DEFS, RESEARCH, POWER_MODES, SPECIALS, WORLD, DIFFICULTY, STANCES, SPECIES, SPECIES_ORDER, PLAYER_COLOURS, MAPS, SKIRMISH_MAPS, NEUTRAL, NEUTRAL_COLOUR, VERSION, FORMATIONS,
+  type Difficulty, type PowerMode, type Stance, type PatrolShape, type Formation, type GameSetup, type SpeciesId, type ResearchDef,
 } from '../game/data';
 import { TICKER_COLS, tickerRun } from './ticker';
 import { ASSETS } from '../assets';
@@ -47,6 +47,7 @@ export class Hud {
   flashRs = '';
   selKey = '';
   moreOpen = false;
+  formOpen = false;   // the formation picker above a multi-ship selection
   openSecs = new Set<string>(); // research sections start collapsed
   timer = 0;
   onHome: () => void = () => {};
@@ -784,6 +785,7 @@ export class Hud {
     const s = this.s; if (!s) return;
     if (on && (!s.world.starbase(this.me) || document.body.classList.contains('noeco'))) on = false;
     this.buildOpen = on; this.selKey = '';
+    if (on) this.formOpen = false;
     if (on && this.moreOpen) { this.moreOpen = false; document.body.classList.remove('moreopen'); queueMicrotask(() => this.refresh()); }   // the build pop-up and the More strip never share the space
     document.body.classList.toggle('buildopen', on);
     if (on) { audio.play('click', 0.4); this.buildTiles(); }
@@ -886,7 +888,7 @@ export class Hud {
   // ---------------------------------------------------------------- refresh on events, update on a timer
   refresh() {
     const s = this.s; if (!s) return;
-    const key = [...s.selected].join(',') + '|' + s.mode + '|' + this.moreOpen + '|' + s.selectedUnits().map(u => u.stance + ':' + u.power).join('');
+    const key = [...s.selected].join(',') + '|' + s.mode + '|' + this.moreOpen + this.formOpen + '|' + s.selectedUnits().map(u => u.stance + ':' + u.power + ':' + u.formation).join('');
     if (key !== this.selKey) { this.selKey = key; this.renderSel(); }
     this.update();
   }
@@ -1054,18 +1056,27 @@ export class Hud {
       if (us.some(u => u.def.buoys)) acts.push(act('buoy', 'Buoy', 'blue'));
       if (us.some(u => u.def.mines)) acts.push(act('mine', 'Mines', 'peach'), act('turret', 'Laser buoys', 'blue'));
       acts.push(act('transfer', 'Beam crew', 'lilac'));
+      // formation: one button showing the current shape; it opens a picker above the bar
+      const fsel = us.filter(u => u.ship && u.side === this.me);
+      const fm: Formation | null = fsel.length && fsel.every(u => u.formation === fsel[0].formation) ? fsel[0].formation : null;
+      if (fsel.length > 1) acts.unshift(`<button class="pill gold fbtn" data-act="form" aria-expanded="${this.formOpen}" title="Formation (V): how the group flies when you send it somewhere">${fm && fm !== 'none' ? `<i class="fg">${FORMATIONS[fm].glyph}</i> ${FORMATIONS[fm].short}` : 'Formation'}</button>`);
+      const fbox = `<div class="morebox fbox"><div class="col"><span class="lab">Formation</span><div class="row">${(Object.keys(FORMATIONS) as Formation[]).map(f =>
+        `<button class="pill ${f === fm ? 'on' : f === 'none' ? 'ghost' : 'gold'}" data-form="${f}" title="${FORMATIONS[f].tip}">${FORMATIONS[f].glyph ? `<i class="fg">${FORMATIONS[f].glyph}</i> ` : ''}${FORMATIONS[f].label}</button>`).join('')}</div></div></div>`;
+      const pop = this.formOpen && fsel.length > 1 ? fbox : this.moreOpen ? `<div class="morebox">${power(pm)}${orders(sm)}</div>` : '';
       box.innerHTML = `<div class="card multi"><div class="hd"><span class="id"><span class="nm">${us.length} ships</span></span></div><div class="chips">${chips}</div>
-        <div class="acts">${acts.join('')}${moreBtn}</div>${this.moreOpen ? `<div class="morebox">${power(pm)}${orders(sm)}</div>` : ''}</div>`;
+        <div class="acts">${acts.join('')}${moreBtn}</div>${pop}</div>`;
     }
     document.body.classList.toggle('moreopen', !!box.querySelector('.morebox'));
     box.querySelectorAll<HTMLButtonElement>('[data-stance]').forEach(b => b.onclick = () => { s.setStance(b.dataset.stance as Stance); this.selKey = ''; this.refresh(); });
     box.querySelectorAll<HTMLButtonElement>('[data-patrol]').forEach(b => b.onclick = () => s.startPatrol(b.dataset.patrol as PatrolShape));
+    box.querySelectorAll<HTMLButtonElement>('[data-form]').forEach(b => b.onclick = () => { s.setFormation(b.dataset.form as Formation); this.formOpen = false; this.selKey = ''; this.refresh(); });
     box.querySelectorAll<HTMLButtonElement>('[data-pow]').forEach(b => b.onclick = () => { s.setPower(b.dataset.pow as PowerMode); this.selKey = ''; this.refresh(); });
     box.querySelectorAll<HTMLButtonElement>('[data-only]').forEach(b => b.onclick = () => s.select(s.selectedUnits().filter(u => u.def.key === b.dataset.only).map(u => u.id)));
     box.querySelectorAll<HTMLButtonElement>('[data-mine]').forEach(b => b.onclick = () => s.send({ c: 'haul', ids: s.ownSelected().filter(u => u.def.cargo).map(u => u.id), kind: b.dataset.mine as 'alloy' | 'lumen' }));
     box.querySelectorAll<HTMLButtonElement>('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act;
-      if (a === 'more') { this.moreOpen = !this.moreOpen; if (this.moreOpen) this.toggleBuild(false); document.body.classList.toggle('moreopen', this.moreOpen); this.refresh(); return; }
+      if (a === 'form') { this.formOpen = !this.formOpen; if (this.formOpen) { this.moreOpen = false; this.toggleBuild(false); } this.selKey = ''; this.refresh(); return; }
+      if (a === 'more') { this.moreOpen = !this.moreOpen; if (this.moreOpen) this.formOpen = false; if (this.moreOpen) this.toggleBuild(false); document.body.classList.toggle('moreopen', this.moreOpen); this.refresh(); return; }
       if (a === 'build') { this.toggleBuild(); this.selKey = ''; this.refresh(); return; }
       if (a === 'stasis') s.setMode('stasis');
       if (a === 'repair') s.repair();
@@ -1195,7 +1206,7 @@ const SEGS = Array.from({ length: 12 }, () => '<i></i>').join('');
 const TICKERBAR = `<div class="bcfoot"><span class="cap"></span><span class="tkr"><i class="dot blink"></i><b class="lbl">SOLAR NEWS NETWORK (SNN)</b><span class="tkw"><span class="tk">${(() => { const run = tickerRun(); const one = run.map(h => `<span class="it"><b style="background:${TICKER_COLS[h.tag]}">${h.tag}</b><span>${h.text}</span></span>`).join(''); return one + one; })()}</span></span></span><span class="ver">${VERSION}</span><span class="cap end"></span></div>`;
 const KEYS: [string, string][] = [
   ['Left click', 'Select a ship · drag a box to select several'], ['Right click', 'Move · attack · seize · settle · mine'], ['Right drag', 'Scroll the map (or the arrow keys)'],
-  ['Wheel / + −', 'Zoom'], ['Space', 'Pause'], [', .', 'Slower · faster'], ['A', 'Attack-move'], ['S', 'Stop'], ['Q', 'Select all warships'], ['F', 'Hold fire / weapons free'],
+  ['Wheel / + −', 'Zoom'], ['Space', 'Pause'], [', .', 'Slower · faster'], ['A', 'Attack-move'], ['S', 'Stop'], ['Q', 'Select all warships'], ['F', 'Hold fire / weapons free'], ['V', 'Formation (several ships)'],
   ['L', 'Stasis Lance'], ['T', 'Superweapon'], ['C', 'Beam crew'], ['R', 'Rearm'], ['B', 'Sensor buoy'], ['M', 'Mine'], ['K', 'Laser buoy'], ['H', 'Home (camera to base)'],
   ['Shift+1–5', 'Save a control group'], ['1–5', 'Call up a group (twice: jump to it)'], ['J / Esc', 'Game menu and captain\'s log'],
 ];
@@ -1229,6 +1240,7 @@ const HELP: { name: string; title: string; col: string; lead: string; tips: [str
     ['Shields', 'Soak damage first. Martian railguns punch partly through. Blue ion storms knock shields out'],
     ['Crew', 'Low crew means slower guns. A ship with no crew is a derelict and drifts'],
     ['Beam crew (C)', 'Send 20 crew to one of our ships, rescue our derelicts, or board an enemy derelict once its shields are down'],
+    ['Formations (V)', 'With several ships selected, pick Triangle, Circle or Line on the bottom bar. Circle plus an attack order surrounds the target'],
     ['Rearm (R)', 'Beams use energy and torpedoes run out. Rearm at your starbase, a held station or a carrier'],
     ['Starbases', 'Recover slowly and launch laser buoys when attacked. A determined siege still wins'],
     ['Warp cores', 'A destroyed ship\'s core blasts out a shockwave that hurts every ship nearby'],

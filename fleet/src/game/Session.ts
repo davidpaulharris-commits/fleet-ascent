@@ -1,7 +1,7 @@
 // Shared state between the Phaser scene and the HTML HUD.
 import { World, type Command } from './World';
 import { BotAI } from './ai';
-import type { PowerMode, Stance, PatrolShape, GameSetup, Side } from './data';
+import { FORMATIONS, type PowerMode, type Stance, type PatrolShape, type GameSetup, type Side, type Formation } from './data';
 
 /** An online game: the host runs the battle; other players send commands and receive what they can see. */
 export interface NetLink {
@@ -155,6 +155,22 @@ export class Session {
     const ws = this.ownSelected().filter(u => u.def.role === 'warship'); if (!ws.length) return;
     const st: Stance = ws.every(u => u.stance === 'holdfire') ? 'defensive' : 'holdfire';
     this.send({ c: 'stance', ids: ws.map(u => u.id), stance: st });
+  }
+  /** Fly the selected ships in a formation (shown at once; the host confirms). */
+  setFormation(f: Formation) {
+    const us = this.ownSelected().filter(u => u.ship);
+    if (us.length < 2) return;
+    for (const u of us) u.formation = f;
+    this.send({ c: 'formation', ids: us.map(u => u.id), f });
+  }
+  /** V: the next formation for the selected group. */
+  cycleFormation() {
+    const us = this.ownSelected().filter(u => u.ship); if (us.length < 2) return;
+    const all = Object.keys(FORMATIONS) as Formation[];
+    const f = all[(all.indexOf(us[0].formation) + 1) % all.length];
+    this.setFormation(f);
+    this.world.log(`Formation: ${FORMATIONS[f].label}.`, 'note');
+    this.emit();
   }
   startPatrol(shape: PatrolShape) { if (this.ownSelected().length) this.setMode(('patrol-' + shape) as Mode); }
   layMines() { this.send({ c: 'mine', ids: this.ids() }); }

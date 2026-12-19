@@ -430,6 +430,14 @@ export const STANCES = {
 } as const;
 export type Stance = keyof typeof STANCES;
 export type PatrolShape = 'circle' | 'square' | 'eight';
+/** Group formations, picked on the bottom bar with several ships selected (V cycles). Circle on an attack surrounds the target. */
+export const FORMATIONS = {
+  none: { label: 'No formation', short: 'None', glyph: '', tip: 'Ships gather loosely round the point and each moves at its own speed' },
+  triangle: { label: 'Triangle', short: 'Triangle', glyph: '▲', tip: 'An arrowhead pointing the way you send them, the heaviest ship at the tip' },
+  circle: { label: 'Circle', short: 'Circle', glyph: '◯', tip: 'A ring round the point. Order an attack and they surround the target' },
+  line: { label: 'Line', short: 'Line', glyph: '━', tip: 'Line abreast, side by side across the way you send them, so every gun bears' },
+} as const;
+export type Formation = keyof typeof FORMATIONS;
 
 export const FOG = { cell: 4, startRadius: 280 };
 
@@ -443,4 +451,4 @@ export interface SetupPlayer { species: SpeciesId; colour: string; team: number;
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export type Vision = 'full' | 'fog' | 'open';
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
-export const VERSION = 'v0.27.14 beta';
+export const VERSION = 'v0.28.0 beta';

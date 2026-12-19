@@ -2,7 +2,7 @@
 // Side 0 is always the human player; sides 1.. are bots. NEUTRAL owns trading posts and unsettled planets.
 import {
   DEFS, RESEARCH, CMD, ECON, EMERGENCY, FLEE, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, WORLD, FOG, STATION, SPECIES, MAPS, NEUTRAL, setMap,
-  STANCES, SENSOR_STEP, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape, type SpeciesId, type SpeciesDef,
+  STANCES, SENSOR_STEP, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape, type Formation, type SpeciesId, type SpeciesDef,
   type GameSetup, type MapDef, RES,
 } from './data';
 
@@ -28,6 +28,7 @@ export type Command =
   | { c: 'unrally' }
   | { c: 'power'; ids: number[]; mode: PowerMode }
   | { c: 'stance'; ids: number[]; stance: Stance }
+  | { c: 'formation'; ids: number[]; f: Formation }
   | { c: 'auto'; ids: number[]; on: boolean }
   | { c: 'repair' | 'buoy' | 'mine' | 'turret' | 'rearm' | 'stop' | 'recover'; ids: number[] }
   | { c: 'haul'; ids: number[]; kind: 'alloy' | 'lumen' };
@@ -64,6 +65,11 @@ export class Unit {
   supplyTimer = 0; buoyTimer = 0; mineTimer2 = 0; turretTimer = 0; warnedDry = false;
   fleeUntil = -1;        // freighters: sheltering under a station until this time
   stance: Stance = 'defensive';
+  formation: Formation = 'none';
+  fOrder: Order | null = null;   // the formation move/attack this ship was given; any other order ends it
+  fMates: Unit[] = [];           // ships sharing that order, so the group keeps together
+  fSpd = 0;                      // the group's slowest speed
+  ringA = 0;                     // circle attack: this ship's bearing round the target
   armAt = 0;
   transferCd = 0;
   repairUntil = -1;
@@ -454,6 +460,7 @@ export class World {
       case 'unrally': this.players[side].rally = null; break;
       case 'power': for (const u of own(cmd.ids)) u.power = cmd.mode; break;
       case 'stance': for (const u of own(cmd.ids)) u.stance = cmd.stance; break;
+      case 'formation': this.setFormation(own(cmd.ids), cmd.f, side); break;
       case 'auto': for (const u of own(cmd.ids)) u.autoSpecial = cmd.on; break;
       case 'repair': for (const u of own(cmd.ids)) if (u.def.special === 'repair') this.castRepair(u); break;
       case 'buoy': for (const u of own(cmd.ids)) if (u.def.buoys) this.dropBuoy(u); break;
@@ -470,7 +477,12 @@ export class World {
   issue(ids: number[], order: Order, marker = true, by: Side = NEUTRAL) {
     const us = ids.map(i => this.get(i)).filter((u): u is Unit => !!u && u.ship && !u.disabled);
     if (!us.length) return;
-    if (order.t === 'move' || order.t === 'amove') {
+    for (const u of us) { u.fOrder = null; u.fMates = []; u.fSpd = 0; }
+    const f = this.formationOf(us);
+    if (f !== 'none' && us.length > 1 && (order.t === 'move' || order.t === 'amove')) {
+      this.formUp(us, f, order.t, order.x, order.y);
+      if (marker) this.fx.markers.push({ x: order.x, y: order.y, t: this.time, kind: order.t === 'amove' ? 'attack' : 'move', side: by });
+    } else if (order.t === 'move' || order.t === 'amove') {
       // spread into a loose formation around the point, big ships in the middle
       us.sort((a, b) => b.def.radius - a.def.radius);
       const cols = Math.ceil(Math.sqrt(us.length));
@@ -496,9 +508,88 @@ export class World {
       if (u && t) { u.order = order; u.retreating = false; if (marker) this.fx.markers.push({ x: t.x, y: t.y, t: this.time, kind: 'transfer', side: by }); }
     } else {
       for (const u of us) { u.order = order; u.retreating = false; }
+      if (order.t === 'attack' && f === 'circle' && us.length > 1) { const t = this.get(order.id); if (t) this.surround(us, t, order); }
       if (order.t === 'attack' && marker) { const t = this.get(order.id); if (t) this.fx.markers.push({ x: t.x, y: t.y, t: this.time, kind: 'attack', side: by }); }
     }
   }
+  // ------------------------------------------------------------ formations
+  /** The formation a group flies in: the one most of its ships are set to. */
+  private formationOf(us: Unit[]): Formation {
+    const n = new Map<Formation, number>();
+    for (const u of us) n.set(u.formation, (n.get(u.formation) ?? 0) + 1);
+    let best: Formation = 'none', bn = 0;
+    for (const [f, c] of n) if (c > bn) { best = f; bn = c; }
+    return best;
+  }
+  /** Slot offsets for n ships, facing +x (the way the group travels), best slots first: the tip, the centre. */
+  static formationSlots(f: Formation, n: number, sp: number) {
+    const pts: { x: number; y: number }[] = [];
+    if (f === 'line') {
+      for (let k = 0; k < n; k++) pts.push({ x: 0, y: (k - (n - 1) / 2) * sp });
+      pts.sort((a, b) => Math.abs(a.y) - Math.abs(b.y));
+    } else if (f === 'triangle') {
+      for (let r = 0; pts.length < n; r++) {
+        const k = Math.min(r + 1, n - pts.length);   // a short last row sits centred behind the rest
+        const row: { x: number; y: number }[] = [];
+        for (let j = 0; j < k; j++) row.push({ x: -r * sp * 0.87, y: (j - (k - 1) / 2) * sp });
+        row.sort((a, b) => Math.abs(a.y) - Math.abs(b.y));
+        pts.push(...row);
+      }
+      const mx = pts.reduce((a, p) => a + p.x, 0) / n;
+      for (const p of pts) p.x -= mx;
+    } else {
+      const centre = f === 'circle' && n >= 5;
+      if (centre) pts.push({ x: 0, y: 0 });
+      const m = n - pts.length, R = Math.max(sp * 0.9, m * sp / (Math.PI * 2));
+      for (let k = 0; k < m; k++) { const a = k / m * Math.PI * 2; pts.push({ x: Math.cos(a) * R, y: Math.sin(a) * R }); }
+    }
+    return pts;
+  }
+  /** Send a group to (x, y) in formation, facing the way it travels. The heaviest ships take the best slots; the group keeps to its slowest ship. */
+  private formUp(us: Unit[], f: Formation, t: 'move' | 'amove', x: number, y: number) {
+    const cx = us.reduce((a, u) => a + u.x, 0) / us.length, cy = us.reduce((a, u) => a + u.y, 0) / us.length;
+    const dir = Math.hypot(x - cx, y - cy) > 40 ? Math.atan2(y - cy, x - cx)
+      : Math.atan2(us.reduce((a, u) => a + Math.sin(u.angle), 0), us.reduce((a, u) => a + Math.cos(u.angle), 0));
+    const sp = Math.max(30, Math.max(...us.map(u => u.def.radius)) * 2 + 10);
+    const slots = World.formationSlots(f, us.length, sp);
+    const c = Math.cos(dir), s = Math.sin(dir);
+    const world = slots.map(p => this.inside(Math.max(10, Math.min(WORLD.w - 10, x + p.x * c - p.y * s)), Math.max(10, Math.min(WORLD.h - 10, y + p.x * s + p.y * c))));
+    // heaviest first; each takes the nearest free slot among the best few, so paths don't cross much
+    const order = [...us].sort((a, b) => b.def.radius - a.def.radius || b.def.hull - a.def.hull);
+    const free = world.map((_, i) => i);
+    const fSpd = Math.min(...us.map(u => u.def.speed * POWER_MODES[u.power].spd));
+    const mates: Unit[] = [];
+    for (const u of order) {
+      const look = mates.length ? free.slice(0, Math.max(1, Math.ceil(free.length / 3))) : [free[0]];   // the flagship takes the tip / centre
+      const pick = look.reduce((b, i) => dist(u.x, u.y, world[i].x, world[i].y) < dist(u.x, u.y, world[b].x, world[b].y) ? i : b, look[0]);
+      free.splice(free.indexOf(pick), 1);
+      u.order = { t, x: world[pick].x, y: world[pick].y } as Order;
+      u.retreating = false; u.fOrder = u.order; u.fSpd = fSpd; u.fMates = mates; mates.push(u);
+    }
+  }
+  /** Circle on an attack: spread the group evenly round the target, each keeping roughly the side it comes from. */
+  private surround(us: Unit[], t: Unit, order: Order) {
+    const cA = Math.atan2(us.reduce((a, u) => a + (u.y - t.y), 0), us.reduce((a, u) => a + (u.x - t.x), 0));
+    const rel = (u: Unit) => angDiff(cA, Math.atan2(u.y - t.y, u.x - t.x));
+    const sorted = [...us].sort((a, b) => rel(a) - rel(b));
+    const n = sorted.length;
+    sorted.forEach((u, k) => { u.ringA = cA + (k - (n - 1) / 2) * Math.PI * 2 / n; u.fOrder = order; u.fMates = []; u.fSpd = 0; });
+  }
+  /** Picked on the bottom bar: set the ships' formation, and form up at once where they are going (or where they are). */
+  setFormation(us: Unit[], f: Formation, by: Side = NEUTRAL) {
+    const ships = us.filter(u => u.ship && !u.disabled);
+    for (const u of ships) u.formation = f;
+    if (ships.length < 2) return;
+    const o = ships[0].order;
+    if (o.t === 'attack' && ships.every(u => u.order.t === 'attack' && u.order.id === o.id)) { this.issue(ships.map(u => u.id), o, false, by); return; }
+    if (f === 'none') return;
+    const moving = ships.filter(u => u.order.t === 'move' || u.order.t === 'amove');
+    const pts = moving.length ? moving.map(u => u.order as { x: number; y: number }) : ships;
+    const x = pts.reduce((a, p) => a + p.x, 0) / pts.length, y = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    if (ships.every(u => u.order.t === 'idle' || u.order.t === 'move' || u.order.t === 'amove'))
+      this.formUp(ships, f, ships.some(u => u.order.t === 'amove') ? 'amove' : 'move', x, y);
+  }
+
   setRally(side: Side, x: number, y: number, attack: boolean) {
     this.players[side].rally = { x, y, attack };
   }
@@ -885,7 +976,13 @@ export class World {
     const diff = angDiff(u.angle, want);
     const turn = u.def.turn * dt;
     u.angle += Math.max(-turn, Math.min(turn, diff));
-    const spd = u.def.speed * POWER_MODES[u.power].spd;
+    let spd = u.def.speed * POWER_MODES[u.power].spd;
+    if (u.fSpd > 0 && u.fOrder === u.order) {
+      // in formation: ships ahead of the group ease to the slowest ship's speed, so the shape holds
+      const left = (m: Unit) => m.order === m.fOrder && !m.dead && (m.order.t === 'move' || m.order.t === 'amove') ? dist(m.x, m.y, m.order.x, m.order.y) : 0;
+      const most = u.fMates.reduce((a, m) => Math.max(a, left(m)), 0);
+      if (d < most - 15) spd = Math.min(spd, u.fSpd);
+    }
     const f = Math.max(0.2, Math.cos(diff));
     const step = Math.min(spd * f * dt, d);
     u.x += Math.cos(u.angle) * step; u.y += Math.sin(u.angle) * step;
@@ -1147,6 +1244,13 @@ export class World {
     // stand off at the range of the longest gun that still has ammunition, so siege ships stay back
     const ranges = u.def.weapons.map(w => w.range);
     const want = (u.def.key === 'm_frigate' ? Math.max(...ranges) : Math.min(...ranges)) * 0.85;
+    if (u.fOrder === u.order && u.order.t === 'attack' && u.order.id === t.id) {
+      // circle attack: take up this ship's place in the ring round the target, then turn to fire
+      const r = t.def.radius + want * 0.9;
+      const px = Math.max(10, Math.min(WORLD.w - 10, t.x + Math.cos(u.ringA) * r)), py = Math.max(10, Math.min(WORLD.h - 10, t.y + Math.sin(u.ringA) * r));
+      if (dist(u.x, u.y, px, py) > 16 && !this.steer(u, px, py, dt, 10)) return;
+      u.moving = false; this.face(u, t.x, t.y, dt); return;
+    }
     if (d > want) this.steer(u, t.x, t.y, dt, 0);
     else { u.moving = false; this.face(u, t.x, t.y, dt); }
   }
