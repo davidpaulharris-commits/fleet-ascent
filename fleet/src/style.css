@@ -603,3 +603,10 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 .bcnav .el.sub { margin-left: 28px; }
 #mmMulti .caret { margin-left: auto; font-weight: normal; }
 #mmMulti.locked .caret { display: none; }
+
+/* main menu middle panel: Campaign or Crew Mode, opened from the menu */
+.bcpanel { width: 640px; }
+.bcpanel.crew { border-color: #7dff7a; }
+.bcpanel.crew h1 { color: #7dff7a; }
+.bcbtns.three .go { font-size: 26px; }
+.bcbtns.three .alt { width: 160px; font-size: 22px; }

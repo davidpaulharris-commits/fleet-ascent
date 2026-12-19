@@ -119,21 +119,48 @@ export class Hud {
   openCrew() {
     if (document.getElementById('crewFrame')) return;
     audio.music('crew');
-    void openCrewFrame('crew').then(() => audio.music('menu'));
+    void openCrewFrame('crew').then(() => { audio.music('menu'); this.renderCampPanel(); });
   }
   private lockedNote() {
     audio.play('click');
     const el = $('#mmCamp'); const n = document.createElement('div'); n.className = 'locknote';
     n.textContent = 'Skirmish and Online unlock when you finish the Fleet Academy (or Mission 1.01) in the campaign.';
-    el.querySelector('.locknote')?.remove(); el.prepend(n); setTimeout(() => n.remove(), 4000);
+    el.querySelector('.locknote')?.remove(); el.prepend(n); setTimeout(() => { n.remove(); if (!el.textContent?.trim()) el.innerHTML = ''; }, 4000);
   }
   onSlot: (n: number, act: 'play' | 'restart' | 'delete' | 'new') => void = () => {};
   onSlotName: (n: number, name: string) => void = () => {};
   private naming = 0;   // the slot whose nickname is being edited
   private confirmSlot = 0;
+  /** Which panel shows in the middle of the main menu: none until CAMPAIGN or CREW MODE is clicked. */
+  private menuPane: '' | 'camp' | 'crew' = '';
+  private crewConfirm = false;
+  private setMenuPane(p: '' | 'camp' | 'crew') { this.menuPane = this.menuPane === p ? '' : p; this.crewConfirm = false; audio.play('click'); this.renderCampPanel(); }
+  private renderCrewPanel() {
+    const el = $('#mmCamp'); el.classList.add('crew');
+    let d: { area?: string; label?: string } | null = null;
+    try { d = JSON.parse(localStorage.getItem('fa-crew-1') || 'null'); } catch { d = null; }
+    const where = d?.label ? d.label.split(' · ').map(w => esc(w)).join(' · ') : '';
+    const open = this.modesOpen();
+    el.innerHTML = `<div class="k1">CREW MODE · SHORE LEAVE</div>
+      <div class="k2">The Resolute is docked at Olympus Station</div>
+      <h1>Crew Mode</h1>
+      <p>Leave the battle map and walk your ship and Olympus Station on foot. Meet the crew, try the firing range, have a drink on the Promenade, then go ashore and report to the Fleet Admiral.</p>
+      ${open ? `<p class="dim">${d ? `Last time: ${where || 'shore leave in progress'}` : 'No shore leave yet. You start on the bridge.'}</p>` : '<p class="dim">Unlocks when you finish the Fleet Academy (or Mission 1.01) in the campaign.</p>'}
+      ${open ? `<div class="bcbtns"><button class="go" id="mmCrewGo">${d ? 'CONTINUE' : 'BEGIN'}</button>${d ? `<button class="alt" id="mmCrewNew">${this.crewConfirm ? 'CONFIRM?' : 'START AFRESH'}</button>` : ''}</div>` : ''}`;
+    if (!open) return;
+    $('#mmCrewGo').onclick = () => { audio.unlock(); this.openCrew(); };
+    const nb = document.getElementById('mmCrewNew');
+    if (nb) nb.onclick = () => {
+      if (!this.crewConfirm) { this.crewConfirm = true; audio.play('click'); this.renderCampPanel(); return; }
+      try { localStorage.removeItem('fa-crew-1'); } catch { /* storage may be unavailable */ }
+      this.crewConfirm = false; audio.unlock(); this.openCrew();
+    };
+  }
   private renderCampPanel() {
     const c = this.campInfo(), el = $('#mmCamp');
-    if (!c) { el.innerHTML = ''; return; }
+    el.classList.remove('crew');
+    if (this.menuPane === 'crew') return this.renderCrewPanel();
+    if (!c || this.menuPane !== 'camp') { el.innerHTML = ''; return; }
     if (c.suggestHistory) {
       // a new player: suggest the history cinematic before Mission 1.01
       el.innerHTML = `<div class="k1">CAMPAIGN · SAVE ${c.slot}${c.nick ? ' · ' + esc(c.nick.toUpperCase()) : ''} · NEW RECRUIT</div>
@@ -153,7 +180,7 @@ export class Hud {
         <h1>Fleet Academy · ${esc(c.missionTitle)}</h1>
         <p>${esc(c.blurb)}</p>
         <p class="dim">Three short training missions, then the story. New to Fleet Ascent? Start here.</p>
-        <div class="bcbtns"><button class="go" id="mmContinue">${c.fresh ? 'BEGIN' : 'CONTINUE'}</button>${c.canSkip ? '<button class="alt" id="mmSkipAcad">SKIP ACADEMY</button>' : ''}<button class="alt" id="mmSlots">SAVE SLOTS</button></div>`;
+        <div class="bcbtns three"><button class="go" id="mmContinue">${c.fresh ? 'BEGIN' : 'CONTINUE'}</button>${c.canSkip ? '<button class="alt" id="mmSkipAcad">SKIP ACADEMY</button>' : ''}<button class="alt" id="mmSlots">SAVE SLOTS</button></div>`;
       $('#mmContinue').onclick = () => { audio.unlock(); this.onContinue(); };
       const sk = document.getElementById('mmSkipAcad'); if (sk) sk.onclick = () => { audio.unlock(); this.onSkipAcademy(); };
       $('#mmSlots').onclick = () => this.show('saveSlots');
@@ -164,8 +191,9 @@ export class Hud {
       <h1>Mission ${c.mission} · ${esc(c.missionTitle)}</h1>
       <p>${esc(c.blurb)}</p>
       ${c.chapters.map(ch => `<div class="pips"><span class="pl">CHAPTER ${ch.n}</span>${Array.from({ length: ch.total }, (_, i) => `<i class="${i < ch.done ? 'done' : i === ch.done && ch.n === c.chapter ? 'cur blink' : ''}"></i>`).join('')}${ch.n === c.chapter ? `<span class="sum">${c.done} of ${c.planned} missions${c.time ? ' · ' + hm(c.time) : ''}</span>` : ''}</div>`).join('')}
-      <div class="bcbtns"><button class="go" id="mmContinue">${c.fresh ? 'BEGIN' : 'CONTINUE'}</button><button class="alt" id="mmSlots">SAVE SLOTS</button></div>`;
+      <div class="bcbtns three"><button class="go" id="mmContinue">BEGIN MISSION</button><button class="alt" id="mmGalaxy">GALAXY MAP</button><button class="alt" id="mmSlots">SAVE SLOTS</button></div>`;
     $('#mmContinue').onclick = () => { audio.unlock(); this.onContinue(); };
+    $('#mmGalaxy').onclick = () => { audio.unlock(); this.onCampaign(); };
     $('#mmSlots').onclick = () => this.show('saveSlots');
   }
   private renderSlots() {
@@ -244,12 +272,12 @@ export class Hud {
         }
       }
     });
-    $('#mmCampaign').onclick = () => { audio.unlock(); this.onCampaign(); };
+    $('#mmCampaign').onclick = () => { audio.unlock(); this.setMenuPane('camp'); };
     $('#mmSkirmish').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); this.hosting = false; this.renderSkirmish(); this.show('skirmish'); };
     $('#mmOnline').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); this.showOnline(); };
     // Multiplayer folds Skirmish and Online under one main-menu entry
     $('#mmMulti').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); const open = !$('#mmMultiSub').classList.contains('open'); $('#mmMultiSub').classList.toggle('open', open); $('#mmMulti').setAttribute('aria-expanded', String(open)); $('#mmMulti .caret').textContent = open ? '▾' : '▸'; };
-    $('#mmCrew').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); audio.unlock(); this.openCrew(); };
+    $('#mmCrew').onclick = () => { audio.unlock(); this.setMenuPane('crew'); };
     $('#olHost').onclick = () => { this.saveName(); this.hosting = true; this.renderSkirmish(); this.show('skirmish'); };
     $('#olJoin').onclick = () => this.join();
     ($('#olCode') as HTMLInputElement).onkeydown = (e) => { if (e.key === 'Enter') this.join(); };

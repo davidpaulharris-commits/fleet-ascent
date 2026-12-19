@@ -876,7 +876,7 @@ function standUp() { const p = S.stand || { x: S.x, y: S.y + 14 }; S.seated = fa
 
 // ---------------------------------------------------------------- saving the walk between visits
 const SAVE = 'fa-crew-1';
-function save() { try { localStorage.setItem(SAVE, JSON.stringify({ area: S.area, x: S.x, y: S.y, face: S.face, met: S.met, flags: S.flags, done: S.done, seen: S.seen })); } catch { /* private mode */ } }
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ label: AREAS[S.area].label, area: S.area, x: S.x, y: S.y, face: S.face, met: S.met, flags: S.flags, done: S.done, seen: S.seen })); } catch { /* private mode */ } }
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d && AREAS[d.area]) { Object.assign(S, d); S.seated = false; S.cut = false; } } catch { /* ignore */ } }
 
 // ---------------------------------------------------------------- input
