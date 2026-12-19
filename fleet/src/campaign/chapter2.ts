@@ -204,7 +204,7 @@ const m201: MissionDef = {
       { who: 'osei', text: 'I know. That is what worries me. Admiral Hale has already asked for a survey team to go in anyway.' },
     ] },
     { bg: 'ssn', loc: 'OLYMPUS STATION · SNN STUDIO · BREAKING NEWS', left: 'osei', right: 'cyrene', lines: [
-      { who: 'cyrene', text: 'Breaking news on SNN. For the first time in human history, we are not alone. And they have a name: the Kharr Dominion.' },
+      { who: 'cyrene', text: 'Breaking news on SNN. Two hundred years after we found the Ochrai beneath Mars, humanity has met a second people, and this one came from the stars. They have a name: the Kharr Dominion.' },
       { who: 'cyrene', text: 'Ambassador Amara Osei met their leader, Thane Korrath, at Nyx Point today. The pictures you are seeing were cleared by UESC moments ago.' },
       { who: 'cyrene', text: 'Ambassador, the question every world is asking: are they friendly?' },
       { who: 'osei', text: 'They are proud, Cyrene, and they are careful. Today we talked instead of fighting. I call that a very good start.' },
