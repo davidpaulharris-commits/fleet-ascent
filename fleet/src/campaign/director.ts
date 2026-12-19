@@ -52,6 +52,8 @@ export class Director {
     this.realTime += realDt;
     const dt = Math.max(0, this.w.time - this.lastT); this.lastT = this.w.time;
     if (dt > 0) for (const f of this.everys) f(dt);
+    // a mission that starts with no economy gets one when it gains a starbase mid-mission (2.02: capturing Deepwatch)
+    if (document.body.classList.contains('noeco') && this.w.starbase(this.s.me)) document.body.classList.remove('noeco');
     for (const wt of this.watches) if (wt.pred()) { this.fail(wt.reason); return; }
     if (this.timer) {
       const left = Math.max(0, this.timer.end - this.w.time);
