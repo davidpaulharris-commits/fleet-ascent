@@ -14,8 +14,17 @@ html,body{margin:0;height:100%;background:#000;color:var(--text);font:20px/1 'Je
 #stage{position:relative;aspect-ratio:16/9;width:min(100vw,calc(100vh*16/9));--u:calc(min(100vw,calc(100vh*16/9))/1920)}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;outline:none}
 .hud{position:absolute;pointer-events:none;font-size:calc(var(--u)*30)}
-#loc{left:0;top:0;background:rgba(0,0,0,.78);color:var(--tan);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*30);letter-spacing:.5px}
-#obj{left:calc(var(--u)*15);top:calc(var(--u)*52);width:calc(var(--u)*540);background:rgba(0,0,0,.82);border:calc(var(--u)*5) solid var(--blue);border-left-width:calc(var(--u)*14);border-radius:calc(var(--u)*12) calc(var(--u)*30) calc(var(--u)*30) calc(var(--u)*12);padding:calc(var(--u)*8) calc(var(--u)*14) calc(var(--u)*10);pointer-events:auto;cursor:pointer}
+#view{position:absolute;left:0;top:0;width:80%;height:100%}
+#side{position:absolute;right:0;top:0;width:20%;height:100%;box-sizing:border-box;background:#070a14;border-left:calc(var(--u)*5) solid var(--blue);display:flex;flex-direction:column;gap:calc(var(--u)*18);padding:calc(var(--u)*18) calc(var(--u)*18) calc(var(--u)*16);font-size:calc(var(--u)*30)}
+#loc{background:#000;border:calc(var(--u)*4) solid var(--gold);border-left-width:calc(var(--u)*14);border-radius:calc(var(--u)*10) calc(var(--u)*26) calc(var(--u)*26) calc(var(--u)*10);padding:calc(var(--u)*8) calc(var(--u)*14) calc(var(--u)*10)}
+#locs{color:var(--gold);font-size:calc(var(--u)*26);letter-spacing:1px}
+#locw{color:#fff;font-size:calc(var(--u)*46);line-height:1}
+#locr{color:var(--tan);font-size:calc(var(--u)*28);line-height:1.05;margin-top:calc(var(--u)*4)}
+#obj{flex:1;min-height:0;overflow:auto}
+#keys{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*6) calc(var(--u)*12);font-size:calc(var(--u)*25);color:var(--blue)}
+#keys div{display:contents}
+#keys b{font-weight:normal;color:#000;background:var(--gold);border-radius:calc(var(--u)*5);padding:0 calc(var(--u)*8);text-align:center}
+#tag{color:var(--dim);font-size:calc(var(--u)*22);text-align:center;border-top:calc(var(--u)*2) solid #1c2440;padding-top:calc(var(--u)*8)}
 #obj .h{display:flex;justify-content:space-between;color:var(--blue);font-size:calc(var(--u)*27);margin-bottom:calc(var(--u)*6)}
 #obj .h b{color:var(--gold);font-weight:normal}
 #obj ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:calc(var(--u)*6)}
@@ -26,10 +35,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;outline:no
 #obj li.done{color:var(--green);text-decoration:line-through;text-decoration-thickness:2px}#obj li.done::before{background:var(--green);border-color:var(--green)}
 #obj li .c{color:var(--gold);margin-left:4px}
 #obj li .k{display:inline-block;font-size:calc(var(--u)*21);color:#000;background:var(--gold);border-radius:4px;padding:0 calc(var(--u)*6);margin-right:calc(var(--u)*8);vertical-align:calc(var(--u)*3);line-height:1.25}
-#obj.min ul{display:none}
-#keys{white-space:pre;left:calc(var(--u)*15);bottom:calc(var(--u)*15);background:rgba(0,0,0,.75);border:calc(var(--u)*3) solid var(--gold);border-radius:calc(var(--u)*10);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*25)}
-#tag{right:calc(var(--u)*15);top:calc(var(--u)*12);background:rgba(0,0,0,.78);border:calc(var(--u)*3) solid var(--gold);color:var(--gold);border-radius:calc(var(--u)*10);padding:calc(var(--u)*4) calc(var(--u)*14);font-size:calc(var(--u)*27)}
-#talk{right:calc(var(--u)*15);bottom:calc(var(--u)*15);width:calc(var(--u)*960);min-height:calc(var(--u)*186);display:none;gap:calc(var(--u)*22);align-items:flex-start;background:rgba(0,0,0,.93);border:calc(var(--u)*5) solid var(--blue);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*18) calc(var(--u)*30) calc(var(--u)*14) calc(var(--u)*20);pointer-events:auto;cursor:pointer}
+#talk{right:calc(var(--u)*399);bottom:calc(var(--u)*15);width:calc(var(--u)*1100);min-height:calc(var(--u)*186);display:none;gap:calc(var(--u)*22);align-items:flex-start;background:rgba(0,0,0,.93);border:calc(var(--u)*5) solid var(--blue);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*18) calc(var(--u)*30) calc(var(--u)*14) calc(var(--u)*20);pointer-events:auto;cursor:pointer}
 #talk.show{display:flex}
 #talk.civil{border-color:var(--tan)}#talk.eng{border-color:var(--peach)}
 #port{flex:none;width:calc(var(--u)*144);height:calc(var(--u)*144);border:calc(var(--u)*3) solid var(--blue);border-radius:calc(var(--u)*14);background:#05070c no-repeat 0 0/400% 100%;image-rendering:pixelated;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:calc(var(--u)*23);text-align:center}
@@ -38,7 +44,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;outline:no
 #who span{color:var(--dim);font-size:calc(var(--u)*25);margin-left:calc(var(--u)*14);letter-spacing:0}
 #txt{font-size:calc(var(--u)*36);line-height:1.1;min-height:calc(var(--u)*80)}
 #more{color:var(--dim);font-size:calc(var(--u)*23);text-align:right;margin-top:calc(var(--u)*6)}
-#toast{left:50%;top:calc(var(--u)*80);transform:translateX(-50%);background:#000;border:calc(var(--u)*3) solid var(--gold);border-radius:calc(var(--u)*24);padding:calc(var(--u)*6) calc(var(--u)*22);color:var(--gold);display:none;font-size:calc(var(--u)*30)}
+#toast{left:40%;top:calc(var(--u)*80);transform:translateX(-50%);background:#000;border:calc(var(--u)*3) solid var(--gold);border-radius:calc(var(--u)*24);padding:calc(var(--u)*6) calc(var(--u)*22);color:var(--gold);display:none;font-size:calc(var(--u)*30)}
 #toast.show{display:block}
 #start,#end,#pause{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*24);background:rgba(0,0,0,.72);text-align:center;cursor:pointer}
 #pause{background:rgba(0,0,0,.8);cursor:default}
@@ -56,7 +62,7 @@ button:disabled{background:#3a4258;color:#7f8fc0;cursor:default}
 #liftr li{padding-left:calc(var(--u)*24);position:relative;line-height:1.15}#liftr li::before{content:'';position:absolute;left:0;top:calc(var(--u)*11);width:calc(var(--u)*10);height:calc(var(--u)*10);background:var(--gold)}
 #liftk .row button{flex:1}
 #liftk .f{color:var(--dim);font-size:calc(var(--u)*23)}
-#key{left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--u)*880);background:rgba(0,0,0,.93);border:calc(var(--u)*5) solid var(--gold);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*16) calc(var(--u)*26);display:none;pointer-events:auto}
+#key{left:40%;top:50%;transform:translate(-50%,-50%);width:calc(var(--u)*880);background:rgba(0,0,0,.93);border:calc(var(--u)*5) solid var(--gold);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*16) calc(var(--u)*26);display:none;pointer-events:auto}
 #key.show{display:block}
 #key .h{color:var(--gold);font-size:calc(var(--u)*30);display:flex;justify-content:space-between;margin-bottom:calc(var(--u)*10)}#key .h span{color:var(--dim);font-size:calc(var(--u)*24)}
 #keyl{list-style:none;margin:0 0 calc(var(--u)*12);padding:0;display:flex;flex-direction:column;gap:calc(var(--u)*10)}
@@ -73,11 +79,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </head>
 <body>
 <div id="wrap"><div id="stage">
-  <canvas id="view" width="320" height="180" tabindex="0"></canvas>
-  <div class="hud" id="loc">UESC RESOLUTE · BRIDGE · DECK 1</div>
-  <div class="hud" id="tag">CREW MODE · SHORE LEAVE</div>
-  <div class="hud" id="obj"><div class="h"><span>OBJECTIVES</span><b id="objn">0/4</b></div><ul id="objl"></ul></div>
-  <div class="hud" id="keys">WASD  move     E  talk, use     U  who's who     Esc  menu</div>
+  <canvas id="view" width="256" height="180" tabindex="0"></canvas>
+  <div id="side">
+    <div id="loc"><div id="locs">UESC RESOLUTE</div><div id="locw">DECK 1</div><div id="locr">BRIDGE</div></div>
+    <div id="obj"><div class="h"><span>OBJECTIVES</span><b id="objn">0/4</b></div><ul id="objl"></ul></div>
+    <div id="keys"><div><b>WASD</b>move</div><div><b>E</b>talk, use</div><div><b>U</b>who's who</div><div><b>Esc</b>menu</div></div>
+    <div id="tag">CREW MODE · SHORE LEAVE</div>
+  </div>
   <div class="hud" id="toast"></div>
   <div class="hud" id="talk"><div id="port"></div><div style="flex:1"><div id="who"></div><div id="txt"></div><div id="more">E or click to continue</div></div></div>
   <div id="start"><h1>Crew Mode</h1><p>Shore leave. The Resolute is docked at Olympus Station, Berth 1. Walk your ship, go ashore through the Deck 2 airlock, and report to the Fleet Admiral.</p><button id="go">Click to start</button><p class="s">WASD or arrow keys to move, E or Space to talk and use, U for who's who, Esc for the menu</p></div>
@@ -89,7 +97,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <script>
 {
 // ---------------------------------------------------------------- basics
-const VW = 320, VH = 180;
+const VW = 256, VH = 180;
 const PORTS = __PORTS__;
 const cv = document.getElementById('view'), g = cv.getContext('2d');
 g.imageSmoothingEnabled = false;
@@ -697,7 +705,7 @@ function renderObj() {
   $('objl').innerHTML = OBJ.map(o => `<li class="${S.done[o.id] ? 'done' : o === cur ? 'cur' : o.opt ? 'opt' : ''}">${o === cur ? '<span class="k">NOW</span>' : ''}${o.text}${o.n ? `<span class="c">${Math.min(o.c(), o.n)}/${o.n}</span>` : ''}</li>`).join('');
   $('objn').textContent = `${OBJ.filter(o => !o.opt && S.done[o.id]).length}/3`;
 }
-$('obj').addEventListener('click', () => $('obj').classList.toggle('min'));
+
 
 // ---------------------------------------------------------------- the ship's areas
 const say = (who, ...lines) => lines.map(t => ({ who, t }));
@@ -838,10 +846,16 @@ function toast(t) { $('toast').textContent = t; $('toast').classList.add('show')
 
 let fade = 0, pending = null;
 function travel(area, x, y, face) { pending = { area, x, y, face }; fade = 0.001; audio('door'); return null; }
+function showLoc() {
+  const parts = AREAS[S.area].label.split(' · '), rest = parts.slice(1);
+  const where = rest.find(s => /^(DECK|LEVEL)\b/.test(s)) || rest[0] || '';
+  const room = rest.filter(s => s !== where).join(' · ');
+  $('locs').textContent = parts[0]; $('locw').textContent = where; $('locr').textContent = room || '\u00a0';
+}
 function arrive() {
   const p = pending; pending = null;
   const from = S.area;
-  S.area = p.area; S.x = p.x; S.y = p.y; S.face = p.face; S.seated = false; if (!AREAS[S.area].ship) S.red = false; $('loc').textContent = AREAS[S.area].label;
+  S.area = p.area; S.x = p.x; S.y = p.y; S.face = p.face; S.seated = false; if (!AREAS[S.area].ship) S.red = false; showLoc();
   if (TOUR[S.area] || STOUR[S.area]) S.seen[S.area] = true;
   if (S.area === 'berth' && !S.done.ashore) { S.done.ashore = true; toast('Olympus Station · Berth 1'); }
   renderObj(); save();
@@ -1466,60 +1480,77 @@ lcv.addEventListener('click', e => {   // click a deck on the side view
   if (LIFT.kind === 'station') { const dd = Math.hypot(x - STV.cx, y - STV.cy), code = dd < 21 ? (LEVELS[LIFT.sel].code.startsWith('A') ? LEVELS[LIFT.sel].code : 'C') : dd > 28 && dd < 41 ? 'P' : dd > 46 && dd < 72 ? 'D' : ''; i = LEVELS.findIndex(l => l.code === code); }
   if (i >= 0) { if (i === LIFT.sel) liftGo(); else { LIFT.sel = i; audio('blip'); liftInfo(); } }
 });
-// the side view of the Resolute, close up: the saucer's edge across the top, the hull below with its decks of windows,
-// and a nacelle in the foreground with its glowing red cap. The chosen deck lights up gold.
-const SHIPDECKS = [[22, 42], [43, 62], [63, 92], [93, 117], [118, 146]];
-const SHIPCAR = SHIPDECKS.map(([a, b]) => [190, (a + b) >> 1]);
+// the side view of the Resolute, close up, framed like Dave's reference: the saucer runs off to the right with its
+// dome at the top, the nacelle sits in front at the upper left with its glowing cap, the neck slopes down and the
+// big lower hull fills the bottom of the screen. The lift shaft runs down through all three. The chosen deck lights up gold.
+const SHIPDECKS = [[22, 40], [41, 65], [66, 86], [87, 121], [122, 179]];
+const SHIPCAR = SHIPDECKS.map(([a, b]) => [140, (a + b) >> 1]);
 const SHIPV = (() => {
-  const W = 320, H = 180, T = new Uint8Array(W * H), X1 = 218;   // 1 saucer, 2 hull, 8 nacelle, 9 pylon
-  const sTop = x => 24 + ((X1 - x) / X1) ** 2 * 34, sBot = x => 64 - ((X1 - x) / X1) ** 2 * 8;
-  const hBot = x => 148 - ((X1 - x) / 196) ** 2 * 44;
-  for (let y = 0; y < H; y++) for (let x = 0; x <= X1; x++) {
+  const W = 320, H = 180, T = new Uint8Array(W * H), K = 0.433;   // 1 saucer, 2 lower hull, 3 neck, 8 nacelle, 9 nacelle housing
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const rx = x / K, ry = (y - 22) / K;   // reference coordinates (600 x 315 frame)
     let v = 0;
-    if (y >= sTop(x) && y <= sBot(x)) v = 1;
-    if (x >= 150 && x <= 184 && y > sBot(x) && y < 72) v = 2;                         // the neck
-    if (y >= 70 && y <= hBot(x) && x >= 14 + Math.max(0, (y - 120)) * 0.6) v = 2;      // the lower hull
-    if (y >= 15 && y <= 24 && ((x - 196) / 16) ** 2 + ((y - 25) / 9) ** 2 <= 1) v = 1;  // the bridge dome
-    if (y >= 84 && y <= 108) { const t = (y - 84) / 24, xa = 46 + t * 22, xb = 62 + t * 22; if (x >= xa && x <= xb) v = 9; }   // pylon
-    const ny = (y - 76) / 11; if (Math.abs(ny) <= 1) { const fx = 116 + Math.sqrt(1 - ny * ny) * 14; if (x <= fx) v = 8; }       // nacelle
+    // saucer: rounded left end, top rising gently to the right, flat underside
+    const top = 28 - (rx - 150) * 0.04, bot = 100 + (rx - 150) * 0.02;
+    if (rx >= 150 && ry >= top && ry <= bot && (rx >= 190 || ((rx - 190) / 40) ** 2 + ((ry - 64) / 40) ** 2 <= 1)) v = 1;
+    if (((rx - 530) / 70) ** 2 + ((ry - 14) / 16) ** 2 <= 1 && ry <= 16) v = 1;   // the bridge dome
+    // neck: slopes from under the saucer down and to the left into the lower hull
+    if (ry > 98 && ry <= 156) { const l = 318 - (ry - 98) * 0.3, r = 486 - (ry - 98) * 2.1; if (rx >= l && rx <= r) v = 3; }
+    // lower hull: long top edge, round nose on the right, runs off the bottom of the screen
+    if (ry >= 142 + rx * 0.02) { const e = (ry - 240) / 100; if (Math.abs(e) <= 1 ? rx <= 300 + 58 * Math.sqrt(1 - e * e) : ry > 240 && rx <= 300) v = 2; }
+    // nacelle, in front: housing underneath, white body with blue grille and gold rings, glowing cap
+    if (ry >= 104 && ry <= 122 && rx <= 140 - (ry - 104) * 1.2) v = 9;
+    const ny = (ry - 80) / 34; if (Math.abs(ny) <= 1) { const fx = 160 + Math.sqrt(1 - ny * ny) * 58; if (rx <= fx) v = 8; }
     T[y * W + x] = v;
   }
-  return { W, H, T, X1 };
+  return { W, H, T, K };
 })();
 const shipCache = {};
 function shipCanvas(sel, t) {
   const ph = ((t * 6) | 0) % 12, key = sel + ':' + ph;
   if (shipCache[key]) return shipCache[key];
-  const { W, H, T } = SHIPV, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const { W, H, T, K } = SHIPV, c = document.createElement('canvas'); c.width = W; c.height = H;
   const id = new ImageData(W, H), u = new Uint32Array(id.data.buffer);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : T[y * W + x];
   const [d0, d1] = SHIPDECKS[sel] || [-1, -1];
+  const hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const v = T[y * W + x];
+    const v = T[y * W + x], rx = x / K, ry = (y - 22) / K;
     if (!v) { if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) u[y * W + x] = pack(OUT); continue; }
     let up = 0, dn = 0; while (up < 5 && at(x, y - up - 1) === v) up++; while (dn < 5 && at(x, y + dn + 1) === v) dn++;
-    const on = (v === 1 || v === 2) && y >= d0 && y <= d1;
+    const on = (v === 1 || v === 2 || v === 3) && y >= d0 && y <= d1;
     const P = on ? ['#fff6d8', '#f6e0a4', '#e2c684', '#c0a058', '#a88a44'] : ['#f8fafd', '#e2e6ee', '#cdd2dc', '#aab0be', '#868d9e'];
-    let col = up < 1 ? P[0] : dn < 1 ? P[4] : dn < 3 ? P[3] : up < 3 ? P[1] : P[1];
-    if (v === 1 || v === 2) {
-      if (col === P[1] && (x % 16 === 0 || (y % 9 === 0 && v === 2))) col = P[2];                    // plating
-      if (col === P[1] && ((x * 7 + y * 3) % 23 === 0)) col = P[2];
-      if (v === 1) { const rim = (y - 24 - ((SHIPV.X1 - x) / SHIPV.X1) ** 2 * 34) / Math.max(1, (64 - ((SHIPV.X1 - x) / SHIPV.X1) ** 2 * 8) - (24 + ((SHIPV.X1 - x) / SHIPV.X1) ** 2 * 34)); if (Math.abs(rim - 0.62) < 0.04) col = P[3]; if (Math.abs(rim - 0.66) < 0.03) col = P[0]; }
-      // windows, a row or two on every deck
-      const rows = [30, 36, 50, 56, 76, 84, 100, 108, 126, 134];
-      if (up >= 2 && dn >= 2 && rows.includes(y) && x % 5 < 2 && (x >> 3) % 6 !== 5) col = on ? '#ff9e2e' : '#e8b040';
+    let col = up < 1 ? P[0] : dn < 1 ? P[4] : dn < 3 ? P[3] : P[1];
+    if (v === 1) {
+      if (ry < 60) col = up < 1 ? P[0] : P[1]; else col = dn < 1 ? P[4] : P[2];             // upper and lower saucer
+      if (ry >= 58 && ry < 62) col = P[0]; if (ry >= 62 && ry < 64) col = P[3];              // the rim
+      if (ry <= 16 && rx > 470 && up >= 1) col = P[2];                                         // dome
+      if (up >= 2 && dn >= 2 && [34, 46, 74, 86].some(r => Math.abs(ry - r) < 1.2) && x % 4 < 2 && hash(x >> 2, y) % 7) col = on ? '#ff9e2e' : '#4a5a7a';
+      if (Math.abs(ry - 52) < 1.5 && rx > 380 && rx < 560 && x % 2) col = '#c83a24';            // red marker line
     }
-    if (v === 9) col = up < 1 ? '#e2e6ee' : dn < 1 ? '#868d9e' : (x % 6 === 0 ? '#aab0be' : '#c4c9d4');
+    if (v === 3) {
+      col = up < 1 ? P[2] : dn < 1 ? P[4] : (on ? P[3] : '#9aa1b2');
+      if (x % 7 === 0 && up > 1) col = on ? P[4] : '#868d9e';
+    }
+    if (v === 2) {
+      if (col === P[1] && x % 18 === 0) col = P[2];
+      // dense window rows, broken here and there like the reference
+      const row = Math.round((ry - 160) / 13);
+      if (row >= 0 && Math.abs(ry - 160 - row * 13) < 1.3 && up >= 2 && x % 4 < 2 && hash(x >> 2, row) % 9 > 1) col = on ? '#ff9e2e' : '#4a5a7a';
+      if (ry >= 232 && ry < 238 && rx > 100 && rx < 316) col = rx > 300 ? '#e8b040' : '#c83a24';   // the pennant stripe
+      if (ry >= 160 && ry < 190 && rx > 60 && rx < 80 && x % 3 < 2 && up >= 2) col = '#e8b040';      // a couple of lit panels
+    }
+    if (v === 9) col = up < 1 ? '#cdd2dc' : dn < 1 ? '#585e70' : (x % 5 === 0 ? '#868d9e' : '#aab0be');
     if (v === 8) {
-      const ny = (y - 76) / 11, front = 116 + Math.sqrt(Math.max(0, 1 - ny * ny)) * 14;
-      if (x >= 102) {   // the glowing cap
-        const g2 = (x - 102) / (front - 102 + 0.01), e = Math.abs(ny);
-        col = e > 0.9 ? '#7a1a14' : g2 > 0.75 ? '#fff0c0' : g2 > 0.45 ? '#ffb060' : g2 > 0.2 ? '#ff7040' : '#c83a24';
+      const ny = (ry - 80) / 34, e = Math.abs(ny);
+      if (rx >= 160) {   // the glowing cap
+        const g2 = (rx - 160) / (Math.sqrt(Math.max(0, 1 - ny * ny)) * 58 + 0.01);
+        col = e > 0.92 || g2 > 0.97 ? '#7a1a14' : g2 > 0.7 ? (ny < -0.2 ? '#fff0c0' : '#ffb060') : g2 > 0.4 ? '#ffb060' : g2 > 0.15 ? '#ff7040' : '#c83a24';
         if (((x + y + ph) % 12) === 0 && g2 > 0.3) col = '#fff0c0';
-      } else if (x >= 98) col = '#585e70';
-      else if (Math.abs(y - 76) <= 2) col = ((x - ph * 3 + 400) % 18 < 10) ? '#6ab8f0' : '#9ad4ff';
-      else if (Math.abs(y - 76) <= 3) col = '#3a5498';
-      else if (x % 10 === 0 && up > 1 && dn > 1) col = P[2];
+      } else if (rx >= 150) col = e < 0.7 ? '#585e70' : '#868d9e';                              // the collar
+      else if (rx >= 104 && rx < 140 && e < 0.8) col = (x % 3 === 0) ? '#a87a24' : '#e8b040';    // gold rings
+      else if (rx < 92 && e < 0.55) col = ((Math.round(ry) % 5) < 2) ? (((x * 2 - ph * 3 + 600) % 24) < 12 ? '#6ab8f0' : '#9ad4ff') : '#3a5498';   // the grille
+      else col = up < 1 ? '#f8fafd' : dn < 1 ? '#868d9e' : dn < 3 ? '#aab0be' : '#e2e6ee';
     }
     u[y * W + x] = pack(col);
   }
@@ -1529,15 +1560,15 @@ function shipCanvas(sel, t) {
 function drawShipSide(t) {
   const bands = [];
   lg.drawImage(shipCanvas(LIFT.sel, t), 0, 0);
-  ltext('UESC RESOLUTE', 92, 54, '#868d9e');
+  ltext('UESC RESOLUTE', 52, 114, '#c83a24');
+  lg.fillStyle = 'rgba(90,200,255,.7)'; for (let y = 26; y < 176; y += 2) lg.fillRect(140, y, 1, 1);
   SHIPDECKS.forEach(([y0, y1], k) => {
     const my = (y0 + y1) >> 1, on = k === LIFT.sel;
-    lg.fillStyle = on ? '#ffcc66' : OUT; lg.fillRect(198, my - 6, 19, 12);
-    lg.fillStyle = on ? '#ffcc66' : '#2a3450'; lg.fillRect(199, my - 5, 17, 10);
-    ltext('D' + (k + 1), 201, my - 3, on ? '#000' : '#9db6ff');
-    bands.push([0, y0, 218, y1]);
+    lg.fillStyle = on ? '#ffcc66' : OUT; lg.fillRect(145, my - 6, 19, 12);
+    lg.fillStyle = on ? '#ffcc66' : '#2a3450'; lg.fillRect(146, my - 5, 17, 10);
+    ltext('D' + (k + 1), 148, my - 3, on ? '#000' : '#9db6ff');
+    bands.push([0, y0, 220, y1]);
   });
-  lg.fillStyle = 'rgba(90,200,255,.7)'; for (let y = 26; y < 144; y += 2) lg.fillRect(190, y, 1, 1);
   return bands;
 }
 // Olympus from above, as on the station map: the hub (Fleet Command, with the Academy levels stacked over it), the Promenade ring
@@ -2216,7 +2247,7 @@ for (const A of Object.values(AREAS)) if (A.label.startsWith('UESC')) A.ship = t
 // doors you can walk through: anything that opens onto another room, not lifts or locked doors
 for (const A of Object.values(AREAS)) for (const u of A.uses) if (['OPEN', 'ASHORE', 'ABOARD'].includes(u.label) && /travel|backTo/.test(String(u.run))) u.walk = solidAt(A, u.x, u.y - 8) ? 'n' : 's';
 load(); buildKey();
-$('loc').textContent = AREAS[S.area].label;
+showLoc();
 if (S.done.xo) $('go').textContent = 'Carry on';
 renderObj(); requestAnimationFrame(frame);
 window.__crew = { S, REY, AREAS, travel, interact, keys, openLift, LIFT, liftGo, liftMove };
