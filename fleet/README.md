@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.27.7 beta)
+# Fleet Ascent: The Lumen Wars (v0.27.8 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -144,6 +144,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.5: 1.01 ending: the last raider is now a wave of five coming up from astern (leader keeps the "claims" last transmission; the others have softer hulls). At the Waystation, Calder tells Reyes to dock the captured Magpie for repairs and come back to the Resolute, and she answers in her usual cheeky way.
 - v0.27.6: 1.01: the Resolute goes to Hold fire (and its auto Stasis Lance pauses) for the run down to the Magpie and the on-foot walk, so it no longer shoots the derelict on approach; weapons free again after the boarding.
 - v0.27.7: new Crew Mode music, "Adventure" (public/music/crew.webm, Opus 64 kbps, loudness-matched), plays in Crew Mode and in on-foot sections such as the 1.01 walk; also in the Archives music list.
+- v0.27.8: Deck 2: the Captain's door and the lift have swapped places (captain's quarters at the end of the corridor, the lift next along).
 - v0.26.4: the Resolute lift shows a close-up side view (Dave's reference): the saucer edge, the white hull with rows of windows, a
   nacelle in front with its glowing red cap, deck tags D1 to D5 by the lift shaft, and the chosen deck lit gold.
 - v0.26.3: the Olympus lift shows the station from above, as on the station map; the picture stays put and a gold tag moves to the

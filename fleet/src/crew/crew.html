@@ -501,7 +501,7 @@ const CO = (() => {   // Deck 2: heavy hull frames, windows here and there, two 
   for (let n = 0; n < 30; n++) { const a = r() * Math.PI, d = r() * 9; b.px(27 + Math.cos(a) * d * 1.1 | 0, 113 - Math.sin(a) * d | 0, r() < .5 ? '#2e7a3a' : '#4aa852', 33); }
   b.walk(22, 117, 33, 124, 1);
   const doors = {
-    lift: door(b, 50, 70, FACE, 'LIFT', 'lift'), qtrs: door(b, 110, 70, FACE, 'CAPTAIN', 'command'), ward: door(b, 250, 70, FACE, 'WARDROOM', 'crew', true), eng: door(b, 590, 70, FACE, 'ENGINEERING', 'eng'), air: door(b, 530, 70, FACE, 'AIRLOCK', 'command'),
+    lift: door(b, 110, 70, FACE, 'LIFT', 'lift'), qtrs: door(b, 50, 70, FACE, 'CAPTAIN', 'command'), ward: door(b, 250, 70, FACE, 'WARDROOM', 'crew', true), eng: door(b, 590, 70, FACE, 'ENGINEERING', 'eng'), air: door(b, 530, 70, FACE, 'AIRLOCK', 'command'),
     transit: door(b, 260, 300, FACE, 'TRANSIT', 'sec'), sick: door(b, 410, 300, FACE, 'SICKBAY', 'med'),
   };
   const bay = sdoor(b, 158, 400, DEPT.ops);
