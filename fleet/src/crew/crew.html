@@ -2378,6 +2378,7 @@ if (MODE === 'crew') load(); buildKey();
     if (ok) Object.defineProperty(u, 'off', { get: () => !ok() });
     AREAS[k].uses.push(u);
   }
+  for (const u of AREAS.bridge.uses) if (u.label === 'SIT') u.y = BR.seats[0].y - 13;   // the command chairs face the screen: sit from the front (v0.27.4)
 }
 showLoc();
 if (S.done.xo) $('go').textContent = 'Carry on';
