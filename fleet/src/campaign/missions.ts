@@ -167,7 +167,7 @@ const m101: MissionDef = {
     const rA = d.spawn('r_gunboat', 1, 1210, 470, 0), rB = d.spawn('r_gunboat', 1, 1250, 680, 0);
     for (const x of [rA, rB]) chase(d, x, () => w.get(hl.id));
     // the drifting raider the Hearthlight's own guns crippled
-    const mg = d.spawn('r_gunboat', 1, 1500, 1130, 2.4, 'Magpie');
+    const mg = d.spawn('r_gunboat', 1, 1500, 1010, 2.4, 'Magpie');
     mg.crew = 0; mg.shield = 0; mg.hull = mg.def.hull * 0.4; mg.immortal = true; mg.stance = 'holdfire'; mg.order = { t: 'idle' };
     d.flags.magpie = mg.id;
     w.explore(1350, 600, 260);
@@ -203,8 +203,9 @@ const m101: MissionDef = {
     // 5. the drifting raider: the Hearthlight spots it far to the south, and the Resolute goes alone (v0.27.1)
     if (w.get(mg.id) && mg.side === 1) {
       w.explore(mg.x, mg.y, 200);
+      d.spawn('c_buoy', 2, mg.x + 40, mg.y - 30, 0, 'Hearthlight marker');   // the Hearthlight's track on her: keeps the Magpie in sight through the fog
       d.cinema(true, 'DRIFTING CONTACT');
-      await d.camera(mg.x, mg.y, 2.2);
+      await d.camera(mg.x, mg.y + 45, 2.2);   // a little below her, so she sits clear of the comms box
       await d.say('hearthlight', 'Resolute, our sensors have a ship drifting off the south edge of the shoal. One of the raiders. Our point defence must have hit her.');
       await d.say('hearthlight', 'She went dark. Nobody aboard is answering.');
       await d.say('calder', 'A raider ship, intact. I want to know who these people are.');
