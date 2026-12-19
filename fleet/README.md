@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.26.0 beta)
+# Fleet Ascent: The Lumen Wars (v0.26.1 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,9 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.26.1: Crew Mode fixes from Dave. The lift screen drops the lift door; the ship side view is now a white Resolute (saucer, raked neck,
+  lower hull with an amber deflector, nacelle on a pylon) with the selected deck lit gold. Walk through an open door to go through it (E still
+  works; lifts and locked doors still need E). The Transit Room pads are clear while the ship is in dock; the security detail waits on Deck 2.
 - v0.26.0: Crew Mode, stage 1 (main menu, unlocks with Skirmish). Walk the UESC Resolute and Olympus Station on foot, top-down in the
   game's pixel style (src/crew/crew.html, a self-contained page the menu opens in a full-screen frame; portraits and the font come from
   the game). The Resolute is docked at Berth 1 on shore leave: five decks (bridge, Deck 2 command and operations, crew deck, tactical with a

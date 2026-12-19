@@ -732,6 +732,8 @@ const AREAS = {
       { id: 'ellis', x: 200, y: 94, face: 'e', path: [[196, 94], [560, 94]], talk: () => say('ellis', 'Morning, Captain! Sorry, sir. Evening. You can\'t tell on a station.') },
       { id: 'vance', x: 372, y: 66, face: 'n', talk: () => say('vance', 'Look at her, sir. Earth. I grew up down there and never once looked up.') },
       { id: 'nair', x: 531, y: 282, face: 'e', seated: true, talk: () => say('nair', 'Off shift, sir. Pretend you didn\'t see the cards.') },
+      { id: 'lewin', x: 330, y: 322, face: 'e', talk: () => say('lewin', 'Shore patrol tonight, sir. Somebody always ends up in the Perihelion.') },
+      { id: 'diaz', x: 344, y: 322, face: 'w', talk: () => say('diaz', 'Is it true the Perihelion has a dance floor that lights up, sir? Asking for Marsh.') },
       { id: 'quill', x: 580, y: 300, face: 'n', seated: true, talk: () => say('quill', 'The dispenser\'s fixed, Captain. By which I mean someone hit it.') },
     ],
     uses: [
@@ -772,9 +774,6 @@ const AREAS = {
     label: 'UESC RESOLUTE · DECK 2 · TRANSIT ROOM', ...TR,
     npcs: [
       { id: 'brandt', x: 152, y: TR.y0 + 56, face: 'w', talk: () => say('brandt', 'Pads are cold while we\'re in dock, sir. Station rules.', 'I\'m polishing them instead. Very shiny. Nobody will ever know.') },
-      { id: 'lewin', x: TR.pads[0][0], y: TR.pads[0][1], face: 's', talk: () => say('lewin', 'Shore patrol tonight, sir. Somebody always ends up in the Perihelion.') },
-      { id: 'diaz', x: TR.pads[1][0], y: TR.pads[1][1], face: 's', talk: () => say('diaz', 'Is it true the Perihelion has a dance floor that lights up, sir? Asking for Marsh.') },
-      { id: 'marsh', x: TR.pads[3][0], y: TR.pads[3][1], face: 's', talk: () => say('marsh', 'I wasn\'t asking, sir.') },
     ],
     uses: [{ x: TR.door.x, y: TR.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.doors.transit.x, CO.doors.transit.y + 8, 's') }],
   },
@@ -963,6 +962,7 @@ function frame(now) {
       }
     }
   }
+  if (moving && !fade && !talkQ) for (const u of A.uses) if (u.walk && Math.abs(S.x - u.x) < 7 && S.face === u.walk && (u.walk === 'n' ? S.y <= u.y + 1 && S.y > u.y - 10 : S.y >= u.y - 1 && S.y < u.y + 10)) { const r = u.run(); if (r) talk(r); break; }
   if (!moving) REY.walking = false;
   for (const n of A.npcs) if (n.path && !n.talking) {
     n.leg = n.leg || 0; const [tx] = n.path[n.leg]; const dx = tx - n.x;
@@ -1465,28 +1465,70 @@ lcv.addEventListener('click', e => {   // click a deck on the side view
   const i = (LIFT.bands || []).findIndex(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
   if (i >= 0) { if (i === LIFT.sel) liftGo(); else { LIFT.sel = i; audio('blip'); liftInfo(); } }
 });
-// the side view of the Resolute: five decks under one long hull, bridge on top, engines aft
-const SHIPBANDS = [[132, 176], [80, 200], [72, 206], [80, 196], [104, 176]];
+// the side view of the Resolute: a white ship, saucer forward, a raked neck down to the lower hull, nacelles on pylons aft
+const SHK = 1.04, SOX = 24, SOY = 80;   // drawn larger than its plan, about this point
+const sX = x => Math.round((x - SOX) * SHK + SOX + 4), sY = y => Math.round((y - SOY) * SHK + SOY);
+const SHIPDECKS = [[40, 50], [51, 58], [59, 91], [92, 104], [105, 121]].map(([a, b], k) => [k ? Math.round((a - 0.5 - SOY) * SHK + SOY) + 1 : sY(a) - 2, Math.round((b + 0.5 - SOY) * SHK + SOY)]);
+const SHIPCAR = [[150, 46], [142, 55], [126, 72], [112, 98], [112, 112]].map(([x, y]) => [sX(x), sY(y)]);
+const SHIPV = (() => {
+  const W = 320, H = 180, T = new Uint8Array(W * H);   // 1 body, 8 nacelle, 9 pylon
+  const put = (x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H && (!T[y * W + x] || v === 1)) T[y * W + x] = v; };
+  const WIN = new Uint8Array(W * H);
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+    const x = (X - 4 - SOX) / SHK + SOX, y = (Y - SOY) / SHK + SOY;
+    if (y < 30 || y > 130) continue;
+    const put2 = v => put(X, Y, v);
+    const sy = y < 58 ? 12 : 7, sx = (x - 148) / 58;
+    if (sx * sx + ((y - 58) / sy) ** 2 <= 1) put2(1);                                   // saucer: a lens, deeper on top
+    if (((x - 151) / 10) ** 2 + ((y - 46) / 4) ** 2 <= 1 && y <= 47) put2(1);            // bridge dome
+    if (y >= 63 && y <= 94) { const t = (y - 63) / 31, a = 112 - t * 16, b = 134 - t * 14; if (x >= a && x <= b) put2(1); }   // the neck, raked back
+    if (x >= 46 && x <= 136 && y >= 92 && y <= 120 - Math.max(0, 76 - x) * 0.3) put2(1); // lower hull
+    if (((x - 136) / 14) ** 2 + ((y - 105) / 13) ** 2 <= 1 && y >= 92) put2(1);         // its rounded bow
+    if (((x - 48) / 9) ** 2 + ((y - 101) / 9) ** 2 <= 1) put2(1);                       // and its stern
+    if (y >= 70 && y <= 95) { const t = (95 - y) / 25, a = 66 - t * 10, b = 74 - t * 10; if (x >= a && x <= b) put2(9); }      // pylon
+    if (y >= 61 && y <= 71) { const r = 5, cy = 66; const inCap = (cx) => ((x - cx) / r) ** 2 + ((y - cy) / 5.5) ** 2 <= 1; if ((x >= 26 && x <= 96) || inCap(26) || inCap(96)) put2(8); }   // nacelle
+    if ([55, 60, 98, 104, 111].some(r => Math.abs(y - r) < 0.4) && Math.round(x) % 4 === 0) WIN[Y * W + X] = 1;
+  }
+  return { W, H, T, WIN };
+})();
+const shipCache = {};
+function shipCanvas(sel, t) {
+  const key = sel + ':' + ((t * 4) | 0) % 8;
+  if (shipCache[key]) return shipCache[key];
+  const { W, H, T, WIN } = SHIPV, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const id = new ImageData(W, H), u = new Uint32Array(id.data.buffer);
+  const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : T[y * W + x];
+  const [d0, d1] = SHIPDECKS[sel] || [-1, -1];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = T[y * W + x];
+    if (!v) { if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) u[y * W + x] = pack(OUT); continue; }
+    let up = 0, dn = 0; while (up < 4 && at(x, y - up - 1) === v) up++; while (dn < 4 && at(x, y + dn + 1) === v) dn++;
+    const on = v === 1 && y >= d0 && y <= d1;
+    const P = on ? ['#fff4d0', '#f4dc98', '#dcc078', '#b8984c'] : ['#f4f6fb', '#d8dce6', '#b8bdca', '#8c93a4'];
+    let col = up < 1 ? P[0] : dn < 1 ? P[3] : dn < 3 ? P[2] : P[1];
+    if (v === 1 && col === P[1] && (x % 16 === 0) && up > 2) col = '#cdd1db';                                  // hull plating seams
+    if (v === 1 && dn >= 2 && up >= 1 && WIN[y * W + x]) col = on ? '#ff9e2e' : '#e8b040';   // windows
+    if (v === 8) { const ny = (y - SOY) / SHK + SOY, nx = (x - 4 - SOX) / SHK + SOX; if (ny >= 64.6 && ny <= 67.4 && nx >= 30 && nx <= 92) col = ((x + ((t * 30) | 0)) % 9 < 6) ? '#6ab8f0' : '#9ad4ff'; if (nx >= 94) col = ny < 66 ? '#ffa060' : '#e8643a'; if (nx <= 28) col = '#585e70'; }
+    if (v === 9 && col === P[1]) col = '#c8ccd6';
+    u[y * W + x] = pack(col);
+  }
+  // the deflector, glowing amber at the bow of the lower hull
+  for (let y = sY(96); y <= sY(114); y++) for (let x = sX(136); x <= sX(152); x++) { const d = ((x - sX(145)) / (4 * SHK)) ** 2 + ((y - sY(105)) / (6 * SHK)) ** 2; if (d <= 1 && T[y * W + x]) u[y * W + x] = pack(d < 0.3 ? '#fff0c0' : d < 0.65 ? '#ffb060' : '#c8702a'); }
+  c.getContext('2d').putImageData(id, 0, 0);
+  return (shipCache[key] = c);
+}
 function drawShipSide(t) {
-  const y0 = 50, dh = 19, bands = [];
-  // engine pod and its glow, aft (left)
-  lg.fillStyle = OUT; lg.fillRect(58, 74, 30, 40); lg.fillStyle = '#263a72'; lg.fillRect(59, 75, 28, 38); lg.fillStyle = '#3a5498'; lg.fillRect(59, 75, 28, 3);
-  for (let i = 0; i < 4; i++) { lg.fillStyle = ['#ffe08a', '#e07030', '#a04a20', '#3a1a10'][i]; const w = 3 + ((t * 8 + i) % 2 | 0); lg.fillRect(54 - i * w, 80 + i * 2, w, 28 - i * 4); }
-  // the hull, deck by deck, with a raked bow (right)
-  SHIPBANDS.forEach(([a, b], k) => {
-    const y = y0 + k * dh, rake = k < 2 ? 0 : (k - 1) * 4;
-    lg.fillStyle = OUT; lg.fillRect(a - 1, y - 1, b - a + 3 - rake, dh + 1);
-    lg.fillStyle = k === LIFT.sel ? '#5674b8' : '#3a5498'; lg.fillRect(a, y, b - a + 1 - rake, dh - 1);
-    lg.fillStyle = k === LIFT.sel ? '#9db6ff' : '#5674b8'; lg.fillRect(a, y, b - a + 1 - rake, 1);
-    lg.fillStyle = '#263a72'; for (let x = a + 4; x < b - rake; x += 2) if ((x + k) % 4 === 0) lg.fillRect(x, y + dh - 4, 1, 1);
-    for (let x = a + 6; x < b - rake - 4; x += 8) { lg.fillStyle = k === LIFT.sel ? '#ffcc66' : ((x + k * 3) % 24 ? '#96d2ff' : '#ffcc66'); lg.fillRect(x, y + 7, 3, 2); }
-    ltext('D' + (k + 1), b - rake + 6, y + 6, k === LIFT.sel ? '#ffcc66' : '#5a6a8a');
-    bands.push([a, y, b - rake + 20, y + dh - 1]);
+  const bands = [];
+  SHIPDECKS.forEach(([y0, y1], k) => {
+    let a = 999, b = -1; const { W, T } = SHIPV;
+    for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) if (T[y * W + x] === 1) { if (x < a) a = x; if (x > b) b = x; }
+    const my = k === 2 ? sY(70) : (y0 + y1) >> 1, on = k === LIFT.sel;
+    lg.fillStyle = on ? '#ffcc66' : '#2a3450'; for (let x = 18; x < a - 2; x += 2) lg.fillRect(x, my, 1, 1);
+    ltext('D' + (k + 1), 4, my - 3, on ? '#ffcc66' : '#5a6a8a');
+    bands.push([0, y0, b, y1]);
   });
-  // the bridge dome on deck 1, the dorsal fin and the gold command stripe
-  lg.fillStyle = OUT; lg.fillRect(150, y0 - 9, 22, 9); lg.fillStyle = '#5674b8'; lg.fillRect(151, y0 - 8, 20, 8); lg.fillStyle = '#96d2ff'; lg.fillRect(156, y0 - 6, 10, 2);
-  lg.fillStyle = '#e0b048'; lg.fillRect(80, y0 + dh * 2 - 1, 126, 1);
-  ltext('UESC RESOLUTE', 96, y0 + dh * 5 + 8, '#5a6a8a');
+  lg.drawImage(shipCanvas(LIFT.sel, t), 0, 0);
+  ltext('UESC RESOLUTE', 88, 146, '#9db6ff');
   return bands;
 }
 // the side view of Olympus: a central spire of Academy levels over the hub, the Promenade ring and the docking ring
@@ -1514,18 +1556,15 @@ function drawLift(t) {
   lg.fillStyle = '#02030a'; lg.fillRect(0, 0, 320, 180);
   for (const [x, y, v] of lstars) { lg.fillStyle = v > .85 ? '#e1e8f5' : v > .5 ? '#96d2ff' : '#585a60'; lg.fillRect(x, y, 1, 1); }
   LIFT.bands = LIFT.kind === 'ship' ? drawShipSide(t) : drawStationSide(t);
-  // the lift shaft and the car, sliding to the selected deck
-  const b = LIFT.bands, sx = LIFT.kind === 'ship' ? 140 : 146;
-  if (LIFT.kind === 'ship') { lg.fillStyle = '#5ac8ff'; lg.fillRect(sx, b[0][1] + 2, 1, b[b.length - 1][3] - b[0][1] - 3); }
-  const i0 = Math.floor(LIFT.car), fr = LIFT.car - i0, c0 = b[i0], c1 = b[Math.min(b.length - 1, i0 + 1)];
-  const cy = c0[1] + (c1[1] - c0[1]) * fr + ((c0[3] - c0[1]) >> 1) - 3;
-  lg.fillStyle = OUT; lg.fillRect(sx - 3, cy - 1, 7, 8); lg.fillStyle = '#ffcc66'; lg.fillRect(sx - 2, cy, 5, 6); lg.fillStyle = '#e0b048'; lg.fillRect(sx - 2, cy + 5, 5, 1);
-  // the lift door on the left
-  lg.fillStyle = '#1c2a50'; lg.fillRect(4, 22, 40, 136); lg.fillStyle = '#e0b048'; lg.fillRect(6, 18, 36, 3); lg.fillRect(8, 26, 32, 128);
-  for (const [x0, x1] of [[10, 23], [25, 38]]) { lg.fillStyle = '#3a5498'; lg.fillRect(x0, 28, x1 - x0 + 1, 126); lg.fillStyle = '#2c3e70'; for (let y = 28; y < 154; y++) for (let x = x0 + 1; x < x1; x++) if ((x + y) % 2 === 0) lg.fillRect(x, y, 1, 1); lg.fillStyle = '#263a72'; for (let y = 40; y < 154; y += 16) lg.fillRect(x0, y, x1 - x0 + 1, 1); }
-  lg.fillStyle = OUT; lg.fillRect(24, 28, 1, 126);
-  lg.fillStyle = '#5ac8ff'; lg.fillRect(23, 80 + Math.round(Math.sin(t * 3)), 3, 10);
-  ltext(LIFTS[LIFT.kind].list[LIFT.sel].code, 24 - LIFTS[LIFT.kind].list[LIFT.sel].code.length * 3, 10, '#ffcc66');
+  // the lift car, sliding to the selected deck
+  const b = LIFT.bands, n = b.length, i0 = Math.max(0, Math.min(n - 1, Math.floor(LIFT.car))), fr = LIFT.car - i0, i1 = Math.min(n - 1, i0 + 1);
+  let cx, cy;
+  if (LIFT.kind === 'ship') {
+    lg.fillStyle = 'rgba(90,200,255,.55)'; for (let k = 0; k < SHIPCAR.length - 1; k++) { const [ax, ay] = SHIPCAR[k], [bx, by] = SHIPCAR[k + 1]; for (let s2 = 0; s2 <= 1; s2 += 0.04) lg.fillRect(Math.round(ax + (bx - ax) * s2), Math.round(ay + (by - ay) * s2), 1, 1); }
+    cx = SHIPCAR[i0][0] + (SHIPCAR[i1][0] - SHIPCAR[i0][0]) * fr; cy = SHIPCAR[i0][1] + (SHIPCAR[i1][1] - SHIPCAR[i0][1]) * fr - 3;
+  } else { cx = 146; cy = b[i0][1] + (b[i1][1] - b[i0][1]) * fr + ((b[i0][3] - b[i0][1]) >> 1) - 3; }
+  cx = Math.round(cx); cy = Math.round(cy);
+  lg.fillStyle = OUT; lg.fillRect(cx - 3, cy - 1, 7, 8); lg.fillStyle = '#ffcc66'; lg.fillRect(cx - 2, cy, 5, 6); lg.fillStyle = '#e0b048'; lg.fillRect(cx - 2, cy + 5, 5, 1);
 }
 
 // ---------------------------------------------------------------- the firing range: a short shoot
@@ -2138,6 +2177,8 @@ const FX = {
 
 Object.assign(FX, STATION_FX);
 for (const A of Object.values(AREAS)) if (A.label.startsWith('UESC')) A.ship = true;
+// doors you can walk through: anything that opens onto another room, not lifts or locked doors
+for (const A of Object.values(AREAS)) for (const u of A.uses) if (['OPEN', 'ASHORE', 'ABOARD'].includes(u.label) && /travel|backTo/.test(String(u.run))) u.walk = solidAt(A, u.x, u.y - 8) ? 'n' : 's';
 load(); buildKey();
 $('loc').textContent = AREAS[S.area].label;
 if (S.done.xo) $('go').textContent = 'Carry on';
