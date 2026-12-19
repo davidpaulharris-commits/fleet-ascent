@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.26.4 beta)
+# Fleet Ascent: The Lumen Wars (v0.26.5 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.26.5: the two training craft in the Academy hangar are half as big again.
 - v0.26.4: the Resolute lift shows a close-up side view (Dave's reference): the saucer edge, the white hull with rows of windows, a
   nacelle in front with its glowing red cap, deck tags D1 to D5 by the lift shaft, and the chosen deck lit gold.
 - v0.26.3: the Olympus lift shows the station from above, as on the station map; the picture stays put and a gold tag moves to the

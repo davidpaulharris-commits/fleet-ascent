@@ -1990,10 +1990,12 @@ const HANGAR = (() => {
   for (let x = 130; x <= 300; x++) b.px(x, y0 + 1, ((x >> 2) % 2) ? '#e0b048' : '#14100c');
   const lift = door(b, 50, y0, 28, 'LIFT', 'lift'), barracks = door(b, 340, y0, 28, 'BARRACKS', 'fleet', true);
   // two little trainers on the deck
-  const trainer = (cx, cy, L, col) => { b.box(cx - 16, cy - 6, cx + 16, cy + 6, '#b0b0ba', L); b.rect(cx - 15, cy - 5, cx + 15, cy - 4, '#dcdce4', L); b.rect(cx + 8, cy - 3, cx + 13, cy + 1, '#5ac8ff', L); b.rect(cx - 15, cy + 1, cx + 6, cy + 2, col, L); b.box(cx - 10, cy - 12, cx + 2, cy - 6, '#7c7c86', L); b.box(cx - 10, cy + 6, cx + 2, cy + 12, '#7c7c86', L); b.rect(cx - 18, cy - 2, cx - 17, cy + 1, '#ff9e5e', L); b.walk(cx - 16, cy - 8, cx + 16, cy + 10, 1); };
-  trainer(170, y0 + 48, 70, '#5ac8ff'); trainer(260, y0 + 76, 71, '#e0b048');
+  const trainer = (cx, cy, L, col, k = 1.5) => { const R = (a, b, c, d) => [cx + Math.round(a * k), cy + Math.round(b * k), cx + Math.round(c * k), cy + Math.round(d * k)];
+    b.box(...R(-16, -6, 16, 6), '#b0b0ba', L); b.rect(...R(-15, -5, 15, -4), '#dcdce4', L); b.rect(...R(8, -3, 13, 1), '#5ac8ff', L); b.rect(...R(-15, 1, 6, 2), col, L);
+    b.box(...R(-10, -12, 2, -6), '#7c7c86', L); b.box(...R(-10, 6, 2, 12), '#7c7c86', L); b.rect(...R(-18, -2, -17, 1), '#ff9e5e', L); b.walk(...R(-16, -8, 16, 10), 1); };
+  trainer(176, y0 + 40, 70, '#5ac8ff'); trainer(272, y0 + 82, 71, '#e0b048');
   for (const [x, y, L] of [[70, y0 + 90, 72], [90, y0 + 90, 73]]) furn(b, x, y, x + 14, y + 10, '#5a4a2a', '#7a6a3a', L);
-  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 58, 71: y0 + 86, 72: y0 + 100, 73: y0 + 100 }), doors: { lift, barracks }, lift, x0, y0 };
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 58, 71: y0 + 100, 72: y0 + 100, 73: y0 + 100 }), doors: { lift, barracks }, lift, x0, y0 };
 })();
 
 // ---------------------------------------------------------------- the people of Olympus
@@ -2143,7 +2145,7 @@ Object.assign(AREAS, {
   hangar: {
     label: 'OLYMPUS STATION · LEVEL A0 · ACADEMY HANGAR', ...HANGAR,
     npcs: [
-      { id: 'deckhand', x: 120, y: HANGAR.y0 + 60, face: 'e', path: [[100, HANGAR.y0 + 60], [320, HANGAR.y0 + 60]], talk: () => say('deckhand', 'Station crew, sir. I keep the trainers flying. The cadets keep un-flying them.') },
+      { id: 'deckhand', x: 120, y: HANGAR.y0 + 108, face: 'e', path: [[110, HANGAR.y0 + 108], [330, HANGAR.y0 + 108]], talk: () => say('deckhand', 'Station crew, sir. I keep the trainers flying. The cadets keep un-flying them.') },
       { id: 'cdt8b', look: 'cdt8', x: 82, y: HANGAR.y0 + 88, face: 's', seated: true, talk: () => say('cdt8', 'Studying, sir. Navigation. Mars to Ceres in my head. I keep ending up in the Sun.') },
     ],
     uses: [liftUse(HANGAR), doorUse(HANGAR.doors.barracks, () => say('note', 'BARRACKS. Cadets only. Lights out at 2200. From inside, very faintly: someone is playing the bagpipes.'), 'LOOK'), { x: 215, y: HANGAR.y0 + 2, label: 'LOOK', run: () => say('note', 'The hangar mouth, open to space behind a shimmering field. Two little trainers wait on the deck, scuffed and loved.') }],
