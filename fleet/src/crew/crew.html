@@ -1495,7 +1495,7 @@ const SHIPV = (() => {
     if (rx >= 150 && ry >= top && ry <= bot && (rx >= 190 || ((rx - 190) / 40) ** 2 + ((ry - 64) / 40) ** 2 <= 1)) v = 1;
     if (((rx - 530) / 70) ** 2 + ((ry - 14) / 16) ** 2 <= 1 && ry <= 16) v = 1;   // the bridge dome
     // neck: a long sweep from under the saucer back and down onto the hull's shoulder
-    if (y >= 64 && y <= 90) { const xr = 156 + 52 * Math.pow(Math.max(0, (88 - y) / 22), 1.8); if (x >= 128 + (y - 64) * 0.1 && x <= xr) v = 3; }
+    if (y >= 64 && y <= 90) { const xr = 156 + 52 * Math.pow(Math.max(0, (88 - y) / 22), 1.8); const xl = 130 - 30 * Math.pow(Math.max(0, (y - 70) / 18), 2.2) - 14 * Math.pow(Math.max(0, (72 - y) / 8), 2); if (x >= xl && x <= xr) v = 3; }
     // lower hull: a long tapered body, flat back, rounded prow, the underside sweeping up to meet it
     { const top = 87, bot = x < 30 ? 152 : 152 - Math.pow((x - 30) / 120, 1.5) * 30;
       if (y >= top && y <= bot && (x <= 146 || ((x - 146) / 22) ** 2 + ((y - 104) / 19) ** 2 <= 1)) v = 2; }
