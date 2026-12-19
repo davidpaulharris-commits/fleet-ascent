@@ -861,11 +861,14 @@ function arrive() {
   renderObj(); save();
   if (from === 'bridge' && S.area === 'corridor' && !S.flags.deck2) { S.flags.deck2 = 1; toast('Deck 2'); }
 }
+function sitAt(x, y, face, style) {
+  S.stand = { x: S.x, y: S.y }; S.seated = style || true; S.x = x; S.y = y; S.face = face || 'n'; audio('blip');
+}
 function sitChair() {
-  S.seated = true; S.x = BR.seats[0].x; S.y = BR.seats[0].y; S.face = 'n';
+  sitAt(BR.seats[0].x, BR.seats[0].y, 'n', 'chair');
   return S.flags.sat ? null : (S.flags.sat = 1, chat(['okonjo', 'Captain on the bridge.'], ['calder', 'As you were. We\'re not going anywhere today.']));
 }
-function standUp() { S.seated = false; S.x = BR.seats[0].x; S.y = BR.seats[0].y + 14; S.face = 's'; }
+function standUp() { const p = S.stand || { x: S.x, y: S.y + 14 }; S.seated = false; S.x = p.x; S.y = p.y; S.face = 's'; S.stand = null; }
 
 // ---------------------------------------------------------------- saving the walk between visits
 const SAVE = 'fa-crew-1';
@@ -914,7 +917,7 @@ function near() {
   const cand = A.npcs.filter(n => !n.gone);
   if (REY.area === S.area && !REY.gone && !REY.follow) cand.push(Object.assign(REY, { id: 'reyes' }));
   for (const n of cand) { const d = Math.hypot(n.x - S.x, (n.y - S.y) * 1.3); if (d < (n.r || 20) && d < bd) { bd = d; best = { kind: 'npc', n, x: n.x, y: n.y - 18, label: 'TALK' }; } }
-  for (const u of A.uses) { const d = Math.hypot(u.x - S.x, (u.y - S.y) * 1.3); if (d < (u.r || 16) && d < bd) { bd = d; best = { kind: 'use', u, x: u.x, y: u.y - 22, label: u.label }; } }
+  for (const u of A.uses) { if (u.off) continue; const d = Math.hypot(u.x - S.x, (u.y - S.y) * 1.3); if (d < (u.r || 16) && d < bd) { bd = d; best = { kind: 'use', u, x: u.x, y: u.y - 22, label: u.label }; } }
   return best;
 }
 function interact() {
@@ -1034,7 +1037,7 @@ function draw(t) {
   const fadeOf = id => beaming && ['lewin', 'diaz', 'marsh', 'reyes'].includes(id) ? Math.max(0, 1 - Math.max(0, S.beamT - 1.0) / 1.2) : 1;
   for (const n of A.npcs) if (!n.gone) list.push({ y: n.y, f: () => drawChar(n.id, n.x, n.y, n.face, n.path && !n.talking && !n.wait ? ((n.st || 0) * 6 | 0) % 2 : 0, n.seated, fadeOf(n.id)) });
   if (REY.area === S.area && !REY.gone) list.push({ y: REY.y, f: () => drawChar('reyes', REY.x, REY.y, REY.face, REY.walking ? ((REY.st || 0) * 7 | 0) % 2 : 0, REY.seated ? 'chair' : false, fadeOf('reyes')) });
-  if (S.seated) list.push({ y: S.y, f: () => drawChar('calder', S.x, S.y, 'n', 0, 'chair') });
+  if (S.seated) list.push({ y: S.y, f: () => drawChar('calder', S.x, S.y, S.face, 0, S.seated === 'chair' ? 'chair' : true) });
   else list.push({ y: S.y, f: () => drawChar('calder', S.x, S.y, S.face, moving ? ((stepT * 7) | 0) % 2 : 0, false) });
   list.sort((a, b) => a.y - b.y).forEach(e => e.f());
   // the crossing: columns of sparkle over the occupied pads
@@ -2254,6 +2257,23 @@ for (const A of Object.values(AREAS)) if (A.label.startsWith('UESC')) A.ship = t
 // doors you can walk through: anything that opens onto another room, not lifts or locked doors
 for (const A of Object.values(AREAS)) for (const u of A.uses) if (['OPEN', 'ASHORE', 'ABOARD'].includes(u.label) && /travel|backTo/.test(String(u.run))) u.walk = solidAt(A, u.x, u.y - 8) ? 'n' : 's';
 load(); buildKey();
+// ---------------------------------------------------------------- free seats: E to sit, E again to stand
+{
+  const SEATS = {
+    bridge: [[BR.seats[1].x, BR.seats[1].y, 'n', 'chair', () => !(REY.area === 'bridge' && REY.seated)]],
+    corridor: [[346, 62, 'n'], [412, 62, 'n'], [546, 292, 'n']],
+    mess: [[80, MESS.y0 + 54, 'n'], [170, MESS.y0 + 54, 'n'], [200, MESS.y0 + 54, 'n'], [70, MESS.y0 + 78, 'n']],
+    bar: [[72, BAR.y0 + 31, 'n'], [138, BAR.y0 + 31, 'n'], [182, BAR.y0 + 31, 'n']],
+    prom: [[242, PROM.y0 + 92, 's'], [432, PROM.y0 + 92, 's'], [580, PROM.y0 + 92, 's'], [734, PROM.y0 + 92, 's']],
+    half: [[HALF.tables[1][0], HALF.tables[1][1] - 6, 's']],
+    adm: [[113, ADM.y0 + 47, 'n'], [143, ADM.y0 + 47, 'n']],
+  };
+  for (const [k, list] of Object.entries(SEATS)) for (const [x, y, face, style, ok] of list) {
+    const u = { x, y: y + 10, r: 12, label: 'SIT', run: () => sitAt(x, y, face, style) };
+    if (ok) Object.defineProperty(u, 'off', { get: () => !ok() });
+    AREAS[k].uses.push(u);
+  }
+}
 showLoc();
 if (S.done.xo) $('go').textContent = 'Carry on';
 renderObj(); requestAnimationFrame(frame);

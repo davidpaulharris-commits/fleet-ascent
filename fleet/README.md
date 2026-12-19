@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.26.10 beta)
+# Fleet Ascent: The Lumen Wars (v0.26.11 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -135,6 +135,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.26.8: Resolute lift side view: the lower hull is reshaped (long straight back, rounded shoulder, raked prow, swept chin, darker belly band and seam lines) and the neck now lands squarely on the hull.
 - v0.26.9: Resolute lift side view redrawn from Dave's sketch: the lower hull is a long tapered body with a rounded prow and an underside that sweeps up to it, and the neck sweeps back from the hull to the saucer.
 - v0.26.10: the lift view's neck now flares into the saucer at the top and sweeps forward onto the hull at the bottom, as in Dave's sketch.
+- v0.26.11: sit down anywhere there is a free seat (E to sit, E to stand): the captain's chair, the first officer's chair when Reyes is away, the observation benches and lounge, the canteen, the Long Watch stools, the Promenade benches, the Halfway House and the visitors' chairs in the Fleet Admiral's office.
 - v0.26.4: the Resolute lift shows a close-up side view (Dave's reference): the saucer edge, the white hull with rows of windows, a
   nacelle in front with its glowing red cap, deck tags D1 to D5 by the lift shaft, and the chosen deck lit gold.
 - v0.26.3: the Olympus lift shows the station from above, as on the station map; the picture stays put and a gold tag moves to the
