@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet Ascent · Crew Mode</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--peach:#ff9e5e;--tan:#f5c77e;--blue:#9db6ff;--green:#7dff7a;--gold:#ffcc66;--text:#f5e6d0;--dim:#9db6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--text);font:20px/1 'Jersey 10',system-ui,sans-serif;overflow:hidden;user-select:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;aspect-ratio:16/9;width:min(100vw,calc(100vh*16/9));--u:calc(min(100vw,calc(100vh*16/9))/1920)}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;outline:none}
+.hud{position:absolute;pointer-events:none;font-size:calc(var(--u)*30)}
+#loc{left:0;top:0;background:rgba(0,0,0,.78);color:var(--tan);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*30);letter-spacing:.5px}
+#obj{left:calc(var(--u)*15);top:calc(var(--u)*52);width:calc(var(--u)*540);background:rgba(0,0,0,.82);border:calc(var(--u)*5) solid var(--blue);border-left-width:calc(var(--u)*14);border-radius:calc(var(--u)*12) calc(var(--u)*30) calc(var(--u)*30) calc(var(--u)*12);padding:calc(var(--u)*8) calc(var(--u)*14) calc(var(--u)*10);pointer-events:auto;cursor:pointer}
+#obj .h{display:flex;justify-content:space-between;color:var(--blue);font-size:calc(var(--u)*27);margin-bottom:calc(var(--u)*6)}
+#obj .h b{color:var(--gold);font-weight:normal}
+#obj ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:calc(var(--u)*6)}
+#obj li{position:relative;padding-left:calc(var(--u)*28);color:var(--blue);line-height:1.05}
+#obj li::before{content:'';position:absolute;left:0;top:calc(var(--u)*7);width:calc(var(--u)*12);height:calc(var(--u)*12);border:calc(var(--u)*3) solid var(--gold)}
+#obj li.cur{color:#fff}#obj li.cur::before{background:var(--gold)}
+#obj li.opt{color:#7f8fc0}#obj li.opt::before{border-color:#7f8fc0;border-radius:50%}
+#obj li.done{color:var(--green);text-decoration:line-through;text-decoration-thickness:2px}#obj li.done::before{background:var(--green);border-color:var(--green)}
+#obj li .c{color:var(--gold);margin-left:4px}
+#obj li .k{display:inline-block;font-size:calc(var(--u)*21);color:#000;background:var(--gold);border-radius:4px;padding:0 calc(var(--u)*6);margin-right:calc(var(--u)*8);vertical-align:calc(var(--u)*3);line-height:1.25}
+#obj.min ul{display:none}
+#keys{white-space:pre;left:calc(var(--u)*15);bottom:calc(var(--u)*15);background:rgba(0,0,0,.75);border:calc(var(--u)*3) solid var(--gold);border-radius:calc(var(--u)*10);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*25)}
+#tag{right:calc(var(--u)*15);top:calc(var(--u)*12);background:rgba(0,0,0,.78);border:calc(var(--u)*3) solid var(--gold);color:var(--gold);border-radius:calc(var(--u)*10);padding:calc(var(--u)*4) calc(var(--u)*14);font-size:calc(var(--u)*27)}
+#talk{right:calc(var(--u)*15);bottom:calc(var(--u)*15);width:calc(var(--u)*960);min-height:calc(var(--u)*186);display:none;gap:calc(var(--u)*22);align-items:flex-start;background:rgba(0,0,0,.93);border:calc(var(--u)*5) solid var(--blue);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*18) calc(var(--u)*30) calc(var(--u)*14) calc(var(--u)*20);pointer-events:auto;cursor:pointer}
+#talk.show{display:flex}
+#talk.civil{border-color:var(--tan)}#talk.eng{border-color:var(--peach)}
+#port{flex:none;width:calc(var(--u)*144);height:calc(var(--u)*144);border:calc(var(--u)*3) solid var(--blue);border-radius:calc(var(--u)*14);background:#05070c no-repeat 0 0/400% 100%;image-rendering:pixelated;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:calc(var(--u)*23);text-align:center}
+#port.static{background-image:repeating-linear-gradient(0deg,#111 0 4px,#1c1f26 4px 8px)}
+#who{color:var(--gold);font-size:calc(var(--u)*30);letter-spacing:1px;margin-bottom:calc(var(--u)*8)}
+#who span{color:var(--dim);font-size:calc(var(--u)*25);margin-left:calc(var(--u)*14);letter-spacing:0}
+#txt{font-size:calc(var(--u)*36);line-height:1.1;min-height:calc(var(--u)*80)}
+#more{color:var(--dim);font-size:calc(var(--u)*23);text-align:right;margin-top:calc(var(--u)*6)}
+#toast{left:50%;top:calc(var(--u)*80);transform:translateX(-50%);background:#000;border:calc(var(--u)*3) solid var(--gold);border-radius:calc(var(--u)*24);padding:calc(var(--u)*6) calc(var(--u)*22);color:var(--gold);display:none;font-size:calc(var(--u)*30)}
+#toast.show{display:block}
+#start,#end,#pause{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*24);background:rgba(0,0,0,.72);text-align:center;cursor:pointer}
+#pause{background:rgba(0,0,0,.8);cursor:default}
+#pause h1{margin:0;color:var(--gold);font-weight:normal;font-size:calc(var(--u)*84)}
+.row{display:flex;gap:calc(var(--u)*20);justify-content:center}
+button.ghost{background:transparent;color:var(--blue);border:calc(var(--u)*3) solid var(--blue)}
+button:disabled{background:#3a4258;color:#7f8fc0;cursor:default}
+#lift{position:absolute;inset:0;display:none;background:#000}
+#lift.show{display:block}
+#liftcv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}
+#liftk{position:absolute;left:calc(var(--u)*1330);top:calc(var(--u)*50);width:calc(var(--u)*570);background:rgba(0,0,0,.9);border:calc(var(--u)*5) solid var(--gold);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*16) calc(var(--u)*24);display:flex;flex-direction:column;gap:calc(var(--u)*12)}
+#liftk .h{color:var(--gold);font-size:calc(var(--u)*27)}
+#liftd{color:#fff;font-size:calc(var(--u)*36);line-height:1.05}
+#liftr{list-style:none;margin:0;padding:0;color:var(--blue);font-size:calc(var(--u)*29);min-height:calc(var(--u)*290)}
+#liftr li{padding-left:calc(var(--u)*24);position:relative;line-height:1.15}#liftr li::before{content:'';position:absolute;left:0;top:calc(var(--u)*11);width:calc(var(--u)*10);height:calc(var(--u)*10);background:var(--gold)}
+#liftk .row button{flex:1}
+#liftk .f{color:var(--dim);font-size:calc(var(--u)*23)}
+#key{left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--u)*880);background:rgba(0,0,0,.93);border:calc(var(--u)*5) solid var(--gold);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*16) calc(var(--u)*26);display:none;pointer-events:auto}
+#key.show{display:block}
+#key .h{color:var(--gold);font-size:calc(var(--u)*30);display:flex;justify-content:space-between;margin-bottom:calc(var(--u)*10)}#key .h span{color:var(--dim);font-size:calc(var(--u)*24)}
+#keyl{list-style:none;margin:0 0 calc(var(--u)*12);padding:0;display:flex;flex-direction:column;gap:calc(var(--u)*10)}
+#keyl li{display:flex;align-items:center;gap:calc(var(--u)*14)}
+#keyl img{width:calc(var(--u)*48);height:calc(var(--u)*68);image-rendering:pixelated}
+#keyl b{display:block;color:var(--gold);font-weight:normal;font-size:calc(var(--u)*31)}#keyl span{color:var(--blue);font-size:calc(var(--u)*26)}
+#start h1,#end h1{margin:0;color:var(--gold);font-weight:normal;font-size:calc(var(--u)*84);line-height:1.05}
+#start p,#end p{margin:0;color:var(--text);font-size:calc(var(--u)*34);max-width:calc(var(--u)*1100);line-height:1.15}
+#start .s,#end .s{color:var(--dim);font-size:calc(var(--u)*28)}
+button{font:inherit;font-size:calc(var(--u)*32);color:#000;background:var(--gold);border:0;border-radius:calc(var(--u)*12);padding:calc(var(--u)*10) calc(var(--u)*30);cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="view" width="320" height="180" tabindex="0"></canvas>
+  <div class="hud" id="loc">UESC RESOLUTE · BRIDGE · DECK 1</div>
+  <div class="hud" id="tag">CREW MODE · SHORE LEAVE</div>
+  <div class="hud" id="obj"><div class="h"><span>OBJECTIVES</span><b id="objn">0/4</b></div><ul id="objl"></ul></div>
+  <div class="hud" id="keys">WASD  move     E  talk, use     U  who's who     Esc  menu</div>
+  <div class="hud" id="toast"></div>
+  <div class="hud" id="talk"><div id="port"></div><div style="flex:1"><div id="who"></div><div id="txt"></div><div id="more">E or click to continue</div></div></div>
+  <div id="start"><h1>Crew Mode</h1><p>Shore leave. The Resolute is docked at Olympus Station, Berth 1. Walk your ship, go ashore through the Deck 2 airlock, and report to the Fleet Admiral.</p><button id="go">Click to start</button><p class="s">WASD or arrow keys to move, E or Space to talk and use, U for who's who, Esc for the menu</p></div>
+  <div id="end" hidden><h1>Reported in</h1><p id="endp"></p><div class="row"><button id="again">Keep walking</button><button id="menu2">Main menu</button></div><p class="s">Crew Mode, stage 1</p></div>
+  <div id="lift"><canvas id="liftcv" width="320" height="180"></canvas><div id="liftk"><div class="h" id="lifth">UESC RESOLUTE · LIFT</div><div id="liftd"></div><ul id="liftr"></ul><div class="row"><button id="liftup">UP</button><button id="liftdn">DOWN</button></div><button id="liftgo">GO</button><div class="f">W and S, or click the ship, to choose · E to go</div><button id="liftx" class="ghost">Stay here</button></div></div>
+  <div class="hud" id="key"><div class="h">WHO'S WHO<span>U to close</span></div><ul id="keyl"></ul><button id="keyx" class="ghost">Close</button></div>
+  <div id="pause" hidden><h1>Paused</h1><div class="row"><button id="resume">Resume</button><button id="quit">Main menu</button></div><p class="s">Your walk is saved as you go.</p></div>
+</div></div>
+<script>
+{
+// ---------------------------------------------------------------- basics
+const VW = 320, VH = 180;
+const PORTS = __PORTS__;
+const cv = document.getElementById('view'), g = cv.getContext('2d');
+g.imageSmoothingEnabled = false;
+const $ = id => document.getElementById(id);
+const hex = h => { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+const pack = h => { const [r, gg, b] = hex(h); return (255 << 24 | b << 16 | gg << 8 | r) >>> 0; };
+const OUT = '#08080e';
+const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+// 5x7 pixel font (the game's sign font)
+const GL = {A:'01110100011000111111100011000110001',B:'11110100011000111110100011000111110',C:'01110100011000010000100001000101110',D:'11110100011000110001100011000111110',E:'11111100001000011110100001000011111',F:'11111100001000011110100001000010000',G:'01110100011000010111100011000101111',H:'10001100011000111111100011000110001',I:'01110001000010000100001000010001110',J:'00111000100001000010000101001001100',K:'10001100101010011000101001001010001',L:'10000100001000010000100001000011111',M:'10001110111010110101100011000110001',N:'10001110011010110011100011000110001',O:'01110100011000110001100011000101110',P:'11110100011000111110100001000010000',Q:'01110100011000110001101011001001101',R:'11110100011000111110101001001010001',S:'01111100001000001110000010000111110',T:'11111001000010000100001000010000100',U:'10001100011000110001100011000101110',V:'10001100011000110001100010101000100',W:'10001100011000110101101011010101010',X:'10001100010101000100010101000110001',Y:'10001100010101000100001000010000100',Z:'11111000010001000100010001000011111','0':'01110100011001110101110011000101110','1':'00100011000010000100001000010001110','2':'01110100010000100010001000100011111','3':'11111000100010000010000011000101110','4':'00010001100101010010111110001000010','5':'11111100001111000001000011000101110','6':'00110010001000011110100011000101110','7':'11111000010001000100010000100001000','8':'01110100011000101110100011000101110','9':'01110100011000101111000010001001100',' ':'00000000000000000000000000000000000','.':'00000000000000000000000000110001100','-':'00000000000000011111000000000000000','·':'00000000000000000100000000000000000','!':'00100001000010000100001000000000100','?':'01110100010000100010001000000000100'};
+const textW = s => s.length * 6 - 1;
+
+// ---------------------------------------------------------------- pixel buffer for building rooms
+class PB {
+  constructor(w, h) { this.w = w; this.h = h; this.d = new Uint32Array(w * h).fill(pack('#02030a')); this.L = new Uint8Array(w * h); this.solid = new Uint8Array(w * h).fill(1); }
+  px(x, y, c, L = 0) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = y * this.w + x; this.d[i] = typeof c === 'string' ? pack(c) : c; this.L[i] = L; }
+  rect(x0, y0, x1, y1, c, L = 0) { const p = pack(c); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.px(x, y, p, L); }
+  box(x0, y0, x1, y1, fill, L = 0, edge = OUT) { this.rect(x0, y0, x1, y1, edge, L); this.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill, L); }
+  dith(x0, y0, x1, y1, c, L = 0, ph = 0) { const p = pack(c); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if ((x + y + ph) % 2 === 0) this.px(x, y, p, L); }
+  walk(x0, y0, x1, y1, v = 0) { for (let y = Math.max(0, y0); y <= Math.min(this.h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(this.w - 1, x1); x++) this.solid[y * this.w + x] = v; }
+  text(s, x, y, c, L = 0, sh) {
+    const draw = (ox, oy, col) => { let cx = ox; for (const ch of s.toUpperCase()) { const gl = GL[ch] || GL['?']; for (let i = 0; i < 35; i++) if (gl[i] === '1') this.px(cx + i % 5, oy + (i / 5 | 0), col, L); cx += 6; } };
+    if (sh) draw(x + 1, y + 1, sh); draw(x, y, c);
+  }
+  canvas(filter) {
+    const c = document.createElement('canvas'); c.width = this.w; c.height = this.h;
+    const id = new ImageData(this.w, this.h); const u = new Uint32Array(id.data.buffer);
+    for (let i = 0; i < u.length; i++) if (!filter || filter(i)) u[i] = this.d[i];
+    c.getContext('2d').putImageData(id, 0, 0); return c;
+  }
+  // pixels drawn on a layer > 0 also become an overlay, drawn in depth order with the characters
+  overlays(sortY) {
+    const out = [];
+    const ids = new Set(this.L); ids.delete(0);
+    for (const L of ids) {
+      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for (let i = 0; i < this.L.length; i++) if (this.L[i] === L) { const x = i % this.w, y = i / this.w | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
+      const id = new ImageData(c.width, c.height); const u = new Uint32Array(id.data.buffer);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * this.w + x; if (this.L[i] === L) u[(y - y0) * c.width + (x - x0)] = this.d[i]; }
+      c.getContext('2d').putImageData(id, 0, 0);
+      out.push({ img: c, x: x0, y: y0, sy: (sortY && sortY[L]) ?? y1 });
+    }
+    return out;
+  }
+}
+
+// ---------------------------------------------------------------- characters (12x17, black-outlined like the ship sprites)
+const T = {
+ s: ['....oooo....','...ohhhho...','..ohhHhhHo..','..oHSSSSHo..','..oSeSSeSo..','..osSSSSso..','...osssso...','..ooUAAUoo..','.oLLUAAUUuo.','.oLUUUUUUuo.','.oSLUUUUuso.','.oSoUUUUoso.','..ooPPPPoo..','...oPppPo...','...oPoopPo..','...oBo.oBo..','...ooo.ooo..'],
+ n: ['....oooo....','...ohhhho...','..ohhhhhho..','..ohHhhHho..','..ohhhhhho..','..oHhhhhHo..','...osssso...','..ooUUUUoo..','.oLLUUUUUuo.','.oLUUAAUUuo.','.oSLUUUUuso.','.oSoUUUUoso.','..ooPPPPoo..','...oPppPo...','...oPoopPo..','...oBo.oBo..','...ooo.ooo..'],
+ e: ['....oooo....','...ohhhho...','..ohhhhhho..','..ohhSSSSo..','..ohSSSeSo..','..ohsSSSSo..','...osssso...','...oUUAUo...','..oLUUUUuo..','..oLUUUUuo..','..oLSSUUuo..','...oUUUUo...','...oPPPPo...','..oPPopPPo..','.oPPo..oPPo.','.oBBo..oBBo.','.oooo..oooo.'],
+};
+T.w = T.e.map(r => [...r].reverse().join(''));
+// second walk frame: legs together
+const LEGS2 = { s: ['...oPPPPo...','...oPppPo...','....oPPo....','....oBBo....','....oooo....'], e: ['...oPPPPo...','...oPppPo...','...oPPPo....','...oBBBo....','...ooooo....'] };
+LEGS2.n = LEGS2.s; LEGS2.w = LEGS2.e.map(r => [...r].reverse().join(''));
+const look = (hair, hair2, skin, skin2, uni, uni2, uni3, acc, trou = '#18244e', trou2 = '#0c1430', boot = '#04060e') => ({ H: hair, h: hair2, S: skin, s: skin2, e: OUT, U: uni, u: uni2, L: uni3, A: acc, P: trou, p: trou2, B: boot });
+const COMMAND = ['#263a72', '#18244e', '#3a5498', '#e0b048'];
+const OPS = ['#3a5498', '#263a72', '#5674b8', '#b0b0ba'];
+const ENG = ['#a06a20', '#6a4a14', '#e0b048', '#ff9e5e', '#3a2a14', '#241a0c'];
+const MED = ['#dcdce4', '#b0b0ba', '#f4f4f8', '#7dff7a'];
+const LOOKS = {
+  calder: look('#2c1a10', '#4a2e1a', '#d9a07f', '#b8775c', ...COMMAND),
+  reyes: look('#14100c', '#2c2018', '#93593f', '#6e4130', ...COMMAND),
+  okonjo: look('#14100c', '#241a12', '#6e4130', '#4a2a1e', ...OPS),
+  hallam: look('#6e4628', '#8a5a34', '#f0c4a2', '#d9a07f', ...OPS),
+  sen: look('#14100c', '#2c2018', '#b47857', '#93593f', ...OPS),
+  lund: look('#e0c070', '#f4e0a0', '#f0c4a2', '#d9a07f', ...OPS),
+  kim: look('#14100c', '#241a12', '#e0b090', '#c08a6a', '#7a1a14', '#5a1010', '#a02424', '#e0b048'),
+  rook: look('#4a2e1a', '#6e4628', '#d9a07f', '#b8775c', ...ENG),
+  chief: look('#b0b0ba', '#dcdce4', '#4a2a1e', '#2a1712', ...ENG),
+  tech: look('#6e4628', '#8a5a34', '#b47857', '#93593f', ...ENG),
+  moreau: look('#4a4a52', '#7c7c86', '#f0c4a2', '#d9a07f', ...MED, '#4a4a52', '#2a2a32'),
+  ellis: look('#2c1a10', '#4a2e1a', '#f0c4a2', '#d9a07f', ...OPS),
+  vance: look('#6e4628', '#8a5a34', '#b47857', '#93593f', ...OPS),
+  nair: look('#14100c', '#2c2018', '#93593f', '#6e4130', ...ENG),
+  quill: look('#e0c070', '#f4e0a0', '#f0c4a2', '#d9a07f', ...OPS),
+};
+const sprCache = new Map();
+function sprite(lk, face, frame, seated) {
+  const key = lk + face + frame + (seated ? 1 : 0);
+  if (sprCache.has(key)) return sprCache.get(key);
+  const L = LOOKS[lk]; let rows = T[face].slice();
+  if (frame === 1) rows = rows.slice(0, 12).concat(LEGS2[face]);
+  if (seated) rows = rows.slice(0, 13);
+  const c = document.createElement('canvas'); c.width = 12; c.height = rows.length;
+  const x = c.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; x.fillStyle = ch === 'o' ? OUT : L[ch]; x.fillRect(i, j, 1, 1); }));
+  sprCache.set(key, c); return c;
+}
+const shadow = (() => { const c = document.createElement('canvas'); c.width = 12; c.height = 3; const x = c.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.45)'; for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0 && Math.abs(i - 5.5) < 5.5 - (j === 1 ? 0 : 2)) x.fillRect(i, j, 1, 1); return c; })();
+
+// ---------------------------------------------------------------- the bridge: a compact round command deck
+const BR = (() => {   // the bridge: a horseshoe of stations round a raised chair, open towards a curved screen
+  const W = 340, H = 186, CX = 170, CY = 94, HC = 70, FACE = 32;
+  const b = new PB(W, H);
+  const r = rnd(7);
+  const screen = new Uint8Array(W * H);
+  const fx0 = 24, fx1 = 315, fy1 = 176;
+  const top = x => Math.round(58 - 18 * Math.max(0, 1 - ((x - CX) / 150) ** 2));   // the front wall bows forward: a curved screen
+  const isFloor = (x, y) => x >= fx0 && x <= fx1 && y >= top(x) && y <= fy1 && !(y > fy1 - 18 && (x < fx0 + 18 - (fy1 - y) || x > fx1 - 18 + (fy1 - y)));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (isFloor(x, y)) {
+      let c = (x + y) % 2 ? '#0c1428' : '#0e1830';
+      if ((x - fx0) % 16 === 0 || (y - 8) % 16 === 0) c = '#142040';
+      if ((((x - fx0) >> 4) + ((y - 8) >> 4)) % 2 && (x + y) % 2) c = '#0a1022';
+      b.px(x, y, c); b.solid[i] = 0;
+    } else if (x >= fx0 && x <= fx1 && y < top(x) && y >= top(x) - FACE) {   // the curved front wall
+      const k = top(x) - y;
+      b.px(x, y, '#142040');
+      if ((x - CX + 400) % 24 < 2) b.px(x, y, '#1c2a50');
+      if (k === FACE) b.px(x, y, '#263a72');
+      if (k === 1) b.px(x, y, OUT);
+      if (Math.abs(x - CX) < 112 && k > 4 && k < FACE - 3) screen[i] = 1;
+    } else {
+      b.px(x, y, '#0a1022');
+      const nb = isFloor(x + 1, y) || isFloor(x - 1, y) || isFloor(x, y - 1) || isFloor(x, y + 1);
+      if (nb) b.px(x, y, '#263a72');
+    }
+  }
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {   // gold frame round the screen
+    const i = y * W + x; if (screen[i]) continue;
+    if (screen[i - 1] || screen[i + 1] || screen[i - W] || screen[i + W]) b.px(x, y, '#e0b048');
+  }
+  // light bars on the wall either side of the screen
+  for (const x of [36, 44, 296, 304]) for (let k = 0; k < 8; k++) { const y = top(x) - 30 + k * 3; b.rect(x, y, x + 1, y + 1, k % 3 === 1 ? '#ffc85a' : '#5aaaff'); }
+  // the horseshoe desk, in segments so people sort in front of and behind it properly
+  const stations = [];
+  const segL = a => 100 + Math.floor(a / 10);
+  const sortY = {};
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = Math.hypot((x - CX) / 1.25, y - HC), a = Math.atan2(y - HC, x - CX) * 180 / Math.PI;
+    if (d > 78 && d < 92 && a > 8 && a < 172 && !(a > 82 && a < 98)) {
+      let c = '#263a72';
+      if (d < 79.5 || d > 90.5) c = OUT;
+      else if (d < 84) c = (Math.round(a) % 12) ? '#10285a' : '#040810';
+      else if (d > 88) c = '#18244e';
+      const L = segL(a); b.px(x, y, c, L); b.solid[y * W + x] = 1;
+      sortY[L] = Math.max(sortY[L] || 0, y);
+    }
+  }
+  const pt = (a, rr) => [CX + Math.cos(a * Math.PI / 180) * rr * 1.25, HC + Math.sin(a * Math.PI / 180) * rr];
+  function station(a, label, crew) {
+    const band = { ENGINEERING: '#ff9e5e', 'LIFE SUPPORT': '#ff9e5e', WEAPONS: '#ff5a50', SURVEY: '#5ac8ff' }[label] || '#5ac8ff';
+    for (let k = -6; k <= 6; k++) {
+      const [x, y] = pt(a + k * 0.9, 83), L = segL(a + k * 0.9);
+      if (k % 3) b.px(x, y - 1, r() < .4 ? '#d8f0ff' : '#5ac8ff', L);
+      const [x2, y2] = pt(a + k * 0.9, 90.8); b.px(x2, y2, band, L);
+    }
+    const [sx, sy] = pt(a, 70);
+    const face = a > 35 && a < 145 ? 's' : (a < 90 ? 'e' : 'w');
+    const [lx, ly] = pt(a, 86);
+    stations.push({ label, a, x: Math.round(sx), y: Math.round(sy) + 5, face, crew, lights: [Math.round(lx) - 3, Math.round(ly) + 2, 7] });
+  }
+  station(22, 'ENGINEERING', 'rook'); station(46, 'SENSORS', 'sen'); station(68, 'SURVEY', null);
+  station(112, 'LIFE SUPPORT', null); station(134, 'COMMS', 'lund'); station(158, 'WEAPONS', 'kim');
+  // master systems: a long display on the back wall, left of the entry
+  b.box(60, fy1 - 10, 104, fy1 - 2, '#263a72', 12); b.rect(62, fy1 - 8, 102, fy1 - 4, '#10285a', 12); b.rect(63, fy1 - 7, 90, fy1 - 7, '#5ac8ff', 12); b.rect(63, fy1 - 5, 80, fy1 - 5, '#ffcc66', 12);
+  b.walk(59, fy1 - 11, 105, fy1, 1);
+  stations.push({ label: 'MASTER SYSTEMS', a: 999, x: 82, y: fy1 - 12, face: 's', crew: null, lights: [62, fy1 - 3, 40] });
+  // helm and navigation pods, facing the screen
+  const helm = [], P = top(CX) + 8;
+  for (const x of [CX - 44, CX + 44]) {
+    b.box(x - 15, P, x + 14, P + 11, '#263a72'); b.rect(x - 13, P + 2, x + 12, P + 6, '#040810'); b.rect(x - 12, P + 3, x + 11, P + 5, '#10285a');
+    b.rect(x - 11, P + 4, x - 11 + 10 + (x > CX ? 6 : 0), P + 4, '#5ac8ff'); b.rect(x - 14, P + 1, x + 13, P + 1, '#5ac8ff'); b.rect(x - 14, P + 8, x + 13, P + 10, '#18244e');
+    b.walk(x - 16, P - 1, x + 15, P + 12, 1); helm.push([x, P + 25]);
+  }
+  // the raised command platform, gold-edged
+  for (let y = CY - 14; y < CY + 30; y++) for (let x = CX - 34; x < CX + 34; x++) { const d = Math.hypot((x - CX) / 34, (y - CY - 8) / 21); if (d < 1) b.px(x, y, d > .93 ? '#e0b048' : ((x + y) % 2 ? '#18244e' : '#142040')); }
+  // two chairs side by side, captain and first officer, each turned slightly in towards the screen.
+  // Seen from behind: the seat on the deck, and the tall back rising over whoever sits in it.
+  const seats = [];
+  for (const [ox, deg, L] of [[-12, 14, 20], [12, -14, 21]]) {
+    const sx = CX + ox, sy = CY + 2, th = deg * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+    const P2 = (u, v) => [sx + u * cs + v * sn, sy + u * sn - v * cs];   // u across, v towards the screen
+    const fill = (pred, col, Lr) => { for (let y = sy - 12; y <= sy + 12; y++) for (let x = sx - 12; x <= sx + 12; x++) { const dx = x - sx, dy = y - sy, u = dx * cs + dy * sn, v = dx * sn - dy * cs; const c = pred(u, v, x, y); if (c) b.px(x, y, c === true ? col : c, Lr); } };
+    // the pedestal and the seat
+    fill((u, v) => Math.abs(u) <= 7 && v >= -5 && v <= 5 && (Math.abs(u) > 6 || v < -4 || v > 4) ? OUT : false, OUT, 0);
+    fill((u, v, x, y) => Math.abs(u) <= 6 && v >= -4 && v <= 4 ? ((x + y) % 2 ? '#263a72' : '#2c3e70') : false, '', 0);
+    // armrests, raised a little
+    for (const su of [-1, 1]) for (let v = -4; v <= 3; v++) { const [x, y] = P2(su * 7, v); b.rect(Math.round(x) - 1, Math.round(y) - 3, Math.round(x), Math.round(y), '#3a5498', L); b.px(Math.round(x) - 1, Math.round(y) - 4, OUT, L); b.px(Math.round(x), Math.round(y) - 4, OUT, L); }
+    { const [x, y] = P2(7, 2); b.px(Math.round(x), Math.round(y) - 3, '#7dff7a', L); }
+    // the back: a slab standing on the rear edge of the seat
+    let maxY = 0;
+    for (let k = -14; k <= 14; k++) {
+      const u = k / 2, [bx, by] = P2(u, -5), x = Math.round(bx), y0 = Math.round(by);
+      const edge = Math.abs(k) >= 13;
+      for (let h = 0; h <= 11; h++) {
+        let c = h >= 10 ? '#5674b8' : '#3a5498';
+        if (h === 6 && !edge) c = '#e0b048';
+        if (h === 11 || edge || h === 0) c = OUT;
+        b.px(x, y0 - h, c, L);
+      }
+      maxY = Math.max(maxY, y0);
+    }
+    b.walk(sx - 7, sy - 4, sx + 7, sy + 6, 1);
+    seats.push({ x: sx, y: sy + 3, L, sort: maxY });
+  }
+  // lifts in the side walls
+  const lifts = [];
+  for (const [x0, side] of [[6, 'left'], [316, 'right']]) {
+    const y = CY + 30;
+    b.box(x0, y - 12, x0 + 17, y + 12, '#18244e'); b.rect(x0 + 2, y - 10, x0 + 15, y + 10, '#0c1430');
+    const lx = side === 'left' ? x0 + 15 : x0 + 2; b.rect(lx, y - 10, lx, y + 10, '#7dff7a');
+    b.walk(x0 + 2, y - 8, x0 + 17, y + 8, 0);
+    lifts.push({ id: side, x: side === 'left' ? 30 : 309, y: y + 4, arrive: { x: side === 'left' ? 36 : 303, y: y + 6, face: side === 'left' ? 'e' : 'w' } });
+  }
+  b.text('DECK 1', CX - textW('DECK 1') / 2, fy1 - 10, '#18244e');
+  const bg = b.canvas();
+  const over = b.overlays(Object.assign({ 20: seats[0].sort, 21: seats[1].sort, 12: 999 }, sortY));
+  const sm = document.createElement('canvas'); sm.width = W; sm.height = H;
+  { const id = new ImageData(W, H); const u = new Uint32Array(id.data.buffer); for (let i = 0; i < u.length; i++) if (screen[i]) u[i] = 0xffffffff; sm.getContext('2d').putImageData(id, 0, 0); }
+  let sx0 = W, sy0 = H, sx1 = 0, sy1 = 0;
+  for (let i = 0; i < screen.length; i++) if (screen[i]) { const x = i % W, y = i / W | 0; sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy0 = Math.min(sy0, y); sy1 = Math.max(sy1, y); }
+  return { W, H, CX, CY, b, bg, over, stations, lifts, helm, seats, helmY: P + 4, sm, sbox: [sx0, sy0, sx1, sy1] };
+})();
+
+// starfield for the viewscreen (stars drift: the ship is under way)
+const STARS = (() => { const r = rnd(99), a = []; for (let i = 0; i < 70; i++) a.push({ x: r() * 120, y: r() * 30, z: 0.3 + r() * 1.4 }); return a; })();
+const scr = document.createElement('canvas'); scr.width = BR.W; scr.height = BR.H; const sg = scr.getContext('2d');
+function drawScreen(t) {   // docked: Earth below, the station's docking ring overhead
+  const [x0, y0, x1, y1] = BR.sbox;
+  sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, BR.W, BR.H);
+  sg.fillStyle = '#02030a'; sg.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+  for (const s of STARS) { const x = x0 + ((s.x + t * 0.15 * s.z) % (x1 - x0)); sg.fillStyle = s.z > 1.2 ? '#e1e8f5' : s.z > .7 ? '#96d2ff' : '#585a60'; sg.fillRect(x | 0, (y0 + s.y * (y1 - y0) / 30) | 0, s.z > 1.4 ? 2 : 1, 1); }
+  const cx = (x0 + x1) / 2 + Math.sin(t * 0.05) * 6, cy = y1 + 150, R = 162;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const d = Math.hypot(x - cx, y - cy); if (d > R + 2) continue;
+    const k = R - d, n = Math.sin(y * 0.6 + Math.sin(x * 0.06 + t * 0.02) * 3) + 0.7 * Math.sin(x * 0.1 + y * 0.05 + t * 0.03);
+    sg.fillStyle = d > R ? ((x + y) % 2 ? '#2a4a7a' : '#02030a') : k < 2 ? '#7ab4e8' : (k > 3 && n > 1.1) ? (n > 1.4 ? '#dcdce4' : '#9ab0c8') : (x + y) % 2 ? '#1a4a8a' : '#164080';
+    sg.fillRect(x, y, 1, 1);
+  }
+  sg.fillStyle = '#4a5068'; sg.fillRect(x0, y0 + 2, x1 - x0, 2); sg.fillStyle = '#6a7090'; sg.fillRect(x0, y0 + 2, x1 - x0, 1);
+  for (let x = x0 + 10; x < x1; x += 34) { sg.fillStyle = '#33384c'; sg.fillRect(x, y0 + 4, 2, 4); sg.fillStyle = '#ffcc66'; if (((t * 2 + x) | 0) % 5 === 0) sg.fillRect(x, y0 + 4, 1, 1); }
+  sg.globalCompositeOperation = 'destination-in'; sg.drawImage(BR.sm, 0, 0);
+}
+
+// ---------------------------------------------------------------- Resolute design language: one kit for every room
+// navy hull, steel-blue panels, structural ribs every 32 px, gold for command only, a lit strip down each corridor,
+// chamfered corners at junctions, and a coloured band over each door for the department behind it
+const DEPT = { command: '#e0b048', ops: '#5ac8ff', eng: '#ff9e5e', med: '#7dff7a', sec: '#ff5a50', crew: '#9db6ff', lift: '#7dff7a' };
+function room(W, H, o) {
+  const b = new PB(W, H);
+  const { x0, y0, x1, y1, face = 18, floor, wall, cap = '#0a1022', trim = '#263a72', ribs = true } = o;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    let c = floor[0];
+    if ((x - x0) % 16 === 15 || (y - y0) % 16 === 15) c = floor[1];
+    else if ((x - x0) % 16 === 0 || (y - y0) % 16 === 0) c = floor[2];
+    else if (floor[3] && (((x - x0) >> 4) + ((y - y0) >> 4)) % 2 && (x + y) % 2) c = floor[3];
+    b.px(x, y, c);
+  }
+  b.walk(x0, y0, x1, y1, 0);
+  b.rect(x0 - 8, y0 - face - 6, x1 + 8, y0 - face - 1, cap); b.rect(x0 - 8, y0 - face - 1, x1 + 8, y0 - face - 1, OUT);
+  b.rect(x0, y0 - face, x1, y0 - 1, wall[0]);
+  for (let x = x0; x <= x1; x += 16) b.rect(x, y0 - face + 3, x, y0 - 3, wall[1]);
+  if (ribs) for (let x = x0 + 8; x <= x1; x += 32) { b.rect(x, y0 - face, x + 2, y0 - 1, wall[2] || wall[1]); b.px(x + 1, y0 - face + 2, '#5674b8'); }
+  b.rect(x0, y0 - face, x1, y0 - face, trim); b.rect(x0, y0 - 2, x1, y0 - 2, wall[1]); b.rect(x0, y0 - 1, x1, y0 - 1, OUT);
+  b.rect(x0 - 8, y0 - face - 6, x0 - 1, y1 + 8, cap); b.rect(x0 - 1, y0 - face, x0 - 1, y1, trim);
+  b.rect(x1 + 1, y0 - face - 6, x1 + 8, y1 + 8, cap); b.rect(x1 + 1, y0 - face, x1 + 1, y1, trim);
+  b.rect(x0 - 8, y1 + 1, x1 + 8, y1 + 8, cap); b.rect(x0, y1 + 1, x1, y1 + 1, trim);
+  // chamfered corners: the hull's 45-degree cut, carried indoors
+  for (let k = 0; k < 5; k++) { b.rect(x0, y1 - 4 + k, x0 + k, y1 - 4 + k, cap); b.rect(x1 - k, y1 - 4 + k, x1, y1 - 4 + k, cap); b.walk(x0, y1 - 4 + k, x0 + k, y1 - 4 + k, 1); b.walk(x1 - k, y1 - 4 + k, x1, y1 - 4 + k, 1); }
+  return b;
+}
+// a sliding door in a north wall face, with its department band and its sign on the cap above
+function door(b, x, y0, face, label, dept, locked) {
+  const band = DEPT[dept] || DEPT.crew;
+  b.box(x - 10, y0 - face + 1, x + 9, y0 - 1, '#18244e');
+  b.rect(x - 9, y0 - face + 2, x - 8, y0 - 2, '#263a72'); b.rect(x + 7, y0 - face + 2, x + 8, y0 - 2, '#263a72');
+  b.px(x - 9, y0 - face + 1, OUT); b.px(x + 8, y0 - face + 1, OUT);   // chamfered top corners
+  b.rect(x - 7, y0 - face + 4, x + 6, y0 - 1, '#04060e');
+  b.rect(x - 7, y0 - face + 2, x + 6, y0 - face + 3, band);
+  b.px(x + 8, y0 - 8, locked ? '#ff5a50' : '#7dff7a');
+  if (label) b.text(label, x - textW(label) / 2, y0 - face - 8 + 1, band);
+  return { x, y: y0, top: y0 - face + 4, locked };
+}
+// a door in a south cap (going back out)
+function sdoor(b, x, y1, col = '#7dff7a') { b.rect(x - 8, y1 + 1, x + 7, y1 + 8, '#18244e'); b.rect(x - 7, y1 + 1, x + 6, y1 + 1, col); b.walk(x - 6, y1, x + 5, y1 + 6, 0); return { x, y: y1 }; }
+const STRIP = (b, x0, x1, y) => { for (let x = x0; x <= x1; x++) if (x % 8 < 5) b.px(x, y, '#263a72'); };
+
+const CO = (() => {   // Deck 2: heavy hull frames, windows here and there, two passages down to a lower corridor
+  const W = 640, H = 430, FACE = 26;
+  const F = ['#121624', '#080a12', '#1a2032'];
+  const RECTS = [
+    [16, 70, 620, 110],    // A: the main corridor
+    [16, 70, 90, 126],     // the lift lobby
+    [330, 46, 430, 69],    // the observation alcove
+    [140, 111, 176, 400],  // port passage, down to the shuttle bay
+    [140, 300, 600, 340],  // B: the lower corridor
+    [484, 111, 520, 299],  // starboard passage
+    [521, 262, 600, 299],  // the crew lounge
+  ];
+  const inR = (x, y) => RECTS.some(([a, b2, c, d]) => x >= a && x <= c && y >= b2 && y <= d);
+  // 45-degree chamfers where the passages meet the corridors
+  const cham = (x, y) =>
+    (y > 110 && y <= 116 && ((x >= 140 - (116 - y) && x < 140) || (x > 176 && x <= 176 + (116 - y)) || (x >= 484 - (116 - y) && x < 484) || (x > 520 && x <= 520 + (116 - y)))) ||
+    (y >= 294 && y < 300 && ((x > 176 && x <= 176 + (y - 293)) || (x >= 484 - (y - 293) && x < 484)));
+  const FM = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) FM[y * W + x] = inR(x, y) || cham(x, y) ? 1 : 0;
+  const isF = (x, y) => x >= 0 && y >= 0 && x < W && y < H && FM[y * W + x] === 1;
+  const b = new PB(W, H);
+  const r = rnd(23);
+  const vert = (x, y) => (x >= 140 && x <= 176 && y > 116 && y < 294) || (x >= 484 && x <= 520 && y > 116 && y < 262);
+  const frameX = x => (x - 16) % 48;          // hull frames across the corridors, every 48 px
+  const frameY = y => (y - 118) % 48;         // and across the passages
+  const FK = new Uint8Array(W * H); for (let x = 0; x < W; x++) { let d = 0; for (let y = H - 1; y >= 0; y--) { if (FM[y * W + x]) d = 0; else if (d || isF(x, y + 1)) { d = d + 1; } FK[y * W + x] = d && d <= FACE ? d : 0; } }
+  const faceK = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) ? FK[y * W + x] : 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (isF(x, y)) {
+      b.solid[i] = 0;
+      let c = (x + y) % 2 ? F[0] : '#10141f';
+      if ((x - 16) % 16 === 15 || (y - 70) % 16 === 15) c = F[1]; else if ((x - 16) % 16 === 0 || (y - 70) % 16 === 0) c = F[2];
+      if (vert(x, y)) { const f = frameY(y); if (f < 4) c = f === 0 || f === 3 ? '#1a2238' : '#1e2640'; else if (Math.hypot((x - (x < 300 ? 158 : 502)) / 14, (f - 26) / 16) < 1 && (x + y) % 2) c = '#161e34'; }
+      else { const f = frameX(x); if (f < 6) c = f === 0 || f === 5 ? '#1a2238' : '#1e2640'; }
+      // amber guide lights along the edges
+      const edge = (!isF(x, y - 3) && isF(x, y - 2)) || (!isF(x, y + 3) && isF(x, y + 2)), sedge = (!isF(x - 3, y) && isF(x - 2, y)) || (!isF(x + 3, y) && isF(x + 2, y));
+      if ((edge && x % 6 === 0) || (sedge && y % 6 === 0)) c = '#c89640';
+      b.px(x, y, c);
+      continue;
+    }
+    const k = faceK(x, y);
+    if (k) {   // a wall face above floor
+      let c = '#1c2a50';
+      if ((x - 16) % 16 === 0) c = '#16224a';
+      const f = frameX(x);
+      if (f < 6) c = f === 0 ? '#18244e' : f === 5 ? '#18244e' : f === 1 ? '#3a5498' : '#2c3e70';
+      if (f === 2 && k === 13) c = '#ffcc66';
+      if (k === FACE) c = '#263a72'; if (k === 2) c = '#0c1428'; if (k === 1) c = OUT;
+      b.px(x, y, c);
+      continue;
+    }
+    // hull: caps round everything, a darker void further out
+    let near = false;
+    for (let d = 1; d <= 8 && !near; d++) if (isF(x - d, y) || isF(x + d, y) || isF(x, y + d) || isF(x, y - d) || faceK(x, y - d)) near = true;
+    b.px(x, y, near ? '#0a1022' : '#05080f');
+    if (near && (isF(x - 1, y) || isF(x + 1, y) || isF(x, y - 1))) b.px(x, y, '#263a72');
+  }
+  // frame stubs on the passage walls
+  for (const [xa, xb] of [[132, 139], [177, 184], [476, 483], [521, 528]]) for (let y = 118; y < 290; y += 48) {
+    if (xa === 521 && y > 230) continue;
+    b.rect(xa, y, xb, y + 3, '#2c3e70'); b.rect(xa, y, xb, y, '#3a5498');
+  }
+  // windows: the gold-framed ports from the officers' concourse, set in here and there
+  function stars(x0, y0, x1, y1, seed) {
+    const rr = rnd(seed);
+    b.rect(x0, y0, x1, y1, '#02030a');
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if ((x + y) % 2 === 0 && Math.sin(x * 0.07 + seed) + Math.cos(y * 0.2) > 1.3) b.px(x, y, '#1c1440');
+    for (let n = 0; n < (x1 - x0) * (y1 - y0) / 40; n++) { const v = rr(); b.px(x0 + (rr() * (x1 - x0 + 1) | 0), y0 + (rr() * (y1 - y0 + 1) | 0), v > .85 ? '#e1e8f5' : v > .5 ? '#96d2ff' : '#585a60'); }
+  }
+  function win(x0, x1, y0, seed, mull = 40) {   // y0 = the floor line under this face
+    const t = y0 - FACE + 4, bt = y0 - 5;
+    b.rect(x0, t, x1, bt, '#b07e26'); b.rect(x0 + 1, t + 1, x1 - 1, bt - 1, '#e0b048');
+    stars(x0 + 2, t + 2, x1 - 2, bt - 2, seed);
+    for (let x = x0 + mull; x < x1 - 8; x += mull) b.rect(x, t + 1, x + 1, bt - 1, '#b07e26');
+    b.rect(x0, bt + 1, x1, bt + 1, '#18244e');
+  }
+  win(186, 234, 70, 3); win(452, 512, 70, 5); win(334, 426, 46, 7, 31);
+  win(186, 230, 300, 9); win(298, 346, 300, 11); win(525, 580, 262, 13, 28);
+  // slit ports in the passage walls
+  for (const [x, y] of [[133, 170], [133, 254], [522, 150], [522, 214], [477, 170]]) { b.rect(x, y, x + 5, y + 18, '#b07e26'); stars(x + 1, y + 1, x + 4, y + 17, x + y); }
+  b.rect(16, 116, 22, 117, '#0a1022');
+  // bulkheads across the passages, hazard-striped
+  function bulkhead(x0, x1, y) {
+    for (let x = x0 - 8; x <= x1 + 8; x++) for (let k = 0; k < 5; k++) { const side = x < x0 || x > x1; if (side) b.px(x, y + k, ((x + k) >> 1) % 2 ? '#e0b048' : '#14100c'); }
+    for (let x = x0; x <= x1; x++) { b.px(x, y + 1, ((x >> 1) % 2) ? '#a07a30' : '#14100c'); b.px(x, y + 3, ((x >> 1) % 2) ? '#14100c' : '#a07a30'); b.px(x, y + 2, '#0a0e18'); }
+    b.rect(x0 - 8, y - 1, x0 - 1, y - 1, OUT); b.rect(x1 + 1, y - 1, x1 + 8, y - 1, OUT);
+    b.text('2-' + (x0 < 300 ? 'C' : 'F'), x1 + 10, y, '#3a2a14');
+  }
+  bulkhead(140, 176, 220); bulkhead(484, 520, 196);
+  // a crawlway hatch in the starboard passage
+  const hatch = { x: 502, y: 150 };
+  b.box(hatch.x - 8, hatch.y - 6, hatch.x + 7, hatch.y + 5, '#2c3e70'); b.rect(hatch.x - 7, hatch.y - 5, hatch.x + 6, hatch.y + 4, '#141a2a');
+  for (let y = hatch.y - 4; y <= hatch.y + 3; y += 2) b.rect(hatch.x - 6, y, hatch.x + 5, y, '#263a72');
+  b.rect(hatch.x - 2, hatch.y - 1, hatch.x + 1, hatch.y, '#e0b048');
+  // painted deck markings
+  b.text('D2', 152, 96, '#1c2438'); b.text('D2', 496, 96, '#1c2438');
+  b.text('SHUTTLE BAY', 158 - textW('SHUTTLE BAY') / 2, 372, '#1c2438');
+  b.text('TRANSIT', 158 - textW('TRANSIT') / 2, 130, '#1c2438');
+  b.text('LOUNGE', 502 - textW('LOUNGE') / 2, 130, '#1c2438');
+  // the deck directory and the notice board, on the main corridor wall
+  b.box(70, 49, 89, 66, '#18244e'); b.rect(72, 51, 87, 64, '#040810');
+  ['#e0b048', '#7dff7a', '#ff5a50', '#5ac8ff', '#ff9e5e', '#9db6ff'].forEach((c, n) => { b.rect(74, 53 + n * 2, 76, 53 + n * 2, c); b.rect(78, 53 + n * 2, 78 + 3 + (n * 5) % 7, 53 + n * 2, '#3a5498'); });
+  b.box(282, 50, 318, 65, '#3a2a14'); b.rect(284, 52, 316, 63, '#241a0c');
+  [[286, 53, 8, 6, '#dcdce4'], [296, 54, 7, 8, '#f5c77e'], [305, 52, 9, 5, '#9db6ff'], [306, 58, 8, 4, '#dcdce4'], [287, 60, 6, 3, '#ff9e5e']].forEach(([x, y, w, h, c]) => { b.rect(x, y, x + w, y + h, c); b.px(x + (w >> 1), y, '#ff5a50'); });
+  // emergency locker on the lower corridor
+  b.box(440, 280, 457, 297, '#7a1a14'); b.rect(442, 282, 455, 295, '#5a1010'); b.rect(447, 285, 450, 292, '#dcdce4'); b.rect(445, 288, 452, 289, '#dcdce4');
+  // the observation alcove: two benches under the window
+  for (const x of [338, 404]) { b.box(x, 58, x + 17, 64, '#263a72', 30); b.rect(x + 1, 59, x + 16, 60, '#3a5498', 30); b.walk(x, 58, x + 17, 64, 1); }
+  // the crew lounge: tables, and a drinks dispenser on the wall
+  for (const [tx, ty] of [[546, 280], [580, 286]]) {
+    b.box(tx - 8, ty - 5, tx + 7, ty + 3, '#3a5498', 31 + (tx > 560)); b.rect(tx - 7, ty - 4, tx + 6, ty - 2, '#5674b8', 31 + (tx > 560)); b.px(tx - 3, ty - 4, '#ffcc66', 31 + (tx > 560)); b.px(tx + 2, ty - 3, '#dcdce4', 31 + (tx > 560));
+    b.walk(tx - 8, ty - 3, tx + 7, ty + 3, 1);
+  }
+  b.box(600 - 14, 240, 600 - 2, 259, '#263a72'); b.rect(588, 243, 596, 250, '#040810'); b.px(590, 245, '#7dff7a'); b.px(593, 247, '#ffcc66'); b.rect(589, 253, 595, 256, '#10141f');
+  // a plant in the lift lobby: somebody's idea of home
+  b.box(22, 114, 33, 124, '#3a2a14', 33); b.rect(23, 115, 32, 116, '#6a4a14', 33);
+  for (let n = 0; n < 30; n++) { const a = r() * Math.PI, d = r() * 9; b.px(27 + Math.cos(a) * d * 1.1 | 0, 113 - Math.sin(a) * d | 0, r() < .5 ? '#2e7a3a' : '#4aa852', 33); }
+  b.walk(22, 117, 33, 124, 1);
+  const doors = {
+    lift: door(b, 50, 70, FACE, 'LIFT', 'lift'), qtrs: door(b, 110, 70, FACE, 'CAPTAIN', 'command'), ward: door(b, 250, 70, FACE, 'WARDROOM', 'crew', true), eng: door(b, 590, 70, FACE, 'ENGINEERING', 'eng'), air: door(b, 530, 70, FACE, 'AIRLOCK', 'command'),
+    transit: door(b, 260, 300, FACE, 'TRANSIT', 'sec'), sick: door(b, 410, 300, FACE, 'SICKBAY', 'med'),
+  };
+  const bay = sdoor(b, 158, 400, DEPT.ops);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 30: 64, 31: 283, 32: 289, 33: 124 }), doors, bay, hatch, FACE };
+})();
+
+const QT = (() => {   // Calder's quarters
+  const W = 200, H = 140, x0 = 30, y0 = 40, x1 = 170, y1 = 112;
+  const b = room(W, H, { x0, y0, x1, y1, face: 22, floor: ['#1c1830', '#100c1c', '#262040'], wall: ['#1c2a50', '#0c1428'], ribs: false });
+  b.box(64, y0 - 19, 136, y0 - 5, '#b07e26'); b.rect(66, y0 - 17, 134, y0 - 7, '#02030a');
+  const r = rnd(5); for (let i = 0; i < 24; i++) b.px(66 + r() * 68, y0 - 17 + r() * 10, ['#e1e8f5', '#848790', '#96d2ff'][i % 3]);
+  b.box(x1 - 30, y0 + 2, x1 - 2, y0 + 40, '#3a5498', 40); b.rect(x1 - 29, y0 + 3, x1 - 3, y0 + 10, '#dcdce4', 40); b.rect(x1 - 29, y0 + 11, x1 - 3, y0 + 39, '#263a72', 40);
+  b.walk(x1 - 31, y0, x1, y0 + 41, 1);
+  b.box(x0 + 4, y0 + 2, x0 + 34, y0 + 14, '#6e4628'); b.rect(x0 + 6, y0 + 4, x0 + 18, y0 + 9, '#10285a'); b.rect(x0 + 7, y0 + 5, x0 + 15, y0 + 5, '#5ac8ff'); b.rect(x0 + 7, y0 + 7, x0 + 12, y0 + 7, '#5ac8ff');
+  b.box(x0 + 24, y0 + 4, x0 + 30, y0 + 10, '#e0b048');
+  b.walk(x0 + 3, y0, x0 + 35, y0 + 15, 1);
+  for (let y = y0 + 40; y < y0 + 64; y++) for (let x = 74; x < 126; x++) if (Math.hypot((x - 100) / 26, (y - y0 - 52) / 12) < 1) b.px(x, y, (x + y) % 2 ? '#5a1a2a' : '#3a1020');
+  const dr = sdoor(b, 100, y1, DEPT.command);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 40: y0 + 40 }), door: dr };
+})();
+
+const EN = (() => {   // Main Engineering: the Helite reactor
+  const W = 280, H = 170, x0 = 24, y0 = 40, x1 = 256, y1 = 142;
+  const b = room(W, H, { x0, y0, x1, y1, face: 22, floor: ['#1c1a16', '#0e0d0a', '#2a2620'], wall: ['#3a3428', '#2a241c', '#4a4234'], cap: '#14120e', trim: '#5a5040' });
+  for (let x = x0; x <= x1; x++) for (const y of [y0, y0 + 1]) b.px(x, y, ((x + y) >> 2) % 2 ? '#e0b048' : '#14120e');
+  b.text('MAIN ENGINEERING', 140 - textW('MAIN ENGINEERING') / 2, y0 - 14, '#ff9e5e', 0, '#14120e');
+  const RX = 140, RY = 92;
+  for (let y = RY - 30; y <= RY + 30; y++) for (let x = RX - 34; x <= RX + 34; x++) { const d = Math.hypot((x - RX) / 34, (y - RY) / 26); if (d < 1 && d > .86) b.px(x, y, (x + y) % 2 ? '#e0b048' : '#14120e'); }
+  for (let y = RY - 16; y <= RY + 10; y++) for (let x = RX - 14; x <= RX + 13; x++) { const d = Math.hypot((x - RX) / 14, (y - RY + 3) / 13); if (d < 1) b.px(x, y, d > .8 ? OUT : x < RX - 4 ? '#7c7c86' : x < RX + 6 ? '#585a60' : '#4a4a52', 50); }
+  b.walk(RX - 15, RY - 10, RX + 14, RY + 11, 1);
+  for (const cx of [60, 220]) { b.box(cx - 14, y0 + 2, cx + 13, y0 + 12, '#4a4234'); b.rect(cx - 12, y0 + 4, cx + 11, y0 + 8, '#3a1a10'); b.rect(cx - 10, y0 + 5, cx + 4, y0 + 5, '#ff9e5e'); b.walk(cx - 15, y0, cx + 14, y0 + 13, 1); }
+  for (let y = y0 - 20; y < y0 - 2; y++) { b.px(96, y, '#6a5e4a'); b.px(97, y, '#2a241c'); b.px(184, y, '#6a5e4a'); b.px(185, y, '#2a241c'); }
+  const dr = sdoor(b, 140, y1, DEPT.eng);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 50: RY + 10 }), door: dr, RX, RY };
+})();
+
+const TR = (() => {   // the Transit Room: four crossing pads on a raised dais
+  const W = 240, H = 150, x0 = 24, y0 = 44, x1 = 216, y1 = 128;
+  const b = room(W, H, { x0, y0, x1, y1, face: 24, floor: ['#141a2a', '#0a0e18', '#1c2438'], wall: ['#1c2a50', '#0c1428', '#263a72'] });
+  // the emitter array on the wall above the pads
+  for (let i = 0; i < 4; i++) { const px = 75 + i * 30; b.box(px - 8, y0 - 20, px + 7, y0 - 6, '#263a72'); b.rect(px - 6, y0 - 18, px + 5, y0 - 8, '#10285a'); b.rect(px - 4, y0 - 14, px + 3, y0 - 12, '#96d2ff'); }
+  b.text('TRANSIT', 120 - textW('TRANSIT') / 2, y0 - 30, '#ff5a50');
+  // dais
+  b.box(50, y0 + 2, 190, y0 + 30, '#18244e'); b.rect(51, y0 + 27, 189, y0 + 29, '#0c1430'); b.rect(51, y0 + 3, 189, y0 + 3, '#3a5498');
+  const pads = [];
+  for (let i = 0; i < 4; i++) {
+    const px = 75 + i * 30, py = y0 + 15; pads.push([px, py + 4]);
+    for (let y = py - 8; y <= py + 8; y++) for (let x = px - 11; x <= px + 11; x++) { const d = Math.hypot((x - px) / 11, (y - py) / 8); if (d < 1) b.px(x, y, d > .8 ? '#5ac8ff' : d > .66 ? '#0c1430' : (x + y) % 2 ? '#263a72' : '#1c2a50'); }
+  }
+  // hazard line in front of the dais
+  for (let x = 50; x <= 190; x++) b.px(x, y0 + 33, ((x >> 2) % 2) ? '#ffcc66' : '#14120e');
+  // the operator's console, facing the pads
+  b.box(98, y0 + 46, 141, y0 + 56, '#263a72', 60); b.rect(100, y0 + 48, 139, y0 + 52, '#040810', 60); b.rect(101, y0 + 49, 138, y0 + 51, '#10285a', 60);
+  b.rect(102, y0 + 50, 120, y0 + 50, '#5ac8ff', 60); b.rect(124, y0 + 49, 130, y0 + 51, '#ff5a50', 60);
+  b.walk(97, y0 + 45, 142, y0 + 57, 1);
+  const dr = sdoor(b, 120, y1, DEPT.sec);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 60: y0 + 56 }), door: dr, pads, y0 };
+})();
+
+const SK = (() => {   // Sickbay
+  const W = 220, H = 140, x0 = 24, y0 = 42, x1 = 196, y1 = 118;
+  const b = room(W, H, { x0, y0, x1, y1, face: 22, floor: ['#1c2632', '#10161e', '#2a3644', '#202c3a'], wall: ['#2a3a5a', '#1c2a50', '#3a4a6a'], trim: '#7dff7a' });
+  b.text('SICKBAY', 110 - textW('SICKBAY') / 2, y0 - 30, '#7dff7a');
+  const beds = [];
+  for (let i = 0; i < 3; i++) {
+    const bx = 52 + i * 44;
+    b.box(bx - 10, y0 - 18, bx + 9, y0 - 7, '#18244e'); b.rect(bx - 8, y0 - 16, bx + 7, y0 - 9, '#04100a'); beds.push(bx);   // monitor on the wall
+    b.box(bx - 9, y0 + 1, bx + 8, y0 + 30, '#b0b0ba', 70 + i); b.rect(bx - 8, y0 + 2, bx + 7, y0 + 7, '#f4f4f8', 70 + i); b.rect(bx - 8, y0 + 8, bx + 7, y0 + 29, '#dcdce4', 70 + i); b.rect(bx - 8, y0 + 12, bx + 7, y0 + 12, '#7dff7a', 70 + i);
+    b.walk(bx - 10, y0, bx + 9, y0 + 31, 1);
+  }
+  b.box(160, y0 + 40, 186, y0 + 52, '#263a72'); b.rect(162, y0 + 42, 184, y0 + 48, '#04100a'); b.rect(163, y0 + 44, 178, y0 + 44, '#7dff7a'); b.walk(159, y0 + 39, 187, y0 + 53, 1);
+  const dr = sdoor(b, 110, y1, DEPT.med);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 30, 71: y0 + 30, 72: y0 + 30 }), door: dr, beds, y0 };
+})();
+
+const SB = (() => {   // Shuttle bay: a tall hangar, a field across the bay door, two shuttles
+  const W = 360, H = 230, x0 = 20, y0 = 62, x1 = 340, y1 = 206;
+  const b = room(W, H, { x0, y0, x1, y1, face: 36, floor: ['#1a1e28', '#0e1118', '#262c3a'], wall: ['#1c2a50', '#0c1428', '#263a72'] });
+  // the bay door: a stars-and-field opening across the middle of the wall
+  b.rect(96, y0 - 33, 263, y0 - 1, '#5ac8ff'); b.rect(98, y0 - 31, 261, y0 - 1, '#02030a');
+  for (let x = 98; x <= 261; x += 6) { b.rect(x, y0 - 33, x + 2, y0 - 33, '#ffcc66'); }
+  const r = rnd(12); for (let i = 0; i < 50; i++) b.px(98 + r() * 163, y0 - 31 + r() * 29, ['#e1e8f5', '#585a60', '#96d2ff'][i % 3]);
+  b.text('SHUTTLE BAY', 180 - textW('SHUTTLE BAY') / 2, y0 - 44, '#5ac8ff');
+  // landing boxes in hazard yellow, and the lane to the door
+  for (const [lx, ly] of [[60, 100], [230, 100]]) {
+    for (let x = lx; x <= lx + 70; x++) for (const y of [ly, ly + 70]) if (((x >> 2) % 2)) b.px(x, y, '#ffcc66');
+    for (let y = ly; y <= ly + 70; y++) for (const x of [lx, lx + 70]) if (((y >> 2) % 2)) b.px(x, y, '#ffcc66');
+  }
+  for (let y = y0; y <= y1; y++) if (y % 8 < 4) { b.px(170, y, '#3a3428'); b.px(190, y, '#3a3428'); }
+  // the two shuttles, seen from above, nose to the bay door
+  const shuttle = (cx, cy, name, L) => {
+    const hull = (x, y) => { const dx = Math.abs(x - cx), dy = y - cy; return dy > -18 && dy < 16 && dx < (dy < -8 ? 6 + (dy + 18) * 0.6 : 13) && !(dy > 10 && dx > 11 - (dy - 10)); };
+    for (let y = cy - 22; y <= cy + 20; y++) for (let x = cx - 20; x <= cx + 20; x++) {
+      if (hull(x, y)) {
+        const edge = !hull(x - 1, y) || !hull(x + 1, y) || !hull(x, y - 1) || !hull(x, y + 1);
+        b.px(x, y, edge ? OUT : x < cx - 4 ? '#dcdce4' : x < cx + 5 ? '#b0b0ba' : '#7c7c86', L);
+      }
+    }
+    b.rect(cx - 4, cy - 15, cx + 3, cy - 10, '#5ac8ff', L); b.rect(cx - 3, cy - 14, cx - 1, cy - 13, '#d8f0ff', L);   // cockpit
+    b.rect(cx - 12, cy - 2, cx + 11, cy - 1, '#e0b048', L);   // command-gold stripe
+    b.box(cx - 10, cy + 12, cx - 4, cy + 18, '#3a5498', L); b.box(cx + 3, cy + 12, cx + 9, cy + 18, '#3a5498', L);   // engines
+    b.rect(cx - 8, cy + 17, cx - 6, cy + 17, '#96d2ff', L); b.rect(cx + 5, cy + 17, cx + 7, cy + 17, '#96d2ff', L);
+    b.text(name, cx - textW(name) / 2, cy + 26, '#3a3428');
+    b.walk(cx - 14, cy - 18, cx + 13, cy + 19, 1);
+  };
+  shuttle(95, 133, 'KESTREL', 80); shuttle(265, 133, 'WREN', 81);
+  // crates and a fuel cart
+  for (const [cx, cy] of [[300, 72], [314, 72], [300, 84]]) { b.box(cx - 6, cy - 5, cx + 6, cy + 5, '#6e4628', 82); b.rect(cx - 5, cy - 4, cx + 5, cy - 3, '#8a5a34', 82); b.walk(cx - 7, cy - 4, cx + 7, cy + 6, 1); }
+  const dr = sdoor(b, 180, y1, DEPT.ops);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 80: 152, 81: 152, 82: 89 }), door: dr, y0 };
+})();
+
+// ---------------------------------------------------------------- the cast
+const WHO = {
+  reyes: { name: 'Lt Cdr Tamsin Reyes', title: 'First Officer · UESC Resolute', port: 'portrait_reyes' },
+  calder: { name: 'Cdr Ash Calder', title: 'UESC Resolute', port: 'portrait_calder' },
+  okonjo: { name: 'Lt Mara Okonjo', title: 'Helm' }, hallam: { name: 'Ensign Teo Hallam', title: 'Navigation' },
+  sen: { name: 'Lt Priya Sen', title: 'Sensors' }, lund: { name: 'Ensign Bea Lund', title: 'Comms' },
+  kim: { name: 'Lt Haruto Kim', title: 'Weapons' }, rook: { name: 'Ensign Sam Rook', title: 'Engineering station' },
+  chief: { name: 'Chief Ruth Adeyemi', title: 'Chief Engineer', tone: 'eng' }, tech: { name: 'Crewman Dev Patel', title: 'Engineering', tone: 'eng' },
+  moreau: { name: 'Dr Felix Moreau', title: 'Ship\'s surgeon', tone: 'civil' }, ito: { name: 'Crewman Kai Ito', title: 'Sickbay', tone: 'civil' },
+  ellis: { name: 'Crewman Jo Ellis', title: 'Deck 2' },
+  vance: { name: 'Crewman Lee Vance', title: 'Off duty' }, nair: { name: 'PO Asha Nair', title: 'Off duty' }, quill: { name: 'Crewman Ben Quill', title: 'Off duty' },
+  brandt: { name: 'CPO Lena Brandt', title: 'Transit Room' },
+  lewin: { name: 'Sgt Ama Lewin', title: 'Security detail' }, diaz: { name: 'Cpl Rafa Diaz', title: 'Security detail' }, marsh: { name: 'Pvt Owen Marsh', title: 'Security detail' },
+  rios: { name: 'Lt Ana Rios', title: 'Flight deck officer' }, deck: { name: 'Crewman Tom Hale-Price', title: 'Flight deck' },
+  sys: { name: 'Ship\'s computer', title: 'UESC Resolute', static: 'TELEMETRY' }, note: { name: 'Calder', title: 'thinking', port: 'portrait_calder' },
+};
+const SEC = ['#7a1a14', '#5a1010', '#a02424', '#e0b048'];
+Object.assign(LOOKS, {
+  brandt: look('#4a2e1a', '#6e4628', '#f0c4a2', '#d9a07f', ...SEC),
+  lewin: look('#14100c', '#2c2018', '#6e4130', '#4a2a1e', ...SEC), diaz: look('#2c1a10', '#4a2e1a', '#b47857', '#93593f', ...SEC), marsh: look('#e0c070', '#f4e0a0', '#f0c4a2', '#d9a07f', ...SEC),
+  rios: look('#14100c', '#2c2018', '#b47857', '#93593f', ...OPS), deck: look('#6e4628', '#8a5a34', '#f0c4a2', '#d9a07f', '#a06a20', '#6a4a14', '#e0b048', '#5ac8ff', '#3a2a14', '#241a0c'),
+  ito: look('#14100c', '#241a12', '#e0b090', '#c08a6a', '#dcdce4', '#b0b0ba', '#f4f4f8', '#7dff7a', '#4a4a52', '#2a2a32'),
+});
+
+// ---------------------------------------------------------------- who wears what: one look per group, so you can tell people apart
+// UESC ship crew: navy, or their department colour. Olympus station crew: slate grey (red trim for station security).
+// Fleet Command: black and gold. Academy cadets: light grey with blue trim. Station staff in shops and bars: teal and white.
+// Civilians: their own clothes, no insignia.
+const UNI = {
+  station: ['#4a5068', '#33384c', '#6a7090', '#9db6ff', '#262a38', '#1a1c28'],
+  stsec: ['#4a5068', '#33384c', '#6a7090', '#ff5a50', '#262a38', '#1a1c28'],
+  fleet: ['#1a1a24', '#0c0c12', '#2a2a3a', '#e0b048', '#14141c', '#0a0a10'],
+  cadet: ['#b0b0ba', '#7c7c86', '#dcdce4', '#5ac8ff', '#4a4a52', '#2a2a32'],
+  staff: ['#1e6a6a', '#124848', '#2e8a8a', '#f4f4f8', '#14100c', '#0c0806'],
+  press: ['#8a6ab0', '#5a4a80', '#a88ad0', '#f4f4f8', '#2a2440', '#1a1630'],
+  mars: ['#a04a20', '#6a2a10', '#c06a30', '#e0c070', '#3a2214', '#24140c'],
+};
+const HAIR = [['#14100c', '#2c2018'], ['#2c1a10', '#4a2e1a'], ['#6e4628', '#8a5a34'], ['#e0c070', '#f4e0a0'], ['#a02424', '#c04040'], ['#b0b0ba', '#dcdce4'], ['#4a4a52', '#7c7c86']];
+const SKIN = [['#f0c4a2', '#d9a07f'], ['#d9a07f', '#b8775c'], ['#b47857', '#93593f'], ['#93593f', '#6e4130'], ['#6e4130', '#4a2a1e'], ['#e0b090', '#c08a6a']];
+const CIVTOP = [['#8a5a34', '#5a3a20', '#a87a4a'], ['#2e7a3a', '#1e5a2a', '#4aa852'], ['#7a2a3a', '#5a1a28', '#a04a5a'], ['#c0a040', '#8a7020', '#e0c070'], ['#5a5a7a', '#3a3a5a', '#7a7a9a'], ['#a06a50', '#7a4a34', '#c08a6a'], ['#3a6a8a', '#2a4a6a', '#5a8aaa'], ['#6a3a6a', '#4a2a4a', '#8a5a8a'], ['#dcdce4', '#b0b0ba', '#f4f4f8']];
+const CIVLEG = [['#3a2a1e', '#241a12'], ['#2a3a5a', '#1a2440'], ['#4a4a52', '#2a2a32'], ['#5a4a2a', '#3a2e1a'], ['#14100c', '#0c0806']];
+// a person in a group's uniform; seed picks hair and skin
+function dress(id, group, seed) {
+  const r = rnd(seed * 97 + 13); r(); const pick = a => a[(r() * a.length) | 0];
+  const [h, h2] = pick(HAIR), [s, s2] = pick(SKIN);
+  if (group === 'civ') { const top = pick(CIVTOP), leg = pick(CIVLEG); LOOKS[id] = look(h, h2, s, s2, top[0], top[1], top[2], top[0], leg[0], leg[1], '#14100c'); }
+  else { const u = UNI[group]; LOOKS[id] = look(h, h2, s, s2, u[0], u[1], u[2], u[3], u[4], u[5]); }
+  return id;
+}
+const KEY = [
+  ['UESC ship crew', 'Navy, or their department colour', () => 'okonjo', () => 'chief'],
+  ['Olympus station crew', 'Slate grey. Red trim: station security', () => dress('_k1', 'station', 3), () => dress('_k2', 'stsec', 4)],
+  ['Fleet Command', 'Black and gold', () => dress('_k3', 'fleet', 5)],
+  ['Academy cadets', 'Light grey, blue trim', () => dress('_k4', 'cadet', 6)],
+  ['Station staff', 'Teal and white: shops, bars, hotel', () => dress('_k5', 'staff', 7)],
+  ['Civilians', 'Their own clothes, no insignia', () => dress('_k6', 'civ', 8), () => dress('_k7', 'civ', 11)],
+];
+function buildKey() {
+  const ul = $('keyl'); ul.innerHTML = '';
+  for (const [name, desc, ...ids] of KEY) {
+    const li = document.createElement('li');
+    for (const f of ids) { const c = sprite(f(), 's', 0, false); const im = document.createElement('img'); im.src = c.toDataURL(); li.append(im); }
+    const d = document.createElement('div'); d.innerHTML = `<b>${name}</b><span>${desc}</span>`; li.append(d); ul.append(li);
+  }
+}
+
+// ---------------------------------------------------------------- state and objectives: shore leave, docked at Olympus Station
+const S = { area: 'bridge', x: BR.CX - 26, y: 122, face: 'n', met: {}, flags: {}, done: {}, seen: {} };
+const REY = { area: 'bridge', x: BR.seats[1].x, y: BR.seats[1].y, face: 'n', seated: true, follow: false, trail: [], gone: false };
+const TOUR = { qtrs: 1, eng: 1, sick: 1, bay: 1 };
+const STOUR = {};
+const nSeen = set => Object.keys(S.seen).filter(k => set[k]).length;
+const OBJ = [
+  { id: 'xo', text: 'Talk to your Number One' },
+  { id: 'ashore', text: 'Go ashore: Deck 2 airlock to Berth 1' },
+  { id: 'hale', text: 'Report to the Fleet Admiral: station lift, level A1' },
+  { id: 'crew', text: 'Meet the bridge crew', n: 6, opt: true, c: () => Object.keys(S.met).length },
+  { id: 'tour', text: 'Explore the ship', n: 14, opt: true, c: () => nSeen(TOUR) },
+  { id: 'stn', text: 'Explore Olympus Station', n: 10, opt: true, c: () => nSeen(STOUR) },
+  { id: 'range', text: 'Try the firing range', opt: true },
+  { id: 'drink', text: 'Have a drink at the Halfway House', opt: true },
+];
+function renderObj() {
+  if (Object.keys(S.met).length >= 6) S.done.crew = true;
+  if (nSeen(TOUR) >= 14) S.done.tour = true;
+  if (nSeen(STOUR) >= 10) S.done.stn = true;
+  if (S.flags.range) S.done.range = true;
+  if (S.flags.drink) S.done.drink = true;
+  const cur = OBJ.find(o => !o.opt && !S.done[o.id]);
+  $('objl').innerHTML = OBJ.map(o => `<li class="${S.done[o.id] ? 'done' : o === cur ? 'cur' : o.opt ? 'opt' : ''}">${o === cur ? '<span class="k">NOW</span>' : ''}${o.text}${o.n ? `<span class="c">${Math.min(o.c(), o.n)}/${o.n}</span>` : ''}</li>`).join('');
+  $('objn').textContent = `${OBJ.filter(o => !o.opt && S.done[o.id]).length}/3`;
+}
+$('obj').addEventListener('click', () => $('obj').classList.toggle('min'));
+
+// ---------------------------------------------------------------- the ship's areas
+const say = (who, ...lines) => lines.map(t => ({ who, t }));
+const chat = (...pairs) => pairs.map(([who, t]) => ({ who, t }));
+const AREAS = {
+  bridge: {
+    label: 'UESC RESOLUTE · BRIDGE · DECK 1', ...BR,
+    npcs: [
+      { id: 'okonjo', x: BR.helm[0][0], y: BR.helm[0][1], face: 'n', seated: true, crew: true, talk: () => say('okonjo', 'Docking clamps are on, sir. First time in weeks she\'s sat still.', 'Feels wrong, doesn\'t it?') },
+      { id: 'hallam', x: BR.helm[1][0], y: BR.helm[1][1], face: 'n', seated: true, crew: true, talk: () => say('hallam', 'Nothing to plot while we\'re in dock, sir. So I\'m plotting Olympus to the Moon and back. Twice.') },
+      ...BR.stations.filter(s => s.crew).map(s => ({ id: s.crew, x: s.x, y: s.y, face: s.face, seated: true, crew: true, talk: () => ({
+        sen: say('sen', 'Olympus traffic control is very chatty, sir. Seven ships in, four out.', 'And a rubbish scow that keeps asking for Berth 1.'),
+        lund: say('lund', 'Shore leave rota\'s posted, sir. Everyone wants Friday. Nobody wants Tuesday.'),
+        kim: say('kim', 'Weapons cold and locked, sir. Dock regulations. It\'s very peaceful. I hate it.'),
+        rook: say('rook', 'We\'re on station power, so the cores are resting. The Chief isn\'t. She\'s in Main Engineering.'),
+      })[s.crew] })),
+    ],
+    uses: [
+      ...BR.stations.filter(s => !s.crew).map(s => ({ x: s.x, y: s.y - 2, label: 'USE', run: () => ({
+        'LIFE SUPPORT': say('sys', 'LIFE SUPPORT. All decks nominal. Air: fine. Water: fine. Coffee: low.'),
+        'MASTER SYSTEMS': say('sys', 'UESC RESOLUTE. Vigil-class cruiser. Crew 212. Five decks. Two shuttles. One captain, on shore leave.'),
+        SURVEY: say('sys', 'OLYMPUS STATION. Berth 1. Docking clamps: engaged. Shore power: connected. Traffic: heavy.'),
+      })[s.label] })),
+      { x: BR.seats[0].x, y: BR.seats[0].y + 12, label: 'SIT', run: sitChair },
+      { x: BR.lifts[0].x, y: BR.lifts[0].y, label: 'LIFT', r: 14, run: () => openLift() },
+      { x: BR.lifts[1].x, y: BR.lifts[1].y, label: 'LIFT', r: 14, run: () => openLift() },
+    ],
+  },
+  corridor: {
+    label: 'UESC RESOLUTE · DECK 2 · MAIN CORRIDOR', ...CO,
+    npcs: [
+      { id: 'ellis', x: 200, y: 94, face: 'e', path: [[196, 94], [560, 94]], talk: () => say('ellis', 'Morning, Captain! Sorry, sir. Evening. You can\'t tell on a station.') },
+      { id: 'vance', x: 372, y: 66, face: 'n', talk: () => say('vance', 'Look at her, sir. Earth. I grew up down there and never once looked up.') },
+      { id: 'nair', x: 531, y: 282, face: 'e', seated: true, talk: () => say('nair', 'Off shift, sir. Pretend you didn\'t see the cards.') },
+      { id: 'quill', x: 580, y: 300, face: 'n', seated: true, talk: () => say('quill', 'The dispenser\'s fixed, Captain. By which I mean someone hit it.') },
+    ],
+    uses: [
+      { x: CO.doors.lift.x, y: CO.doors.lift.y + 4, label: 'LIFT', run: () => openLift() },
+      { x: CO.doors.qtrs.x, y: CO.doors.qtrs.y + 4, label: 'OPEN', run: () => travel('qtrs', QT.door.x, QT.door.y - 6, 'n') },
+      { x: CO.doors.transit.x, y: CO.doors.transit.y + 4, label: 'OPEN', run: () => travel('transit', TR.door.x, TR.door.y - 6, 'n') },
+      { x: CO.doors.sick.x, y: CO.doors.sick.y + 4, label: 'OPEN', run: () => travel('sick', SK.door.x, SK.door.y - 6, 'n') },
+      { x: CO.doors.ward.x, y: CO.doors.ward.y + 4, label: 'OPEN', run: () => say('note', 'Locked. A note on the door says: Cards, Thursday, 2100. Bring money. Do not bring Kim.') },
+      { x: CO.doors.eng.x, y: CO.doors.eng.y + 4, label: 'OPEN', run: () => travel('eng', EN.door.x, EN.door.y - 6, 'n') },
+      { x: CO.doors.air.x, y: CO.doors.air.y + 4, label: 'ASHORE', run: () => travel('berth', BERTH.lock.x, BERTH.lock.y + 8, 's') },
+      { x: CO.bay.x, y: CO.bay.y - 2, label: 'OPEN', run: () => travel('bay', SB.door.x, SB.door.y - 6, 'n') },
+      { x: 80, y: 74, label: 'LOOK', run: () => say('note', 'Deck 2 directory. Captain, wardroom, airlock and engineering on the main corridor.', 'Transit Room and sickbay on the lower corridor. Shuttle bay at the end of the port passage.') },
+      { x: 300, y: 74, label: 'READ', run: () => say('note', 'Notices. SHORE LEAVE: back aboard by 0600, sober enough to salute.', 'Lost: one sock, grey. Kim is banned from the Thursday game. Again.') },
+      { x: 394, y: 52, label: 'LOOK', run: () => say('note', 'Earth, huge and blue, fills the window. Olympus Station\'s docking ring curves away overhead.') },
+      { x: CO.hatch.x, y: CO.hatch.y + 4, label: 'LOOK', run: () => say('note', 'Crawlway 2-F. Service access to the starboard power trunk. Someone has chalked: MIND YOUR HEAD.') },
+      { x: 448, y: 302, label: 'LOOK', run: () => say('note', 'Emergency locker. Two pressure suits, oxygen, a medkit, and a very old chocolate bar.') },
+      { x: 592, y: 264, label: 'USE', run: () => say('note', 'Coffee. Or what the dispenser believes coffee is.') },
+    ],
+  },
+  qtrs: {
+    label: 'UESC RESOLUTE · DECK 2 · CAPTAIN\'S QUARTERS', ...QT, npcs: [],
+    uses: [
+      { x: 47, y: 58, label: 'USE', run: () => say('note', 'Personal log. In dock at Olympus. Two hundred and twelve people on shore leave.', 'Pray for Olympus.') },
+      { x: 57, y: 58, label: 'LOOK', run: () => say('note', 'The Academy graduating class. Reyes is in the front row, grinning like she won.', 'She very nearly did.') },
+      { x: 152, y: 86, label: 'LOOK', run: () => say('note', 'Regulation bunk. Regulation pillow. Tonight, maybe, actual sleep.') },
+      { x: QT.door.x, y: QT.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.doors.qtrs.x, CO.doors.qtrs.y + 8, 's') },
+    ],
+  },
+  eng: {
+    label: 'UESC RESOLUTE · DECK 2 · MAIN ENGINEERING', ...EN,
+    npcs: [
+      { id: 'chief', x: EN.RX + 30, y: EN.RY + 8, face: 'w', talk: () => say('chief', 'Twin Helite cores, Captain. Nineteen years old and never missed a beat.', 'While we\'re in dock I\'m having every shield emitter out. Don\'t tell the Admiral.') },
+      { id: 'tech', x: 60, y: 62, face: 'n', seated: true, talk: () => say('tech', 'Coolant\'s nominal, sir. I\'m just watching numbers not change. Best job on the ship.') },
+    ],
+    uses: [{ x: EN.door.x, y: EN.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.doors.eng.x, CO.doors.eng.y + 8, 's') }],
+  },
+  transit: {
+    label: 'UESC RESOLUTE · DECK 2 · TRANSIT ROOM', ...TR,
+    npcs: [
+      { id: 'brandt', x: 152, y: TR.y0 + 56, face: 'w', talk: () => say('brandt', 'Pads are cold while we\'re in dock, sir. Station rules.', 'I\'m polishing them instead. Very shiny. Nobody will ever know.') },
+      { id: 'lewin', x: TR.pads[0][0], y: TR.pads[0][1], face: 's', talk: () => say('lewin', 'Shore patrol tonight, sir. Somebody always ends up in the Perihelion.') },
+      { id: 'diaz', x: TR.pads[1][0], y: TR.pads[1][1], face: 's', talk: () => say('diaz', 'Is it true the Perihelion has a dance floor that lights up, sir? Asking for Marsh.') },
+      { id: 'marsh', x: TR.pads[3][0], y: TR.pads[3][1], face: 's', talk: () => say('marsh', 'I wasn\'t asking, sir.') },
+    ],
+    uses: [{ x: TR.door.x, y: TR.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.doors.transit.x, CO.doors.transit.y + 8, 's') }],
+  },
+  sick: {
+    label: 'UESC RESOLUTE · DECK 2 · SICKBAY', ...SK,
+    npcs: [
+      { id: 'moreau', x: 150, y: SK.y0 + 46, face: 'w', talk: () => say('moreau', 'Your medical is overdue, Captain. And we are in dock. You have no excuse.', 'I\'ve booked you in for Tuesday. Nobody wants Tuesday.') },
+      { id: 'ito', x: SK.beds[1], y: SK.y0 + 38, face: 's', talk: () => say('ito', 'Console spark, sir. Doc says I\'ll live. Bad news for the poker game.') },
+    ],
+    uses: [{ x: SK.door.x, y: SK.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.doors.sick.x, CO.doors.sick.y + 8, 's') }],
+  },
+  bay: {
+    label: 'UESC RESOLUTE · DECK 2 · SHUTTLE BAY', ...SB,
+    npcs: [
+      { id: 'rios', x: 180, y: 120, face: 's', talk: () => say('rios', 'Flight deck, sir. Kestrel and Wren are tucked up while we\'re in dock.', 'If you fancy a run down to Earth, I know a very good beach.') },
+      { id: 'deck', x: 250, y: 190, face: 'e', path: [[120, 190], [250, 190]], talk: () => say('deck', 'Mind the yellow lines, sir. The Wren\'s pilot parks like she\'s angry at the floor.') },
+    ],
+    uses: [
+      { x: 95, y: 156, label: 'LOOK', run: () => say('note', 'Shuttle Kestrel. Six seats, one toilet, no view. Every captain\'s first ride.') },
+      { x: SB.door.x, y: SB.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.bay.x, CO.bay.y - 8, 'n') },
+    ],
+  },
+};
+function afterBeam() {}
+
+// ---------------------------------------------------------------- sound: a few soft synth effects, after the first click
+let AC = null;
+function audio(kind) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime, o = AC.createOscillator(), v = AC.createGain(); o.connect(v); v.connect(AC.destination);
+    if (kind === 'door') { o.type = 'triangle'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.18); v.gain.setValueAtTime(0.06, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.start(t); o.stop(t + 0.22); }
+    else if (kind === 'beam') { o.type = 'sine'; o.frequency.setValueAtTime(400, t); o.frequency.exponentialRampToValueAtTime(1800, t + 2.2); v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.07, t + 0.4); v.gain.exponentialRampToValueAtTime(0.001, t + 2.4); o.start(t); o.stop(t + 2.5); }
+    else if (kind === 'blip') { o.type = 'square'; o.frequency.setValueAtTime(1100, t); o.frequency.setValueAtTime(1600, t + 0.05); v.gain.setValueAtTime(0.025, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.start(t); o.stop(t + 0.13); }
+    else if (kind === 'zap') { o.type = 'square'; o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.12); v.gain.setValueAtTime(0.03, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.14); o.start(t); o.stop(t + 0.15); }
+    else if (kind === 'tune') { o.type = 'triangle'; [392, 440, 523, 494, 440, 392, 330, 392].forEach((f, i) => o.frequency.setValueAtTime(f, t + i * 0.22)); v.gain.setValueAtTime(0.04, t); v.gain.setValueAtTime(0.04, t + 1.6); v.gain.exponentialRampToValueAtTime(0.001, t + 1.8); o.start(t); o.stop(t + 1.8); }
+    else if (kind === 'alert') { o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(760, t + 0.35); o.frequency.linearRampToValueAtTime(520, t + 0.7); v.gain.setValueAtTime(0.03, t); v.gain.linearRampToValueAtTime(0.0001, t + 0.75); o.start(t); o.stop(t + 0.76); }
+  } catch { /* no audio */ }
+}
+
+// ---------------------------------------------------------------- dialogue box
+let talkQ = null, typed = 0, onTalkEnd = null;
+function talk(lines, done) { if (!lines || !lines.length) { done && done(); return; } talkQ = lines.slice(); onTalkEnd = done || null; showLine(); }
+function showLine() {
+  const l = talkQ[0], w = WHO[l.who] || {};
+  $('talk').className = 'hud show ' + (w.tone || '');
+  $('who').textContent = w.name.toUpperCase(); const sp = document.createElement('span'); sp.textContent = w.title; $('who').append(sp);
+  const p = $('port');
+  if (w.port) { p.className = ''; p.textContent = ''; p.style.backgroundImage = `url(${PORTS[w.port]})`; }
+  else { p.className = 'static'; p.style.backgroundImage = ''; p.textContent = w.static || 'INTERNAL'; }
+  typed = 0; $('txt').textContent = ''; audio('blip');
+}
+function advance() {
+  if (!talkQ) return;
+  if (typed < talkQ[0].t.length) { typed = talkQ[0].t.length; $('txt').textContent = talkQ[0].t; return; }
+  talkQ.shift();
+  if (talkQ.length) showLine(); else { talkQ = null; $('talk').className = 'hud'; renderObj(); const f = onTalkEnd; onTalkEnd = null; f && f(); }
+}
+$('talk').addEventListener('click', advance);
+let toastT = 0;
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('show'); toastT = 2.2; }
+
+let fade = 0, pending = null;
+function travel(area, x, y, face) { pending = { area, x, y, face }; fade = 0.001; audio('door'); return null; }
+function arrive() {
+  const p = pending; pending = null;
+  const from = S.area;
+  S.area = p.area; S.x = p.x; S.y = p.y; S.face = p.face; S.seated = false; if (!AREAS[S.area].ship) S.red = false; $('loc').textContent = AREAS[S.area].label;
+  if (TOUR[S.area] || STOUR[S.area]) S.seen[S.area] = true;
+  if (S.area === 'berth' && !S.done.ashore) { S.done.ashore = true; toast('Olympus Station · Berth 1'); }
+  renderObj(); save();
+  if (from === 'bridge' && S.area === 'corridor' && !S.flags.deck2) { S.flags.deck2 = 1; toast('Deck 2'); }
+}
+function sitChair() {
+  S.seated = true; S.x = BR.seats[0].x; S.y = BR.seats[0].y; S.face = 'n';
+  return S.flags.sat ? null : (S.flags.sat = 1, chat(['okonjo', 'Captain on the bridge.'], ['calder', 'As you were. We\'re not going anywhere today.']));
+}
+function standUp() { S.seated = false; S.x = BR.seats[0].x; S.y = BR.seats[0].y + 14; S.face = 's'; }
+
+// ---------------------------------------------------------------- saving the walk between visits
+const SAVE = 'fa-crew-1';
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ area: S.area, x: S.x, y: S.y, face: S.face, met: S.met, flags: S.flags, done: S.done, seen: S.seen })); } catch { /* private mode */ } }
+function load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d && AREAS[d.area]) { Object.assign(S, d); S.seated = false; S.cut = false; } } catch { /* ignore */ } }
+
+// ---------------------------------------------------------------- input
+const keys = new Set();
+const inGame = window.parent !== window;
+function quit() { save(); if (inGame) parent.postMessage({ fa: 'crew-exit' }, '*'); else location.reload(); }
+function setPause(on) { S.paused = on; $('pause').hidden = !on; keys.clear(); if (!on) cv.focus(); }
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].includes(k)) e.preventDefault();
+  if (e.repeat) return;
+  if (S.paused) { if (k === 'escape') setPause(false); return; }
+  if (S.menu) { liftKey(k); e.preventDefault(); return; }
+  if (k === 'escape') { if (talkQ) return; if ($('key').classList.contains('show')) { $('key').classList.remove('show'); return; } if (started) setPause(true); return; }
+  keys.add(k);
+  if (k === 'e' || k === ' ' || k === 'enter') interact();
+  if (k === 'u' && started) $('key').classList.toggle('show');
+  if (k === 'r' && started && AREAS[S.area].ship) { S.red = !S.red; toast(S.red ? 'RED ALERT' : 'Stand down'); if (S.red) audio('alert'); }
+});
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+let started = false;
+$('go').addEventListener('click', e => { e.stopPropagation(); start(); });
+$('start').addEventListener('click', start);
+function start() { if (started) return; started = true; $('start').hidden = true; cv.focus(); audio('blip'); }
+$('again').addEventListener('click', () => { $('end').hidden = true; cv.focus(); });
+$('menu2').addEventListener('click', quit);
+$('resume').addEventListener('click', () => setPause(false));
+$('quit').addEventListener('click', quit);
+$('keyx').addEventListener('click', () => $('key').classList.remove('show'));
+
+function reyesTalk() {
+  if (!S.done.xo) {
+    S.done.xo = true;
+    return { lines: chat(['reyes', 'Captain. Olympus Station, Berth 1, all clamps green. Shore leave starts at the change of watch.'], ['reyes', 'Message from Fleet Command, sir. The Fleet Admiral wants to see you. His office is on level A1, by the Academy.'], ['calder', 'Hale himself? What did we do?'], ['reyes', 'Nothing yet, sir. That\'s probably the point. The airlock\'s on Deck 2, next to Engineering.'], ['reyes', 'Go on. I have the ship. I promise not to repaint her while you\'re out.']) };
+  }
+  if (!S.done.hale) return { lines: say('reyes', 'Deck 2 airlock, sir, then the station lift to level A1. The Admiral doesn\'t like waiting.') };
+  return { lines: chat(['reyes', 'Well? Are we in trouble, sir?'], ['calder', 'Not yet. He wants us ready.'], ['reyes', 'Ready for what?'], ['calder', 'He didn\'t say. He\'ll call. And then you\'ll call me.']) };
+}
+function near() {
+  const A = AREAS[S.area]; let best = null, bd = 1e9;
+  const cand = A.npcs.filter(n => !n.gone);
+  if (REY.area === S.area && !REY.gone && !REY.follow) cand.push(Object.assign(REY, { id: 'reyes' }));
+  for (const n of cand) { const d = Math.hypot(n.x - S.x, (n.y - S.y) * 1.3); if (d < (n.r || 20) && d < bd) { bd = d; best = { kind: 'npc', n, x: n.x, y: n.y - 18, label: 'TALK' }; } }
+  for (const u of A.uses) { const d = Math.hypot(u.x - S.x, (u.y - S.y) * 1.3); if (d < (u.r || 16) && d < bd) { bd = d; best = { kind: 'use', u, x: u.x, y: u.y - 22, label: u.label }; } }
+  return best;
+}
+function interact() {
+  if (!started) { start(); return; }
+  if (!$('end').hidden || fade || S.paused) return;
+  if (talkQ) { advance(); return; }
+  if (S.menu) return;
+  if (S.area === 'range' && RANGE.on) { rangeFire(); return; }
+  if (S.seated) { standUp(); return; }
+  if (S.cut) return;
+  const t = near(); if (!t) return;
+  if (t.kind === 'npc') {
+    const n = t.n;
+    if (!n.seated) { const dx = S.x - n.x, dy = S.y - n.y; n.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : (dy > 0 ? 's' : 'n'); n.talking = true; }
+    if (n.crew) S.met[n.id] = true;
+    renderObj();
+    if (n === REY) { const r = reyesTalk(); talk(r.lines, () => { n.talking = false; r.done && r.done(); save(); }); return; }
+    const lines = n.talk(); const after = n.after;
+    talk(lines, () => { n.talking = false; after && after(); save(); });
+  } else {
+    const res = t.u.run();
+    if (res) talk(res, () => save());
+  }
+}
+function finish() {
+  renderObj(); save();
+  const extra = [S.done.crew && 'met the whole bridge crew', S.done.tour && 'explored the whole ship', S.done.stn && 'seen all of Olympus'].filter(Boolean);
+  $('endp').textContent = `You've reported to Fleet Admiral Hale.${extra.length ? ' You also ' + extra.join(' and ') + '.' : ''} Keep exploring if you like. Next in Crew Mode: Reyes calls you back to the bridge with jobs, from distress calls and escorts to prisoners and pirates.`;
+  $('end').hidden = false;
+}
+
+// ---------------------------------------------------------------- the loop
+const solidAt = (A, x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= A.W || y >= A.H) return true; return A.b.solid[y * A.W + x] === 1; };
+const blocked = (A, x, y) => {
+  if (solidAt(A, x - 3, y) || solidAt(A, x + 3, y) || solidAt(A, x - 3, y - 2) || solidAt(A, x + 3, y - 2)) return true;
+  for (const n of A.npcs) if (!n.gone && Math.abs(n.x - x) < 7 && Math.abs(n.y - y) < 4) return true;
+  if (REY.area === S.area && !REY.follow && !REY.gone && Math.abs(REY.x - x) < 7 && Math.abs(REY.y - y) < 4) return true;
+  return false;
+};
+let last = performance.now(), T0 = last, stepT = 0, moving = false;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = (now - T0) / 1000;
+  const A = AREAS[S.area];
+  moving = false;
+  if (started && !talkQ && !fade && !S.seated && !S.cut && !S.menu && !S.paused && $('end').hidden) {
+    let mx = 0, my = 0;
+    if (keys.has('a') || keys.has('arrowleft')) mx--; if (keys.has('d') || keys.has('arrowright')) mx++;
+    if (keys.has('w') || keys.has('arrowup')) my--; if (keys.has('s') || keys.has('arrowdown')) my++;
+    if (mx || my) {
+      const sp = (keys.has('shift') ? 28 : 56) * dt, l = Math.hypot(mx, my);
+      const ox = S.x, oy = S.y, nx = S.x + mx / l * sp, ny = S.y + my / l * sp;
+      if (!blocked(A, nx, S.y)) S.x = nx; if (!blocked(A, S.x, ny)) S.y = ny;
+      S.face = Math.abs(mx) >= Math.abs(my) && mx ? (mx > 0 ? 'e' : 'w') : (my > 0 ? 's' : 'n');
+      moving = true; stepT += dt;
+      // Reyes follows your footsteps, a few paces behind
+      if (REY.follow && REY.area === S.area && (ox !== S.x || oy !== S.y)) {
+        REY.trail.push([S.x, S.y, S.face]);
+        if (REY.trail.length > 16) { const [x, y, f] = REY.trail.shift(); REY.x = x; REY.y = y; REY.face = f; REY.st = (REY.st || 0) + dt; REY.walking = true; }
+      }
+    }
+  }
+  if (!moving) REY.walking = false;
+  for (const n of A.npcs) if (n.path && !n.talking) {
+    n.leg = n.leg || 0; const [tx] = n.path[n.leg]; const dx = tx - n.x;
+    if (Math.abs(dx) < 1) { n.wait = (n.wait || 0) + dt; if (n.wait > 1.5) { n.wait = 0; n.leg = 1 - n.leg; } }
+    else if (!(Math.abs(S.x - n.x - Math.sign(dx) * 8) < 8 && Math.abs(S.y - n.y) < 6)) { n.x += Math.sign(dx) * 22 * dt; n.face = dx > 0 ? 'e' : 'w'; n.st = (n.st || 0) + dt; n.wait = 0; }
+  }
+  rangeTick(dt);
+  if (S.beamT) { S.beamT += dt; if (S.beamT > 2.6) { S.beamT = 0; afterBeam(); } }
+  if (fade) {
+    fade += dt * 3;
+    if (fade >= 1 && pending) arrive();
+    if (fade >= 2) fade = 0;
+  }
+  if (talkQ && typed < talkQ[0].t.length) { typed = Math.min(talkQ[0].t.length, typed + dt * 70); $('txt').textContent = talkQ[0].t.slice(0, typed | 0); }
+  if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('show');
+  draw(t); if (S.menu) drawLift(t);
+  requestAnimationFrame(frame);
+}
+const doorsOf = { corridor: () => Object.values(CO.doors) };
+function draw(t) {
+  const A = AREAS[S.area];
+  let cx = Math.round(S.x - VW / 2), cy = Math.round(S.y - 8 - VH / 2);
+  cx = A.W <= VW ? Math.round((A.W - VW) / 2) : Math.max(0, Math.min(A.W - VW, cx));
+  cy = A.H <= VH ? Math.round((A.H - VH) / 2) : Math.max(0, Math.min(A.H - VH, cy));
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH);
+  g.setTransform(1, 0, 0, 1, -cx, -cy);
+  g.drawImage(A.bg, 0, 0);
+  const blink = (x, y, i, cols) => { if (((t * 2 + i * 0.37) | 0) % 3 === 0) { g.fillStyle = cols[i % cols.length]; g.fillRect(x, y, 1, 1); } };
+  if (S.area === 'bridge') {
+    drawScreen(t); g.drawImage(scr, 0, 0);
+    for (const s of BR.stations) for (let i = 0; i < s.lights[2]; i += 3) blink(s.lights[0] + i, s.lights[1], i + (s.a | 0), ['#ff9e5e', '#9db6ff', '#ffcc66', '#7dff7a']);
+    for (const [hx] of BR.helm) for (let i = 0; i < 8; i++) blink(hx - 11 + i * 3, BR.helmY, i + hx, ['#ff9e5e', '#7dff7a', '#ffcc66']);
+  } else if (S.area === 'eng') {
+    const p = 0.5 + 0.5 * Math.sin(t * 3);
+    g.fillStyle = `rgba(255,160,60,${0.12 + p * 0.15})`; g.beginPath(); g.ellipse(EN.RX, EN.RY - 4, 30, 22, 0, 0, Math.PI * 2); g.fill();
+  } else if (S.area === 'sick') {
+    for (const bx of SK.beds) { g.fillStyle = '#7dff7a'; for (let i = 0; i < 14; i++) { const ph = (t * 20 + i) % 14; const yy = SK.y0 - 12 - (ph > 9 && ph < 11 ? 3 : 0); g.fillRect(bx - 7 + i, yy, 1, 1); } }
+  } else if (S.area === 'bay') {
+    for (let i = 0; i < 12; i++) { const y = SB.y0 - 31 + ((t * 8 + i * 5) % 30); g.fillStyle = 'rgba(90,200,255,.25)'; g.fillRect(98, y | 0, 164, 1); }
+  } else if (S.area === 'transit') {
+    for (let i = 0; i < 4; i++) { const p = 0.5 + 0.5 * Math.sin(t * 2 + i); g.fillStyle = `rgba(150,210,255,${0.2 + p * 0.4})`; g.fillRect(75 + i * 30 - 4, TR.y0 - 14, 8, 3); }
+  }
+  if (FX[S.area]) FX[S.area](t);
+  // sliding doors in the corridor: they open as you come close, unless locked
+  if (doorsOf[S.area]) for (const d of doorsOf[S.area]()) {
+    const open = !d.locked && Math.abs(S.x - d.x) < 16 && S.y < d.y + 20 && S.y > d.y - 4;
+    d.o = Math.max(0, Math.min(1, (d.o || 0) + (open ? 4 : -4) / 60));
+    const w = Math.round(7 * (1 - d.o));
+    g.fillStyle = '#3a5498'; g.fillRect(d.x - 7, d.top, w, d.y - d.top); g.fillRect(d.x + 7 - w, d.top, w, d.y - d.top);
+    if (w) { g.fillStyle = '#5674b8'; g.fillRect(d.x - 7, d.top, 1, d.y - d.top); g.fillRect(d.x + 6, d.top, 1, d.y - d.top); g.fillStyle = OUT; g.fillRect(d.x - 1 + (7 - w > 0 ? 0 : 0), d.top, w ? 1 : 0, d.y - d.top); }
+  }
+  const list = A.over.map(o => ({ y: o.sy, f: () => g.drawImage(o.img, o.x, o.y) }));
+  if (S.area === 'eng') { const p = 0.5 + 0.5 * Math.sin(t * 3); list.push({ y: EN.RY + 10.5, f: () => { for (let i = 0; i < 4; i++) { g.fillStyle = ['#3a1a10', '#a04a20', '#e07030', '#ffe08a'][i]; const rr = [7, 5, 3, 1][i] + (i === 3 ? Math.round(p) : 0); g.fillRect(EN.RX - rr, EN.RY - 3 - rr, rr * 2, rr * 2); } } }); }
+  const beaming = S.area === 'transit' && S.beamT > 0;
+  const fadeOf = id => beaming && ['lewin', 'diaz', 'marsh', 'reyes'].includes(id) ? Math.max(0, 1 - Math.max(0, S.beamT - 1.0) / 1.2) : 1;
+  for (const n of A.npcs) if (!n.gone) list.push({ y: n.y, f: () => drawChar(n.id, n.x, n.y, n.face, n.path && !n.talking && !n.wait ? ((n.st || 0) * 6 | 0) % 2 : 0, n.seated, fadeOf(n.id)) });
+  if (REY.area === S.area && !REY.gone) list.push({ y: REY.y, f: () => drawChar('reyes', REY.x, REY.y, REY.face, REY.walking ? ((REY.st || 0) * 7 | 0) % 2 : 0, REY.seated ? 'chair' : false, fadeOf('reyes')) });
+  if (S.seated) list.push({ y: S.y, f: () => drawChar('calder', S.x, S.y, 'n', 0, 'chair') });
+  else list.push({ y: S.y, f: () => drawChar('calder', S.x, S.y, S.face, moving ? ((stepT * 7) | 0) % 2 : 0, false) });
+  list.sort((a, b) => a.y - b.y).forEach(e => e.f());
+  // the crossing: columns of sparkle over the occupied pads
+  if (beaming) {
+    const k = S.beamT;
+    for (const [px, py] of TR.pads) for (let i = 0; i < 26; i++) {
+      const sx = px - 6 + ((i * 7 + (k * 40 | 0)) % 12), sy = py - 22 + ((i * 11 + (k * 90 | 0)) % 24);
+      g.fillStyle = (i + (k * 20 | 0)) % 3 ? '#96d2ff' : '#ffffff'; if (k < 2.3) g.fillRect(sx, sy, 1, 1);
+    }
+    g.fillStyle = `rgba(150,210,255,${Math.max(0, 0.35 - Math.abs(k - 1.3) * 0.3)})`; for (const [px, py] of TR.pads) g.fillRect(px - 7, py - 22, 14, 24);
+  }
+  if (started && !talkQ && !fade && !S.seated && !S.cut && !S.menu && !(S.area === 'range' && RANGE.on)) { const n = near(); if (n) bubble(Math.round(n.x), Math.round(n.y + Math.sin(t * 4)), n.label); }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (S.red) { g.fillStyle = `rgba(255,30,30,${0.10 + 0.08 * Math.sin(t * 4)})`; g.fillRect(0, 0, VW, VH); }
+  if (fade) { g.fillStyle = `rgba(0,0,0,${fade < 1 ? fade : 2 - fade})`; g.fillRect(0, 0, VW, VH); }
+}
+function drawChar(id, x, y, face, frame, seated, alpha = 1) {
+  x = Math.round(x); y = Math.round(y);
+  if (alpha <= 0) return;
+  g.globalAlpha = alpha;
+  g.drawImage(shadow, x - 6, y - 2);
+  g.drawImage(sprite(id, face, frame, seated), x - 6, seated ? y - 15 : y - 17);
+  if (seated && seated !== 'chair') {
+    g.fillStyle = OUT; g.fillRect(x - 6, y - 6, 12, 7);
+    g.fillStyle = '#263a72'; g.fillRect(x - 5, y - 5, 10, 5);
+    g.fillStyle = '#5674b8'; g.fillRect(x - 5, y - 5, 10, 1);
+  }
+  g.globalAlpha = 1;
+}
+function bubble(x, y, txt) {
+  const w = textW(txt) + 15, x0 = x - (w >> 1);
+  g.fillStyle = '#ffcc66'; g.fillRect(x0, y - 12, w, 12); g.fillStyle = '#000'; g.fillRect(x0 + 1, y - 11, w - 2, 10);
+  g.fillStyle = '#ffcc66'; g.fillRect(x0 + 2, y - 10, 8, 8); g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y + 1, 1, 1);
+  pix('E', x0 + 3, y - 10, '#000'); pix(txt, x0 + 12, y - 10, '#ffcc66');
+}
+function pix(s, x, y, c) { g.fillStyle = c; let cx = Math.round(x); y = Math.round(y); for (const ch of s) { const gl = GL[ch] || GL['?']; for (let i = 0; i < 35; i++) if (gl[i] === '1') g.fillRect(cx + i % 5, y + (i / 5 | 0), 1, 1); cx += 6; } }
+
+// ================================================================ more of the Resolute: Decks 3 to 5, and the lift between them
+const gtext = (s, x, y, col) => { g.fillStyle = col; let cx = x; for (const ch of String(s).toUpperCase()) { const gl = GL[ch] || GL['?']; for (let i = 0; i < 35; i++) if (gl[i] === '1') g.fillRect(cx + i % 5, y + (i / 5 | 0), 1, 1); cx += 6; } };
+
+// a deck corridor in the Deck 2 style: heavy hull frames, amber edge lights, chamfered junctions, gold-framed windows
+function hall(W, H, RECTS, seed) {
+  const FACE = 26, F = ['#121624', '#080a12', '#1a2032'];
+  const isV = rc => rc[3] - rc[1] > rc[2] - rc[0] + 20;
+  const FM = new Uint8Array(W * H), VM = new Uint8Array(W * H);
+  for (const rc of RECTS) for (let y = rc[1]; y <= rc[3]; y++) for (let x = rc[0]; x <= rc[2]; x++) { FM[y * W + x] = 1; if (isV(rc)) VM[y * W + x] = 1; }
+  for (const rc of RECTS.filter(isV)) for (let k = 0; k < 6; k++) { const y = rc[1] + k, n = 6 - k; for (let x = rc[0] - n; x < rc[0]; x++) FM[y * W + x] = 1; for (let x = rc[2] + 1; x <= rc[2] + n; x++) FM[y * W + x] = 1; }
+  const isF = (x, y) => x >= 0 && y >= 0 && x < W && y < H && FM[y * W + x] === 1;
+  const FK = new Uint8Array(W * H);
+  for (let x = 0; x < W; x++) { let d = 0; for (let y = H - 1; y >= 0; y--) { if (FM[y * W + x]) d = 0; else if (d || isF(x, y + 1)) d++; FK[y * W + x] = d && d <= FACE ? d : 0; } }
+  const faceK = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) ? FK[y * W + x] : 0;
+  const b = new PB(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (FM[i]) {
+      b.solid[i] = 0;
+      let c = (x + y) % 2 ? F[0] : '#10141f';
+      if ((x - 16) % 16 === 15 || (y - 70) % 16 === 15) c = F[1]; else if ((x - 16) % 16 === 0 || (y - 70) % 16 === 0) c = F[2];
+      if (VM[i]) { const f = (y - 118) % 48; if (f >= 0 && f < 4) c = f === 0 || f === 3 ? '#1a2238' : '#1e2640'; }
+      else { const f = (x - 16) % 48; if (f < 6) c = f === 0 || f === 5 ? '#1a2238' : '#1e2640'; }
+      const edge = (!isF(x, y - 3) && isF(x, y - 2)) || (!isF(x, y + 3) && isF(x, y + 2)), sedge = (!isF(x - 3, y) && isF(x - 2, y)) || (!isF(x + 3, y) && isF(x + 2, y));
+      if ((edge && x % 6 === 0) || (sedge && y % 6 === 0)) c = '#c89640';
+      b.px(x, y, c); continue;
+    }
+    const k = FK[i];
+    if (k) {
+      let c = (x - 16) % 16 === 0 ? '#16224a' : '#1c2a50';
+      const f = (x - 16) % 48;
+      if (f < 6) c = f === 0 || f === 5 ? '#18244e' : f === 1 ? '#3a5498' : '#2c3e70';
+      if (f === 2 && k === 13) c = '#ffcc66';
+      if (k === FACE) c = '#263a72'; if (k === 2) c = '#0c1428'; if (k === 1) c = OUT;
+      b.px(x, y, c); continue;
+    }
+    let near = false;
+    for (let d = 1; d <= 8 && !near; d++) if (isF(x - d, y) || isF(x + d, y) || isF(x, y + d) || isF(x, y - d) || faceK(x, y - d)) near = true;
+    b.px(x, y, near ? '#0a1022' : '#05080f');
+    if (near && (isF(x - 1, y) || isF(x + 1, y) || isF(x, y - 1))) b.px(x, y, '#263a72');
+  }
+  const stars = (x0, y0, x1, y1, sd) => {
+    const rr = rnd(sd + 1); b.rect(x0, y0, x1, y1, '#02030a');
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if ((x + y) % 2 === 0 && Math.sin(x * 0.07 + sd) + Math.cos(y * 0.2) > 1.3) b.px(x, y, '#1c1440');
+    for (let n = 0; n < (x1 - x0) * (y1 - y0) / 40; n++) { const v = rr(); b.px(x0 + (rr() * (x1 - x0 + 1) | 0), y0 + (rr() * (y1 - y0 + 1) | 0), v > .85 ? '#e1e8f5' : v > .5 ? '#96d2ff' : '#585a60'); }
+  };
+  const win = (x0, x1, fy, sd, mull = 40) => {
+    const t = fy - FACE + 4, bt = fy - 5;
+    b.rect(x0, t, x1, bt, '#b07e26'); b.rect(x0 + 1, t + 1, x1 - 1, bt - 1, '#e0b048'); stars(x0 + 2, t + 2, x1 - 2, bt - 2, sd);
+    for (let x = x0 + mull; x < x1 - 8; x += mull) b.rect(x, t + 1, x + 1, bt - 1, '#b07e26');
+    b.rect(x0, bt + 1, x1, bt + 1, '#18244e');
+  };
+  const plant = (x, y) => { const r = rnd(x + y); b.box(x - 5, y - 9, x + 6, y + 1, '#3a2a14', 90); b.rect(x - 4, y - 8, x + 5, y - 7, '#6a4a14', 90); for (let n = 0; n < 30; n++) { const a = r() * Math.PI, d = r() * 9; b.px(x + Math.cos(a) * d * 1.1 | 0, y - 11 - Math.sin(a) * d | 0, r() < .5 ? '#2e7a3a' : '#4aa852', 90); } b.walk(x - 5, y - 6, x + 6, y + 1, 1); };
+  return { W, H, b, FACE, win, stars, plant };
+}
+// a deck sign painted on the corridor floor, and a lift lobby directory
+function deckBits(h, n, lines) {
+  h.b.text('D' + n, 104, 96, '#1c2438');
+  h.b.box(70, 49, 89, 66, '#18244e'); h.b.rect(72, 51, 87, 64, '#040810');
+  lines.forEach((c, k) => { h.b.rect(74, 53 + k * 2, 76, 53 + k * 2, c); h.b.rect(78, 53 + k * 2, 78 + 3 + (k * 5) % 7, 53 + k * 2, '#3a5498'); });
+  h.plant(27, 124);
+}
+
+// ---------------------------------------------------------------- Deck 3: the crew deck
+const D3 = (() => {
+  const h = hall(600, 240, [[16, 70, 580, 110], [16, 70, 90, 126], [200, 111, 236, 196]]);
+  const b = h.b;
+  deckBits(h, 3, ['#ff9e5e', '#e0b048', '#9db6ff', '#7dff7a', '#5ac8ff']);
+  h.win(178, 262, 70, 31, 42); h.win(430, 496, 70, 37, 33);
+  // the notice board: quiz night
+  b.box(320, 50, 372, 65, '#3a2a14'); b.rect(322, 52, 370, 63, '#241a0c');
+  [[324, 53, 10, 8, '#dcdce4'], [337, 54, 12, 6, '#ffcc66'], [352, 53, 8, 9, '#ff9e5e'], [362, 55, 6, 5, '#9db6ff']].forEach(([x, y, w, hh, c]) => { b.rect(x, y, x + w, y + hh, c); b.px(x + (w >> 1), y, '#ff5a50'); });
+  b.text('WASHROOMS', 218 - textW('WASHROOMS') / 2, 150, '#1c2438');
+  const doors = {
+    lift: door(b, 50, 70, 26, 'LIFT', 'lift'), mess: door(b, 150, 70, 26, 'CANTEEN', 'crew'), bar: door(b, 290, 70, 26, 'THE LONG WATCH', 'crew'),
+    archive: door(b, 400, 70, 26, 'ARCHIVE', 'command'), hydro: door(b, 530, 70, 26, 'HYDROPONICS', 'med'),
+  };
+  const wash = sdoor(b, 218, 196, DEPT.crew);
+  return { W: h.W, H: h.H, b, bg: b.canvas(), over: b.overlays({ 90: 124 }), doors, wash };
+})();
+
+// ---------------------------------------------------------------- Deck 4: security and tactical
+const D4 = (() => {
+  const h = hall(600, 200, [[16, 70, 580, 110], [16, 70, 90, 126]]);
+  const b = h.b;
+  deckBits(h, 4, ['#ff5a50', '#ff5a50', '#ff5a50', '#ffcc66']);
+  h.win(186, 240, 70, 41);
+  // hazard stripes along the walls: this is the business end of the ship
+  for (let x = 330; x <= 580; x++) for (const y of [71, 109]) b.px(x, y, ((x >> 2) % 2) ? '#e0b048' : '#14100c');
+  b.text('AUTHORISED CREW ONLY', 455 - textW('AUTHORISED CREW ONLY') / 2, 88, '#3a2a14');
+  const doors = {
+    lift: door(b, 50, 70, 26, 'LIFT', 'lift'), brig: door(b, 150, 70, 26, 'BRIG', 'sec'), arm: door(b, 280, 70, 26, 'ARMOURY', 'sec'),
+    range: door(b, 390, 70, 26, 'FIRING RANGE', 'sec'), torp: door(b, 520, 70, 26, 'TORPEDO ROOM', 'sec'),
+  };
+  return { W: h.W, H: h.H, b, bg: b.canvas(), over: b.overlays({ 90: 124 }), doors };
+})();
+
+// ---------------------------------------------------------------- Deck 5: science, the sim suite and the observatory
+const D5 = (() => {
+  const h = hall(540, 200, [[16, 70, 520, 110], [16, 70, 90, 126], [300, 46, 420, 69]]);
+  const b = h.b;
+  deckBits(h, 5, ['#5ac8ff', '#5ac8ff', '#9db6ff', '#e0b048']);
+  // the observatory: one great window, with Ceres-bound traffic and a gas giant beyond
+  h.win(304, 416, 46, 43, 38);
+  for (let y = 24; y <= 40; y++) for (let x = 360; x <= 412; x++) { const d = Math.hypot(x - 392, y - 44); if (d < 18 && b.d[y * h.W + x] !== pack('#b07e26')) b.px(x, y, d > 16.5 ? '#e0c890' : ((y >> 1) % 3 === 0 ? '#c08a4a' : (x + y) % 2 ? '#a06a30' : '#8a5a28')); }
+  for (const x of [312, 398]) { b.box(x, 58, x + 17, 64, '#263a72', 91); b.rect(x + 1, 59, x + 16, 60, '#3a5498', 91); b.walk(x, 58, x + 17, 64, 1); }
+  const doors = {
+    lift: door(b, 50, 70, 26, 'LIFT', 'lift'), sci: door(b, 150, 70, 26, 'SCIENCE', 'ops'), sim: door(b, 250, 70, 26, 'SIM SUITE', 'ops'),
+    lab2: door(b, 470, 70, 26, 'LAB 2', 'ops', true),
+  };
+  return { W: h.W, H: h.H, b, bg: b.canvas(), over: b.overlays({ 90: 124, 91: 64 }), doors };
+})();
+
+// ---------------------------------------------------------------- the rooms
+const MESS = (() => {   // the canteen
+  const W = 280, H = 160, x0 = 24, y0 = 44, x1 = 256, y1 = 136;
+  const b = room(W, H, { x0, y0, x1, y1, face: 24, floor: ['#1c1c24', '#101016', '#2a2a34', '#22222c'], wall: ['#2a3a5a', '#1c2a50', '#3a4a6a'] });
+  b.text('CANTEEN', 140 - textW('CANTEEN') / 2, y0 - 32, '#9db6ff');
+  // the menu board and the hatch to the galley
+  b.box(40, y0 - 20, 90, y0 - 5, '#18244e'); b.rect(42, y0 - 18, 88, y0 - 7, '#040810'); b.text('MENU', 44, y0 - 17, '#ffcc66'); b.rect(44, y0 - 9, 80, y0 - 9, '#5ac8ff');
+  b.box(110, y0 - 20, 230, y0 - 2, '#3a4a6a'); b.rect(112, y0 - 18, 228, y0 - 4, '#14100c'); for (let x = 116; x < 226; x += 9) b.rect(x, y0 - 8, x + 2, y0 - 6, '#dcdce4');
+  // the serving counter
+  b.box(104, y0 + 12, 236, y0 + 22, '#7c7c86', 70); b.rect(105, y0 + 13, 235, y0 + 15, '#b0b0ba', 70);
+  [['#e07030', 112], ['#7dff7a', 130], ['#f5c77e', 148], ['#a02424', 166], ['#e0c070', 184], ['#5a3a20', 202]].forEach(([c, x]) => { b.box(x, y0 + 13, x + 12, y0 + 18, '#4a4a52', 70); b.dith(x + 1, y0 + 14, x + 11, y0 + 17, c, 70); });
+  b.walk(104, y0 + 12, 236, y0 + 22, 1);
+  // long tables with benches
+  const tables = [[40, y0 + 46], [40, y0 + 70], [150, y0 + 46], [150, y0 + 70]];
+  tables.forEach(([tx, ty], k) => {
+    b.box(tx, ty - 4, tx + 64, ty + 3, '#5674b8', 71 + k); b.rect(tx + 1, ty - 3, tx + 63, ty - 2, '#7c94c8', 71 + k);
+    for (let x = tx + 6; x < tx + 60; x += 14) { b.px(x, ty - 2, '#dcdce4', 71 + k); b.px(x + 1, ty - 2, '#e07030', 71 + k); }
+    b.walk(tx, ty - 3, tx + 64, ty + 3, 1);
+  });
+  const dr = sdoor(b, 140, y1, DEPT.crew);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 22, 71: y0 + 49, 72: y0 + 73, 73: y0 + 49, 74: y0 + 73 }), door: dr, x0, y0 };
+})();
+
+const BAR = (() => {   // The Long Watch: the crew bar
+  const W = 260, H = 150, x0 = 24, y0 = 46, x1 = 236, y1 = 128;
+  const b = room(W, H, { x0, y0, x1, y1, face: 28, floor: ['#3a2414', '#24160c', '#4a3020', '#2e1c10'], wall: ['#3a2a20', '#24180e', '#4a3428'], cap: '#140c06', trim: '#6a4a14', ribs: false });
+  b.text('THE LONG WATCH', 130 - textW('THE LONG WATCH') / 2, y0 - 36, '#ffcc66', 0, '#140c06');
+  // shelves of bottles behind the bar
+  const r = rnd(77);
+  for (const sy of [y0 - 22, y0 - 13]) { b.rect(60, sy + 7, 200, sy + 7, '#6a4a14'); for (let x = 62; x < 198; x += 4) { const c = ['#7dff7a', '#ffcc66', '#ff9e5e', '#9db6ff', '#dcdce4', '#a02424'][r() * 6 | 0]; b.rect(x, sy + 2 + (r() < .3), x + 1, sy + 6, c); b.px(x, sy + 1 + (r() < .3), OUT); } }
+  // a dartboard, and a wall of ship patches
+  for (let y = y0 - 22; y <= y0 - 8; y++) for (let x = 30; x <= 46; x++) { const d = Math.hypot(x - 38, y - y0 + 15); if (d < 7.5) b.px(x, y, d < 1.5 ? '#a02424' : d < 4 ? ((x + y) % 2 ? '#e0c070' : '#14100c') : d < 6 ? '#14100c' : '#a02424'); }
+  [[210, '#e0b048'], [220, '#5ac8ff'], [214, '#ff5a50'], [224, '#7dff7a']].forEach(([x, c], k) => { const y = y0 - 22 + (k > 1 ? 8 : 0); b.box(x, y, x + 7, y + 6, c); });
+  // the bar itself, and stools
+  b.box(56, y0 + 14, 204, y0 + 24, '#6e4628', 70); b.rect(57, y0 + 15, 203, y0 + 17, '#8a5a34', 70); b.rect(57, y0 + 15, 203, y0 + 15, '#b07e26', 70);
+  for (let x = 70; x < 200; x += 31) { b.px(x, y0 + 16, '#ffcc66', 70); b.px(x + 1, y0 + 16, '#dcdce4', 70); }
+  b.walk(56, y0 + 14, 204, y0 + 24, 1);
+  for (let x = 72; x <= 190; x += 22) { b.box(x - 3, y0 + 28, x + 3, y0 + 32, '#a02424'); b.walk(x - 3, y0 + 29, x + 3, y0 + 32, 1); }
+  // booths along the side
+  for (const by of [y0 + 44, y0 + 66]) { b.box(176, by - 6, 230, by + 6, '#5a1a2a', 71 + (by > y0 + 50)); b.box(186, by - 3, 220, by + 3, '#6e4628', 71 + (by > y0 + 50)); b.walk(176, by - 6, 230, by + 6, 1); }
+  // the jukebox
+  b.box(30, y0 + 40, 44, y0 + 58, '#6e4628', 73); b.rect(32, y0 + 42, 42, y0 + 50, '#e0b048', 73); b.dith(33, y0 + 43, 41, y0 + 49, '#ff9e5e', 73); b.walk(30, y0 + 44, 44, y0 + 58, 1);
+  const dr = sdoor(b, 130, y1, '#e0b048');
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 24, 71: y0 + 50, 72: y0 + 72, 73: y0 + 58 }), door: dr, x0, y0 };
+})();
+
+const ARC = (() => {   // the archive: the history of Earth, Mars and the UESC, with an orrery in the middle
+  const W = 300, H = 170, x0 = 24, y0 = 50, x1 = 276, y1 = 148;
+  const b = room(W, H, { x0, y0, x1, y1, face: 32, floor: ['#1c1830', '#100c1c', '#262040'], wall: ['#1c2a50', '#0c1428', '#263a72'], ribs: false });
+  b.text('ARCHIVE', 150 - textW('ARCHIVE') / 2, y0 - 40, '#e0b048', 0, '#0a1022');
+  const PANELS = [
+    ['2060', '#e8703a'], ['2100', '#ff9e5e'], ['2160', '#e0c070'], ['2210', '#a02424'], ['2211', '#ff5a50'], ['2230', '#5ac8ff'], ['2240', '#e0b048'],
+  ];
+  const panels = PANELS.map(([yr, c], k) => {
+    const px = 40 + k * 34;
+    b.box(px, y0 - 28, px + 29, y0 - 4, '#18244e'); b.rect(px + 2, y0 - 26, px + 27, y0 - 14, '#040810');
+    b.dith(px + 3, y0 - 25, px + 26, y0 - 15, c, 0, k); b.rect(px + 2, y0 - 12, px + 27, y0 - 6, '#0c1428'); b.text(yr, px + 3, y0 - 12, c);
+    return { x: px + 15, c };
+  });
+  // the orrery: a round holo table
+  const OX = 150, OY = y0 + 52;
+  for (let y = OY - 18; y <= OY + 18; y++) for (let x = OX - 30; x <= OX + 30; x++) { const d = Math.hypot((x - OX) / 30, (y - OY) / 18); if (d < 1) b.px(x, y, d > .9 ? '#e0b048' : d > .82 ? '#263a72' : (x + y) % 2 ? '#0c1428' : '#10183a'); }
+  b.walk(OX - 28, OY - 14, OX + 28, OY + 14, 1);
+  // reading desks
+  for (const dx of [50, 226]) { b.box(dx - 12, y0 + 64, dx + 12, y0 + 72, '#6e4628', 70 + (dx > 100)); b.rect(dx - 8, y0 + 65, dx + 2, y0 + 66, '#dcdce4', 70 + (dx > 100)); b.walk(dx - 12, y0 + 65, dx + 12, y0 + 72, 1); }
+  const dr = sdoor(b, 150, y1, DEPT.command);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 72, 71: y0 + 72 }), door: dr, panels, OX, OY, x0, y0 };
+})();
+
+const HYD = (() => {   // hydroponics
+  const W = 280, H = 170, x0 = 24, y0 = 44, x1 = 256, y1 = 146;
+  const b = room(W, H, { x0, y0, x1, y1, face: 24, floor: ['#1a221c', '#0e1410', '#26322a', '#1e2a22'], wall: ['#1e3428', '#122018', '#2a4434'], trim: '#4aa852' });
+  b.text('HYDROPONICS', 140 - textW('HYDROPONICS') / 2, y0 - 32, '#7dff7a');
+  for (let x = 40; x < 240; x += 24) { b.box(x, y0 - 20, x + 16, y0 - 16, '#2a2a34'); b.rect(x + 1, y0 - 17, x + 15, y0 - 17, '#d080ff'); }
+  const r = rnd(55);
+  const rows = [y0 + 14, y0 + 38, y0 + 62];
+  rows.forEach((ry, k) => {
+    for (const [ax, bx] of [[40, 126], [150, 240]]) {
+      b.box(ax, ry - 6, bx, ry + 4, '#4a4a52', 70 + k); b.rect(ax + 1, ry - 5, bx - 1, ry + 1, '#3a2a14', 70 + k);
+      for (let x = ax + 2; x < bx - 1; x++) for (let y = ry - 9; y <= ry; y++) if (r() < .45 && Math.abs(Math.sin(x * 0.6)) > 0.2) b.px(x, y, ['#2e7a3a', '#4aa852', '#1e5a2a', '#7dff7a'][r() * 4 | 0], 70 + k);
+      for (let x = ax + 6; x < bx - 4; x += 9) if (r() < .6) b.px(x, ry - 4, k === 0 ? '#ff5a50' : k === 1 ? '#ffcc66' : '#ff9e5e', 70 + k);
+      b.walk(ax, ry - 4, bx, ry + 4, 1);
+    }
+  });
+  const dr = sdoor(b, 140, y1, DEPT.med);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: rows[0] + 4, 71: rows[1] + 4, 72: rows[2] + 4 }), door: dr, x0, y0 };
+})();
+
+const BRIG = (() => {   // the brig: three cells behind force fields
+  const W = 260, H = 150, x0 = 24, y0 = 44, x1 = 236, y1 = 128;
+  const b = room(W, H, { x0, y0, x1, y1, face: 24, floor: ['#1a1a20', '#0e0e12', '#26262e'], wall: ['#2a2a34', '#1a1a22', '#3a3a46'], trim: '#ff5a50' });
+  b.text('BRIG', 130 - textW('BRIG') / 2, y0 - 32, '#ff5a50');
+  const cells = [];
+  for (let k = 0; k < 3; k++) {
+    const cx0 = 32 + k * 68, cx1 = cx0 + 60;
+    b.rect(cx0 - 2, y0, cx0 - 1, y0 + 34, '#3a3a46'); b.rect(cx1 + 1, y0, cx1 + 2, y0 + 34, '#3a3a46');
+    b.walk(cx0 - 2, y0, cx0 - 1, y0 + 34, 1); b.walk(cx1 + 1, y0, cx1 + 2, y0 + 34, 1);
+    b.box(cx0 + 4, y0 + 2, cx0 + 30, y0 + 10, '#3a3a46'); b.rect(cx0 + 5, y0 + 3, cx0 + 12, y0 + 9, '#dcdce4');   // bunk
+    b.rect(cx0, y0 + 34, cx1, y0 + 36, '#263a72'); b.walk(cx0, y0, cx1, y0 + 36, 1);   // emitter strip, and the field
+    cells.push([cx0, cx1]);
+  }
+  // the guard's desk
+  b.box(170, y0 + 54, 214, y0 + 64, '#263a72', 70); b.rect(172, y0 + 56, 212, y0 + 59, '#10285a', 70); b.rect(173, y0 + 57, 190, y0 + 57, '#ff5a50', 70);
+  b.walk(170, y0 + 55, 214, y0 + 64, 1);
+  const dr = sdoor(b, 130, y1, DEPT.sec);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 64 }), door: dr, cells, x0, y0 };
+})();
+
+const ARM = (() => {   // the armoury
+  const W = 240, H = 150, x0 = 24, y0 = 46, x1 = 216, y1 = 128;
+  const b = room(W, H, { x0, y0, x1, y1, face: 28, floor: ['#1a1a20', '#0e0e12', '#26262e'], wall: ['#2a2a34', '#1a1a22', '#3a3a46'], trim: '#ff5a50' });
+  b.text('ARMOURY', 120 - textW('ARMOURY') / 2, y0 - 36, '#ff5a50');
+  // three racks: pulse rifles, sidearms, arc carbines
+  const racks = [];
+  [[40, 'rifle'], [96, 'side'], [152, 'arc']].forEach(([rx, kind]) => {
+    b.box(rx, y0 - 24, rx + 48, y0 - 4, '#18244e'); b.rect(rx + 2, y0 - 22, rx + 46, y0 - 6, '#0c0c12');
+    for (let k = 0; k < 4; k++) {
+      const gx = rx + 5 + k * 11;
+      if (kind === 'rifle') { b.rect(gx, y0 - 21, gx + 2, y0 - 7, '#585a60'); b.rect(gx + 1, y0 - 21, gx + 1, y0 - 12, '#7c7c86'); b.px(gx + 1, y0 - 18, '#5ac8ff'); b.rect(gx - 1, y0 - 10, gx, y0 - 7, '#3a3a46'); }
+      else if (kind === 'side') { b.rect(gx, y0 - 18, gx + 3, y0 - 15, '#585a60'); b.rect(gx, y0 - 15, gx + 1, y0 - 12, '#3a3a46'); b.px(gx + 3, y0 - 17, '#ff9e5e'); }
+      else { b.rect(gx, y0 - 21, gx + 3, y0 - 8, '#4a4a52'); b.rect(gx + 1, y0 - 21, gx + 2, y0 - 19, '#d080ff'); b.px(gx + 1, y0 - 14, '#d080ff'); }
+    }
+    racks.push({ x: rx + 24, kind });
+  });
+  // the issue counter
+  b.box(60, y0 + 22, 180, y0 + 30, '#3a3a46', 70); b.rect(61, y0 + 23, 179, y0 + 24, '#585a60', 70); b.rect(120, y0 + 23, 130, y0 + 24, '#ff5a50', 70);
+  b.walk(60, y0 + 23, 180, y0 + 30, 1);
+  // lockers
+  for (let y = y0 + 40; y < y0 + 76; y += 12) { b.box(x1 - 16, y, x1 - 2, y + 10, '#3a3a46', 71); b.px(x1 - 5, y + 5, '#ffcc66', 71); }
+  b.walk(x1 - 16, y0 + 40, x1, y0 + 76, 1);
+  const dr = sdoor(b, 120, y1, DEPT.sec);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 30, 71: y0 + 76 }), door: dr, racks, x0, y0 };
+})();
+
+const RNG = (() => {   // the firing range: four lanes, moving targets, a firing line
+  const W = 300, H = 180, x0 = 24, y0 = 40, x1 = 276, y1 = 156;
+  const b = room(W, H, { x0, y0, x1, y1, face: 22, floor: ['#1a1a20', '#0e0e12', '#26262e'], wall: ['#2a2a34', '#1a1a22', '#3a3a46'], trim: '#ff5a50' });
+  b.text('FIRING RANGE', 150 - textW('FIRING RANGE') / 2, y0 - 30, '#ff5a50');
+  const LX0 = 40, LX1 = 260, LY1 = y0 + 58;
+  // the lanes, out of bounds
+  for (let y = y0; y <= LY1; y++) for (let x = LX0; x <= LX1; x++) b.px(x, y, (x + y) % 2 ? '#0c0c12' : '#101016');
+  for (let x = LX0; x <= LX1; x += 55) b.rect(x, y0, x + 1, LY1, '#3a3a46');
+  for (let x = LX0; x <= LX1; x++) b.px(x, y0 + 14, ((x >> 1) % 2) ? '#26262e' : '#14141a');
+  b.walk(x0, y0, x1, LY1 + 5, 1);
+  // the firing line
+  b.box(LX0, LY1 + 1, LX1, LY1 + 6, '#3a3a46', 70); b.rect(LX0 + 1, LY1 + 2, LX1 - 1, LY1 + 2, '#585a60', 70);
+  for (let x = LX0; x <= LX1; x++) b.px(x, LY1 + 9, ((x >> 2) % 2) ? '#e0b048' : '#14100c');
+  // the weapon rack at the side
+  b.box(x0 + 2, LY1 + 14, x0 + 14, LY1 + 44, '#18244e', 71);
+  [['#7c7c86', '#5ac8ff'], ['#585a60', '#ff9e5e'], ['#4a4a52', '#d080ff']].forEach(([c, a], k) => { b.rect(x0 + 5, LY1 + 17 + k * 9, x0 + 11, LY1 + 19 + k * 9, c, 71); b.px(x0 + 10, LY1 + 18 + k * 9, a, 71); });
+  b.walk(x0, LY1 + 13, x0 + 15, LY1 + 45, 1);
+  const dr = sdoor(b, 150, y1, DEPT.sec);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: LY1 + 6, 71: LY1 + 45 }), door: dr, LX0, LX1, LY1, x0, y0 };
+})();
+
+const TORP = (() => {   // the torpedo room: two tubes, loading rails, racks of Longbows
+  const W = 300, H = 170, x0 = 24, y0 = 50, x1 = 276, y1 = 148;
+  const b = room(W, H, { x0, y0, x1, y1, face: 32, floor: ['#1c1a16', '#0e0d0a', '#2a2620'], wall: ['#2a2a34', '#1a1a22', '#3a3a46'], trim: '#ff5a50' });
+  b.text('TORPEDO ROOM', 150 - textW('TORPEDO ROOM') / 2, y0 - 40, '#ff5a50');
+  const tubes = [105, 195];
+  for (const tx of tubes) {
+    for (let y = y0 - 30; y <= y0 - 2; y++) for (let x = tx - 16; x <= tx + 16; x++) { const d = Math.hypot(x - tx, (y - (y0 - 16)) * 1.1); if (d < 15) b.px(x, y, d > 13 ? OUT : d > 10 ? '#7c7c86' : d > 9 ? '#3a3a46' : (x + y) % 2 ? '#26262e' : '#1a1a22'); }
+    b.rect(tx - 7, y0 - 17, tx + 6, y0 - 16, '#e0b048'); b.px(tx + 8, y0 - 24, '#7dff7a');
+    for (let y = y0; y <= y0 + 66; y++) { b.px(tx - 6, y, '#585a60'); b.px(tx + 5, y, '#585a60'); if (y % 6 === 0) b.rect(tx - 6, y, tx + 5, y, '#3a3a46'); }
+  }
+  // a Longbow on its cradle, part-way to the left tube
+  const torp = (cx, cy, L) => { b.box(cx - 5, cy - 16, cx + 4, cy + 14, '#4a4a52', L); b.rect(cx - 4, cy - 15, cx + 3, cy - 12, '#a02424', L); b.rect(cx - 4, cy - 11, cx + 3, cy + 10, '#7c7c86', L); b.rect(cx - 3, cy - 11, cx - 3, cy + 10, '#b0b0ba', L); b.rect(cx - 4, cy + 11, cx + 3, cy + 13, '#2a2620', L); b.rect(cx - 7, cy + 8, cx + 6, cy + 9, '#585a60', L); };
+  torp(105, y0 + 34, 70); b.walk(99, y0 + 18, 110, y0 + 48, 1);
+  // racks along both walls
+  for (const [rx, L] of [[40, 71], [252, 72]]) { b.box(rx - 12, y0 + 4, rx + 12, y0 + 76, '#2a2a34', L); for (let k = 0; k < 4; k++) { const ry = y0 + 12 + k * 17; b.box(rx - 10, ry - 4, rx + 10, ry + 4, '#7c7c86', L); b.rect(rx + 6, ry - 3, rx + 9, ry + 3, '#a02424', L); } b.walk(rx - 12, y0 + 4, rx + 12, y0 + 76, 1); }
+  const dr = sdoor(b, 150, y1, DEPT.sec);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 48, 71: y0 + 76, 72: y0 + 76 }), door: dr, tubes, x0, y0 };
+})();
+
+const SCI = (() => {   // the science lab
+  const W = 280, H = 160, x0 = 24, y0 = 46, x1 = 256, y1 = 136;
+  const b = room(W, H, { x0, y0, x1, y1, face: 28, floor: ['#1c2632', '#10161e', '#2a3644', '#202c3a'], wall: ['#1c2a50', '#0c1428', '#263a72'], trim: '#5ac8ff' });
+  b.text('SCIENCE', 140 - textW('SCIENCE') / 2, y0 - 36, '#5ac8ff');
+  b.box(50, y0 - 24, 230, y0 - 4, '#18244e'); b.rect(52, y0 - 22, 228, y0 - 6, '#040810');   // the big display (animated)
+  // benches
+  for (const [bx, by, L] of [[50, y0 + 26, 70], [150, y0 + 26, 71], [50, y0 + 54, 72]]) {
+    b.box(bx, by - 5, bx + 76, by + 4, '#dcdce4', L); b.rect(bx + 1, by - 4, bx + 75, by - 3, '#f4f4f8', L);
+    b.rect(bx + 8, by - 8, bx + 12, by - 4, '#5ac8ff', L); b.rect(bx + 30, by - 9, bx + 33, by - 4, '#7dff7a', L); b.rect(bx + 52, by - 7, bx + 60, by - 4, '#585a60', L); b.px(bx + 58, by - 6, '#ff5a50', L);
+    b.walk(bx, by - 4, bx + 76, by + 4, 1);
+  }
+  // the specimen chamber: a sample of raw Helite
+  const SX = 200, SY = y0 + 62;
+  for (let y = SY - 12; y <= SY + 6; y++) for (let x = SX - 12; x <= SX + 12; x++) { const d = Math.hypot(x - SX, (y - SY + 3) * 1.2); if (d < 12) b.px(x, y, d > 10.5 ? OUT : d > 9 ? '#5ac8ff' : '#0c1428'); }
+  b.walk(SX - 11, SY - 6, SX + 11, SY + 6, 1);
+  const dr = sdoor(b, 140, y1, DEPT.ops);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 30, 71: y0 + 30, 72: y0 + 58, 73: SY + 6 }), door: dr, SX, SY, x0, y0 };
+})();
+
+const SIM = (() => {   // the sim suite: a bare grid until a program runs
+  const W = 260, H = 170, x0 = 24, y0 = 46, x1 = 236, y1 = 146;
+  const b = new PB(W, H);
+  b.rect(0, 0, W - 1, H - 1, '#05080f');
+  for (let y = y0 - 30; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const wall = y < y0;
+    b.px(x, y, ((x - x0) % 16 === 0 || (y - y0 + 64) % 16 === 0) ? (wall ? '#8a6a20' : '#b07e26') : '#040406');
+  }
+  b.rect(x0, y0 - 1, x1, y0 - 1, '#e0b048'); b.rect(x0 - 1, y0 - 30, x0 - 1, y1 + 1, '#263a72'); b.rect(x1 + 1, y0 - 30, x1 + 1, y1 + 1, '#263a72'); b.rect(x0 - 1, y1 + 1, x1 + 1, y1 + 1, '#263a72');
+  b.text('SIM SUITE', 130 - textW('SIM SUITE') / 2, y0 - 40, '#5ac8ff');
+  b.walk(x0, y0, x1, y1, 0);
+  // the control arch by the door
+  b.box(x1 - 26, y1 - 18, x1 - 6, y1 - 8, '#263a72', 70); b.rect(x1 - 24, y1 - 16, x1 - 8, y1 - 13, '#10285a', 70); b.rect(x1 - 23, y1 - 15, x1 - 15, y1 - 15, '#5ac8ff', 70);
+  b.walk(x1 - 26, y1 - 17, x1 - 6, y1 - 8, 1);
+  const dr = sdoor(b, 130, y1, DEPT.ops);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y1 - 8 }), door: dr, x0, y0, x1, y1 };
+})();
+
+// ---------------------------------------------------------------- new people
+Object.assign(LOOKS, {
+  mags: look('#b0b0ba', '#dcdce4', '#f0c4a2', '#d9a07f', '#dcdce4', '#b0b0ba', '#f4f4f8', '#ff9e5e', '#4a4a52', '#2a2a32'),
+  ade: look('#14100c', '#241a12', '#6e4130', '#4a2a1e', ...OPS), ross: look('#e0c070', '#f4e0a0', '#f0c4a2', '#d9a07f', ...ENG),
+  tess: look('#a02424', '#c04040', '#f0c4a2', '#d9a07f', '#14100c', '#0c0806', '#2a2018', '#e0b048', '#14100c', '#0c0806'),
+  okoro: look('#14100c', '#241a12', '#93593f', '#6e4130', ...ENG), finch: look('#6e4628', '#8a5a34', '#f0c4a2', '#d9a07f', ...MED, '#4a4a52', '#2a2a32'),
+  pell: look('#dcdce4', '#f4f4f8', '#d9a07f', '#b8775c', ...COMMAND), fenn: look('#4a2e1a', '#6e4628', '#b47857', '#93593f', '#2e7a3a', '#1e5a2a', '#4aa852', '#e0c070'),
+  pike: look('#14100c', '#241a12', '#f0c4a2', '#d9a07f', ...SEC), dunn: look('#e0c070', '#f4e0a0', '#f0c4a2', '#d9a07f', ...ENG),
+  qm: look('#6e4628', '#8a5a34', '#6e4130', '#4a2a1e', ...SEC), holt: look('#2c1a10', '#4a2e1a', '#b47857', '#93593f', ...SEC),
+  gunner: look('#14100c', '#241a12', '#e0b090', '#c08a6a', ...SEC), varga: look('#4a4a52', '#7c7c86', '#e0b090', '#c08a6a', ...MED, '#4a4a52', '#2a2a32'),
+  asst: look('#14100c', '#2c2018', '#93593f', '#6e4130', '#5ac8ff', '#3a98c8', '#96d2ff', '#dcdce4'),
+});
+Object.assign(WHO, {
+  mags: { name: 'PO Margaret Doyle', title: 'Ship\'s cook' }, ade: { name: 'Crewman Tunde Ade', title: 'Off duty' }, ross: { name: 'Crewman Kit Ross', title: 'Off duty' },
+  tess: { name: 'Tess Garvey', title: 'The Long Watch', tone: 'civil' }, okoro: { name: 'PO Joe Okoro', title: 'Off duty' }, finch: { name: 'Nurse Ellie Finch', title: 'Off duty', tone: 'civil' },
+  pell: { name: 'Lt Cdr Simon Pell', title: 'Ship\'s historian' }, fenn: { name: 'Crewman Rosa Fenn', title: 'Hydroponics', tone: 'civil' },
+  pike: { name: 'Sgt Max Pike', title: 'Brig' }, dunn: { name: 'Crewman Rory Dunn', title: 'Guest of the brig' },
+  qm: { name: 'CPO Gail Morrow', title: 'Quartermaster' }, holt: { name: 'CPO Dana Holt', title: 'Range master' },
+  gunner: { name: 'PO Ken Sato', title: 'Torpedo room' }, varga: { name: 'Dr Lin Varga', title: 'Chief science officer', tone: 'civil' }, asst: { name: 'Ensign Noor Haddad', title: 'Science' },
+  range: { name: 'Range computer', title: 'Firing range', static: 'RANGE' },
+});
+const HIST = [
+  ['First boots on Mars', 'Late 2060s. The first crews land on Mars, and find they are not alone. The Ochrai come up from the deep places to meet them.'],
+  ['Helite', 'From about 2100, Helite ore fuels every engine in the system. On Mars it is dug by Ochrai hands, for UE-Space, for a hundred years.'],
+  ['The Jupiter Civil War', 'The 2160s. The Jovian moons turn on each other, and the colonies learn what a war in vacuum costs.'],
+  ['The age of the marauders', 'Around 2210, the shipping lanes belong to raiders. The archive recommends The Marauder\'s Blade, by David Novak.'],
+  ['Mars breaks free', '2211. The Ochrai and the human underground rise together, and the Mars Free States are born. UE-Space has not forgiven it.'],
+  ['Callirrhoe', '2230. Something happens out at Callirrhoe that the official record keeps very short. Shadows of Callirrhoe, by David Novak, is in the stacks.'],
+  ['UESC Resolute', '2240. Cdr Ash Calder takes his first command. The rest of this panel is blank.'],
+];
+
+// ---------------------------------------------------------------- the lift: a side view of the ship (or the station), a lift door, up and down
+const DECKS = [
+  { n: 1, code: '1', name: 'Bridge', area: 'bridge', at: () => [BR.lifts[0].arrive.x, BR.lifts[0].arrive.y, BR.lifts[0].arrive.face], rooms: ['Bridge: helm, navigation, six stations', 'Command chairs', 'Master systems'] },
+  { n: 2, code: '2', name: 'Command and operations', area: 'corridor', at: () => [CO.doors.lift.x, CO.doors.lift.y + 8, 's'], rooms: ['Captain\'s quarters', 'Wardroom', 'Main Engineering', 'Airlock to Berth 1', 'Transit Room', 'Sickbay', 'Shuttle bay', 'Observation alcove, crew lounge'] },
+  { n: 3, code: '3', name: 'Crew deck', area: 'd3', at: () => [D3.doors.lift.x, D3.doors.lift.y + 8, 's'], rooms: ['Canteen', 'The Long Watch (bar)', 'Archive', 'Hydroponics', 'Washrooms'] },
+  { n: 4, code: '4', name: 'Tactical', area: 'd4', at: () => [D4.doors.lift.x, D4.doors.lift.y + 8, 's'], rooms: ['Brig', 'Armoury', 'Firing range', 'Torpedo room'] },
+  { n: 5, code: '5', name: 'Science', area: 'd5', at: () => [D5.doors.lift.x, D5.doors.lift.y + 8, 's'], rooms: ['Science lab', 'Sim suite', 'Observatory', 'Lab 2 (sealed)'] },
+];
+const LEVELS = [];   // filled in with Olympus Station below
+const LIFTS = {
+  ship: { title: 'UESC RESOLUTE · LIFT', list: DECKS, word: 'DECK', of: { bridge: 1, corridor: 2, d3: 3, d4: 4, d5: 5 } },
+  station: { title: 'OLYMPUS STATION · LIFT', list: LEVELS, word: 'LEVEL', of: {} },
+};
+const lcv = $('liftcv'), lg = lcv.getContext('2d'); lg.imageSmoothingEnabled = false;
+const ltext = (s, x, y, col) => { lg.fillStyle = col; let cx = x; for (const ch of String(s).toUpperCase()) { const gl = GL[ch] || GL['?']; for (let i = 0; i < 35; i++) if (gl[i] === '1') lg.fillRect(cx + i % 5, y + (i / 5 | 0), 1, 1); cx += 6; } };
+const LIFT = { kind: 'ship', sel: 0, car: 0, cur: 0, t: 0 };
+const lstars = (() => { const r = rnd(77), a = []; for (let i = 0; i < 90; i++) a.push([r() * 320 | 0, r() * 180 | 0, r()]); return a; })();
+function openLift(kind = 'ship') {
+  const L = LIFTS[kind]; S.menu = true; keys.clear();
+  LIFT.kind = kind; LIFT.cur = Math.max(0, L.list.findIndex(d => d.n === L.of[S.area])); LIFT.sel = LIFT.cur; LIFT.car = LIFT.cur;
+  $('lifth').textContent = L.title; $('lift').classList.add('show'); audio('blip'); liftInfo();
+  return null;
+}
+function closeLift() { S.menu = false; $('lift').classList.remove('show'); cv.focus(); }
+function liftInfo() {
+  const L = LIFTS[LIFT.kind], d = L.list[LIFT.sel];
+  $('liftd').textContent = `${L.word} ${d.code} · ${d.name.toUpperCase()}`;
+  $('liftr').innerHTML = d.rooms.map(r => `<li>${r}</li>`).join('');
+  $('liftgo').textContent = LIFT.sel === LIFT.cur ? 'YOU ARE HERE' : `GO TO ${L.word} ${d.code}`;
+  $('liftgo').disabled = LIFT.sel === LIFT.cur;
+}
+function liftMove(dir) { const n = LIFTS[LIFT.kind].list.length; const s = Math.max(0, Math.min(n - 1, LIFT.sel + dir)); if (s !== LIFT.sel) { LIFT.sel = s; audio('blip'); liftInfo(); } }
+function liftGo() {
+  const L = LIFTS[LIFT.kind], d = L.list[LIFT.sel]; if (LIFT.sel === LIFT.cur) return;
+  closeLift(); const [x, y, f] = d.at(); travel(d.area, x, y, f); toast(`${L.word === 'DECK' ? 'Deck' : 'Level'} ${d.code} · ${d.name}`);
+}
+function liftKey(k) {
+  if (k === 'escape' || k === 'q') closeLift();
+  else if (k === 'w' || k === 'arrowup') liftMove(-1);
+  else if (k === 's' || k === 'arrowdown') liftMove(1);
+  else if (k === 'e' || k === 'enter' || k === ' ') liftGo();
+  else if (k >= '1' && k <= '9') { const i = +k - 1; if (i < LIFTS[LIFT.kind].list.length) { LIFT.sel = i; liftInfo(); liftGo(); } }
+}
+$('liftup').addEventListener('click', () => liftMove(-1));
+$('liftdn').addEventListener('click', () => liftMove(1));
+$('liftgo').addEventListener('click', liftGo);
+$('liftx').addEventListener('click', closeLift);
+lcv.addEventListener('click', e => {   // click a deck on the side view
+  const r = lcv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320, y = (e.clientY - r.top) / r.height * 180;
+  const i = (LIFT.bands || []).findIndex(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
+  if (i >= 0) { if (i === LIFT.sel) liftGo(); else { LIFT.sel = i; audio('blip'); liftInfo(); } }
+});
+// the side view of the Resolute: five decks under one long hull, bridge on top, engines aft
+const SHIPBANDS = [[132, 176], [80, 200], [72, 206], [80, 196], [104, 176]];
+function drawShipSide(t) {
+  const y0 = 50, dh = 19, bands = [];
+  // engine pod and its glow, aft (left)
+  lg.fillStyle = OUT; lg.fillRect(58, 74, 30, 40); lg.fillStyle = '#263a72'; lg.fillRect(59, 75, 28, 38); lg.fillStyle = '#3a5498'; lg.fillRect(59, 75, 28, 3);
+  for (let i = 0; i < 4; i++) { lg.fillStyle = ['#ffe08a', '#e07030', '#a04a20', '#3a1a10'][i]; const w = 3 + ((t * 8 + i) % 2 | 0); lg.fillRect(54 - i * w, 80 + i * 2, w, 28 - i * 4); }
+  // the hull, deck by deck, with a raked bow (right)
+  SHIPBANDS.forEach(([a, b], k) => {
+    const y = y0 + k * dh, rake = k < 2 ? 0 : (k - 1) * 4;
+    lg.fillStyle = OUT; lg.fillRect(a - 1, y - 1, b - a + 3 - rake, dh + 1);
+    lg.fillStyle = k === LIFT.sel ? '#5674b8' : '#3a5498'; lg.fillRect(a, y, b - a + 1 - rake, dh - 1);
+    lg.fillStyle = k === LIFT.sel ? '#9db6ff' : '#5674b8'; lg.fillRect(a, y, b - a + 1 - rake, 1);
+    lg.fillStyle = '#263a72'; for (let x = a + 4; x < b - rake; x += 2) if ((x + k) % 4 === 0) lg.fillRect(x, y + dh - 4, 1, 1);
+    for (let x = a + 6; x < b - rake - 4; x += 8) { lg.fillStyle = k === LIFT.sel ? '#ffcc66' : ((x + k * 3) % 24 ? '#96d2ff' : '#ffcc66'); lg.fillRect(x, y + 7, 3, 2); }
+    ltext('D' + (k + 1), b - rake + 6, y + 6, k === LIFT.sel ? '#ffcc66' : '#5a6a8a');
+    bands.push([a, y, b - rake + 20, y + dh - 1]);
+  });
+  // the bridge dome on deck 1, the dorsal fin and the gold command stripe
+  lg.fillStyle = OUT; lg.fillRect(150, y0 - 9, 22, 9); lg.fillStyle = '#5674b8'; lg.fillRect(151, y0 - 8, 20, 8); lg.fillStyle = '#96d2ff'; lg.fillRect(156, y0 - 6, 10, 2);
+  lg.fillStyle = '#e0b048'; lg.fillRect(80, y0 + dh * 2 - 1, 126, 1);
+  ltext('UESC RESOLUTE', 96, y0 + dh * 5 + 8, '#5a6a8a');
+  return bands;
+}
+// the side view of Olympus: a central spire of Academy levels over the hub, the Promenade ring and the docking ring
+function drawStationSide(t) {
+  const cx = 146, bands = [];
+  // Earth below
+  for (let y = 150; y < 180; y++) for (let x = 0; x < 320; x++) { const d = Math.hypot(x - cx, y - 520); if (d < 372) { lg.fillStyle = d > 369 ? '#7ab4e8' : (Math.sin(x * 0.08 + y * 0.3) > 0.85 ? '#dcdce4' : (x + y) % 2 ? '#1a4a8a' : '#164080'); lg.fillRect(x, y, 1, 1); } }
+  lg.fillStyle = OUT; lg.fillRect(cx - 4, 12, 9, 136); lg.fillStyle = '#5674b8'; lg.fillRect(cx - 3, 12, 7, 136);
+  lg.fillStyle = '#ffcc66'; lg.fillRect(cx, 8, 1, 4); if (((t * 2) | 0) % 2) lg.fillRect(cx - 1, 7, 3, 1);
+  LEVELS.forEach((d, k) => {
+    const w = d.w, y = d.y, h = d.h || 11, col = d.code.startsWith('A') ? ['#5a5a6a', '#7c7c86'] : ['#3a5498', '#5674b8'];
+    const on = k === LIFT.sel;
+    lg.fillStyle = OUT; lg.fillRect(cx - w / 2 - 1, y - 1, w + 2, h + 2);
+    lg.fillStyle = on ? col[1] : col[0]; lg.fillRect(cx - w / 2, y, w, h);
+    lg.fillStyle = on ? '#dcdce4' : col[1]; lg.fillRect(cx - w / 2, y, w, 1);
+    for (let x = cx - w / 2 + 3; x < cx + w / 2 - 3; x += 5) { lg.fillStyle = on ? '#ffcc66' : (x % 15 ? '#96d2ff' : '#ffcc66'); lg.fillRect(x | 0, y + (h >> 1), 2, 1); }
+    ltext(d.code, cx - w / 2 - 6 - d.code.length * 6, y + (h >> 1) - 3, on ? '#ffcc66' : '#5a6a8a');
+    bands.push([cx - w / 2 - 20, y - 1, cx + w / 2, y + h]);
+  });
+  ltext('OLYMPUS STATION', cx - 44, 139, '#9db6ff');
+  return bands;
+}
+function drawLift(t) {
+  LIFT.t += 1 / 60; LIFT.car += (LIFT.sel - LIFT.car) * 0.15;
+  lg.fillStyle = '#02030a'; lg.fillRect(0, 0, 320, 180);
+  for (const [x, y, v] of lstars) { lg.fillStyle = v > .85 ? '#e1e8f5' : v > .5 ? '#96d2ff' : '#585a60'; lg.fillRect(x, y, 1, 1); }
+  LIFT.bands = LIFT.kind === 'ship' ? drawShipSide(t) : drawStationSide(t);
+  // the lift shaft and the car, sliding to the selected deck
+  const b = LIFT.bands, sx = LIFT.kind === 'ship' ? 140 : 146;
+  if (LIFT.kind === 'ship') { lg.fillStyle = '#5ac8ff'; lg.fillRect(sx, b[0][1] + 2, 1, b[b.length - 1][3] - b[0][1] - 3); }
+  const i0 = Math.floor(LIFT.car), fr = LIFT.car - i0, c0 = b[i0], c1 = b[Math.min(b.length - 1, i0 + 1)];
+  const cy = c0[1] + (c1[1] - c0[1]) * fr + ((c0[3] - c0[1]) >> 1) - 3;
+  lg.fillStyle = OUT; lg.fillRect(sx - 3, cy - 1, 7, 8); lg.fillStyle = '#ffcc66'; lg.fillRect(sx - 2, cy, 5, 6); lg.fillStyle = '#e0b048'; lg.fillRect(sx - 2, cy + 5, 5, 1);
+  // the lift door on the left
+  lg.fillStyle = '#1c2a50'; lg.fillRect(4, 22, 40, 136); lg.fillStyle = '#e0b048'; lg.fillRect(6, 18, 36, 3); lg.fillRect(8, 26, 32, 128);
+  for (const [x0, x1] of [[10, 23], [25, 38]]) { lg.fillStyle = '#3a5498'; lg.fillRect(x0, 28, x1 - x0 + 1, 126); lg.fillStyle = '#2c3e70'; for (let y = 28; y < 154; y++) for (let x = x0 + 1; x < x1; x++) if ((x + y) % 2 === 0) lg.fillRect(x, y, 1, 1); lg.fillStyle = '#263a72'; for (let y = 40; y < 154; y += 16) lg.fillRect(x0, y, x1 - x0 + 1, 1); }
+  lg.fillStyle = OUT; lg.fillRect(24, 28, 1, 126);
+  lg.fillStyle = '#5ac8ff'; lg.fillRect(23, 80 + Math.round(Math.sin(t * 3)), 3, 10);
+  ltext(LIFTS[LIFT.kind].list[LIFT.sel].code, 24 - LIFTS[LIFT.kind].list[LIFT.sel].code.length * 3, 10, '#ffcc66');
+}
+
+// ---------------------------------------------------------------- the firing range: a short shoot
+const GUNS = [
+  { id: 'rifle', name: 'Mk 4 pulse rifle', speed: 340, cool: 0.22, hit: 4, col: '#5ac8ff' },
+  { id: 'side', name: 'P-11 sidearm', speed: 260, cool: 0.38, hit: 5, col: '#ff9e5e' },
+  { id: 'arc', name: 'Arc carbine', speed: 200, cool: 0.7, hit: 9, col: '#d080ff' },
+];
+const RANGE = { gun: 0, on: false, t: 0, score: 0, shots: 0, cool: 0, bolts: [], targets: [], fx: [], best: {} };
+function rangeStart() {
+  const gn = GUNS[RANGE.gun];
+  Object.assign(RANGE, { on: true, t: 25, score: 0, shots: 0, cool: 0, bolts: [], fx: [] });
+  RANGE.targets = [0, 1, 2].map(k => ({ x: RNG.LX0 + 20 + k * 70, y: RNG.y0 + 10 + k * 13, v: (k % 2 ? -1 : 1) * (28 + k * 14), up: 1, down: 0 }));
+  toast(gn.name + ': 25 seconds. E to fire.'); audio('alert');
+}
+function rangeFire() {
+  if (RANGE.cool > 0) return; const gn = GUNS[RANGE.gun];
+  RANGE.cool = gn.cool; RANGE.shots++; RANGE.bolts.push({ x: S.x, y: RNG.LY1 + 2 }); audio('zap');
+}
+function rangeTick(dt) {
+  if (!RANGE.on) return;
+  const gn = GUNS[RANGE.gun];
+  RANGE.t -= dt; RANGE.cool -= dt;
+  for (const tg of RANGE.targets) {
+    if (tg.down > 0) { tg.down -= dt; if (tg.down <= 0) { tg.x = RNG.LX0 + 15 + Math.random() * (RNG.LX1 - RNG.LX0 - 30); } continue; }
+    tg.x += tg.v * dt; if (tg.x < RNG.LX0 + 8 || tg.x > RNG.LX1 - 8) { tg.v *= -1; tg.x = Math.max(RNG.LX0 + 8, Math.min(RNG.LX1 - 8, tg.x)); }
+  }
+  for (const bo of RANGE.bolts) {
+    bo.y -= gn.speed * dt;
+    for (const tg of RANGE.targets) if (tg.down <= 0 && !bo.dead && bo.y <= tg.y + 3 && bo.y >= tg.y - 8 && Math.abs(bo.x - tg.x) <= gn.hit) {
+      bo.dead = true; tg.down = 0.8; const bull = Math.abs(bo.x - tg.x) <= 1.5; RANGE.score += bull ? 3 : 1; RANGE.fx.push({ x: tg.x, y: tg.y, t: 0.4, bull }); audio('blip');
+    }
+    if (bo.y < RNG.y0) bo.dead = true;
+  }
+  RANGE.bolts = RANGE.bolts.filter(b => !b.dead);
+  RANGE.fx = RANGE.fx.filter(f => (f.t -= dt) > 0);
+  if (RANGE.t <= 0) {
+    RANGE.on = false; const best = RANGE.best[gn.id] || 0; if (RANGE.score > best) RANGE.best[gn.id] = RANGE.score;
+    S.flags.range = 1; renderObj();
+    talk(say('holt', `${gn.name}: ${RANGE.score} points from ${RANGE.shots} shots.${RANGE.score > best && best ? ' A new best, sir.' : ''}`, RANGE.score >= 24 ? 'Captain, if you ever want a job in security, the door\'s open.' : RANGE.score >= 12 ? 'Respectable, sir. Lewin will want a rematch.' : 'We\'ll, ah, keep that score off the board, sir.'));
+  }
+}
+function rangeDraw(t) {
+  const gn = GUNS[RANGE.gun];
+  // scoreboard on the wall
+  g.fillStyle = '#040810'; g.fillRect(118, RNG.y0 - 20, 64, 14);
+  gtext(RANGE.on ? `${RANGE.score} PTS ${Math.ceil(RANGE.t)}S` : 'BEST ' + (RANGE.best[gn.id] || 0), 121, RNG.y0 - 17, RANGE.on ? '#7dff7a' : '#ffcc66');
+  for (const tg of RANGE.targets) {
+    if (!RANGE.on) break;
+    const up = tg.down > 0 ? 0 : 1; if (!up) { g.fillStyle = '#3a3a46'; g.fillRect(tg.x - 5 | 0, tg.y | 0, 10, 2); continue; }
+    g.fillStyle = OUT; g.fillRect(tg.x - 6 | 0, tg.y - 9 | 0, 12, 11);
+    g.fillStyle = '#dcdce4'; g.fillRect(tg.x - 5 | 0, tg.y - 8 | 0, 10, 9);
+    g.fillStyle = '#a02424'; g.fillRect(tg.x - 3 | 0, tg.y - 6 | 0, 6, 5); g.fillStyle = '#dcdce4'; g.fillRect(tg.x - 2 | 0, tg.y - 5 | 0, 4, 3); g.fillStyle = '#a02424'; g.fillRect(tg.x - 1 | 0, tg.y - 4 | 0, 2, 1);
+    g.fillStyle = '#585a60'; g.fillRect(tg.x - 1 | 0, tg.y + 1 | 0, 2, 3);
+  }
+  for (const bo of RANGE.bolts) { g.fillStyle = gn.col; g.fillRect(bo.x | 0, bo.y | 0, gn.id === 'arc' ? 3 : 1, 5); if (gn.id === 'arc') { g.fillStyle = '#fff'; g.fillRect((bo.x | 0) + 1, bo.y | 0, 1, 5); } }
+  for (const f of RANGE.fx) gtext(f.bull ? '+3' : '+1', (f.x | 0) - 6, (f.y - 16 - (0.4 - f.t) * 20) | 0, f.bull ? '#ffcc66' : '#7dff7a');
+}
+
+// ---------------------------------------------------------------- the sim suite programs
+const SIMP = ['GRID', 'EARTH: A BEACH IN KERNOW', 'MARS: VALLES MARINERIS', 'EUROPA: THE ICE'];
+function simDraw(t) {
+  const p = S.flags.sim | 0; if (!p) return;
+  const { x0, y0, x1, y1 } = SIM;
+  for (let y = y0 - 30; y <= y1; y++) {
+    const fy = y - y0;
+    let c;
+    if (p === 1) {   // sky, sea, surf, sand
+      if (fy < -8) c = fy < -20 ? '#7ab4e8' : '#9ccaf0';
+      else if (fy < 30) c = (fy + ((t * 3) | 0)) % 7 === 0 ? '#8ad4f0' : '#2a7ab4';
+      else if (fy < 38) c = '#e8f4ff';
+      else c = '#e8c890';
+    } else if (p === 2) { c = fy < -6 ? (fy < -20 ? '#c06a3a' : '#e0905a') : fy < 6 ? '#8a3a1a' : ((y >> 3) % 2 ? '#b0582a' : '#a04a20'); }
+    else { c = fy < -6 ? '#02030a' : ((y * 7) % 23 === 0 ? '#7ab4e8' : '#c8dcf0'); }
+    g.fillStyle = c; g.fillRect(x0, y, x1 - x0 + 1, 1);
+  }
+  if (p === 1) { g.fillStyle = '#fff4b0'; g.fillRect(200, y0 - 26, 8, 6); for (let k = 0; k < 6; k++) { const x = x0 + ((k * 41 + t * 12) % (x1 - x0)); g.fillStyle = '#e8f4ff'; g.fillRect(x | 0, y0 + 28 + (k % 3) * 3, 6, 1); } }
+  if (p === 2) {
+    for (let y = y0 - 6; y <= y1; y++) { const w = 18 + Math.sin(y * 0.09) * 8 + (y1 - y) * 0.12; g.fillStyle = '#6a2a12'; g.fillRect(x0, y, w | 0, 1); g.fillRect(x1 - (w | 0) + 1, y, w | 0, 1); }
+    for (let k = 0; k < 7; k++) { g.fillStyle = ((t * 2 + k) | 0) % 3 ? '#ffcc66' : '#ff9e5e'; g.fillRect(x0 + 70 + k * 12, y0 - 8, 2, 1); }
+  }
+  if (p === 2) { g.fillStyle = '#e8703a'; g.fillRect(x0 + 20, y0 - 18, 2, 2); for (let k = 0; k < 30; k++) { g.fillStyle = 'rgba(232,112,58,.5)'; g.fillRect(x0 + ((k * 37 + t * 30) % (x1 - x0)) | 0, y0 + (k * 13) % (y1 - y0), 2, 1); } }
+  if (p === 3) { g.fillStyle = '#e0a060'; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28; } g.fillRect(150, y0 - 28, 24, 22); g.fillStyle = '#c08a4a'; g.fillRect(150, y0 - 20, 24, 3); g.fillRect(150, y0 - 13, 24, 2); for (let k = 0; k < 8; k++) { g.fillStyle = '#7ab4e8'; g.fillRect(x0 + k * 29, y0 + 10 + (k * 17) % 70, 14, 1); } }
+}
+
+// ---------------------------------------------------------------- areas
+const backTo = (area, d, dy = 8) => () => travel(area, d.x, d.y + dy, 's');
+const roomExit = (R, area, d) => ({ x: R.door.x, y: R.door.y - 2, label: 'OPEN', run: backTo(area, d) });
+const enter = (area, R) => () => travel(area, R.door.x, R.door.y - 6, 'n');
+Object.assign(AREAS, {
+  d3: {
+    label: 'UESC RESOLUTE · DECK 3 · CREW DECK', ...D3,
+    npcs: [{ id: 'finch', x: 340, y: 94, face: 'w', path: [[240, 94], [520, 94]], talk: () => say('finch', 'Evening, Captain. Quiz night at the Long Watch. Sickbay is defending champion.', 'Doctor Moreau knows every capital city on Earth. It\'s unbearable.') }],
+    uses: [
+      { x: 50, y: 74, label: 'LIFT', run: openLift },
+      { x: 80, y: 74, label: 'LOOK', run: () => say('note', 'Deck 3, the crew deck. Canteen, the Long Watch, the archive, hydroponics. Washrooms down the passage.') },
+      { x: 346, y: 74, label: 'READ', run: () => say('note', 'Quiz night, Thursday, the Long Watch. Theme: the Jovian moons. Sickbay team banned from bringing the medical database.') },
+      { x: D3.doors.mess.x, y: 74, label: 'OPEN', run: enter('mess', MESS) }, { x: D3.doors.bar.x, y: 74, label: 'OPEN', run: enter('bar', BAR) },
+      { x: D3.doors.archive.x, y: 74, label: 'OPEN', run: enter('archive', ARC) }, { x: D3.doors.hydro.x, y: 74, label: 'OPEN', run: enter('hydro', HYD) },
+      { x: D3.wash.x, y: D3.wash.y - 2, label: 'OPEN', run: () => say('note', 'The washrooms. A sign says OCCUPIED. A voice from inside says: Give me a minute, sir!') },
+    ],
+  },
+  d4: {
+    label: 'UESC RESOLUTE · DECK 4 · TACTICAL', ...D4,
+    npcs: [{ id: 'gunner', x: 460, y: 94, face: 'w', path: [[330, 94], [560, 94]], talk: () => say('gunner', 'Torpedo room\'s loaded and happy, sir. Well. Loaded.') }],
+    uses: [
+      { x: 50, y: 74, label: 'LIFT', run: openLift },
+      { x: 80, y: 74, label: 'LOOK', run: () => say('note', 'Deck 4, tactical. Brig, armoury, firing range, torpedo room. Authorised crew only past the stripes.') },
+      { x: D4.doors.brig.x, y: 74, label: 'OPEN', run: enter('brig', BRIG) }, { x: D4.doors.arm.x, y: 74, label: 'OPEN', run: enter('arm', ARM) },
+      { x: D4.doors.range.x, y: 74, label: 'OPEN', run: enter('range', RNG) }, { x: D4.doors.torp.x, y: 74, label: 'OPEN', run: enter('torp', TORP) },
+    ],
+  },
+  d5: {
+    label: 'UESC RESOLUTE · DECK 5 · SCIENCE', ...D5,
+    npcs: [{ id: 'asst', x: 364, y: 62, face: 'n', talk: () => say('asst', 'I come up here on my break, sir. Out there, everything\'s so slow and quiet.', 'In here, Doctor Varga is neither.') }],
+    uses: [
+      { x: 50, y: 74, label: 'LIFT', run: openLift },
+      { x: 80, y: 74, label: 'LOOK', run: () => say('note', 'Deck 5. Science, the sim suite, and the observatory.') },
+      { x: 330, y: 52, label: 'LOOK', run: () => say('note', 'The observatory. Earth turns below, and the lights of Olympus Station wheel past.', 'Somewhere down there is a beach with your name on it.') },
+      { x: D5.doors.sci.x, y: 74, label: 'OPEN', run: enter('sci', SCI) }, { x: D5.doors.sim.x, y: 74, label: 'OPEN', run: enter('sim', SIM) },
+      { x: D5.doors.lab2.x, y: 74, label: 'OPEN', run: () => say('note', 'Lab 2. Sealed. A sign: DECONTAMINATION IN PROGRESS. DO NOT LICK ANYTHING.') },
+    ],
+  },
+  mess: {
+    label: 'UESC RESOLUTE · DECK 3 · CANTEEN', ...MESS,
+    npcs: [
+      { id: 'mags', x: 170, y: MESS.y0 + 10, face: 's', r: 28, talk: () => say('mags', 'Captain! Hydroponic stew tonight. Tomorrow, stew, hydroponic.', 'Don\'t look at me like that. It\'s good stew.') },
+      { id: 'ade', x: 60, y: MESS.y0 + 54, face: 'n', seated: true, talk: () => say('ade', 'Sir! Do you want my seat? I\'m done. I\'m very done. Mags gave me thirds.') },
+      { id: 'ross', x: 186, y: MESS.y0 + 78, face: 'n', seated: true, talk: () => say('ross', 'Shore leave, sir! I\'m going to eat something that wasn\'t grown in a tray.') },
+    ],
+    uses: [{ x: 65, y: MESS.y0 + 4, label: 'READ', run: () => say('note', 'MENU. Stew. Bread. Stew-flavoured bread. Pudding on Sundays if the hydroponics team is in a good mood.') }, roomExit(MESS, 'd3', D3.doors.mess)],
+  },
+  bar: {
+    label: 'UESC RESOLUTE · DECK 3 · THE LONG WATCH', ...BAR,
+    npcs: [
+      { id: 'tess', x: 130, y: BAR.y0 + 10, face: 's', r: 28, talk: () => say('tess', 'Welcome to the Long Watch, Captain. First one\'s on the house. So is the second, it\'s a navy ship.', 'Synthetic ale, or something that pretends to be whisky?') },
+      { id: 'okoro', x: 94, y: BAR.y0 + 30, face: 'n', seated: true, talk: () => say('okoro', 'The Halfway House on the Promenade does real beer, sir. From Earth. I\'ve started a list.') },
+      { id: 'finch2', look: 'finch', x: 200, y: BAR.y0 + 48, face: 'w', seated: true, talk: () => say('finch', 'Quiz practice, sir. Name all of Jupiter\'s moons. Go on. I\'ll wait.') },
+    ],
+    uses: [
+      { x: 37, y: BAR.y0 + 4, label: 'PLAY', run: () => { audio('tune'); return say('note', 'Three darts. One in the wall, one in the floor, one very nearly in Okoro.'); } },
+      { x: 37, y: BAR.y0 + 62, label: 'PLAY', run: () => { audio('tune'); return say('note', 'The jukebox plays an old Martian ballad, slow and sad. Somebody at the bar starts singing along.'); } },
+      { x: 214, y: BAR.y0 + 4, label: 'LOOK', run: () => say('note', 'Ship patches: Resolute, Wildfire, Meridian, Deepwatch. Every crew that drank here left one.') },
+      roomExit(BAR, 'd3', D3.doors.bar),
+    ],
+  },
+  archive: {
+    label: 'UESC RESOLUTE · DECK 3 · ARCHIVE', ...ARC,
+    npcs: [{ id: 'pell', x: 226, y: ARC.y0 + 82, face: 'n', talk: () => say('pell', 'Captain. Mind the orrery, it\'s older than I am.', 'Every panel on that wall is a century of somebody\'s bad decisions. Have a look.') }],
+    uses: [
+      ...ARC.panels.map((p, k) => ({ x: p.x, y: ARC.y0 + 4, label: 'READ', run: () => say('note', HIST[k][0].toUpperCase() + '. ' + HIST[k][1]) })),
+      { x: ARC.OX, y: ARC.OY + 22, label: 'USE', run: () => say('note', 'The orrery lights up: the Sun, the inner worlds, the Belt, Jupiter and the giants.', 'A tiny gold dot beside Earth blinks: the Resolute, in dock.') },
+      roomExit(ARC, 'd3', D3.doors.archive),
+    ],
+  },
+  hydro: {
+    label: 'UESC RESOLUTE · DECK 3 · HYDROPONICS', ...HYD,
+    npcs: [{ id: 'fenn', x: 138, y: HYD.y0 + 50, face: 's', talk: () => say('fenn', 'Tomatoes on the top row, peppers in the middle, and the end row\'s strawberries. Don\'t tell the cook.', 'Every leaf in here scrubs the air you breathe, sir. Be nice to them.') }],
+    uses: [{ x: 80, y: HYD.y0 + 22, label: 'LOOK', run: () => say('note', 'A strawberry, perfect and red. You leave it. Fenn is watching.') }, roomExit(HYD, 'd3', D3.doors.hydro)],
+  },
+  brig: {
+    label: 'UESC RESOLUTE · DECK 4 · BRIG', ...BRIG,
+    npcs: [
+      { id: 'pike', x: 192, y: BRIG.y0 + 50, face: 's', talk: () => say('pike', 'Brig\'s quiet, sir. Just the one guest.', 'Station security sent him back from the Perihelion. Again.') },
+      { id: 'dunn', x: 130, y: BRIG.y0 + 30, face: 's', seated: true, talk: () => chat(['dunn', 'Captain! It was a misunderstanding, sir.'], ['calder', 'Pike says you hit a petty officer.'], ['dunn', 'He misunderstood my fist, sir.']) },
+    ],
+    uses: [{ x: 62, y: BRIG.y0 + 40, label: 'LOOK', run: () => say('note', 'An empty cell. The field hums when you lean close, and your hair stands on end.') }, roomExit(BRIG, 'd4', D4.doors.brig)],
+  },
+  arm: {
+    label: 'UESC RESOLUTE · DECK 4 · ARMOURY', ...ARM,
+    npcs: [{ id: 'qm', x: 120, y: ARM.y0 + 16, face: 's', r: 28, talk: () => say('qm', 'Morrow, quartermaster. Signed out, signed in, cleaned before it\'s returned.', 'Want to try them, sir? Holt runs the range next door.') }],
+    uses: [
+      { x: ARM.racks[0].x, y: ARM.y0 + 4, label: 'LOOK', run: () => say('note', 'Mk 4 pulse rifles. Fast, accurate, a bolt that goes where you point it. Locked down while we\'re in dock.') },
+      { x: ARM.racks[1].x, y: ARM.y0 + 4, label: 'LOOK', run: () => say('note', 'P-11 sidearms. Light, quick, and standard issue for every officer. Including you.') },
+      { x: ARM.racks[2].x, y: ARM.y0 + 4, label: 'LOOK', run: () => say('note', 'Arc carbines. A slow, wide burst that crackles. For corridors, and for very bad days.') },
+      roomExit(ARM, 'd4', D4.doors.arm),
+    ],
+  },
+  range: {
+    label: 'UESC RESOLUTE · DECK 4 · FIRING RANGE', ...RNG,
+    npcs: [{ id: 'holt', x: 250, y: RNG.LY1 + 30, face: 'w', talk: () => say('holt', 'Holt, range master. Pick a weapon off the rack, step up to the line and press E.', 'Centre of a target is three points. Anywhere else is one. You have twenty-five seconds.') }],
+    uses: [
+      { x: RNG.x0 + 20, y: RNG.LY1 + 30, label: 'SWAP', run: () => { RANGE.gun = (RANGE.gun + 1) % GUNS.length; toast(GUNS[RANGE.gun].name); audio('blip'); return null; } },
+      { x: 150, y: RNG.LY1 + 14, label: 'SHOOT', r: 120, run: () => { if (!RANGE.on) rangeStart(); return null; } },
+      roomExit(RNG, 'd4', D4.doors.range),
+    ],
+  },
+  torp: {
+    label: 'UESC RESOLUTE · DECK 4 · TORPEDO ROOM', ...TORP,
+    npcs: [{ id: 'gunner2', look: 'gunner', x: 160, y: TORP.y0 + 54, face: 'w', talk: () => say('gunner', 'Longbow torpedoes, sir. Twelve in the racks, two in the tubes, one on the cradle being difficult.', 'Point us at something and we\'ll make it go away.') }],
+    uses: [
+      { x: 105, y: TORP.y0 + 4, label: 'LOOK', run: () => say('note', 'Tube one. Loaded. The breech is warm to the touch.') },
+      { x: 195, y: TORP.y0 + 4, label: 'LOOK', run: () => say('note', 'Tube two. Loaded. Someone has written HELLO on the casing in chalk.') },
+      { x: 105, y: TORP.y0 + 52, label: 'LOOK', run: () => say('note', 'A Longbow on its cradle, half a ton of guidance and warhead. It looks patient.') },
+      roomExit(TORP, 'd4', D4.doors.torp),
+    ],
+  },
+  sci: {
+    label: 'UESC RESOLUTE · DECK 5 · SCIENCE', ...SCI,
+    npcs: [
+      { id: 'varga', x: 130, y: SCI.y0 + 46, face: 'e', talk: () => say('varga', 'Captain! Come and look at this. Raw Helite, fresh from the Olympus refinery.', 'Every engine in the system burns it, and we still argue about how it works. Isn\'t that wonderful?') },
+    ],
+    uses: [
+      { x: SCI.SX, y: SCI.SY + 10, label: 'LOOK', run: () => say('note', 'A lump of Helite in the specimen chamber, glowing a soft amber. It pulses, very slowly, like breathing.') },
+      { x: 140, y: SCI.y0 + 4, label: 'LOOK', run: () => say('note', 'The big display shows Olympus Station, scanned to the bolt. Station traffic control is not amused.') },
+      roomExit(SCI, 'd5', D5.doors.sci),
+    ],
+  },
+  sim: {
+    label: 'UESC RESOLUTE · DECK 5 · SIM SUITE', ...SIM,
+    npcs: [],
+    uses: [
+      { x: SIM.x1 - 16, y: SIM.y1 - 6, label: 'USE', run: () => { S.flags.sim = ((S.flags.sim | 0) + 1) % SIMP.length; audio('beam'); toast('PROGRAM: ' + SIMP[S.flags.sim]); return null; } },
+      roomExit(SIM, 'd5', D5.doors.sim),
+    ],
+  },
+});
+// ================================================================ Olympus Station: high Earth orbit, with Fleet Command and the Academy
+Object.assign(DEPT, { stn: '#b0b0ba', civ: '#f5c77e', fleet: '#e0b048', club: '#c99cf2', press: '#c99cf2' });
+const HERO = new Image(); if (PORTS.hero_resolute) HERO.src = PORTS.hero_resolute;
+const furn = (b, x0, y0, x1, y1, c, top, L) => { b.box(x0, y0, x1, y1, c, L); if (top) b.rect(x0 + 1, y0 + 1, x1 - 1, y0 + 2, top, L); b.walk(x0, y0, x1, y1, 1); };
+const plantAt = (b, x, y, L) => { const r = rnd(x * 7 + y); b.box(x - 5, y - 9, x + 6, y + 1, '#3a2a14', L); b.rect(x - 4, y - 8, x + 5, y - 7, '#6a4a14', L); for (let n = 0; n < 30; n++) { const a = r() * Math.PI, d = r() * 9; b.px(x + Math.cos(a) * d * 1.1 | 0, y - 11 - Math.sin(a) * d | 0, r() < .5 ? '#2e7a3a' : '#4aa852', L); } b.walk(x - 5, y - 6, x + 6, y + 1, 1); };
+// a window in a north wall face, with Earth curving up from the bottom of it
+function earthWin(b, x0, x1, t, bt, seed, frame = '#e0b048') {
+  b.rect(x0, t, x1, bt, '#b07e26'); b.rect(x0 + 1, t + 1, x1 - 1, bt - 1, frame);
+  const r = rnd(seed), cx = (x0 + x1) / 2 + (r() - 0.5) * 30, R = (x1 - x0) * 0.9, cy = bt + R * 0.78;
+  for (let y = t + 2; y <= bt - 2; y++) for (let x = x0 + 2; x <= x1 - 2; x++) {
+    const d = Math.hypot(x - cx, y - cy);
+    if (d < R) {
+      const k = R - d, n = Math.sin(y * 0.5 + Math.sin(x * 0.07 + seed) * 3) + 0.7 * Math.sin(x * 0.1 + y * 0.04);
+      let c = k < 2 ? '#7ab4e8' : k < 5 ? '#2a6ab4' : (x + y) % 2 ? '#1a4a8a' : '#164080';
+      if (k > 3 && n > 1.1) c = n > 1.4 ? '#dcdce4' : '#9ab0c8';
+      if (k > 6 && Math.sin(x * 0.06 + 2 + seed) + Math.cos(y * 0.11) > 1.45 && n < 1.1) c = '#3a7a3a';
+      b.px(x, y, c);
+    } else if (d < R + 2 && (x + y) % 2) b.px(x, y, '#2a4a7a');
+    else { const v = r(); b.px(x, y, v > .985 ? '#e1e8f5' : v > .97 ? '#96d2ff' : '#02030a'); }
+  }
+  for (let x = x0 + 40; x < x1 - 8; x += 40) b.rect(x, t + 1, x + 1, bt - 1, '#b07e26');
+}
+const STN = { floor: ['#1c1e28', '#10121a', '#2a2e3c', '#22242f'], wall: ['#33384c', '#262a38', '#4a5068'], cap: '#14161f', trim: '#6a7090' };
+const stnRoom = (W, H, o) => room(W, H, Object.assign({}, STN, o));
+// people: dress them in their group's uniform and give them a name
+function person(id, name, title, group, seed, extra = {}) { dress(id, group, seed); WHO[id] = Object.assign({ name, title, tone: group === 'civ' || group === 'staff' || group === 'press' || group === 'mars' ? 'civil' : '' }, extra); return id; }
+
+// ---------------------------------------------------------------- Docking ring · Berth 1
+const BERTH = (() => {
+  const W = 420, H = 190, x0 = 24, y0 = 72, x1 = 396, y1 = 172;
+  const b = stnRoom(W, H, { x0, y0, x1, y1, face: 54 });
+  earthWin(b, 110, 312, y0 - 50, y0 - 6, 3, '#b0b0ba');
+  b.text('BERTH 1 · UESC RESOLUTE', 211 - textW('BERTH 1 · UESC RESOLUTE') / 2, y0 - 62, '#ffcc66');
+  const lock = door(b, 60, y0, 28, 'RESOLUTE', 'command'), lift = door(b, 360, y0, 28, 'LIFT', 'lift');
+  // the customs desk, with a barrier either side
+  furn(b, 170, y0 + 40, 252, y0 + 50, '#4a5068', '#6a7090', 60); b.rect(196, y0 + 42, 206, y0 + 44, '#5ac8ff', 60);
+  for (const x of [120, 150, 272, 302]) { b.box(x, y0 + 44, x + 2, y0 + 50, '#6a7090', 61); b.walk(x, y0 + 46, x + 2, y0 + 50, 1); }
+  b.rect(122, y0 + 45, 150, y0 + 45, '#e0b048', 61); b.rect(274, y0 + 45, 302, y0 + 45, '#e0b048', 61);
+  furn(b, 320, y0 + 80, 350, y0 + 86, '#3a3f54', '#4a5068', 62); plantAt(b, 96, y0 + 90, 63);
+  for (let x = x0; x <= x1; x++) if (x % 8 < 5) b.px(x, y0 + 70, '#3a3f54');
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 60: y0 + 50, 61: y0 + 50, 62: y0 + 86, 63: y0 + 90 }), doors: { lock, lift }, lock, lift, x0, y0 };
+})();
+
+// ---------------------------------------------------------------- the Promenade
+const PROM = (() => {
+  const W = 820, H = 212, x0 = 24, y0 = 80, x1 = 796, y1 = 198;
+  const b = room(W, H, { x0, y0, x1, y1, face: 58, floor: ['#2a2622', '#1a1612', '#3a342c', '#302a24'], wall: ['#33384c', '#262a38', '#4a5068'], cap: '#14161f', trim: '#e0b048', ribs: false });
+  // shopfronts: each has an awning in its own colour
+  const front = (x, w, col, sign) => { b.rect(x - w, y0 - 54, x + w, y0 - 1, '#262a38'); b.rect(x - w, y0 - 54, x + w, y0 - 47, col); for (let k = x - w; k <= x + w; k += 4) b.rect(k, y0 - 46, k + 1, y0 - 45, col); if (sign) b.text(sign, x - textW(sign) / 2, y0 - 53, '#14100c'); };
+  front(170, 30, '#c99cf2', 'SNN'); front(280, 30, '#7dff7a', 'OUTFITTERS'); front(380, 26, '#ff9e5e', 'NOODLES'); front(580, 34, '#f5c77e', 'HALFWAY HOUSE'); front(690, 34, '#c99cf2', 'PERIHELION'); front(764, 22, '#9db6ff', 'HOTEL');
+  earthWin(b, 424, 530, y0 - 54, y0 - 6, 9);
+  const lift = door(b, 60, y0, 28, 'LIFT', 'lift');
+  const doors = {
+    lift, snn: door(b, 170, y0, 28, '', 'press'), outfit: door(b, 280, y0, 28, '', 'civ', true),
+    half: door(b, 580, y0, 28, '', 'civ'), club: door(b, 690, y0, 28, '', 'club'), hotel: door(b, 764, y0, 28, '', 'civ', true),
+  };
+  // the noodle hatch: a serving counter in the wall
+  b.box(360, y0 - 30, 400, y0 - 4, '#14100c'); b.rect(362, y0 - 28, 398, y0 - 10, '#3a2a14'); for (let x = 364; x < 398; x += 6) b.rect(x, y0 - 14, x + 3, y0 - 12, '#e0c070');
+  furn(b, 356, y0, 404, y0 + 6, '#7c7c86', '#b0b0ba', 60);
+  // planters, benches and a gold strip down the middle
+  for (let x = x0; x <= x1; x++) if (x % 10 < 6) b.px(x, y0 + 60, '#b07e26');
+  [[130, y0 + 98, 61], [330, y0 + 98, 62], [480, y0 + 98, 63], [640, y0 + 98, 64]].forEach(([x, y, L]) => plantAt(b, x, y, L));
+  [[220, y0 + 96, 65], [420, y0 + 96, 66], [560, y0 + 96, 67], [720, y0 + 96, 68]].forEach(([x, y, L]) => furn(b, x, y, x + 28, y + 5, '#4a3424', '#6a4a30', L));
+  // a little cart selling flowers
+  furn(b, 250, y0 + 30, 272, y0 + 40, '#5a3a20', '#8a5a34', 69); for (let x = 252; x < 271; x += 3) b.px(x, y0 + 30, ['#ff5a50', '#ffcc66', '#c99cf2'][x % 3]);
+  b.text('OLYMPUS PROMENADE', 410 - textW('OLYMPUS PROMENADE') / 2, y0 - 66, '#ffcc66');
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 60: y0 + 6, 61: y0 + 98, 62: y0 + 98, 63: y0 + 98, 64: y0 + 98, 65: y0 + 101, 66: y0 + 101, 67: y0 + 101, 68: y0 + 101, 69: y0 + 40 }), doors, lift, x0, y0 };
+})();
+
+// ---------------------------------------------------------------- the Halfway House: a spacers' bar
+const HALF = (() => {
+  const W = 280, H = 160, x0 = 24, y0 = 48, x1 = 256, y1 = 138;
+  const b = room(W, H, { x0, y0, x1, y1, face: 28, floor: ['#3a2a1e', '#241a12', '#4a3424', '#32241a'], wall: ['#4a3424', '#32241a', '#5a4030'], trim: '#e0b048', cap: '#1a120c' });
+  b.text('THE HALFWAY HOUSE', 140 - textW('THE HALFWAY HOUSE') / 2, y0 - 36, '#f5c77e');
+  for (let k = 0; k < 2; k++) { b.rect(60, y0 - 22 + k * 9, 220, y0 - 21 + k * 9, '#5a4030'); for (let x = 62; x < 218; x += 5) b.rect(x, y0 - 27 + k * 9, x + 1, y0 - 23 + k * 9, ['#7dff7a', '#ff9e5e', '#e0c070', '#9db6ff', '#a02424'][(x + k) % 5]); }
+  furn(b, 56, y0 + 16, 224, y0 + 25, '#6a4a30', '#8a5a34', 70);
+  const tables = [[60, y0 + 56], [140, y0 + 60], [210, y0 + 54]];
+  tables.forEach(([x, y], k) => furn(b, x - 9, y - 4, x + 9, y + 3, '#5a4030', '#7a5a40', 71 + k));
+  b.box(236, y0 - 22, 248, y0 - 8, '#3a2a14'); for (let i = 0; i < 3; i++) b.rect(242 - 4 + i * 0, y0 - 18 + i * 3, 242 + 2, y0 - 17 + i * 3, ['#a02424', '#e0c070', '#a02424'][i]);
+  const dr = sdoor(b, 140, y1, DEPT.civ);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 25, 71: tables[0][1] + 3, 72: tables[1][1] + 3, 73: tables[2][1] + 3 }), door: dr, tables, x0, y0 };
+})();
+
+// ---------------------------------------------------------------- the Perihelion: a night club
+const CLUB = (() => {
+  const W = 300, H = 170, x0 = 24, y0 = 52, x1 = 276, y1 = 150;
+  const b = room(W, H, { x0, y0, x1, y1, face: 30, floor: ['#140c1e', '#0a0612', '#1e1430', '#180e26'], wall: ['#1e1430', '#140c1e', '#2a1c40'], trim: '#c99cf2', cap: '#0a0612' });
+  b.text('PERIHELION', 150 - textW('PERIHELION') / 2, y0 - 38, '#c99cf2');
+  furn(b, 120, y0 + 4, 180, y0 + 14, '#2a1c40', '#c99cf2', 70);   // the DJ booth
+  furn(b, 236, y0 + 20, 262, y0 + 70, '#2a1c40', '#5a3a80', 71);  // the bar
+  for (const x of [40, 60]) furn(b, x, y0 + 74, x + 12, y0 + 80, '#2a1c40', '#5a3a80', 72 + (x === 60 ? 1 : 0));
+  const dr = sdoor(b, 150, y1, DEPT.club);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 14, 71: y0 + 70, 72: y0 + 80, 73: y0 + 80 }), door: dr, x0, y0, floor: [96, y0 + 26, 204, y0 + 82] };
+})();
+
+// ---------------------------------------------------------------- the SNN studio
+const SNN = (() => {
+  const W = 260, H = 150, x0 = 24, y0 = 46, x1 = 236, y1 = 132;
+  const b = room(W, H, { x0, y0, x1, y1, face: 30, floor: ['#1a1626', '#100c1a', '#262036', '#1e1a2c'], wall: ['#2a2440', '#1a1630', '#3a3258'], trim: '#c99cf2' });
+  b.box(60, y0 - 26, 200, y0 - 4, '#1a1630'); earthWin(b, 62, 198, y0 - 24, y0 - 6, 21, '#5a4a80');
+  b.text('SNN', 130 - textW('SNN') / 2, y0 - 38, '#c99cf2');
+  furn(b, 92, y0 + 16, 168, y0 + 24, '#3a3258', '#c99cf2', 70);
+  for (const [x, L] of [[80, 71], [130, 72], [180, 73]]) { b.box(x - 4, y0 + 56, x + 4, y0 + 62, '#14141c', L); b.rect(x - 1, y0 + 63, x, y0 + 70, '#585a60', L); b.rect(x - 4, y0 + 70, x + 4, y0 + 70, '#585a60', L); b.walk(x - 4, y0 + 60, x + 4, y0 + 70, 1); }
+  const dr = sdoor(b, 130, y1, DEPT.press);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 24, 71: y0 + 70, 72: y0 + 70, 73: y0 + 70 }), door: dr, x0, y0 };
+})();
+
+// ---------------------------------------------------------------- Fleet Command: the operations floor
+const FC = (() => {
+  const W = 380, H = 200, x0 = 24, y0 = 62, x1 = 356, y1 = 182;
+  const b = room(W, H, { x0, y0, x1, y1, face: 42, floor: ['#10121a', '#08090e', '#1a1c28', '#14161f'], wall: ['#1a1a24', '#0c0c12', '#2a2a3a'], trim: '#e0b048', cap: '#08090e' });
+  b.text('FLEET COMMAND · OPERATIONS', 190 - textW('FLEET COMMAND · OPERATIONS') / 2, y0 - 50, '#ffcc66');
+  b.box(84, y0 - 38, 300, y0 - 6, '#2a2a3a'); b.rect(86, y0 - 36, 298, y0 - 8, '#040810');   // the wall plot (animated)
+  b.box(318, y0 - 34, 346, y0 - 8, '#3a2a14'); b.rect(320, y0 - 32, 344, y0 - 10, '#14100c'); b.text('TASK', 321, y0 - 31, '#e0b048');
+  const lift = door(b, 50, y0, 28, 'LIFT', 'lift');
+  // the holo table: a ring of gold round a dark well
+  const HX = 190, HY = y0 + 62;
+  for (let y = HY - 16; y <= HY + 12; y++) for (let x = HX - 26; x <= HX + 26; x++) { const d = Math.hypot((x - HX) / 1.6, y - HY); if (d < 16) b.px(x, y, d > 14.5 ? OUT : d > 12.5 ? '#e0b048' : '#0a0c14', 70); }
+  b.walk(HX - 24, HY - 9, HX + 24, HY + 9, 1);
+  // console rows down each side
+  for (const [x, L] of [[44, 71], [306, 72]]) { furn(b, x, y0 + 30, x + 30, y0 + 38, '#2a2a3a', '#3a3a4a', L); b.rect(x + 3, y0 + 33, x + 27, y0 + 34, '#5ac8ff', L); }
+  for (const [x, L] of [[44, 73], [306, 74]]) { furn(b, x, y0 + 84, x + 30, y0 + 92, '#2a2a3a', '#3a3a4a', L); b.rect(x + 3, y0 + 87, x + 27, y0 + 88, '#ff9e5e', L); }
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: HY + 12, 71: y0 + 38, 72: y0 + 38, 73: y0 + 92, 74: y0 + 92 }), doors: { lift }, lift, HX, HY, x0, y0 };
+})();
+
+// ---------------------------------------------------------------- the Fleet Admiral's office, level A1, by the Academy
+const ADM = (() => {
+  const W = 260, H = 160, x0 = 24, y0 = 58, x1 = 236, y1 = 142;
+  const b = room(W, H, { x0, y0, x1, y1, face: 42, floor: ['#3a1a20', '#2a1016', '#4a2428', '#32161c'], wall: ['#1a1a24', '#0c0c12', '#2a2a3a'], trim: '#e0b048', cap: '#08090e', ribs: false });
+  earthWin(b, 66, 182, y0 - 38, y0 - 6, 31);
+  b.text('FLEET ADMIRAL', 125 - textW('FLEET ADMIRAL') / 2, y0 - 50, '#ffcc66');
+  const lift = door(b, 218, y0, 28, 'LIFT', 'lift');
+  // banners of UESC either side of the window
+  for (const x of [46, 188]) { b.rect(x, y0 - 36, x + 8, y0 - 10, '#263a72'); b.rect(x + 3, y0 - 30, x + 5, y0 - 20, '#e0b048'); b.px(x + 4, y0 - 32, '#e0b048'); }
+  furn(b, 86, y0 + 22, 164, y0 + 32, '#4a2e1a', '#6e4628', 70); b.rect(94, y0 + 24, 104, y0 + 25, '#dcdce4', 70); b.rect(150, y0 + 24, 156, y0 + 26, '#e0b048', 70);
+  // a model of the Sovereign on a plinth, and two chairs for visitors
+  furn(b, 44, y0 + 50, 56, y0 + 58, '#2a2a3a', '#4a4a5a', 71); b.rect(46, y0 + 46, 54, y0 + 48, '#b0b0ba', 71); b.px(50, y0 + 45, '#e0b048', 71);
+  for (const x of [108, 138]) furn(b, x, y0 + 42, x + 10, y0 + 48, '#4a2e1a', '#6e4628', x === 108 ? 72 : 73);
+  plantAt(b, 222, y0 + 70, 74);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 32, 71: y0 + 58, 72: y0 + 48, 73: y0 + 48, 74: y0 + 70 }), doors: { lift }, lift, x0, y0 };
+})();
+
+// ---------------------------------------------------------------- the Academy: training halls (A2), parade deck (A3), hangar and barracks (A0)
+const ACAD = (() => {
+  const W = 340, H = 170, x0 = 24, y0 = 58, x1 = 316, y1 = 152;
+  const b = stnRoom(W, H, { x0, y0, x1, y1, face: 36, floor: ['#262a38', '#1a1c28', '#33384c', '#2a2e3c'], trim: '#5ac8ff' });
+  b.text('FLEET ACADEMY · TRAINING HALLS', 170 - textW('FLEET ACADEMY · TRAINING HALLS') / 2, y0 - 44, '#5ac8ff');
+  b.box(100, y0 - 30, 290, y0 - 6, '#1c2a50'); b.rect(102, y0 - 28, 288, y0 - 8, '#040810'); b.text('COMMAND SIMULATOR', 195 - textW('COMMAND SIMULATOR') / 2, y0 - 26, '#5ac8ff');
+  const lift = door(b, 50, y0, 28, 'LIFT', 'lift');
+  const pods = [90, 170, 250];
+  pods.forEach((x, k) => { furn(b, x - 14, y0 + 30, x + 14, y0 + 44, '#4a5068', '#6a7090', 70 + k); b.rect(x - 10, y0 + 32, x + 10, y0 + 36, '#10285a', 70 + k); b.rect(x - 8, y0 + 33, x + 8, y0 + 33, '#5ac8ff', 70 + k); });
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 44, 71: y0 + 44, 72: y0 + 44 }), doors: { lift }, lift, pods, x0, y0 };
+})();
+const PARADE = (() => {
+  const W = 420, H = 190, x0 = 24, y0 = 66, x1 = 396, y1 = 178;
+  const b = stnRoom(W, H, { x0, y0, x1, y1, face: 48, floor: ['#33384c', '#262a38', '#4a5068', '#3a3f54'], trim: '#e0b048', ribs: false });
+  earthWin(b, 100, 330, y0 - 44, y0 - 6, 47);
+  b.text('FLEET ACADEMY · PARADE DECK', 215 - textW('FLEET ACADEMY · PARADE DECK') / 2, y0 - 56, '#ffcc66');
+  const lift = door(b, 50, y0, 28, 'LIFT', 'lift');
+  for (const y of [y0 + 30, y0 + 80]) for (let x = 80; x <= 360; x++) if (x % 6 < 4) b.px(x, y, '#b07e26');
+  for (const x of [80, 360]) { b.rect(x, y0 + 30, x, y0 + 80, '#b07e26'); }
+  b.box(362, y0 - 40, 384, y0 - 10, '#3a2a14'); b.rect(364, y0 - 38, 382, y0 - 12, '#b07e26'); for (let k = 0; k < 6; k++) b.rect(366, y0 - 35 + k * 4, 380, y0 - 35 + k * 4, '#3a2a14');
+  for (const x of [348, 392 - 6]) { b.rect(x, y0 + 4, x, y0 + 26, '#b0b0ba', 70 + (x === 348 ? 0 : 1)); b.rect(x + 1, y0 + 4, x + 8, y0 + 12, '#263a72', 70 + (x === 348 ? 0 : 1)); b.px(x + 4, y0 + 8, '#e0b048', 70 + (x === 348 ? 0 : 1)); b.walk(x - 1, y0 + 22, x + 1, y0 + 26, 1); }
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 26, 71: y0 + 26 }), doors: { lift }, lift, x0, y0 };
+})();
+const HANGAR = (() => {
+  const W = 400, H = 190, x0 = 24, y0 = 62, x1 = 376, y1 = 178;
+  const b = stnRoom(W, H, { x0, y0, x1, y1, face: 44, floor: ['#1c1e24', '#101216', '#2a2c34', '#202228'] });
+  b.rect(130, y0 - 40, 300, y0 - 6, '#02030a'); for (let n = 0; n < 60; n++) b.px(131 + (n * 37) % 168, y0 - 39 + (n * 13) % 32, n % 5 ? '#585a60' : '#e1e8f5');
+  b.rect(128, y0 - 42, 302, y0 - 41, '#e0b048'); b.rect(128, y0 - 42, 129, y0 - 6, '#e0b048'); b.rect(301, y0 - 42, 302, y0 - 6, '#e0b048');
+  b.text('ACADEMY HANGAR · A0', 215 - textW('ACADEMY HANGAR · A0') / 2, y0 - 54, '#ffcc66');
+  for (let x = 130; x <= 300; x++) b.px(x, y0 + 1, ((x >> 2) % 2) ? '#e0b048' : '#14100c');
+  const lift = door(b, 50, y0, 28, 'LIFT', 'lift'), barracks = door(b, 340, y0, 28, 'BARRACKS', 'fleet', true);
+  // two little trainers on the deck
+  const trainer = (cx, cy, L, col) => { b.box(cx - 16, cy - 6, cx + 16, cy + 6, '#b0b0ba', L); b.rect(cx - 15, cy - 5, cx + 15, cy - 4, '#dcdce4', L); b.rect(cx + 8, cy - 3, cx + 13, cy + 1, '#5ac8ff', L); b.rect(cx - 15, cy + 1, cx + 6, cy + 2, col, L); b.box(cx - 10, cy - 12, cx + 2, cy - 6, '#7c7c86', L); b.box(cx - 10, cy + 6, cx + 2, cy + 12, '#7c7c86', L); b.rect(cx - 18, cy - 2, cx - 17, cy + 1, '#ff9e5e', L); b.walk(cx - 16, cy - 8, cx + 16, cy + 10, 1); };
+  trainer(170, y0 + 48, 70, '#5ac8ff'); trainer(260, y0 + 76, 71, '#e0b048');
+  for (const [x, y, L] of [[70, y0 + 90, 72], [90, y0 + 90, 73]]) furn(b, x, y, x + 14, y + 10, '#5a4a2a', '#7a6a3a', L);
+  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 58, 71: y0 + 86, 72: y0 + 100, 73: y0 + 100 }), doors: { lift, barracks }, lift, x0, y0 };
+})();
+
+// ---------------------------------------------------------------- the people of Olympus
+person('pryce', 'Officer Kel Pryce', 'Station security · Customs', 'stsec', 21);
+person('vega', 'Rhian Vega', 'Station crew · Docking ring', 'station', 22);
+person('civ1', 'Mo Adebayo', 'Freighter pilot', 'civ', 23); person('civ2', 'Lise Hartmann', 'Passenger, bound for Luna', 'civ', 24);
+person('civ3', 'Sunny Park', 'Tourist', 'civ', 25); person('civ4', 'Greta Novak', 'Shopper', 'civ', 26); person('civ5', 'Tobias Reid', 'Off-shift miner', 'civ', 27);
+person('civ6', 'Amira Saleh', 'Flower seller', 'civ', 28); person('kidd', 'Pip', 'Aged nine', 'civ', 29);
+person('patrol', 'Officer Dee Marsh', 'Station security · Promenade', 'stsec', 30);
+person('noodle', 'Hiro Tan', 'Noodles · station staff', 'staff', 31);
+person('cad1', 'Cadet Ola Brandt', 'Fleet Academy · on leave', 'cadet', 32); person('cad2', 'Cadet Rory Finn', 'Fleet Academy · on leave', 'cadet', 33);
+person('martian', 'Teodor Ruiz', 'Trader, from Port Helios', 'mars', 34);
+person('nell', 'Nell Sutton', 'The Halfway House · landlady', 'staff', 35); person('spacer', 'Old Abe Kowal', 'Retired spacer', 'civ', 36); person('pilot2', 'Jess Moyo', 'Courier pilot', 'civ', 37);
+person('dj', 'DJ Halcyon', 'The Perihelion', 'staff', 38); person('moss', 'Moss', 'Door staff · The Perihelion', 'staff', 39); person('clubbar', 'Rae Quinn', 'The Perihelion · bar', 'staff', 40);
+for (let i = 0; i < 6; i++) person('dance' + i, 'Dancer', 'Not listening', i % 3 === 2 ? 'cadet' : 'civ', 41 + i);
+person('cyrene', 'Cyrene', 'SNN · Solar News Network', 'press', 47, { port: 'portrait_cyrene' }); person('camop', 'Lou Barnes', 'SNN · camera', 'press', 48);
+person('marlow', 'Commodore Ines Marlow', 'Fleet Command · duty officer', 'fleet', 49); person('stroud', 'Lt Cdr Abel Stroud', 'Fleet Command · traffic', 'fleet', 50); person('kerr', 'Lt Nadia Kerr', 'Fleet Command · intelligence', 'fleet', 51); person('fcclerk', 'PO Sam Achebe', 'Fleet Command · signals', 'fleet', 52);
+person('hale', 'Fleet Admiral Corwen Hale', 'UESC Fleet Command', 'fleet', 53, { port: 'portrait_hale' });
+LOOKS.hale = look('#b0b0ba', '#dcdce4', '#f0c4a2', '#d9a07f', ...UNI.fleet);
+person('pryor', 'Lt Jonah Pryor', 'Flag lieutenant to the Admiral', 'fleet', 54);
+person('okafor', 'Cdr Maren Okafor', 'Fleet Academy · instructor', 'fleet', 55, { port: 'portrait_okafor' });
+for (let i = 0; i < 10; i++) person('cdt' + i, 'Cadet ' + ['Ames', 'Bello', 'Cho', 'Dahl', 'Eze', 'Ford', 'Gill', 'Hart', 'Ivers', 'Juno'][i], 'Fleet Academy', 'cadet', 60 + i, i === 0 ? { port: 'portrait_cadet' } : {});
+person('brannock', 'CPO Ivo Brannock', 'Fleet Academy · drill instructor', 'fleet', 71);
+person('deckhand', 'Ana Silva', 'Station crew · Academy hangar', 'station', 72);
+
+// ---------------------------------------------------------------- the station's levels, top to bottom
+LEVELS.push(
+  { n: 1, code: 'A3', name: 'Academy: parade deck', area: 'parade', at: () => [PARADE.lift.x, PARADE.lift.y + 8, 's'], rooms: ['Parade deck', 'Honour roll', 'The great window'], y: 22, w: 30 },
+  { n: 2, code: 'A2', name: 'Academy: training halls', area: 'acad', at: () => [ACAD.lift.x, ACAD.lift.y + 8, 's'], rooms: ['Command simulator pods', 'Instructors'], y: 36, w: 36 },
+  { n: 3, code: 'A1', name: 'Fleet Admiral\'s office', area: 'adm', at: () => [ADM.lift.x, ADM.lift.y + 8, 's'], rooms: ['Office of Fleet Admiral Corwen Hale', 'Flag lieutenant'], y: 50, w: 42 },
+  { n: 4, code: 'A0', name: 'Academy: hangar, barracks', area: 'hangar', at: () => [HANGAR.lift.x, HANGAR.lift.y + 8, 's'], rooms: ['Training craft hangar', 'Cadet barracks (cadets only)'], y: 64, w: 48 },
+  { n: 5, code: 'C', name: 'Fleet Command', area: 'fc', at: () => [FC.lift.x, FC.lift.y + 8, 's'], rooms: ['Operations floor', 'Holo table', 'Tasking board'], y: 82, w: 74, h: 13 },
+  { n: 6, code: 'P', name: 'Promenade', area: 'prom', at: () => [PROM.lift.x, PROM.lift.y + 8, 's'], rooms: ['SNN studio', 'Outfitters', 'Noodles', 'The Halfway House (bar)', 'The Perihelion (club)', 'Hotel'], y: 102, w: 128, h: 12 },
+  { n: 7, code: 'D', name: 'Docking ring', area: 'berth', at: () => [BERTH.lift.x, BERTH.lift.y + 8, 's'], rooms: ['Berth 1: UESC Resolute', 'Customs', 'Berths 2 to 7'], y: 124, w: 150, h: 10 },
+);
+LEVELS.forEach(d => { LIFTS.station.of[d.area] = d.n; });
+const liftUse = R => ({ x: R.lift.x, y: R.lift.y + 4, label: 'LIFT', run: () => openLift('station') });
+const doorUse = (d, run, label = 'OPEN') => ({ x: d.x, y: d.y + 4, label, run });
+
+Object.assign(AREAS, {
+  berth: {
+    label: 'OLYMPUS STATION · DOCKING RING · BERTH 1', ...BERTH,
+    npcs: [
+      { id: 'pryce', x: 211, y: BERTH.y0 + 38, face: 's', r: 26, talk: () => say('pryce', 'Welcome to Olympus, Commander. Nothing to declare? Pulse rifles, live animals, Martian whisky?', 'Lovely. Enjoy your leave. Lift\'s at the end, levels all the way up to the Academy.') },
+      { id: 'vega', x: 280, y: BERTH.y0 + 6, face: 'n', talk: () => say('vega', 'She\'s a pretty ship, the Resolute. Your shore power\'s on, your water\'s topped up.', 'Your rubbish, sir, is somebody else\'s problem. I made sure.') },
+      { id: 'civ1', x: 80, y: BERTH.y0 + 80, face: 'e', path: [[60, BERTH.y0 + 80], [330, BERTH.y0 + 80]], talk: () => say('civ1', 'Navy, eh? You lot get Berth 1. I\'ve been in Berth 6 for three days waiting on a cargo inspection.') },
+      { id: 'civ2', x: 150, y: BERTH.y0 + 64, face: 'n', talk: () => say('civ2', 'Is this the queue for the Luna shuttle? Oh. It\'s the queue for customs. Is there a difference?') },
+    ],
+    uses: [
+      doorUse(BERTH.lock, () => travel('corridor', CO.doors.air.x, CO.doors.air.y + 8, 's'), 'ABOARD'), liftUse(BERTH),
+      { x: 211, y: BERTH.y0 + 2, label: 'LOOK', run: () => say('note', 'The Resolute, in Berth 1. From out here she looks smaller. And better.') },
+    ],
+  },
+  prom: {
+    label: 'OLYMPUS STATION · PROMENADE', ...PROM,
+    npcs: [
+      { id: 'noodle', x: 380, y: PROM.y0 - 2, face: 's', r: 22, talk: () => say('noodle', 'Noodles! Spicy, very spicy, or Martian. Martian is spicy with rust in it.', 'Navy discount: none. But I smile at you.'), after: () => { S.flags.noodles = 1; } },
+      { id: 'civ3', x: 200, y: PROM.y0 + 40, face: 'e', path: [[120, PROM.y0 + 40], [520, PROM.y0 + 40]], talk: () => say('civ3', 'Excuse me, are you famous? You look like you might be on the news.') },
+      { id: 'civ4', x: 560, y: PROM.y0 + 80, face: 'w', path: [[420, PROM.y0 + 80], [760, PROM.y0 + 80]], talk: () => say('civ4', 'They\'ve put the prices up at the Outfitters again. I blame the Martians. I blame them for most things.') },
+      { id: 'civ5', x: 230, y: PROM.y0 + 92, face: 's', seated: true, talk: () => say('civ5', 'Six months on Ceres and this is my first proper sit-down. Don\'t tell anyone, but I miss the dust.') },
+      { id: 'civ6', x: 262, y: PROM.y0 + 28, face: 's', talk: () => say('civ6', 'Flowers, Commander? From the hydroponic gardens down on Earth. Well. Grown by people from Earth.') },
+      { id: 'kidd', x: 470, y: PROM.y0 + 60, face: 'w', path: [[440, PROM.y0 + 60], [500, PROM.y0 + 60]], talk: () => say('kidd', 'Are you a real captain? Have you shot a pirate? Have you shot TWO pirates?') },
+      { id: 'patrol', x: 700, y: PROM.y0 + 56, face: 'w', path: [[90, PROM.y0 + 56], [770, PROM.y0 + 56]], talk: () => say('patrol', 'Evening, Commander. Your lads are welcome on the Promenade. Your lads in the Perihelion after midnight, less so.') },
+      { id: 'cad1', x: 596, y: PROM.y0 + 24, face: 'w', talk: () => say('cad1', 'Sir! Cadet Brandt, sir! We\'re on leave, sir! We weren\'t going in the Halfway House, sir!') },
+      { id: 'cad2', x: 584, y: PROM.y0 + 24, face: 'e', talk: () => say('cad2', 'We were definitely not going in the Halfway House, sir.') },
+      { id: 'martian', x: 568, y: PROM.y0 + 92, face: 's', seated: true, talk: () => say('martian', 'Port Helios, Commander. Trade visa, all stamped.', 'Earth is very blue. On Mars we say: too much water, not enough sense.') },
+    ],
+    uses: [
+      liftUse(PROM),
+      doorUse(PROM.doors.snn, () => travel('snn', SNN.door.x, SNN.door.y - 6, 'n')),
+      doorUse(PROM.doors.outfit, () => say('note', 'The Outfitters. Closed for stocktaking. In the window: a very expensive jacket, and a very expensive hat to go with it.'), 'LOOK'),
+      doorUse(PROM.doors.half, () => travel('half', HALF.door.x, HALF.door.y - 6, 'n')),
+      doorUse(PROM.doors.club, () => travel('club', CLUB.door.x, CLUB.door.y - 6, 'n')),
+      doorUse(PROM.doors.hotel, () => say('note', 'The Orbital Hotel. Guests only. Through the glass: a lobby with a carpet so thick you could lose a boot in it.'), 'LOOK'),
+      { x: 477, y: PROM.y0 + 2, label: 'LOOK', run: () => say('note', 'Earth, from the Promenade window. Every tourist stops here. So do you.') },
+      { x: 82, y: PROM.y0 + 2, label: 'READ', run: () => say('note', 'STATION DIRECTORY. Promenade: shops, SNN, the Halfway House, the Perihelion, the hotel.', 'Lift: Docking ring, Fleet Command, and the Academy levels up to A3, with the Fleet Admiral\'s office on A1.') },
+    ],
+  },
+  half: {
+    label: 'OLYMPUS STATION · PROMENADE · THE HALFWAY HOUSE', ...HALF,
+    npcs: [
+      { id: 'nell', x: 140, y: HALF.y0 + 12, face: 's', r: 28, talk: () => say('nell', 'Welcome to the Halfway House, love. Halfway between Earth and anywhere.', 'Real beer, from real Earth hops. Or there\'s the Martian red, if you\'re feeling brave.'), after: () => { if (!S.flags.drink) { S.flags.drink = 1; toast('A pint of Earth bitter'); renderObj(); } } },
+      { id: 'spacer', x: HALF.tables[0][0] + 2, y: HALF.tables[0][1] - 6, face: 's', seated: true, talk: () => say('spacer', 'Forty years in the lanes, Commander. I remember when Olympus was two modules and a toilet.', 'Better toilet, then.') },
+      { id: 'pilot2', x: HALF.tables[2][0], y: HALF.tables[2][1] - 6, face: 's', seated: true, talk: () => say('pilot2', 'Courier work, mostly. Ceres, Luna, back again. You navy types make the lanes safer.', 'Not cheaper, mind.') },
+    ],
+    uses: [{ x: 244, y: HALF.y0 - 2, label: 'PLAY', run: () => say('note', 'Darts. You throw three. One hits the board. One hits the wall. One is never seen again.') }, roomExit(HALF, 'prom', PROM.doors.half)],
+  },
+  club: {
+    label: 'OLYMPUS STATION · PROMENADE · THE PERIHELION', ...CLUB,
+    npcs: [
+      { id: 'dj', x: 150, y: CLUB.y0 + 3, face: 's', r: 28, talk: () => say('dj', 'Commander! You want a request? I only take requests from people who dance.', 'So no. You don\'t get a request.'), after: () => audio('tune') },
+      { id: 'moss', x: 176, y: CLUB.y0 + 92, face: 'w', talk: () => say('moss', 'Navy\'s welcome, Commander. Navy who start fights are welcome outside.') },
+      { id: 'clubbar', x: 249, y: CLUB.y0 + 16, face: 's', r: 24, talk: () => say('clubbar', 'Perihelion special? It\'s blue and it glows. I wouldn\'t.') },
+      ...[0, 1, 2, 3, 4, 5].map(i => ({ id: 'dance' + i, x: 112 + (i % 3) * 36, y: CLUB.y0 + 44 + (i >> 1 & 1) * 0 + (i > 2 ? 28 : 0), face: 's', path: [[108 + (i % 3) * 36, 0], [118 + (i % 3) * 36, 0]], talk: () => say('dance' + i, ['WHAT?', 'CAN\'T HEAR YOU!', 'Is that the captain of the Resolute? Dance, Captain!', 'Best floor in orbit!', 'Sir! Cadet Hart, sir! I\'m not here, sir!', 'One more song. Then home. One more.'][i]) })),
+    ],
+    uses: [roomExit(CLUB, 'prom', PROM.doors.club)],
+  },
+  snn: {
+    label: 'OLYMPUS STATION · PROMENADE · SNN STUDIO', ...SNN,
+    npcs: [
+      { id: 'cyrene', x: 130, y: SNN.y0 + 14, face: 's', r: 26, talk: () => say('cyrene', 'Commander Calder. Cyrene, SNN. Off the record, how are you finding command?', 'On the record, you look tired. Shall we do your good side? I\'ll find it.') },
+      { id: 'camop', x: 180, y: SNN.y0 + 52, face: 'n', talk: () => say('camop', 'Mind the cables, Commander. If you\'re in shot, smile. If you\'re not, don\'t.') },
+    ],
+    uses: [{ x: 130, y: SNN.y0 + 2, label: 'LOOK', run: () => say('note', 'The SNN backdrop: Earth from orbit, the brightest thing in the studio. The ON AIR light is off. For now.') }, roomExit(SNN, 'prom', PROM.doors.snn)],
+  },
+  fc: {
+    label: 'OLYMPUS STATION · LEVEL C · FLEET COMMAND', ...FC,
+    npcs: [
+      { id: 'marlow', x: FC.HX + 34, y: FC.HY + 4, face: 'w', r: 24, talk: () => say('marlow', 'Commander. The Admiral\'s expecting you on A1. Take the lift, he hates people who take the stairs.', 'There are no stairs. That\'s his joke. Laugh at it.') },
+      { id: 'stroud', x: 59, y: FC.y0 + 28, face: 'n', seated: true, talk: () => say('stroud', 'Inner system traffic, sir. Fourteen hundred ships, and every one of them thinks it has priority.') },
+      { id: 'kerr', x: 321, y: FC.y0 + 28, face: 'n', seated: true, talk: () => say('kerr', 'Intelligence, sir. If I told you what I\'m reading, I\'d have to file a form about telling you.') },
+      { id: 'fcclerk', x: 59, y: FC.y0 + 82, face: 'n', seated: true, talk: () => say('fcclerk', 'Signals, sir. Mostly ships asking where their cargo is. Mostly I don\'t know.') },
+    ],
+    uses: [
+      liftUse(FC),
+      { x: 332, y: FC.y0 + 2, label: 'READ', run: () => say('note', 'TASKING BOARD. UESC RESOLUTE: in dock, shore leave. No tasks until cleared to sail.', 'Someone has written underneath: enjoy it while it lasts.') },
+      { x: FC.HX, y: FC.HY + 14, label: 'LOOK', run: () => say('note', 'The holo table shows the inner system, every UESC ship a gold spark.', 'The Resolute\'s spark is sitting very still at Olympus.') },
+      { x: 190, y: FC.y0 + 2, label: 'LOOK', run: () => say('note', 'The great plot: patrol lanes from Mercury to the Belt, traced in blue. The Kharr border, out past Nyx Point, is marked in red.') },
+    ],
+  },
+  adm: {
+    label: 'OLYMPUS STATION · LEVEL A1 · OFFICE OF THE FLEET ADMIRAL', ...ADM,
+    npcs: [
+      { id: 'hale', x: 125, y: ADM.y0 + 20, face: 's', r: 28, talk: () => S.done.hale ? say('hale', 'The Academy\'s upstairs, Commander. Go and frighten the cadets. It\'s good for them.') : chat(['hale', 'Commander Calder. Come in. Sit, if you like. Nobody ever does.'], ['hale', 'I like to meet my captains in person. A report tells me what a man did. A face tells me what he\'ll do next.'], ['calder', 'And what does mine say, sir?'], ['hale', 'That you\'re honest. A fine quality in a captain. Mind it doesn\'t become a habit.'], ['hale', 'Enjoy your leave. When I need the Resolute, your Number One will call you to the bridge. Be quick when she does.']), after: () => { if (!S.done.hale) { S.done.hale = true; renderObj(); setTimeout(finish, 300); } } },
+      { id: 'pryor', x: 196, y: ADM.y0 + 12, face: 'w', talk: () => say('pryor', S.done.hale ? 'He likes you, sir. I can tell. He didn\'t check his watch once.' : 'The Admiral will see you now, Commander. Straight through. Don\'t touch the model.') },
+    ],
+    uses: [liftUse(ADM), { x: 50, y: ADM.y0 + 60, label: 'LOOK', run: () => say('note', 'A model of UESC Sovereign, the Admiral\'s old flagship. Every rivet painted by hand.', 'A small brass plate: C. HALE, CAPTAIN.') }, { x: 125, y: ADM.y0 + 2, label: 'LOOK', run: () => say('note', 'The whole of Earth, framed like a painting. You get the feeling he chose the office for the view.') }],
+  },
+  acad: {
+    label: 'OLYMPUS STATION · LEVEL A2 · FLEET ACADEMY', ...ACAD,
+    npcs: [
+      { id: 'okafor', x: 130, y: ACAD.y0 + 62, face: 's', r: 24, talk: () => say('okafor', 'Commander Calder. One of mine, come home. Look at you, all grown up and in charge of a cruiser.', 'If you\'re here to show off, the cadets are in pods two and three. Go easy. Or don\'t.') },
+      { id: 'cdt1', x: ACAD.pods[1], y: ACAD.y0 + 28, face: 'n', seated: true, talk: () => say('cdt1', 'Sorry, sir, can\'t talk, I\'m losing a battle. Oh. I\'ve lost it.') },
+      { id: 'cdt2', x: ACAD.pods[2], y: ACAD.y0 + 28, face: 'n', seated: true, talk: () => say('cdt2', 'Is it true you did the Command Simulator in one go, sir? Cadet Reyes says you cheated.') },
+      { id: 'cdt0', x: 250, y: ACAD.y0 + 70, face: 'w', path: [[70, ACAD.y0 + 70], [290, ACAD.y0 + 70]], talk: () => say('cdt0', 'Sir! First-year cadet, sir! I\'m going to fly a Vigil one day, sir! Like yours!') },
+    ],
+    uses: [liftUse(ACAD), { x: 90, y: ACAD.y0 + 46, label: 'LOOK', run: () => say('note', 'Pod one. Empty. A sticker on the seat says: RESERVED FOR CADETS WHO STOP CRASHING.') }],
+  },
+  parade: {
+    label: 'OLYMPUS STATION · LEVEL A3 · PARADE DECK', ...PARADE,
+    npcs: [
+      { id: 'brannock', x: 210, y: PARADE.y0 + 94, face: 'n', r: 24, talk: () => say('brannock', 'Commander, sir! Second-years at drill, sir! They are terrible, sir!', 'They were terrible when you were here, too. Look how you turned out.') },
+      ...[3, 4, 5, 6, 7, 8, 9].map((c, i) => ({ id: 'cdt' + c, x: 120 + (i % 4) * 26, y: PARADE.y0 + 46 + (i >> 2) * 18, face: 'e', path: [[110 + (i % 4) * 26, 0], [230 + (i % 4) * 26, 0]], talk: () => say('cdt' + c, ['Can\'t stop, sir! Marching!', 'Left, right, sir! Mostly right!', 'Sir! Permission to faint, sir!', 'Is the Admiral watching? He\'s always watching.', 'Sorry, sir, my boots are new.', 'I\'m in the wrong row, sir. Don\'t tell him.', 'Eyes front, sir!'][i]) })),
+    ],
+    uses: [liftUse(PARADE), { x: 373, y: PARADE.y0 + 2, label: 'READ', run: () => say('note', 'HONOUR ROLL, Class of 2239. Halfway down, in gold: CALDER, A.', 'Just under it, in slightly bigger gold: REYES, T.') }, { x: 215, y: PARADE.y0 + 2, label: 'LOOK', run: () => say('note', 'The parade deck window. Every cadet graduates in front of it, with the whole of Earth watching.') }],
+  },
+  hangar: {
+    label: 'OLYMPUS STATION · LEVEL A0 · ACADEMY HANGAR', ...HANGAR,
+    npcs: [
+      { id: 'deckhand', x: 120, y: HANGAR.y0 + 60, face: 'e', path: [[100, HANGAR.y0 + 60], [320, HANGAR.y0 + 60]], talk: () => say('deckhand', 'Station crew, sir. I keep the trainers flying. The cadets keep un-flying them.') },
+      { id: 'cdt8b', look: 'cdt8', x: 82, y: HANGAR.y0 + 88, face: 's', seated: true, talk: () => say('cdt8', 'Studying, sir. Navigation. Mars to Ceres in my head. I keep ending up in the Sun.') },
+    ],
+    uses: [liftUse(HANGAR), doorUse(HANGAR.doors.barracks, () => say('note', 'BARRACKS. Cadets only. Lights out at 2200. From inside, very faintly: someone is playing the bagpipes.'), 'LOOK'), { x: 215, y: HANGAR.y0 + 2, label: 'LOOK', run: () => say('note', 'The hangar mouth, open to space behind a shimmering field. Two little trainers wait on the deck, scuffed and loved.') }],
+  },
+});
+for (const k of ['berth', 'prom', 'half', 'club', 'snn', 'fc', 'adm', 'acad', 'parade', 'hangar']) STOUR[k] = 1;
+Object.assign(doorsOf, { berth: () => Object.values(BERTH.doors), prom: () => Object.values(PROM.doors), fc: () => Object.values(FC.doors), adm: () => Object.values(ADM.doors), acad: () => Object.values(ACAD.doors), parade: () => Object.values(PARADE.doors), hangar: () => Object.values(HANGAR.doors) });
+// the dancers and the drill: short paths go side to side at their own height
+for (const A of [AREAS.club, AREAS.parade]) for (const n of A.npcs) if (n.path && n.path[0][1] === 0) n.path = n.path.map(([x]) => [x, n.y]);
+const STATION_FX = ({
+  berth: t => {
+    if (!HERO.complete || !HERO.naturalWidth) return;
+    g.save(); g.beginPath(); g.rect(112, BERTH.y0 - 48, 198, 40); g.clip();
+    g.translate(240, BERTH.y0 - 26); g.rotate(-Math.PI / 2 + Math.sin(t * 0.3) * 0.01); g.drawImage(HERO, -26, -26, 52, 52); g.restore();
+    g.fillStyle = '#6a7090'; g.fillRect(112, BERTH.y0 - 27, 100, 3); g.fillStyle = '#4a5068'; g.fillRect(112, BERTH.y0 - 25, 100, 1);
+  },
+  club: t => {
+    const [x0, y0, x1, y1] = CLUB.floor;
+    for (let y = y0; y < y1; y += 9) for (let x = x0; x < x1; x += 12) { const k = ((x * 3 + y * 5) / 12 + t * 4 | 0) % 5; g.fillStyle = ['rgba(201,156,242,.35)', 'rgba(90,200,255,.3)', 'rgba(255,94,90,.25)', 'rgba(255,204,102,.3)', 'rgba(20,12,30,.2)'][k]; g.fillRect(x, y, 11, 8); }
+    for (let i = 0; i < 3; i++) { const a = t * (0.9 + i * 0.3) + i * 2; g.fillStyle = ['rgba(201,156,242,.12)', 'rgba(90,200,255,.12)', 'rgba(255,204,102,.1)'][i]; g.beginPath(); g.moveTo(150, CLUB.y0 + 6); g.lineTo(150 + Math.cos(a) * 120 - 10, CLUB.y0 + 90); g.lineTo(150 + Math.cos(a) * 120 + 10, CLUB.y0 + 90); g.fill(); }
+  },
+  snn: t => { g.fillStyle = ((t * 1.2) | 0) % 2 ? '#a02424' : '#401010'; g.fillRect(210, SNN.y0 - 24, 14, 4); gtext('ON AIR', 200, SNN.y0 - 16, ((t * 1.2) | 0) % 2 ? '#e8636a' : '#401010'); },
+  fc: t => {
+    const { HX, HY } = FC;
+    for (let i = 0; i < 9; i++) { const a = t * (0.4 + i * 0.07) + i; const rx = 4 + i * 1.2, ry = rx * 0.5; g.fillStyle = i === 3 ? '#5ac8ff' : '#e0b048'; g.fillRect(HX + Math.cos(a) * rx * 1.6 | 0, HY - 2 + Math.sin(a) * ry | 0, 1, 1); }
+    g.fillStyle = 'rgba(90,200,255,.15)'; g.fillRect(HX - 18, HY - 9, 37, 12);
+    g.fillStyle = '#5ac8ff'; for (let x = 0; x < 210; x += 2) { const y = FC.y0 - 22 + Math.sin(x * 0.05 + t * 0.6) * 8 * Math.sin(x * 0.013 + 1); g.fillRect(88 + x, y | 0, 1, 1); }
+    g.fillStyle = '#ff5a50'; for (let y = FC.y0 - 35; y < FC.y0 - 9; y += 2) g.fillRect(286, y, 1, 1);
+  },
+  hangar: t => { g.fillStyle = `rgba(90,200,255,${0.08 + 0.05 * Math.sin(t * 3)})`; g.fillRect(130, HANGAR.y0 - 40, 171, 34); },
+});
+
+// let a person borrow another's looks (the same crew turn up in two places)
+for (const A of Object.values(AREAS)) for (const n of A.npcs || []) if (n.look) { LOOKS[n.id] = LOOKS[n.look]; WHO[n.id] = WHO[n.look]; }
+Object.assign(doorsOf, { d3: () => Object.values(D3.doors), d4: () => Object.values(D4.doors), d5: () => Object.values(D5.doors) });
+Object.assign(TOUR, { mess: 1, bar: 1, archive: 1, hydro: 1, brig: 1, arm: 1, range: 1, torp: 1, sci: 1, sim: 1 });
+
+// per-room effects, drawn under the people
+const FX = {
+  archive: t => {
+    const { OX, OY } = ARC;
+    g.fillStyle = '#ffcc66'; g.fillRect(OX - 1, OY - 2, 3, 3);
+    [[6, 4, 4.1, '#b0b0ba'], [9, 6, 1.6, '#e0c070'], [12, 7, 1, '#5ac8ff'], [15, 9, .53, '#e8703a'], [21, 12, .08, '#e0a060'], [25, 14, .034, '#e0c890'], [27, 15.5, .012, '#96d2ff']].forEach(([rx, ry, sp, c], k) => {
+      const a = t * sp * 0.9 + k * 1.7; g.fillStyle = 'rgba(90,200,255,.18)';
+      for (let i = 0; i < 24; i++) { const b2 = i / 24 * 6.283; g.fillRect(OX + Math.cos(b2) * rx | 0, OY + Math.sin(b2) * ry * 0.7 | 0, 1, 1); }
+      g.fillStyle = c; g.fillRect(OX + Math.cos(a) * rx | 0, OY + Math.sin(a) * ry * 0.7 | 0, k === 4 ? 2 : 1, k === 4 ? 2 : 1);
+    });
+    for (const p of ARC.panels) if (((t * 1.5 + p.x) | 0) % 4 === 0) { g.fillStyle = p.c; g.fillRect(p.x - 11, ARC.y0 - 25, 1, 1); }
+  },
+  hydro: t => { g.fillStyle = `rgba(208,128,255,${0.05 + 0.03 * Math.sin(t * 2)})`; g.fillRect(HYD.x0 ?? 24, 24, 232, 122); },
+  brig: t => {
+    for (const [a, c] of BRIG.cells) for (let x = a; x <= c; x++) { const k = Math.sin(x * 0.5 + t * 6) > 0.3; g.fillStyle = k ? 'rgba(90,200,255,.8)' : 'rgba(90,200,255,.3)'; g.fillRect(x, BRIG.y0 + 33, 1, 1); g.fillStyle = 'rgba(90,200,255,.12)'; g.fillRect(x, BRIG.y0 + 2, 1, 31); }
+  },
+  range: rangeDraw,
+  sci: t => {
+    g.fillStyle = '#5ac8ff'; for (let x = 0; x < 170; x++) { const y = SCI.y0 - 14 + Math.sin(x * 0.15 + t * 3) * 4 * Math.sin(x * 0.03); g.fillRect(56 + x, y | 0, 1, 1); }
+    gtext('HELITE SPECTRUM', 58, SCI.y0 - 22, '#263a72');
+    const p = 0.5 + 0.5 * Math.sin(t * 0.8);
+    const c = ['#3a1a10', '#a04a20', '#e07030', '#ffcc66'];
+    for (let i = 0; i < 4; i++) { const rr = [5, 4, 2, 1][i] + (i === 3 ? Math.round(p) : 0); g.fillStyle = c[i]; g.fillRect(SCI.SX - rr, SCI.SY - 3 - rr, rr * 2, rr * 2); }
+  },
+  sim: simDraw,
+  d5: t => { g.fillStyle = 'rgba(255,255,255,.7)'; const x = 304 + ((t * 4) % 110); g.fillRect(x | 0, 30, 1, 1); },
+};
+
+Object.assign(FX, STATION_FX);
+for (const A of Object.values(AREAS)) if (A.label.startsWith('UESC')) A.ship = true;
+load(); buildKey();
+$('loc').textContent = AREAS[S.area].label;
+if (S.done.xo) $('go').textContent = 'Carry on';
+renderObj(); requestAnimationFrame(frame);
+window.__crew = { S, REY, AREAS, travel, interact, keys, openLift, LIFT, liftGo, liftMove };
+}
+</script>
+</body>
+</html>

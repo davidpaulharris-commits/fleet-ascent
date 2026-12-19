@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.25.0 beta)
+# Fleet Ascent: The Lumen Wars (v0.26.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -129,6 +129,17 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.17.5: new players are pointed at the story first. On a save that hasn't started, the main menu's campaign panel suggests watching
   "What came before" (WATCH FIRST / SKIP · BEGIN) instead of showing Mission 1.01. Once the history has played on this device (from there or
   the Archives; localStorage fa-history-seen), the panel shows the mission as before.
+- v0.26.0: Crew Mode, stage 1 (main menu, unlocks with Skirmish). Walk the UESC Resolute and Olympus Station on foot, top-down in the
+  game's pixel style (src/crew/crew.html, a self-contained page the menu opens in a full-screen frame; portraits and the font come from
+  the game). The Resolute is docked at Berth 1 on shore leave: five decks (bridge, Deck 2 command and operations, crew deck, tactical with a
+  playable firing range, science with the sim suite). The lift opens a side view of the ship with a lift door, UP/DOWN and a key of each
+  deck. Go ashore through the Deck 2 airlock: Olympus has the docking ring, the Promenade (SNN studio, Outfitters, Noodles, the Halfway
+  House bar, the Perihelion club, hotel), Fleet Command's operations floor and the Fleet Admiral's office, with the Academy's training
+  halls, parade deck and hangar on the station's upper levels, all by lift (the station stays a circle). Uniforms show who is who
+  (U key): UESC ship crew navy or department colour, station crew slate grey (red trim security), Fleet Command black and gold, cadets
+  light grey, station staff teal and white, civilians plain clothes. Objectives: talk to Reyes, go ashore, report to Fleet Admiral Hale
+  on A1. Progress saves in localStorage fa-crew-1. Esc pauses and returns to the main menu. Next stage: the nav map and Reyes's
+  "Captain to the bridge" calls with side jobs.
 - v0.25.0: Dave's queue after v0.24.0.
   Comms ping: the "squelch chirp" (option 3 of sfx/comms-pings) replaces the old two-note square ping (audio.ts SOUNDS.ready, still synthesised:
   a 2.6 kHz band of noise, a 1100-1800 Hz sine chirp and a softer 1800 Hz tail, level-matched to the old ping). Talk blips removed entirely
@@ -302,7 +313,7 @@ Laptop or desktop, mouse and keyboard (also listed in Settings → Controls):
 
 ## Uploading to GitHub
 
-The project is about 83 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
+The project is about 85 files, so the whole `fleet` folder can be dragged onto GitHub's upload page in one go.
 Don't upload `node_modules`, `dist`, `dist-single` or `art_build` (they're rebuilt automatically).
 
 ## Project layout
@@ -327,6 +338,7 @@ src/
   campaign/chapter2.ts   chapter 2 mission scripts (2.01-2.05)
   campaign/chapter3.ts   chapter 3 mission scripts (3.01-3.05), told from the Kharr side
   campaign/chapter4.ts   chapter 4 mission scripts (4.01-4.05), told from the Mars side
+  crew/crew.html         Crew Mode: the on-foot ship and station, one self-contained page (opened by hud.ts openCrew)
   campaign/director.ts   mission runtime: waits, objectives, comms, markers, camera, hero ships, win/fail
   campaign/ui.ts         comms box, portraits, prompts, cinema bars, story scenes, debrief
   campaign/intro.ts      Chapter N Opening Titles (cold open, titles, cast and ships, episode card), one entry per chapter in TITLES
