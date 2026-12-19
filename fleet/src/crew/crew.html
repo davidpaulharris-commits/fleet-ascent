@@ -1462,7 +1462,8 @@ $('liftgo').addEventListener('click', liftGo);
 $('liftx').addEventListener('click', closeLift);
 lcv.addEventListener('click', e => {   // click a deck on the side view
   const r = lcv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320, y = (e.clientY - r.top) / r.height * 180;
-  const i = (LIFT.bands || []).findIndex(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
+  let i = (LIFT.bands || []).findIndex(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
+  if (LIFT.kind === 'station') { const dd = Math.hypot(x - STV.cx, y - STV.cy), code = dd < 21 ? (LEVELS[LIFT.sel].code.startsWith('A') ? LEVELS[LIFT.sel].code : 'C') : dd > 28 && dd < 41 ? 'P' : dd > 46 && dd < 72 ? 'D' : ''; i = LEVELS.findIndex(l => l.code === code); }
   if (i >= 0) { if (i === LIFT.sel) liftGo(); else { LIFT.sel = i; audio('blip'); liftInfo(); } }
 });
 // the side view of the Resolute: a white ship, saucer forward, a raked neck down to the lower hull, nacelles on pylons aft
@@ -1531,31 +1532,56 @@ function drawShipSide(t) {
   ltext('UESC RESOLUTE', 88, 146, '#9db6ff');
   return bands;
 }
-// the side view of Olympus: a central spire of Academy levels over the hub, the Promenade ring and the docking ring
-function drawStationSide(t) {
-  const cx = 146, bands = [];
-  // Earth below
-  for (let y = 150; y < 180; y++) for (let x = 0; x < 320; x++) { const d = Math.hypot(x - cx, y - 520); if (d < 372) { lg.fillStyle = d > 369 ? '#7ab4e8' : (Math.sin(x * 0.08 + y * 0.3) > 0.85 ? '#dcdce4' : (x + y) % 2 ? '#1a4a8a' : '#164080'); lg.fillRect(x, y, 1, 1); } }
-  lg.fillStyle = OUT; lg.fillRect(cx - 4, 12, 9, 136); lg.fillStyle = '#5674b8'; lg.fillRect(cx - 3, 12, 7, 136);
-  lg.fillStyle = '#ffcc66'; lg.fillRect(cx, 8, 1, 4); if (((t * 2) | 0) % 2) lg.fillRect(cx - 1, 7, 3, 1);
-  LEVELS.forEach((d, k) => {
-    const w = d.w, y = d.y, h = d.h || 11, col = d.code.startsWith('A') ? ['#5a5a6a', '#7c7c86'] : ['#3a5498', '#5674b8'];
-    const on = k === LIFT.sel;
-    lg.fillStyle = OUT; lg.fillRect(cx - w / 2 - 1, y - 1, w + 2, h + 2);
-    lg.fillStyle = on ? col[1] : col[0]; lg.fillRect(cx - w / 2, y, w, h);
-    lg.fillStyle = on ? '#dcdce4' : col[1]; lg.fillRect(cx - w / 2, y, w, 1);
-    for (let x = cx - w / 2 + 3; x < cx + w / 2 - 3; x += 5) { lg.fillStyle = on ? '#ffcc66' : (x % 15 ? '#96d2ff' : '#ffcc66'); lg.fillRect(x | 0, y + (h >> 1), 2, 1); }
-    ltext(d.code, cx - w / 2 - 6 - d.code.length * 6, y + (h >> 1) - 3, on ? '#ffcc66' : '#5a6a8a');
-    bands.push([cx - w / 2 - 20, y - 1, cx + w / 2, y + h]);
-  });
-  ltext('OLYMPUS STATION', cx - 44, 139, '#9db6ff');
-  return bands;
+// Olympus from above, as on the station map: the hub (Fleet Command, with the Academy levels stacked over it), the Promenade ring
+// and the docking ring. The picture stays put; a tag moves to where the chosen level is.
+const STV = { cx: 112, cy: 92 };
+const stnBase = (() => {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 180; const x2 = c.getContext('2d');
+  const id = x2.createImageData(320, 180), u = new Uint32Array(id.data.buffer), r = rnd(4), { cx, cy } = STV;
+  const P = (x, y, col) => { if (x >= 0 && y >= 0 && x < 320 && y < 180) u[(y | 0) * 320 + (x | 0)] = pack(col); };
+  for (let i = 0; i < 320 * 180; i++) u[i] = pack('#02030a');
+  for (let i = 0; i < 240; i++) P(r() * 320, r() * 180, ['#585a60', '#585a60', '#848790', '#e1e8f5', '#96d2ff'][(r() * 5) | 0]);
+  for (let y = 100; y < 180; y++) for (let x = 0; x < 320; x++) {   // Earth, a great curve along the bottom
+    const d = Math.hypot(x - 90, y - 500); if (d < 360) { const k = 360 - d, n = Math.sin(y * 0.45 + Math.sin(x * 0.06) * 3) + 0.7 * Math.sin(x * 0.09 + y * 0.03);
+      let col = k < 3 ? '#7ab4e8' : k > 8 ? ((x + y) % 2 ? '#164080' : '#1a4a8a') : '#2a6ab4'; if (k > 4 && n > 1.1) col = n > 1.4 ? '#dcdce4' : '#9ab0c8'; if (k > 6 && Math.sin(x * 0.05 + 2) + Math.cos(y * 0.09) > 1.5 && n < 1.1) col = '#3a7a3a'; P(x, y, col); }
+    else if (d < 363 && (x + y) % 2) P(x, y, '#2a4a7a');
+  }
+  const ring = (r0, r1, col, dark) => { for (let y = cy - r1 - 2; y <= cy + r1 + 2; y++) for (let x = cx - r1 - 2; x <= cx + r1 + 2; x++) { const d = Math.hypot(x - cx, y - cy); if (d >= r0 - 1 && d <= r1 + 1) P(x, y, d < r0 || d > r1 ? OUT : d > r1 - 2 ? dark : col); } };
+  for (const a of [45, 135, 225, 315]) for (let t = 16; t < 56; t++) for (let o = -2; o <= 2; o++) { const ra = a * Math.PI / 180, x = cx + Math.cos(ra) * t - Math.sin(ra) * o, y = cy + Math.sin(ra) * t + Math.cos(ra) * o; P(Math.round(x), Math.round(y), Math.abs(o) === 2 ? OUT : o ? '#3a5498' : '#5674b8'); }
+  ring(50, 55, '#2c3e70', '#18244e'); ring(31, 38, '#3a5498', '#263a72');
+  for (let y = cy - 19; y <= cy + 19; y++) for (let x = cx - 19; x <= cx + 19; x++) { const d = Math.hypot(x - cx, y - cy); if (d <= 18) P(x, y, d > 17 ? OUT : d > 15 ? '#e0b048' : d > 8 ? ((x + y) % 2 ? '#263a72' : '#1c2a50') : '#3a5498'); }
+  for (let k = 0; k < 72; k++) { const a = k * 5 * Math.PI / 180; P(Math.round(cx + Math.cos(a) * 34.5), Math.round(cy + Math.sin(a) * 34.5), k % 3 ? '#ffcc66' : '#ff9e5e'); }
+  for (let k = 0; k < 96; k++) { const a = k * 3.75 * Math.PI / 180; if (k % 4) P(Math.round(cx + Math.cos(a) * 52.5), Math.round(cy + Math.sin(a) * 52.5), '#96d2ff'); }
+  // docking pylons, each with a small ship berthed
+  for (let k = 0; k < 8; k++) { const ra = (k * 45 + 22.5) * Math.PI / 180; for (let t = 55; t < 62; t++) P(Math.round(cx + Math.cos(ra) * t), Math.round(cy + Math.sin(ra) * t), '#5674b8');
+    if (k) { const sx = cx + Math.cos(ra) * 67, sy = cy + Math.sin(ra) * 67; for (let y = -3; y <= 3; y++) for (let x = -5; x <= 5; x++) if (Math.abs(x) + Math.abs(y) * 1.6 < 6) P(Math.round(sx + x), Math.round(sy + y), Math.abs(x) + Math.abs(y) * 1.6 > 4.6 ? OUT : (k % 2 ? '#b0b0ba' : '#e0b048')); } }
+  x2.putImageData(id, 0, 0); return c;
+})();
+// where each level's tag sits on the map: the Academy levels and Fleet Command are stacked in the hub
+const STNTAG = { A3: [0, -11], A2: [0, -11], A1: [0, -11], A0: [0, -11], C: [0, 0], P: [-35, -2], D: [-38, 40] };
+function drawStationTop(t) {
+  const { cx, cy } = STV, d = LEVELS[LIFT.sel], pulse = 0.5 + 0.5 * Math.sin(t * 4);
+  lg.drawImage(stnBase, 0, 0);
+  if (HERO.complete && HERO.naturalWidth) { const ra = 22.5 * Math.PI / 180; lg.save(); lg.translate(cx + Math.cos(ra) * 69, cy + Math.sin(ra) * 69); lg.rotate(ra + Math.PI / 2); lg.drawImage(HERO, -11, -11, 22, 22); lg.restore(); }
+  // light up the part of the station the chosen level is in
+  lg.strokeStyle = `rgba(255,204,102,${0.45 + 0.4 * pulse})`; lg.lineWidth = 2; lg.beginPath();
+  if (d.code === 'P') lg.arc(cx, cy, 39.5, 0, Math.PI * 2); else if (d.code === 'D') lg.arc(cx, cy, 56.5, 0, Math.PI * 2); else lg.arc(cx, cy, 19.5, 0, Math.PI * 2);
+  lg.stroke();
+  // the tags: every level dim, the chosen one gold
+  const tag = (code, x, y, on) => { const w = code.length * 6 + 5; lg.fillStyle = on ? '#ffcc66' : '#000'; lg.fillRect(x - (w >> 1) - 1, y - 6, w + 2, 12); lg.fillStyle = on ? '#000' : '#5a6a8a'; lg.fillRect(x - (w >> 1), y - 5, w, 10); if (on) { lg.fillStyle = '#ffcc66'; lg.fillRect(x - (w >> 1) + 1, y - 4, w - 2, 8); } ltext(code, x - (w >> 1) + 3, y - 3, on ? '#000' : '#9db6ff'); };
+  const hub = d.code.startsWith('A') ? d.code : 'A';
+  tag(hub, cx + STNTAG.A1[0], cy + STNTAG.A1[1], d.code.startsWith('A'));
+  for (const c of ['C', 'P', 'D']) tag(c, cx + STNTAG[c][0], cy + STNTAG[c][1], d.code === c);
+  if (d.code.startsWith('A')) { lg.fillStyle = '#ffcc66'; ltext('UPPER LEVELS', cx - 34, cy - 30 - 34, '#ffcc66'); }
+  ltext('OLYMPUS STATION', cx - 44, 8, '#9db6ff');
+  return null;
 }
 function drawLift(t) {
   LIFT.t += 1 / 60; LIFT.car += (LIFT.sel - LIFT.car) * 0.15;
   lg.fillStyle = '#02030a'; lg.fillRect(0, 0, 320, 180);
   for (const [x, y, v] of lstars) { lg.fillStyle = v > .85 ? '#e1e8f5' : v > .5 ? '#96d2ff' : '#585a60'; lg.fillRect(x, y, 1, 1); }
-  LIFT.bands = LIFT.kind === 'ship' ? drawShipSide(t) : drawStationSide(t);
+  LIFT.bands = LIFT.kind === 'ship' ? drawShipSide(t) : drawStationTop(t);
+  if (!LIFT.bands) return;
   // the lift car, sliding to the selected deck
   const b = LIFT.bands, n = b.length, i0 = Math.max(0, Math.min(n - 1, Math.floor(LIFT.car))), fr = LIFT.car - i0, i1 = Math.min(n - 1, i0 + 1);
   let cx, cy;
