@@ -1483,7 +1483,7 @@ lcv.addEventListener('click', e => {   // click a deck on the side view
 // the side view of the Resolute, close up, framed like Dave's reference: the saucer runs off to the right with its
 // dome at the top, the nacelle sits in front at the upper left with its glowing cap, the neck slopes down and the
 // big lower hull fills the bottom of the screen. The lift shaft runs down through all three. The chosen deck lights up gold.
-const SHIPDECKS = [[22, 40], [41, 65], [66, 86], [87, 121], [122, 179]];
+const SHIPDECKS = [[22, 40], [41, 63], [64, 86], [87, 105], [106, 128]];
 const SHIPCAR = SHIPDECKS.map(([a, b]) => [140, (a + b) >> 1]);
 const SHIPV = (() => {
   const W = 320, H = 180, T = new Uint8Array(W * H), K = 0.433;   // 1 saucer, 2 lower hull, 3 neck, 8 nacelle, 9 nacelle housing
@@ -1494,14 +1494,11 @@ const SHIPV = (() => {
     const top = 28 - (rx - 150) * 0.04, bot = 100 + (rx - 150) * 0.02;
     if (rx >= 150 && ry >= top && ry <= bot && (rx >= 190 || ((rx - 190) / 40) ** 2 + ((ry - 64) / 40) ** 2 <= 1)) v = 1;
     if (((rx - 530) / 70) ** 2 + ((ry - 14) / 16) ** 2 <= 1 && ry <= 16) v = 1;   // the bridge dome
-    // neck: slopes from under the saucer down and to the left into the lower hull
-    if (ry > 98 && ry <= 158) { const l = 300 - (ry - 98) * 0.1, r = 486 - (ry - 98) * 2.6; if (rx >= l && rx <= r) v = 3; }
-    // lower hull: long top edge, round nose on the right, runs off the bottom of the screen
-    { const top = 144 + rx * 0.02;   // long straight back, a small rounded shoulder, a near-upright raked prow, a swept chin
-      if (ry >= top) { let r = 350 - (ry - 160) * 0.12;
-        if (ry < 160) r = 338 + Math.sqrt(Math.max(0, 144 - (ry - 160) ** 2)) * (ry < 148 ? 0 : 1);
-        if (ry > 268) r -= (ry - 268) ** 2 / 26;
-        if (rx <= r) v = 2; } }
+    // neck: a long sweep from under the saucer back and down onto the hull's shoulder
+    if (y >= 64 && y <= 90) { const xr = 156 + 52 * Math.pow(Math.max(0, (88 - y) / 22), 1.8); if (x >= 128 + (y - 64) * 0.1 && x <= xr) v = 3; }
+    // lower hull: a long tapered body, flat back, rounded prow, the underside sweeping up to meet it
+    { const top = 87, bot = x < 30 ? 152 : 152 - Math.pow((x - 30) / 120, 1.5) * 30;
+      if (y >= top && y <= bot && (x <= 146 || ((x - 146) / 22) ** 2 + ((y - 104) / 19) ** 2 <= 1)) v = 2; }
     // nacelle, in front: housing underneath, white body with blue grille and gold rings, glowing cap
     if (ry >= 104 && ry <= 122 && rx <= 140 - (ry - 104) * 1.2) v = 9;
     const ny = (ry - 80) / 34; if (Math.abs(ny) <= 1) { const fx = 160 + Math.sqrt(1 - ny * ny) * 58; if (rx <= fx) v = 8; }
@@ -1537,19 +1534,17 @@ function shipCanvas(sel, t) {
       if (x % 7 === 0 && up > 1) col = on ? P[4] : '#868d9e';
     }
     if (v === 2) {
-      const belly = 284 - Math.max(0, rx - 230) * 0.45;
-      if (ry > belly) col = dn < 1 ? P[4] : (col === P[0] ? P[2] : P[3]);
-      else if (col === P[1] && x % 18 === 0) col = P[2];
-      if (Math.abs(ry - belly) < 1.3) col = P[4];
-      if (ry > 150 + rx * 0.02 && ry < 154 + rx * 0.02) col = P[0];                              // the bright line along the back
-      if (Math.abs(ry - 206 - rx * 0.01) < 1) col = P[2];                                         // a panel seam
-      if (rx > 300 && up >= 1 && !at(x + 1, y) ) col = P[3];                                     // the prow's edge
-      if (rx > 150 && rx < 190 && ry > 296 && ry < 318) col = (Math.abs(rx - 170) < 8 && ry > 300) ? '#2a3450' : P[2];   // a small hatch on the belly
+      const bot = x < 30 ? 152 : 152 - Math.pow((x - 30) / 120, 1.5) * 30, belly = bot - 9 + Math.max(0, x - 120) * 0.25;
+      if (y > belly) col = dn < 1 ? P[4] : (col === P[0] ? P[2] : P[3]);
+      else if (col === P[1] && x % 8 === 0) col = P[2];
+      if (Math.abs(y - belly) < 0.6) col = P[4];
+      if (y === 89) col = P[0];                                                                     // the bright line along the back
+      if (x > 140 && !at(x + 1, y)) col = P[3];                                                    // the prow's edge
       // dense window rows, broken here and there like the reference
       const row = Math.round((ry - 160) / 13);
-      if (row >= 0 && ry < 280 - Math.max(0, rx - 230) * 0.45 && Math.abs(ry - 160 - row * 13) < 1.3 && up >= 2 && x % 4 < 2 && hash(x >> 2, row) % 9 > 1) col = on ? '#ff9e2e' : '#4a5a7a';
-      if (ry >= 232 && ry < 238 && rx > 100 && rx < 316) col = rx > 300 ? '#e8b040' : '#c83a24';   // the pennant stripe
-      if (ry >= 160 && ry < 190 && rx > 60 && rx < 80 && x % 3 < 2 && up >= 2) col = '#e8b040';      // a couple of lit panels
+      if (row >= 0 && y < belly - 2 && !(y >= 110 && y <= 113) && Math.abs(ry - 160 - row * 13) < 1.3 && up >= 2 && x % 4 < 2 && hash(x >> 2, row) % 9 > 1) col = on ? '#ff9e2e' : '#4a5a7a';
+      if (y >= 111 && y <= 112 && x > 40 && x < 130) col = x > 122 ? '#e8b040' : '#c83a24';   // the pennant stripe
+      if (y >= 92 && y < 102 && x > 26 && x < 34 && x % 3 < 2) col = '#e8b040';      // a couple of lit panels
     }
     if (v === 9) col = up < 1 ? '#cdd2dc' : dn < 1 ? '#585e70' : (x % 5 === 0 ? '#868d9e' : '#aab0be');
     if (v === 8) {
@@ -1571,8 +1566,8 @@ function shipCanvas(sel, t) {
 function drawShipSide(t) {
   const bands = [];
   lg.drawImage(shipCanvas(LIFT.sel, t), 0, 0);
-  ltext('UESC RESOLUTE', 52, 114, '#c83a24');
-  lg.fillStyle = 'rgba(90,200,255,.7)'; for (let y = 26; y < 176; y += 2) lg.fillRect(140, y, 1, 1);
+  ltext('UESC RESOLUTE', 44, 103, '#c83a24');
+  lg.fillStyle = 'rgba(90,200,255,.7)'; for (let y = 26; y < 128; y += 2) lg.fillRect(140, y, 1, 1);
   SHIPDECKS.forEach(([y0, y1], k) => {
     const my = (y0 + y1) >> 1, on = k === LIFT.sel;
     lg.fillStyle = on ? '#ffcc66' : OUT; lg.fillRect(145, my - 6, 19, 12);

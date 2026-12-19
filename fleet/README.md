@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.26.8 beta)
+# Fleet Ascent: The Lumen Wars (v0.26.9 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -133,6 +133,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.26.6: Crew Mode objectives move from a floating box into a side bar on the right. The top of the bar shows where you are (ship or station, deck or level, room), and the game view sits to its left. The Resolute lift side view is redrawn close up to match the reference framing: nacelle and glowing cap top left, saucer running off to the right, sloped neck, and the big lower hull filling the bottom.
 - v0.26.7: Olympus Promenade re-laid out: the lift sits in the middle of the north wall, with SNN, the Outfitters and Noodles to the left, and the Earth window, the Halfway House, the Perihelion and the hotel to the right.
 - v0.26.8: Resolute lift side view: the lower hull is reshaped (long straight back, rounded shoulder, raked prow, swept chin, darker belly band and seam lines) and the neck now lands squarely on the hull.
+- v0.26.9: Resolute lift side view redrawn from Dave's sketch: the lower hull is a long tapered body with a rounded prow and an underside that sweeps up to it, and the neck sweeps back from the hull to the saucer.
 - v0.26.4: the Resolute lift shows a close-up side view (Dave's reference): the saucer edge, the white hull with rows of windows, a
   nacelle in front with its glowing red cap, deck tags D1 to D5 by the lift shaft, and the chosen deck lit gold.
 - v0.26.3: the Olympus lift shows the station from above, as on the station map; the picture stays put and a gold tag moves to the
