@@ -598,7 +598,7 @@ const SB = (() => {   // Shuttle bay: a tall hangar, a field across the bay door
     b.text(name, cx - textW(name) / 2, cy + 26, '#3a3428');
     b.walk(cx - 14, cy - 18, cx + 13, cy + 19, 1);
   };
-  shuttle(95, 133, 'KESTREL', 80); shuttle(265, 133, 'WREN', 81);
+  shuttle(95, 133, 'MAJEL', 80); shuttle(265, 133, 'EUGENE', 81);
   // crates and a fuel cart
   for (const [cx, cy] of [[300, 72], [314, 72], [300, 84]]) { b.box(cx - 6, cy - 5, cx + 6, cy + 5, '#6e4628', 82); b.rect(cx - 5, cy - 4, cx + 5, cy - 3, '#8a5a34', 82); b.walk(cx - 7, cy - 4, cx + 7, cy + 6, 1); }
   const dr = sdoor(b, 180, y1, DEPT.ops);
@@ -788,11 +788,11 @@ const AREAS = {
   bay: {
     label: 'UESC RESOLUTE · DECK 2 · SHUTTLE BAY', ...SB,
     npcs: [
-      { id: 'rios', x: 180, y: 120, face: 's', talk: () => say('rios', 'Flight deck, sir. Kestrel and Wren are tucked up while we\'re in dock.', 'If you fancy a run down to Earth, I know a very good beach.') },
-      { id: 'deck', x: 250, y: 190, face: 'e', path: [[120, 190], [250, 190]], talk: () => say('deck', 'Mind the yellow lines, sir. The Wren\'s pilot parks like she\'s angry at the floor.') },
+      { id: 'rios', x: 180, y: 120, face: 's', talk: () => say('rios', 'Flight deck, sir. Majel and Eugene are tucked up while we\'re in dock.', 'If you fancy a run down to Earth, I know a very good beach.') },
+      { id: 'deck', x: 250, y: 190, face: 'e', path: [[120, 190], [250, 190]], talk: () => say('deck', 'Mind the yellow lines, sir. The Eugene\'s pilot parks like she\'s angry at the floor.') },
     ],
     uses: [
-      { x: 95, y: 156, label: 'LOOK', run: () => say('note', 'Shuttle Kestrel. Six seats, one toilet, no view. Every captain\'s first ride.') },
+      { x: 95, y: 156, label: 'LOOK', run: () => say('note', 'Shuttle Majel. Six seats, one toilet, no view. Every captain\'s first ride.') },
       { x: SB.door.x, y: SB.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.bay.x, CO.bay.y - 8, 'n') },
     ],
   },
