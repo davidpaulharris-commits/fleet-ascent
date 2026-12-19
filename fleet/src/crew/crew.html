@@ -23,6 +23,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;outline:no
 #obj{flex:1;min-height:0;overflow:auto}
 #keys{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*6) calc(var(--u)*12);font-size:calc(var(--u)*25);color:var(--blue)}
 #keys div{display:contents}
+#exitBtn{align-self:flex-end;margin-top:calc(var(--u)*10);font:inherit;font-size:calc(var(--u)*26);color:#000;background:var(--gold);border:0;border-radius:calc(var(--u)*14);padding:calc(var(--u)*4) calc(var(--u)*22);cursor:pointer}#exitBtn:hover{filter:brightness(1.15)}
 #keys b{font-weight:normal;color:#000;background:var(--gold);border-radius:calc(var(--u)*5);padding:0 calc(var(--u)*8);text-align:center}
 #tag{color:var(--dim);font-size:calc(var(--u)*22);text-align:center;border-top:calc(var(--u)*2) solid #1c2440;padding-top:calc(var(--u)*8)}
 #obj .h{display:flex;justify-content:space-between;color:var(--blue);font-size:calc(var(--u)*27);margin-bottom:calc(var(--u)*6)}
@@ -69,9 +70,10 @@ button:disabled{background:#3a4258;color:#7f8fc0;cursor:default}
 #keyl li{display:flex;align-items:center;gap:calc(var(--u)*14)}
 #keyl img{width:calc(var(--u)*48);height:calc(var(--u)*68);image-rendering:pixelated}
 #keyl b{display:block;color:var(--gold);font-weight:normal;font-size:calc(var(--u)*31)}#keyl span{color:var(--blue);font-size:calc(var(--u)*26)}
+#start .card,#end .card,#pause .card{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*24);background:#070a14;border:calc(var(--u)*5) solid var(--gold);border-radius:calc(var(--u)*30);padding:calc(var(--u)*40) calc(var(--u)*56);max-width:calc(var(--u)*1180);box-shadow:0 0 0 calc(var(--u)*4) #000}
 #start h1,#end h1{margin:0;color:var(--gold);font-weight:normal;font-size:calc(var(--u)*84);line-height:1.05}
-#start p,#end p{margin:0;color:var(--text);font-size:calc(var(--u)*34);max-width:calc(var(--u)*1100);line-height:1.15}
-#start .s,#end .s{color:var(--dim);font-size:calc(var(--u)*28)}
+#start p,#end p{margin:0;color:var(--text);font-size:calc(var(--u)*40);max-width:calc(var(--u)*1100);line-height:1.15}
+#start .s,#end .s{color:var(--blue);font-size:calc(var(--u)*32)}
 button{font:inherit;font-size:calc(var(--u)*32);color:#000;background:var(--gold);border:0;border-radius:calc(var(--u)*12);padding:calc(var(--u)*10) calc(var(--u)*30);cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
@@ -83,16 +85,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div id="side">
     <div id="loc"><div id="locs">UESC RESOLUTE</div><div id="locw">DECK 1</div><div id="locr">BRIDGE</div></div>
     <div id="obj"><div class="h"><span>OBJECTIVES</span><b id="objn">0/4</b></div><ul id="objl"></ul></div>
-    <div id="keys"><div><b>WASD</b>move</div><div><b>E</b>talk, use</div><div><b>U</b>who's who</div><div><b>Esc</b>menu</div></div>
+    <div id="keys"><div><b>WASD</b>move</div><div><b>E</b>talk, use</div><div><b>U</b>who's who</div></div>
+    <button id="exitBtn" type="button">EXIT</button>
     <div id="tag">CREW MODE · SHORE LEAVE</div>
   </div>
   <div class="hud" id="toast"></div>
   <div class="hud" id="talk"><div id="port"></div><div style="flex:1"><div id="who"></div><div id="txt"></div><div id="more">E or click to continue</div></div></div>
-  <div id="start"><h1>Crew Mode</h1><p>Shore leave. The Resolute is docked at Olympus Station, Berth 1. Walk your ship, go ashore through the Deck 2 airlock, and report to the Fleet Admiral.</p><button id="go">Click to start</button><p class="s">WASD or arrow keys to move, E or Space to talk and use, U for who's who, Esc for the menu</p></div>
-  <div id="end" hidden><h1>Reported in</h1><p id="endp"></p><div class="row"><button id="again">Keep walking</button><button id="menu2">Main menu</button></div><p class="s">Crew Mode, stage 1</p></div>
+  <div id="start"><div class="card"><h1>Crew Mode</h1><p>Shore leave. The Resolute is docked at Olympus Station, Berth 1. Walk your ship, go ashore through the Deck 2 airlock, and report to the Fleet Admiral.</p><button id="go">Click to start</button><p class="s">WASD or arrow keys to move, E or Space to talk and use, U for who's who, Esc or the Exit button for the menu</p></div></div>
+  <div id="end" hidden><div class="card"><h1>Reported in</h1><p id="endp"></p><div class="row"><button id="again">Keep walking</button><button id="menu2">Main menu</button></div><p class="s">Crew Mode, stage 1</p></div></div>
   <div id="lift"><canvas id="liftcv" width="320" height="180"></canvas><div id="liftk"><div class="h" id="lifth">UESC RESOLUTE · LIFT</div><div id="liftd"></div><ul id="liftr"></ul><div class="row"><button id="liftup">UP</button><button id="liftdn">DOWN</button></div><button id="liftgo">GO</button><div class="f">W and S, or click the ship, to choose · E to go</div><button id="liftx" class="ghost">Stay here</button></div></div>
   <div class="hud" id="key"><div class="h">WHO'S WHO<span>U to close</span></div><ul id="keyl"></ul><button id="keyx" class="ghost">Close</button></div>
-  <div id="pause" hidden><h1>Paused</h1><div class="row"><button id="resume">Resume</button><button id="quit">Main menu</button></div><p class="s">Your walk is saved as you go.</p></div>
+  <div id="pause" hidden><div class="card"><h1>Paused</h1><div class="row"><button id="resume">Resume</button><button id="quit">Main menu</button></div><p class="s">Your walk is saved as you go.</p></div></div>
 </div></div>
 <script>
 {
@@ -880,6 +883,7 @@ function load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null
 const keys = new Set();
 const inGame = window.parent !== window;
 function quit() { save(); if (inGame) parent.postMessage({ fa: 'crew-exit' }, '*'); else location.reload(); }
+$('exitBtn').addEventListener('click', () => { if (talkQ || S.menu) return; if (started) setPause(true); });
 function setPause(on) { S.paused = on; $('pause').hidden = !on; keys.clear(); if (!on) cv.focus(); }
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
@@ -987,6 +991,7 @@ function frame(now) {
     if (Math.abs(dx) < 1) { n.wait = (n.wait || 0) + dt; if (n.wait > 1.5) { n.wait = 0; n.leg = 1 - n.leg; } }
     else if (!(Math.abs(S.x - n.x - Math.sign(dx) * 8) < 8 && Math.abs(S.y - n.y) < 6)) { n.x += Math.sign(dx) * 22 * dt; n.face = dx > 0 ? 'e' : 'w'; n.st = (n.st || 0) + dt; n.wait = 0; }
   }
+  lifeTick(dt);
   rangeTick(dt);
   if (S.beamT) { S.beamT += dt; if (S.beamT > 2.6) { S.beamT = 0; afterBeam(); } }
   if (fade) {
@@ -1036,7 +1041,8 @@ function draw(t) {
   if (S.area === 'eng') { const p = 0.5 + 0.5 * Math.sin(t * 3); list.push({ y: EN.RY + 10.5, f: () => { for (let i = 0; i < 4; i++) { g.fillStyle = ['#3a1a10', '#a04a20', '#e07030', '#ffe08a'][i]; const rr = [7, 5, 3, 1][i] + (i === 3 ? Math.round(p) : 0); g.fillRect(EN.RX - rr, EN.RY - 3 - rr, rr * 2, rr * 2); } } }); }
   const beaming = S.area === 'transit' && S.beamT > 0;
   const fadeOf = id => beaming && ['lewin', 'diaz', 'marsh', 'reyes'].includes(id) ? Math.max(0, 1 - Math.max(0, S.beamT - 1.0) / 1.2) : 1;
-  for (const n of A.npcs) if (!n.gone) list.push({ y: n.y, f: () => drawChar(n.id, n.x, n.y, n.face, n.path && !n.talking && !n.wait ? ((n.st || 0) * 6 | 0) % 2 : 0, n.seated, fadeOf(n.id)) });
+  for (const n of A.npcs) if (!n.gone && n.home && n.home.stool && !n.seated) list.push({ y: n.home.y - 0.5, f: () => drawStool(n.home.x, n.home.y) });
+  for (const n of A.npcs) if (!n.gone) list.push({ y: n.y, f: () => drawChar(n.id, n.x, n.y, n.face, (n.path || n.lw) && !n.talking && !n.wait ? ((n.st || 0) * 6 | 0) % 2 : 0, n.seated, fadeOf(n.id)) });
   if (REY.area === S.area && !REY.gone) list.push({ y: REY.y, f: () => drawChar('reyes', REY.x, REY.y, REY.face, REY.walking ? ((REY.st || 0) * 7 | 0) % 2 : 0, REY.seated ? 'chair' : false, fadeOf('reyes')) });
   if (S.seated) list.push({ y: S.y, f: () => drawChar('calder', S.x, S.y, S.face, 0, S.seated === 'chair' ? 'chair' : true) });
   else list.push({ y: S.y, f: () => drawChar('calder', S.x, S.y, S.face, moving ? ((stepT * 7) | 0) % 2 : 0, false) });
@@ -1054,6 +1060,81 @@ function draw(t) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (S.red) { g.fillStyle = `rgba(255,30,30,${0.10 + 0.08 * Math.sin(t * 4)})`; g.fillRect(0, 0, VW, VH); }
   if (fade) { g.fillStyle = `rgba(0,0,0,${fade < 1 ? fade : 2 - fade})`; g.fillRect(0, 0, VW, VH); }
+}
+
+// ---------------------------------------------------------------- bridge life
+// Now and then one of the bridge crew (two at most at once, and Reyes too in Crew Mode) gets up,
+// walks round the inside of the horseshoe, stands by a colleague or a spare panel for a while,
+// then goes back to their seat.
+const LIFE = { t: 6, out: [] };
+const lpt = (a, r) => [170 + Math.cos(a * Math.PI / 180) * r * 1.25, 70 + Math.sin(a * Math.PI / 180) * r];
+const lang = (x, y) => { let a = Math.atan2(y - 70, (x - 170) / 1.25) * 180 / Math.PI; if (a < -90) a += 360; return Math.max(4, Math.min(176, a)); };
+function lifeRoute(x0, y0, x1, y1) {
+  const a0 = lang(x0, y0), a1 = lang(x1, y1), pts = [], n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 8));
+  for (let i = 0; i <= n; i++) pts.push(lpt(a0 + (a1 - a0) * i / n, 60));
+  pts.push([x1, y1]);
+  return pts;
+}
+const faceTo = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : (dy > 0 ? 's' : 'n');
+function lifeActors() {
+  const A = AREAS.bridge, list = A.npcs.filter(n => n.crew && !n.gone);
+  for (const n of list) if (!n.home) n.home = { x: n.x, y: n.y, face: n.face, stool: true };
+  if (MODE === 'crew' && REY.area === 'bridge' && !REY.follow && !REY.gone) { if (!REY.home) REY.home = { x: BR.seats[1].x, y: BR.seats[1].y, face: 'n', rey: true }; list.push(REY); }
+  return list;
+}
+function lifePick(o, all) {
+  // somewhere to go: beside another seated crew member, or a spare panel
+  const opts = [];
+  for (const m of all) if (m !== o && m !== REY && m.seated && !LIFE.out.includes(m)) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    if (m.home && m.home.y < 80 && Math.abs(m.home.x - 170) > 30) opts.push([m.home.x + side * 13, m.home.y + 3, m]);   // helm and navigation
+    else { const a = lang(m.home.x, m.home.y) + side * 10; const [x, y] = lpt(Math.max(8, Math.min(172, a)), 66); opts.push([x, y, m]); }
+  }
+  for (const s of BR.stations) if (!s.crew && s.a < 900) opts.push([s.x, s.y, s]);
+  const [x, y, who] = opts[Math.random() * opts.length | 0];
+  const face = who.label ? who.face : faceTo(who.home.x - x, who.home.y - y);
+  return { x, y, face };
+}
+function lifeTick(dt) {
+  if (S.area !== 'bridge' || talkQ || fade || S.cut || S.paused || S.menu) return;
+  const all = lifeActors();
+  LIFE.out = LIFE.out.filter(o => all.includes(o));
+  if ((LIFE.t -= dt) <= 0) {
+    LIFE.t = 5 + Math.random() * 7;
+    const sitting = all.filter(o => o.seated && !LIFE.out.includes(o) && !(o.cool > 0));
+    if (LIFE.out.length < 2 && sitting.length) {
+      const o = sitting[Math.random() * sitting.length | 0], tg = lifePick(o, all);
+      o.seated = false; o.lw = true; o.lf = { pts: lifeRoute(o.x, o.y, tg.x, tg.y), stay: 6 + Math.random() * 8, face: tg.face, back: false };
+      if (o.home.rey) { o.y += 4; }
+      LIFE.out.push(o);
+    }
+  }
+  for (const o of all) if (o.cool > 0) o.cool -= dt;
+  for (const o of LIFE.out.slice()) {
+    const L = o.lf;
+    if (!L.pts.length) {
+      if (L.back) {
+        // Reyes waits if you're sitting in her chair
+        if (o.home.rey && S.seated && Math.abs(S.x - o.home.x) < 4 && Math.abs(S.y - o.home.y) < 4) continue;
+        o.x = o.home.x; o.y = o.home.y; o.face = o.home.face; o.seated = true; o.lw = false; o.walking = false; o.cool = 12;
+        LIFE.out.splice(LIFE.out.indexOf(o), 1); continue;
+      }
+      o.face = L.face; o.lw = false; o.walking = false; o.wait = 1;
+      if ((L.stay -= dt) <= 0) { L.back = true; o.lw = true; o.wait = 0; L.pts = lifeRoute(o.x, o.y, o.home.x, o.home.y + (o.home.rey ? 4 : 0)); }
+      continue;
+    }
+    const [tx, ty] = L.pts[0], dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy), sp = 20 * dt;
+    if (Math.hypot(S.x - (o.x + dx / (d || 1) * 6), S.y - (o.y + dy / (d || 1) * 6)) < 6) { o.walking = false; continue; }   // you're in the way
+    if (d <= sp) { o.x = tx; o.y = ty; L.pts.shift(); }
+    else { o.x += dx / d * sp; o.y += dy / d * sp; o.face = faceTo(dx, dy); }
+    o.st = (o.st || 0) + dt; o.walking = true; o.wait = 0;
+  }
+}
+function drawStool(x, y) {
+  x = Math.round(x); y = Math.round(y);
+  g.fillStyle = OUT; g.fillRect(x - 6, y - 6, 12, 7);
+  g.fillStyle = '#263a72'; g.fillRect(x - 5, y - 5, 10, 5);
+  g.fillStyle = '#5674b8'; g.fillRect(x - 5, y - 5, 10, 1);
 }
 function drawChar(id, x, y, face, frame, seated, alpha = 1) {
   x = Math.round(x); y = Math.round(y);

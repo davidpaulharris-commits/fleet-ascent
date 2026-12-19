@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.27.11 beta)
+# Fleet Ascent: The Lumen Wars (v0.27.12 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -148,6 +148,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.9: Skirmish setup groups maps by size (Standard, Long, Large, XL tabs), so only one row of map cards shows at a time.
 - v0.27.10: Main menu has one MULTIPLAYER entry that folds out Skirmish and Online (both still unlock after the Academy or 1.01).
 - v0.27.11: Credits moved from the main menu into a Settings tab; How to play gets a Crew Mode page (help tabs slimmer to fit eight).
+- v0.27.12: Crew Mode: bridge crew (and Reyes) get up now and then, one or two at a time, to stand by a colleague or a spare panel; EXIT button at the bottom of the side bar; start, pause and end cards are solid boxes with bigger text.
 - v0.26.4: the Resolute lift shows a close-up side view (Dave's reference): the saucer edge, the white hull with rows of windows, a
   nacelle in front with its glowing red cap, deck tags D1 to D5 by the lift shaft, and the chosen deck lit gold.
 - v0.26.3: the Olympus lift shows the station from above, as on the station map; the picture stays put and a gold tag moves to the
