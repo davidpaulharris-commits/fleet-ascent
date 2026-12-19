@@ -1896,22 +1896,23 @@ const PROM = (() => {
   const b = room(W, H, { x0, y0, x1, y1, face: 58, floor: ['#2a2622', '#1a1612', '#3a342c', '#302a24'], wall: ['#33384c', '#262a38', '#4a5068'], cap: '#14161f', trim: '#e0b048', ribs: false });
   // shopfronts: each has an awning in its own colour
   const front = (x, w, col, sign) => { b.rect(x - w, y0 - 54, x + w, y0 - 1, '#262a38'); b.rect(x - w, y0 - 54, x + w, y0 - 47, col); for (let k = x - w; k <= x + w; k += 4) b.rect(k, y0 - 46, k + 1, y0 - 45, col); if (sign) b.text(sign, x - textW(sign) / 2, y0 - 53, '#14100c'); };
-  front(170, 30, '#c99cf2', 'SNN'); front(280, 30, '#7dff7a', 'OUTFITTERS'); front(380, 26, '#ff9e5e', 'NOODLES'); front(580, 34, '#f5c77e', 'HALFWAY HOUSE'); front(690, 34, '#c99cf2', 'PERIHELION'); front(764, 22, '#9db6ff', 'HOTEL');
-  earthWin(b, 424, 530, y0 - 54, y0 - 6, 9);
-  const lift = door(b, 60, y0, 28, 'LIFT', 'lift');
+  front(80, 30, '#c99cf2', 'SNN'); front(180, 30, '#7dff7a', 'OUTFITTERS'); front(278, 26, '#ff9e5e', 'NOODLES'); front(580, 34, '#f5c77e', 'HALFWAY HOUSE'); front(690, 34, '#c99cf2', 'PERIHELION'); front(764, 22, '#9db6ff', 'HOTEL');
+  earthWin(b, 444, 530, y0 - 54, y0 - 6, 9);
+  b.rect(372, y0 - 54, 448, y0 - 1, '#2e3346'); b.rect(372, y0 - 54, 448, y0 - 52, '#e0b048');   // the lift lobby, gold-capped
+  const lift = door(b, 410, y0, 28, 'LIFT', 'lift');
   const doors = {
-    lift, snn: door(b, 170, y0, 28, '', 'press'), outfit: door(b, 280, y0, 28, '', 'civ', true),
+    lift, snn: door(b, 80, y0, 28, '', 'press'), outfit: door(b, 180, y0, 28, '', 'civ', true),
     half: door(b, 580, y0, 28, '', 'civ'), club: door(b, 690, y0, 28, '', 'club'), hotel: door(b, 764, y0, 28, '', 'civ', true),
   };
   // the noodle hatch: a serving counter in the wall
-  b.box(360, y0 - 30, 400, y0 - 4, '#14100c'); b.rect(362, y0 - 28, 398, y0 - 10, '#3a2a14'); for (let x = 364; x < 398; x += 6) b.rect(x, y0 - 14, x + 3, y0 - 12, '#e0c070');
-  furn(b, 356, y0, 404, y0 + 6, '#7c7c86', '#b0b0ba', 60);
+  b.box(258, y0 - 30, 298, y0 - 4, '#14100c'); b.rect(260, y0 - 28, 296, y0 - 10, '#3a2a14'); for (let x = 262; x < 296; x += 6) b.rect(x, y0 - 14, x + 3, y0 - 12, '#e0c070');
+  furn(b, 254, y0, 302, y0 + 6, '#7c7c86', '#b0b0ba', 60);
   // planters, benches and a gold strip down the middle
   for (let x = x0; x <= x1; x++) if (x % 10 < 6) b.px(x, y0 + 60, '#b07e26');
-  [[130, y0 + 98, 61], [330, y0 + 98, 62], [480, y0 + 98, 63], [640, y0 + 98, 64]].forEach(([x, y, L]) => plantAt(b, x, y, L));
+  [[130, y0 + 98, 61], [330, y0 + 98, 62], [490, y0 + 98, 63], [640, y0 + 98, 64]].forEach(([x, y, L]) => plantAt(b, x, y, L));
   [[220, y0 + 96, 65], [420, y0 + 96, 66], [560, y0 + 96, 67], [720, y0 + 96, 68]].forEach(([x, y, L]) => furn(b, x, y, x + 28, y + 5, '#4a3424', '#6a4a30', L));
   // a little cart selling flowers
-  furn(b, 250, y0 + 30, 272, y0 + 40, '#5a3a20', '#8a5a34', 69); for (let x = 252; x < 271; x += 3) b.px(x, y0 + 30, ['#ff5a50', '#ffcc66', '#c99cf2'][x % 3]);
+  furn(b, 140, y0 + 30, 162, y0 + 40, '#5a3a20', '#8a5a34', 69); for (let x = 142; x < 161; x += 3) b.px(x, y0 + 30, ['#ff5a50', '#ffcc66', '#c99cf2'][x % 3]);
   b.text('OLYMPUS PROMENADE', 410 - textW('OLYMPUS PROMENADE') / 2, y0 - 66, '#ffcc66');
   return { W, H, b, bg: b.canvas(), over: b.overlays({ 60: y0 + 6, 61: y0 + 98, 62: y0 + 98, 63: y0 + 98, 64: y0 + 98, 65: y0 + 101, 66: y0 + 101, 67: y0 + 101, 68: y0 + 101, 69: y0 + 40 }), doors, lift, x0, y0 };
 })();
@@ -2083,11 +2084,11 @@ Object.assign(AREAS, {
   prom: {
     label: 'OLYMPUS STATION · PROMENADE', ...PROM,
     npcs: [
-      { id: 'noodle', x: 380, y: PROM.y0 - 2, face: 's', r: 22, talk: () => say('noodle', 'Noodles! Spicy, very spicy, or Martian. Martian is spicy with rust in it.', 'Navy discount: none. But I smile at you.'), after: () => { S.flags.noodles = 1; } },
+      { id: 'noodle', x: 278, y: PROM.y0 - 2, face: 's', r: 22, talk: () => say('noodle', 'Noodles! Spicy, very spicy, or Martian. Martian is spicy with rust in it.', 'Navy discount: none. But I smile at you.'), after: () => { S.flags.noodles = 1; } },
       { id: 'civ3', x: 200, y: PROM.y0 + 40, face: 'e', path: [[120, PROM.y0 + 40], [520, PROM.y0 + 40]], talk: () => say('civ3', 'Excuse me, are you famous? You look like you might be on the news.') },
       { id: 'civ4', x: 560, y: PROM.y0 + 80, face: 'w', path: [[420, PROM.y0 + 80], [760, PROM.y0 + 80]], talk: () => say('civ4', 'They\'ve put the prices up at the Outfitters again. I blame the Martians. I blame them for most things.') },
       { id: 'civ5', x: 230, y: PROM.y0 + 92, face: 's', seated: true, talk: () => say('civ5', 'Six months on Ceres and this is my first proper sit-down. Don\'t tell anyone, but I miss the dust.') },
-      { id: 'civ6', x: 262, y: PROM.y0 + 28, face: 's', talk: () => say('civ6', 'Flowers, Commander? From the hydroponic gardens down on Earth. Well. Grown by people from Earth.') },
+      { id: 'civ6', x: 152, y: PROM.y0 + 28, face: 's', talk: () => say('civ6', 'Flowers, Commander? From the hydroponic gardens down on Earth. Well. Grown by people from Earth.') },
       { id: 'kidd', x: 470, y: PROM.y0 + 60, face: 'w', path: [[440, PROM.y0 + 60], [500, PROM.y0 + 60]], talk: () => say('kidd', 'Are you a real captain? Have you shot a pirate? Have you shot TWO pirates?') },
       { id: 'patrol', x: 700, y: PROM.y0 + 56, face: 'w', path: [[90, PROM.y0 + 56], [770, PROM.y0 + 56]], talk: () => say('patrol', 'Evening, Commander. Your lads are welcome on the Promenade. Your lads in the Perihelion after midnight, less so.') },
       { id: 'cad1', x: 596, y: PROM.y0 + 24, face: 'w', talk: () => say('cad1', 'Sir! Cadet Brandt, sir! We\'re on leave, sir! We weren\'t going in the Halfway House, sir!') },
@@ -2101,8 +2102,8 @@ Object.assign(AREAS, {
       doorUse(PROM.doors.half, () => travel('half', HALF.door.x, HALF.door.y - 6, 'n')),
       doorUse(PROM.doors.club, () => travel('club', CLUB.door.x, CLUB.door.y - 6, 'n')),
       doorUse(PROM.doors.hotel, () => say('note', 'The Orbital Hotel. Guests only. Through the glass: a lobby with a carpet so thick you could lose a boot in it.'), 'LOOK'),
-      { x: 477, y: PROM.y0 + 2, label: 'LOOK', run: () => say('note', 'Earth, from the Promenade window. Every tourist stops here. So do you.') },
-      { x: 82, y: PROM.y0 + 2, label: 'READ', run: () => say('note', 'STATION DIRECTORY. Promenade: shops, SNN, the Halfway House, the Perihelion, the hotel.', 'Lift: Docking ring, Fleet Command, and the Academy levels up to A3, with the Fleet Admiral\'s office on A1.') },
+      { x: 487, y: PROM.y0 + 2, label: 'LOOK', run: () => say('note', 'Earth, from the Promenade window. Every tourist stops here. So do you.') },
+      { x: 382, y: PROM.y0 + 2, label: 'READ', run: () => say('note', 'STATION DIRECTORY. Promenade: shops, SNN, the Halfway House, the Perihelion, the hotel.', 'Lift: Docking ring, Fleet Command, and the Academy levels up to A3, with the Fleet Admiral\'s office on A1.') },
     ],
   },
   half: {
