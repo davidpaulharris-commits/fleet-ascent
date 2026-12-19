@@ -263,29 +263,35 @@ const m101: MissionDef = {
     // can turn and catch it. A warning and a quick look at it first; a softer hull; the mission waits for it.
     await d.until(() => hl.x < 1150 || d.near(hl, 330, 700, 300));
     const fx = Math.max(hl.x, ...warships(d).map(u => u.x));
-    const rD = d.spawn('r_gunboat', 1, Math.min(2300, fx + 650), 300, Math.PI * 0.9);
-    rD.shield = 0; rD.hull = rD.def.hull * 0.6;
-    const h0 = rD.hull;
-    chase(d, rD, () => w.get(hl.id));
-    w.explore(rD.x, rD.y, 170);
-    d.mark({ id: 'rD', kind: 'unit', x: 0, y: 0, r: 0, unit: rD.id, col: 0xe8636a });
-    await d.beat('CONTACT ASTERN', [['calder', 'Contact astern! One more raider, coming up behind us out of the east.'], ['calder', 'All ships, come about. Stop it before it reaches the Hearthlight!']], { x: rD.x, y: rD.y });
-    d.objective('last', 'Intercept the last raider before it reaches the Hearthlight');
-    d.prompt(`Turn your warships round: ${order()} the raider coming up from the east.`);
+    // a wave of five (v0.27.5, Dave): a leader and four more in a loose wedge
+    const sx = Math.min(2280, fx + 650);
+    const wave = [[0, 0], [-40, -50], [-40, 50], [-80, -100], [-80, 100]].map(([ox, oy], i) => {
+      const u = d.spawn('r_gunboat', 1, sx - ox, 300 + oy + (i ? 20 : 0), Math.PI * 0.9);
+      u.shield = 0; u.hull = u.def.hull * (i ? 0.4 : 0.6);
+      chase(d, u, () => w.get(hl.id));
+      d.mark({ id: 'rD' + i, kind: 'unit', x: 0, y: 0, r: 0, unit: u.id, col: 0xe8636a });
+      return u;
+    });
+    const rD = wave[0], h0 = rD.hull;
+    w.explore(rD.x, rD.y, 220);
+    await d.beat('CONTACT ASTERN', [['calder', 'Contact astern! Five raiders, coming up behind us out of the east.'], ['xo', 'They\'ve thrown everything they have left at her, sir.'], ['calder', 'All ships, come about. Stop them before they reach the Hearthlight!']], { x: rD.x, y: rD.y });
+    d.objective('last', 'Stop the raider wave before it reaches the Hearthlight');
+    d.prompt(`Turn your warships round: ${order()} the raiders coming up from the east.`);
     void d.wait(10).then(() => d.prompt(null)).catch(() => {});
     void (async () => {
       await d.until(() => !w.get(rD.id) || rD.hull < h0 * 0.7);
       if (w.get(rD.id)) { rD.hull = Math.min(rD.hull, rD.def.hull * 0.29); }
       await d.beat('RAIDER GUNBOAT · LAST TRANSMISSION', [['raider', 'You took our claims, you—'], ['calder', 'Claims. The same word as the Magpie\'s log... Signal\'s gone.']], w.get(rD.id) ? { x: rD.x, y: rD.y } : null);
       d.w.log('Signal lost.', 'note');
-      d.unmark('rD');
     })().catch(() => {});
+    const waveDone = () => wave.every(u => !w.get(u.id) || (u.order.t === 'move' && u.stance === 'hold'));
+    void (async () => { for (let i = 0; i < wave.length; i++) { const u = wave[i]; void d.until(() => !w.get(u.id) || (u.order.t === 'move' && u.stance === 'hold')).then(() => d.unmark('rD' + i)).catch(() => {}); } })();
     // the Hearthlight docks, and the mission ends once the raider is dead or driven off (or she has sat safe in dock a while)
     await d.until(() => d.near(hl, 330, 700, 120));
     d.complete('escort'); d.unmark('dock');
     const docked = w.time;
-    await d.until(() => (!w.get(rD.id) || rD.order.t === 'move' && rD.stance === 'hold') || w.time - docked > 40);
-    d.complete('last'); d.unmark('rD'); d.prompt(null);
+    await d.until(() => waveDone() || w.time - docked > 60);
+    d.complete('last'); wave.forEach((_, i) => d.unmark('rD' + i)); d.prompt(null);
     await d.wait(1.5);
     // 7. arrival
     d.cinema(true, 'CERES WAYSTATION');
@@ -293,6 +299,12 @@ const m101: MissionDef = {
     await d.camera(330, 700, 2.2, 2);
     await d.say('hearthlight', 'Docking clamps engaged. Three hundred settlers, safe and sound. Thank you, Resolute. Thank you.');
     d.released.add(hl.id); hl.immortal = true; hl.stance = 'holdfire';   // she stays docked at the Waystation (no warp-out)
+    if (w.get(mg.id) && mg.side === 0) {   // Reyes brings the prize in (v0.27.5)
+      mg.order = { t: 'move', x: 400, y: 790 }; mg.stance = 'holdfire';
+      await d.say('calder', 'Reyes, dock that ship at the Waystation for repairs, then get yourself back to the Resolute.');
+      await d.say('xo', 'Aye, sir. Shame. She\'s grown on me. Smells of burnt wiring and bad decisions, but she\'s got character.');
+      await d.say('xo', 'Keep my chair warm, Captain. And don\'t touch my coffee.');
+    }
     await d.say('hale', '(broadcast, all channels) Those colonists are home because you were there. This is what UESC is for. Light for every world.');
     await d.waitReal(0.8);
     const lost = w.players[0].stats.lost;
