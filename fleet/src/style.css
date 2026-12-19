@@ -596,3 +596,10 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 #sel { bottom: 8px; }
 #sel .card { min-height: 54px; }
 .pill.gold { background: var(--res2, #e8b84a); }
+
+/* main menu: Multiplayer folds out Skirmish and Online */
+.mpsub { display: none; flex-direction: column; gap: inherit; }
+.mpsub.open { display: flex; }
+.bcnav .el.sub { margin-left: 28px; }
+#mmMulti .caret { margin-left: auto; font-weight: normal; }
+#mmMulti.locked .caret { display: none; }

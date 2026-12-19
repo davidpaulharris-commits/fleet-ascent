@@ -107,9 +107,10 @@ export class Hud {
   modesOpen: () => boolean = () => true;
   private renderLocks() {
     const open = this.modesOpen();
-    for (const id of ['#mmSkirmish', '#mmOnline', '#mmCrew']) {
+    for (const id of ['#mmMulti', '#mmCrew']) {
       const b = $(id); b.classList.toggle('locked', !open);
       b.title = open ? '' : 'Locked: finish the Fleet Academy (or Mission 1.01) to unlock';
+      if (!open) { $('#mmMultiSub').classList.remove('open'); $('#mmMulti .caret').textContent = '▸'; }
       const i = b.querySelector('i'); if (i) i.remove();
       if (!open) b.insertAdjacentHTML('beforeend', '<i>LOCKED</i>');
     }
@@ -246,6 +247,8 @@ export class Hud {
     $('#mmCampaign').onclick = () => { audio.unlock(); this.onCampaign(); };
     $('#mmSkirmish').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); this.hosting = false; this.renderSkirmish(); this.show('skirmish'); };
     $('#mmOnline').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); this.showOnline(); };
+    // Multiplayer folds Skirmish and Online under one main-menu entry
+    $('#mmMulti').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); const open = !$('#mmMultiSub').classList.contains('open'); $('#mmMultiSub').classList.toggle('open', open); $('#mmMulti').setAttribute('aria-expanded', String(open)); $('#mmMulti .caret').textContent = open ? '▾' : '▸'; };
     $('#mmCrew').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); audio.unlock(); this.openCrew(); };
     $('#olHost').onclick = () => { this.saveName(); this.hosting = true; this.renderSkirmish(); this.show('skirmish'); };
     $('#olJoin').onclick = () => this.join();
@@ -1319,8 +1322,11 @@ const TEMPLATE = `
       <div class="bchdr"><span></span><span>MAIN MENU</span></div>
       <button class="el" style="background:#ffcc66" id="mmCampaign"><span>CAMPAIGN</span><i>▶</i></button>
       <button class="el" style="background:#7dff7a" id="mmCrew"><span>CREW MODE</span></button>
-      <button class="el" style="background:#9db6ff" id="mmSkirmish"><span>SKIRMISH</span></button>
-      <button class="el" style="background:#c99cf2" id="mmOnline"><span>ONLINE</span></button>
+      <button class="el" style="background:#9db6ff" id="mmMulti" aria-expanded="false"><span>MULTIPLAYER</span><b class="caret">▸</b></button>
+      <div class="mpsub" id="mmMultiSub">
+        <button class="el sub" style="background:#9db6ff" id="mmSkirmish"><span>SKIRMISH</span></button>
+        <button class="el sub" style="background:#c99cf2" id="mmOnline"><span>ONLINE</span></button>
+      </div>
       <button class="el" style="background:#c99cf2" id="mmCodex"><span>ARCHIVES</span></button>
       <button class="el" style="background:#9db6ff" id="mmHelp"><span>HOW TO PLAY</span></button>
       <button class="el" style="background:#f5c77e" id="mmSettings"><span>SETTINGS</span></button>
