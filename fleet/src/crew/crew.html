@@ -1466,70 +1466,78 @@ lcv.addEventListener('click', e => {   // click a deck on the side view
   if (LIFT.kind === 'station') { const dd = Math.hypot(x - STV.cx, y - STV.cy), code = dd < 21 ? (LEVELS[LIFT.sel].code.startsWith('A') ? LEVELS[LIFT.sel].code : 'C') : dd > 28 && dd < 41 ? 'P' : dd > 46 && dd < 72 ? 'D' : ''; i = LEVELS.findIndex(l => l.code === code); }
   if (i >= 0) { if (i === LIFT.sel) liftGo(); else { LIFT.sel = i; audio('blip'); liftInfo(); } }
 });
-// the side view of the Resolute: a white ship, saucer forward, a raked neck down to the lower hull, nacelles on pylons aft
-const SHK = 1.04, SOX = 24, SOY = 80;   // drawn larger than its plan, about this point
-const sX = x => Math.round((x - SOX) * SHK + SOX + 4), sY = y => Math.round((y - SOY) * SHK + SOY);
-const SHIPDECKS = [[40, 50], [51, 58], [59, 91], [92, 104], [105, 121]].map(([a, b], k) => [k ? Math.round((a - 0.5 - SOY) * SHK + SOY) + 1 : sY(a) - 2, Math.round((b + 0.5 - SOY) * SHK + SOY)]);
-const SHIPCAR = [[150, 46], [142, 55], [126, 72], [112, 98], [112, 112]].map(([x, y]) => [sX(x), sY(y)]);
+// the side view of the Resolute, close up: the saucer's edge across the top, the hull below with its decks of windows,
+// and a nacelle in the foreground with its glowing red cap. The chosen deck lights up gold.
+const SHIPDECKS = [[22, 42], [43, 62], [63, 92], [93, 117], [118, 146]];
+const SHIPCAR = SHIPDECKS.map(([a, b]) => [190, (a + b) >> 1]);
 const SHIPV = (() => {
-  const W = 320, H = 180, T = new Uint8Array(W * H);   // 1 body, 8 nacelle, 9 pylon
-  const put = (x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H && (!T[y * W + x] || v === 1)) T[y * W + x] = v; };
-  const WIN = new Uint8Array(W * H);
-  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-    const x = (X - 4 - SOX) / SHK + SOX, y = (Y - SOY) / SHK + SOY;
-    if (y < 30 || y > 130) continue;
-    const put2 = v => put(X, Y, v);
-    const sy = y < 58 ? 12 : 7, sx = (x - 148) / 58;
-    if (sx * sx + ((y - 58) / sy) ** 2 <= 1) put2(1);                                   // saucer: a lens, deeper on top
-    if (((x - 151) / 10) ** 2 + ((y - 46) / 4) ** 2 <= 1 && y <= 47) put2(1);            // bridge dome
-    if (y >= 63 && y <= 94) { const t = (y - 63) / 31, a = 112 - t * 16, b = 134 - t * 14; if (x >= a && x <= b) put2(1); }   // the neck, raked back
-    if (x >= 46 && x <= 136 && y >= 92 && y <= 120 - Math.max(0, 76 - x) * 0.3) put2(1); // lower hull
-    if (((x - 136) / 14) ** 2 + ((y - 105) / 13) ** 2 <= 1 && y >= 92) put2(1);         // its rounded bow
-    if (((x - 48) / 9) ** 2 + ((y - 101) / 9) ** 2 <= 1) put2(1);                       // and its stern
-    if (y >= 70 && y <= 95) { const t = (95 - y) / 25, a = 66 - t * 10, b = 74 - t * 10; if (x >= a && x <= b) put2(9); }      // pylon
-    if (y >= 61 && y <= 71) { const r = 5, cy = 66; const inCap = (cx) => ((x - cx) / r) ** 2 + ((y - cy) / 5.5) ** 2 <= 1; if ((x >= 26 && x <= 96) || inCap(26) || inCap(96)) put2(8); }   // nacelle
-    if ([55, 60, 98, 104, 111].some(r => Math.abs(y - r) < 0.4) && Math.round(x) % 4 === 0) WIN[Y * W + X] = 1;
+  const W = 320, H = 180, T = new Uint8Array(W * H), X1 = 218;   // 1 saucer, 2 hull, 8 nacelle, 9 pylon
+  const sTop = x => 24 + ((X1 - x) / X1) ** 2 * 34, sBot = x => 64 - ((X1 - x) / X1) ** 2 * 8;
+  const hBot = x => 148 - ((X1 - x) / 196) ** 2 * 44;
+  for (let y = 0; y < H; y++) for (let x = 0; x <= X1; x++) {
+    let v = 0;
+    if (y >= sTop(x) && y <= sBot(x)) v = 1;
+    if (x >= 150 && x <= 184 && y > sBot(x) && y < 72) v = 2;                         // the neck
+    if (y >= 70 && y <= hBot(x) && x >= 14 + Math.max(0, (y - 120)) * 0.6) v = 2;      // the lower hull
+    if (y >= 15 && y <= 24 && ((x - 196) / 16) ** 2 + ((y - 25) / 9) ** 2 <= 1) v = 1;  // the bridge dome
+    if (y >= 84 && y <= 108) { const t = (y - 84) / 24, xa = 46 + t * 22, xb = 62 + t * 22; if (x >= xa && x <= xb) v = 9; }   // pylon
+    const ny = (y - 76) / 11; if (Math.abs(ny) <= 1) { const fx = 116 + Math.sqrt(1 - ny * ny) * 14; if (x <= fx) v = 8; }       // nacelle
+    T[y * W + x] = v;
   }
-  return { W, H, T, WIN };
+  return { W, H, T, X1 };
 })();
 const shipCache = {};
 function shipCanvas(sel, t) {
-  const key = sel + ':' + ((t * 4) | 0) % 8;
+  const ph = ((t * 6) | 0) % 12, key = sel + ':' + ph;
   if (shipCache[key]) return shipCache[key];
-  const { W, H, T, WIN } = SHIPV, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const { W, H, T } = SHIPV, c = document.createElement('canvas'); c.width = W; c.height = H;
   const id = new ImageData(W, H), u = new Uint32Array(id.data.buffer);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : T[y * W + x];
   const [d0, d1] = SHIPDECKS[sel] || [-1, -1];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const v = T[y * W + x];
     if (!v) { if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) u[y * W + x] = pack(OUT); continue; }
-    let up = 0, dn = 0; while (up < 4 && at(x, y - up - 1) === v) up++; while (dn < 4 && at(x, y + dn + 1) === v) dn++;
-    const on = v === 1 && y >= d0 && y <= d1;
-    const P = on ? ['#fff4d0', '#f4dc98', '#dcc078', '#b8984c'] : ['#f4f6fb', '#d8dce6', '#b8bdca', '#8c93a4'];
-    let col = up < 1 ? P[0] : dn < 1 ? P[3] : dn < 3 ? P[2] : P[1];
-    if (v === 1 && col === P[1] && (x % 16 === 0) && up > 2) col = '#cdd1db';                                  // hull plating seams
-    if (v === 1 && dn >= 2 && up >= 1 && WIN[y * W + x]) col = on ? '#ff9e2e' : '#e8b040';   // windows
-    if (v === 8) { const ny = (y - SOY) / SHK + SOY, nx = (x - 4 - SOX) / SHK + SOX; if (ny >= 64.6 && ny <= 67.4 && nx >= 30 && nx <= 92) col = ((x + ((t * 30) | 0)) % 9 < 6) ? '#6ab8f0' : '#9ad4ff'; if (nx >= 94) col = ny < 66 ? '#ffa060' : '#e8643a'; if (nx <= 28) col = '#585e70'; }
-    if (v === 9 && col === P[1]) col = '#c8ccd6';
+    let up = 0, dn = 0; while (up < 5 && at(x, y - up - 1) === v) up++; while (dn < 5 && at(x, y + dn + 1) === v) dn++;
+    const on = (v === 1 || v === 2) && y >= d0 && y <= d1;
+    const P = on ? ['#fff6d8', '#f6e0a4', '#e2c684', '#c0a058', '#a88a44'] : ['#f8fafd', '#e2e6ee', '#cdd2dc', '#aab0be', '#868d9e'];
+    let col = up < 1 ? P[0] : dn < 1 ? P[4] : dn < 3 ? P[3] : up < 3 ? P[1] : P[1];
+    if (v === 1 || v === 2) {
+      if (col === P[1] && (x % 16 === 0 || (y % 9 === 0 && v === 2))) col = P[2];                    // plating
+      if (col === P[1] && ((x * 7 + y * 3) % 23 === 0)) col = P[2];
+      if (v === 1) { const rim = (y - 24 - ((SHIPV.X1 - x) / SHIPV.X1) ** 2 * 34) / Math.max(1, (64 - ((SHIPV.X1 - x) / SHIPV.X1) ** 2 * 8) - (24 + ((SHIPV.X1 - x) / SHIPV.X1) ** 2 * 34)); if (Math.abs(rim - 0.62) < 0.04) col = P[3]; if (Math.abs(rim - 0.66) < 0.03) col = P[0]; }
+      // windows, a row or two on every deck
+      const rows = [30, 36, 50, 56, 76, 84, 100, 108, 126, 134];
+      if (up >= 2 && dn >= 2 && rows.includes(y) && x % 5 < 2 && (x >> 3) % 6 !== 5) col = on ? '#ff9e2e' : '#e8b040';
+    }
+    if (v === 9) col = up < 1 ? '#e2e6ee' : dn < 1 ? '#868d9e' : (x % 6 === 0 ? '#aab0be' : '#c4c9d4');
+    if (v === 8) {
+      const ny = (y - 76) / 11, front = 116 + Math.sqrt(Math.max(0, 1 - ny * ny)) * 14;
+      if (x >= 102) {   // the glowing cap
+        const g2 = (x - 102) / (front - 102 + 0.01), e = Math.abs(ny);
+        col = e > 0.9 ? '#7a1a14' : g2 > 0.75 ? '#fff0c0' : g2 > 0.45 ? '#ffb060' : g2 > 0.2 ? '#ff7040' : '#c83a24';
+        if (((x + y + ph) % 12) === 0 && g2 > 0.3) col = '#fff0c0';
+      } else if (x >= 98) col = '#585e70';
+      else if (Math.abs(y - 76) <= 2) col = ((x - ph * 3 + 400) % 18 < 10) ? '#6ab8f0' : '#9ad4ff';
+      else if (Math.abs(y - 76) <= 3) col = '#3a5498';
+      else if (x % 10 === 0 && up > 1 && dn > 1) col = P[2];
+    }
     u[y * W + x] = pack(col);
   }
-  // the deflector, glowing amber at the bow of the lower hull
-  for (let y = sY(96); y <= sY(114); y++) for (let x = sX(136); x <= sX(152); x++) { const d = ((x - sX(145)) / (4 * SHK)) ** 2 + ((y - sY(105)) / (6 * SHK)) ** 2; if (d <= 1 && T[y * W + x]) u[y * W + x] = pack(d < 0.3 ? '#fff0c0' : d < 0.65 ? '#ffb060' : '#c8702a'); }
   c.getContext('2d').putImageData(id, 0, 0);
   return (shipCache[key] = c);
 }
 function drawShipSide(t) {
   const bands = [];
-  SHIPDECKS.forEach(([y0, y1], k) => {
-    let a = 999, b = -1; const { W, T } = SHIPV;
-    for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) if (T[y * W + x] === 1) { if (x < a) a = x; if (x > b) b = x; }
-    const my = k === 2 ? sY(70) : (y0 + y1) >> 1, on = k === LIFT.sel;
-    lg.fillStyle = on ? '#ffcc66' : '#2a3450'; for (let x = 18; x < a - 2; x += 2) lg.fillRect(x, my, 1, 1);
-    ltext('D' + (k + 1), 4, my - 3, on ? '#ffcc66' : '#5a6a8a');
-    bands.push([0, y0, b, y1]);
-  });
   lg.drawImage(shipCanvas(LIFT.sel, t), 0, 0);
-  ltext('UESC RESOLUTE', 88, 146, '#9db6ff');
+  ltext('UESC RESOLUTE', 92, 54, '#868d9e');
+  SHIPDECKS.forEach(([y0, y1], k) => {
+    const my = (y0 + y1) >> 1, on = k === LIFT.sel;
+    lg.fillStyle = on ? '#ffcc66' : OUT; lg.fillRect(198, my - 6, 19, 12);
+    lg.fillStyle = on ? '#ffcc66' : '#2a3450'; lg.fillRect(199, my - 5, 17, 10);
+    ltext('D' + (k + 1), 201, my - 3, on ? '#000' : '#9db6ff');
+    bands.push([0, y0, 218, y1]);
+  });
+  lg.fillStyle = 'rgba(90,200,255,.7)'; for (let y = 26; y < 144; y += 2) lg.fillRect(190, y, 1, 1);
   return bands;
 }
 // Olympus from above, as on the station map: the hub (Fleet Command, with the Academy levels stacked over it), the Promenade ring
