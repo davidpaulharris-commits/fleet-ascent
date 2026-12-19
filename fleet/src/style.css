@@ -601,8 +601,7 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 .mpsub { display: none; flex-direction: column; gap: inherit; }
 .mpsub.open { display: flex; }
 .bcnav .el.sub { margin-left: 28px; }
-#mmMulti .caret { margin-left: auto; font-weight: normal; }
-#mmMulti.locked .caret { display: none; }
+#mmMain .el.locked i:not(.lk), .bcnav .el.locked i:not(.lk) { display: none; }
 
 /* main menu middle panel: Campaign or Crew Mode, opened from the menu */
 .bcpanel { width: 640px; }
