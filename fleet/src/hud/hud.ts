@@ -116,7 +116,7 @@ export class Hud {
   /** Crew Mode: walk the Resolute and Olympus Station on foot. It runs in its own frame, over the main menu. */
   openCrew() {
     if (document.getElementById('crewFrame')) return;
-    audio.music('ambient');
+    audio.music('crew');
     void openCrewFrame('crew').then(() => audio.music('menu'));
   }
   private lockedNote() {

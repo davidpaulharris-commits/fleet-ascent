@@ -170,7 +170,7 @@ export class Director {
     if (this.over) return;
     const was = this.w.paused; this.w.paused = true;
     const prev: MusicKind = audio.musicKind;
-    audio.music('ambient');
+    audio.music('crew');
     try { await openCrewFrame(mode); } finally {
       if (!this.over) { if (!was) this.w.paused = false; if (prev !== 'none') audio.music(prev); }
     }

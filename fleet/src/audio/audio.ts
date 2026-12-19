@@ -3,7 +3,7 @@
 // effects packed in src/assets/sfx.json. A recorded effect falls back to its synth version until it has loaded.
 // Browsers only allow sound after the first tap or key press, so nothing plays until unlock() runs.
 
-export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'cine_fang' | 'bloom' | 'requiem' | 'battle_campaign' | 'jukebox' | 'none';
+export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'cine_fang' | 'bloom' | 'requiem' | 'battle_campaign' | 'crew' | 'jukebox' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
 import { prefs } from '../game/prefs';
@@ -12,7 +12,7 @@ const SFX = SFX_JSON as Record<string, string>;   // recorded effects, packed as
 const TRACKS = { menu: ['music/menu.webm'], nyx: ['music/nyx.webm'], cine_uesc: ['music/cine_uesc.webm'], cine_kharr: ['music/cine_kharr.webm'], history: ['music/history.webm'],
   battle_kharr: ['music/battle_kharr.webm'],
   // v0.14: Dave's "Battle Drums" (big battles) and "Are We Alone" (calm space ambience); both also in the skirmish shuffle
-  drums: ['music/drums.webm'], ambient: ['music/ambient.webm'],
+  drums: ['music/drums.webm'], ambient: ['music/ambient.webm'], crew: ['music/crew.webm'],
   jukebox: [] as string[],   // v0.15: the Archives' Audio section plays one chosen track, on repeat
   snn: ['music/snn.webm'],   // v0.15: the Solar News Network theme, under every SNN segment
   // v0.16: the Mars Free States theme (chapter 4 story scenes), the Black Fang theme (chapter 5) and "Celestial Bloom" (mission BGM, also in the shuffle)
