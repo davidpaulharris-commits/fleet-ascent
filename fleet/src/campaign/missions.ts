@@ -207,16 +207,18 @@ const m101: MissionDef = {
       await d.camera(R()!.x, R()!.y, 1.4);
       d.cinema(false);
       d.objective('board', 'Board the drifting raider Magpie');
-      d.mark({ id: 'mg', kind: 'unit', x: 0, y: 0, r: 0, unit: mg.id, col: 0xffe066 });
-      d.prompt('Select the Resolute, press <kbd>C</kbd> (or <b>Beam crew</b> on its ship card), then click the <b>Magpie</b>.');
-      await d.until(() => !w.get(mg.id) || mg.side === 0);
-      d.unmark('mg'); d.prompt(null);
+      // on foot (v0.26.12): walk Reyes down to the Transit Room and see the boarding party across, then take the chair
+      await d.walk('b101');
+      if (w.get(mg.id) && mg.side === 1) {
+        mg.side = 0; mg.crew = Math.max(mg.crew || 0, 4); mg.order = { t: 'idle' }; mg.anchorX = mg.x; mg.anchorY = mg.y; mg.wasDerelict = false;
+        w.log('Boarding party aboard! We have captured the raider gunboat Magpie.', 'good');
+      }
       if (w.get(mg.id)) {
         mg.immortal = false; mg.stance = 'defensive';
         d.complete('board');
         await d.beat('UESC RESOLUTE · BOARDING PARTY REPORT', [
-          ['calder', 'Boarding party reports the crew got away in a lifepod. But the nav log is intact.'],
-          ['calder', 'There\'s a claim registry in here. Belt miners, dozens of them. Every Ceres claim struck off, signed by the UESC Mining Directorate.'],
+          ['xo', 'Reyes here, sir. The crew got away in a lifepod. But the nav log is intact.'],
+          ['xo', 'There\'s a claim registry in here. Belt miners, dozens of them. Every Ceres claim struck off, signed by the UESC Mining Directorate.'],
           ['hale', 'Pirates keep all sorts of forgeries, Commander. Log it and move on.'],
           ['calder', '...Aye, Admiral. The Magpie joins the fleet.'],
         ], { x: mg.x, y: mg.y });

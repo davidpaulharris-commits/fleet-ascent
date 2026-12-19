@@ -66,6 +66,7 @@ class AudioSys {
   private voices = 0;
   private listeners: (() => void)[] = [];
   played: Record<string, number> = {};   // counts, for testing
+  get musicKind(): MusicKind { return this.want; }
   get nowPlaying() { return this.live ? { track: this.live.track, t: this.live.el.currentTime, paused: this.live.el.paused } : null; }
 
   constructor() {

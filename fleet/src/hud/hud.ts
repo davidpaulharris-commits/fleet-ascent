@@ -116,26 +116,8 @@ export class Hud {
   /** Crew Mode: walk the Resolute and Olympus Station on foot. It runs in its own frame, over the main menu. */
   openCrew() {
     if (document.getElementById('crewFrame')) return;
-    const ports: Record<string, string> = {};
-    for (const k of ['portrait_reyes', 'portrait_calder', 'portrait_hale', 'portrait_okafor', 'portrait_cyrene', 'portrait_cadet', 'hero_resolute']) ports[k] = (ASSETS as Record<string, string>)[k];
-    let fonts = '';   // hand the game's own pixel font to the frame
-    for (const sh of Array.from(document.styleSheets)) {
-      let rules: CSSRuleList; try { rules = sh.cssRules; } catch { continue; }
-      for (const r of Array.from(rules)) if (r instanceof CSSFontFaceRule && r.cssText.includes('Jersey')) fonts += r.cssText.replace(/url\((['"]?)([^'")]+)\1\)/g, (_m, _q, u) => `url("${new URL(u, sh.href || location.href).href}")`);
-    }
-    const html = CREW_HTML.replace('__PORTS__', JSON.stringify(ports)).replace('<style>', `<style>${fonts}`).replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
-    const f = document.createElement('iframe');
-    f.id = 'crewFrame'; f.title = 'Crew Mode';
-    f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';
-    f.srcdoc = html;
-    const done = (e: MessageEvent) => {
-      if (e.source !== f.contentWindow || !e.data || e.data.fa !== 'crew-exit') return;
-      removeEventListener('message', done); f.remove(); audio.music('menu'); window.focus();
-    };
-    addEventListener('message', done);
-    document.body.append(f);
-    f.onload = () => f.contentWindow?.focus();
     audio.music('ambient');
+    void openCrewFrame('crew').then(() => audio.music('menu'));
   }
   private lockedNote() {
     audio.play('click');
@@ -1484,3 +1466,29 @@ const TEMPLATE = `
 </div>`;
 
 void MAPS;
+
+/** The on-foot page (Crew Mode, or a mission's walk such as 'b101') in a full-screen frame. Resolves when it closes. */
+export function openCrewFrame(mode: 'crew' | 'b101' = 'crew'): Promise<void> {
+  return new Promise(resolve => {
+    document.getElementById('crewFrame')?.remove();
+    const ports: Record<string, string> = {};
+    for (const k of ['portrait_reyes', 'portrait_calder', 'portrait_hale', 'portrait_okafor', 'portrait_cyrene', 'portrait_cadet', 'hero_resolute']) ports[k] = (ASSETS as Record<string, string>)[k];
+    let fonts = '';   // hand the game's own pixel font to the frame
+    for (const sh of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList; try { rules = sh.cssRules; } catch { continue; }
+      for (const r of Array.from(rules)) if (r instanceof CSSFontFaceRule && r.cssText.includes('Jersey')) fonts += r.cssText.replace(/url\((['"]?)([^'")]+)\1\)/g, (_m, _q, u) => `url("${new URL(u, sh.href || location.href).href}")`);
+    }
+    const html = CREW_HTML.replace('__PORTS__', JSON.stringify(ports)).split('__MODE__').join(mode).replace('<style>', `<style>${fonts}`).replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
+    const f = document.createElement('iframe');
+    f.id = 'crewFrame'; f.title = mode === 'crew' ? 'Crew Mode' : 'On foot';
+    f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';
+    f.srcdoc = html;
+    const done = (e: MessageEvent) => {
+      if (e.source !== f.contentWindow || !e.data || e.data.fa !== 'crew-exit') return;
+      removeEventListener('message', done); f.remove(); window.focus(); resolve();
+    };
+    addEventListener('message', done);
+    document.body.append(f);
+    f.onload = () => f.contentWindow?.focus();
+  });
+}

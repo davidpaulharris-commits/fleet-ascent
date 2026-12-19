@@ -4,7 +4,8 @@ import type { Session, Mark } from '../game/Session';
 import type { World, Unit } from '../game/World';
 import { DEFS, type Side } from '../game/data';
 import { MissionUI, CAST, type ObjView } from './ui';
-import { audio } from '../audio/audio';
+import { audio, type MusicKind } from '../audio/audio';
+import { openCrewFrame } from '../hud/hud';
 
 export interface Objective extends ObjView { }
 export interface EndResult { win: boolean; reason: string; stars: number; objectives: Objective[] }
@@ -164,6 +165,16 @@ export class Director {
     return p;
   }
   /** Fire-and-forget beat, for use inside every() callbacks. */
+  /** An on-foot section (v0.26.12): the world waits while the captain walks the ship, then the battle goes on. */
+  async walk(mode: 'b101'): Promise<void> {
+    if (this.over) return;
+    const was = this.w.paused; this.w.paused = true;
+    const prev: MusicKind = audio.musicKind;
+    audio.music('ambient');
+    try { await openCrewFrame(mode); } finally {
+      if (!this.over) { if (!was) this.w.paused = false; if (prev !== 'none') audio.music(prev); }
+    }
+  }
   beatLater(caption: string, lines: [string, string][], at?: { x: number; y: number } | null, zoom?: number) { this.beat(caption, lines, at, zoom).catch(() => {}); }
 
   // ---------------------------------------------------------------- the end

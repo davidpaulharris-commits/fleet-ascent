@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.26.11 beta)
+# Fleet Ascent: The Lumen Wars (v0.27.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -136,6 +136,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.26.9: Resolute lift side view redrawn from Dave's sketch: the lower hull is a long tapered body with a rounded prow and an underside that sweeps up to it, and the neck sweeps back from the hull to the saucer.
 - v0.26.10: the lift view's neck now flares into the saucer at the top and sweeps forward onto the hull at the bottom, as in Dave's sketch.
 - v0.26.11: sit down anywhere there is a free seat (E to sit, E to stand): the captain's chair, the first officer's chair when Reyes is away, the observation benches and lounge, the canteen, the Long Watch stools, the Promenade benches, the Halfway House and the visitors' chairs in the Fleet Admiral's office.
+- v0.27.0: Mission 1.01 gets its first on-foot section. Once the Hearthlight is safe the battle pauses and you are on the bridge: Reyes asks to lead the boarding party, follows you down to the Transit Room (with walk-and-talk on the way), and beams across to the Magpie with three security crew. Take the captain's chair to go back to the battle, where the Magpie is captured and Reyes gives the boarding report. Esc then "Skip to the battle" skips it. The walk is crew.html in mission mode (MODE b101), opened by Director.walk().
 - v0.26.4: the Resolute lift shows a close-up side view (Dave's reference): the saucer edge, the white hull with rows of windows, a
   nacelle in front with its glowing red cap, deck tags D1 to D5 by the lift shaft, and the chosen deck lit gold.
 - v0.26.3: the Olympus lift shows the station from above, as on the station map; the picture stays put and a gold tag moves to the

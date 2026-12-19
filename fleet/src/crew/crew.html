@@ -98,6 +98,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 {
 // ---------------------------------------------------------------- basics
 const VW = 256, VH = 180;
+const MODE = /^b\d/.test('__MODE__') ? '__MODE__' : 'crew';
 const PORTS = __PORTS__;
 const cv = document.getElementById('view'), g = cv.getContext('2d');
 g.imageSmoothingEnabled = false;
@@ -2256,7 +2257,111 @@ Object.assign(FX, STATION_FX);
 for (const A of Object.values(AREAS)) if (A.label.startsWith('UESC')) A.ship = true;
 // doors you can walk through: anything that opens onto another room, not lifts or locked doors
 for (const A of Object.values(AREAS)) for (const u of A.uses) if (['OPEN', 'ASHORE', 'ABOARD'].includes(u.label) && /travel|backTo/.test(String(u.run))) u.walk = solidAt(A, u.x, u.y - 8) ? 'n' : 's';
-load(); buildKey();
+// ---------------------------------------------------------------- mission mode: 1.01, the boarding walk
+if (MODE === 'b101') {
+  const brandtTalk = () => null;
+  const N = () => ({
+    okonjo: { id: 'okonjo', x: BR.helm[0][0], y: BR.helm[0][1], face: 'n', seated: true, crew: true, talk: () => say('okonjo', S.done.beam ? 'Holding off the Magpie\'s bow, sir. Close enough to wave.' : 'Holding station off the Hearthlight, sir. She\'s limping, but she\'s under way.') },
+    hallam: { id: 'hallam', x: BR.helm[1][0], y: BR.helm[1][1], face: 'n', seated: true, crew: true, talk: () => say('hallam', 'Ceres Waystation is an hour out at the Hearthlight\'s speed. I\'ve plotted it three times. Four.') },
+    ellis: { id: 'ellis', x: 200, y: 94, face: 'e', path: [[196, 94], [560, 94]], talk: () => say('ellis', 'Morning, Captain! Sorry, sir. Evening. It\'s hard to tell out here.') },
+    vance: { id: 'vance', x: 372, y: 66, face: 'n', talk: () => say('vance', 'Just watching the Hearthlight\'s running lights, sir. Two hundred settlers on that thing.', 'Good to see her moving again.') },
+    nair: { id: 'nair', x: 531, y: 282, face: 'e', seated: true, talk: () => REY.follow ? chat(['nair', 'Commander! Is it true you\'re going over yourself?'], ['reyes', 'Somebody has to make sure Marsh doesn\'t steal anything.']) : say('nair', 'Off shift, sir. Pretend you didn\'t see the cards.') },
+    chief: { id: 'chief', x: EN.RX + 30, y: EN.RY + 8, face: 'w', talk: () => REY.follow ? chat(['chief', 'Captain. Commander. If you\'re crossing to that gunboat, don\'t touch her reactor. Raiders wire them backwards.'], ['reyes', 'Noted, Chief. Hands in pockets.']) : say('chief', 'Twin Helite cores, Captain. Nineteen years old and never missed a beat.', 'Treat her kindly and she\'ll always get you home. Bring her back full of holes and I will be cross.') },
+    brandt: { id: 'brandt', x: 152, y: TR.y0 + 56, face: 'w', talk: brandtTalk },
+    lewin: { id: 'lewin', x: TR.pads[0][0], y: TR.pads[0][1], face: 's', talk: () => say('lewin', 'Boarding party ready, sir. We\'ll bring the Commander back in one piece.') },
+    diaz: { id: 'diaz', x: TR.pads[1][0], y: TR.pads[1][1], face: 's', talk: () => say('diaz', 'Never crossed to a pirate ship before, sir. Bit excited, honestly.') },
+    marsh: { id: 'marsh', x: TR.pads[3][0], y: TR.pads[3][1], face: 's', talk: () => say('marsh', 'Is it true they keep rats on these gunboats, sir? For luck?') },
+    moreau: { id: 'moreau', x: 150, y: SK.y0 + 46, face: 'w', talk: () => REY.follow ? chat(['moreau', 'Commander Reyes. If you come back from that gunboat with anything growing on you, I want to see it first.'], ['reyes', 'You say the nicest things, Doctor.']) : say('moreau', 'Your medical is overdue, Captain. Don\'t make me come up to the bridge for you.', 'I will, you know. I\'ve done it to better captains than you.') },
+    ito: { id: 'ito', x: SK.beds[1], y: SK.y0 + 38, face: 's', talk: () => say('ito', 'Console spark in the last fight, sir. Doc says I\'ll live. Bad news for the poker game.') },
+    rios: { id: 'rios', x: 180, y: 120, face: 's', talk: () => say('rios', 'Flight deck, sir. Majel and Eugene are fuelled and warm.', 'If the transit goes wrong, I can have a shuttle on the Magpie in six minutes. Five if nobody asks me to fill in a form.') },
+    deck: { id: 'deck', x: 250, y: 190, face: 'e', path: [[120, 190], [250, 190]], talk: () => say('deck', 'Mind the yellow lines, sir. The Eugene\'s pilot parks like she\'s angry at the floor.') },
+    ross: { id: 'ross', x: 186, y: MESS.y0 + 78, face: 'n', seated: true, talk: () => say('ross', 'Is it true we\'re towing that gunboat home, sir? Chief\'ll want to strip her for parts.') },
+    okoro: { id: 'okoro', x: 94, y: BAR.y0 + 30, face: 'n', seated: true, talk: () => say('okoro', 'The Hearthlight\'s crew are buying drinks for the whole ship when we dock, sir. I\'ve started a list.') },
+    pike: { id: 'pike', x: 192, y: BRIG.y0 + 50, face: 's', talk: () => say('pike', 'Brig\'s quiet, sir. Just the one guest.', 'If the Magpie\'s crew turn up, I\'ve got two cells warm.') },
+    varga: { id: 'varga', x: 130, y: SCI.y0 + 46, face: 'e', talk: () => say('varga', 'Captain! Come and look at this. Raw Helite from the Hearthlight\'s hold.', 'Every engine in the system burns it, and we still argue about how it works. Isn\'t that wonderful?') },
+  });
+  const DN = N();
+  // positions stay as the ship is drawn now; only the lines change, except the boarding party, who wait on the pads
+  for (const [k, A] of Object.entries(AREAS)) for (const n of A.npcs) { const o = DN[n.id]; if (o) { n.talk = o.talk; if (o.after) n.after = o.after; } }
+  AREAS.corridor.npcs = AREAS.corridor.npcs.filter(n => !['lewin', 'diaz'].includes(n.id));
+  AREAS.transit.npcs.push(...['lewin', 'diaz', 'marsh'].map(id => Object.assign({}, DN[id])));
+  const STN = {
+    sen: say('sen', 'The Magpie\'s hull is cold, sir. Her reactor\'s scrammed and I can\'t read anything through her plating.', 'Whoever goes across, they\'re going in blind.'),
+    lund: say('lund', 'The Hearthlight\'s captain keeps thanking us, sir. On every channel. Shall I tell him we heard?'),
+    kim: say('kim', 'Batteries cooling, sir. That third raider never knew what froze it.'),
+    rook: say('rook', 'Forward shield took a few hits. Nothing the Chief can\'t fix. She\'s down in Main Engineering if you want the long version.'),
+  };
+  for (const n of AREAS.bridge.npcs) if (STN[n.id]) n.talk = () => STN[n.id];
+  for (const u of AREAS.bridge.uses) if (u.label === 'USE') { const f = u.run; u.run = () => { const r = f(); const t = r && r[0] && r[0][1] || ''; if (/OLYMPUS STATION/.test(t)) return say('sys', 'CONTACT: gunboat MAGPIE. Adrift. No transponder. Reactor offline. Life signs: unreadable.'); if (/shore leave/.test(t)) return say('sys', 'UESC RESOLUTE. Vigil-class cruiser. Crew 212. Five decks. Two shuttles. One very new captain.'); return r; }; }
+  for (const u of AREAS.corridor.uses) if (u.label === 'ASHORE') { u.label = 'LOOK'; u.walk = null; u.run = () => say('note', 'The airlock, sealed. Outside is open space off Ceres. The Transit Room is the way across.'); }
+  // the walk
+  OBJ.length = 0;
+  OBJ.push({ id: 'xo', text: 'Talk to your Number One' }, { id: 'walk', text: 'Walk Reyes down to the Transit Room (Deck 2)' }, { id: 'beam', text: 'Send the boarding party across' }, { id: 'chair', text: 'Back to the bridge: take the chair' }, { id: 'crew', text: 'Meet the bridge crew', n: 6, opt: true, c: () => Object.keys(S.met).length });
+  renderObj = function () {
+    if (Object.keys(S.met).length >= 6) S.done.crew = true;
+    const cur = OBJ.find(o => !o.opt && !S.done[o.id]);
+    $('objl').innerHTML = OBJ.map(o => `<li class="${S.done[o.id] ? 'done' : o === cur ? 'cur' : o.opt ? 'opt' : ''}">${o === cur ? '<span class="k">NOW</span>' : ''}${o.text}${o.n ? `<span class="c">${Math.min(o.c(), o.n)}/${o.n}</span>` : ''}</li>`).join('');
+    $('objn').textContent = `${OBJ.filter(o => !o.opt && S.done[o.id]).length}/4`;
+  };
+  save = function () {};
+  WHO.reyesc = { name: 'Lt Cdr Tamsin Reyes', title: 'Boarding party · aboard the Magpie', port: 'portrait_reyes' };
+  const WALKTALK = {
+    corridor: chat(['reyes', 'Permission to speak freely, sir?'], ['calder', 'Always.'], ['reyes', 'That raider ran its engines into the red chasing a colony ship. Nobody does that for loot.'], ['calder', 'Then what for?'], ['reyes', 'Desperation. Or somebody told them those settlers owed them something.'], ['calder', 'Let\'s go and find out which.']),
+    bay: chat(['reyes', 'We could take the Majel across, sir. Slower, but I\'d keep my feet dry.'], ['calder', 'Her airlock\'s fused. Transit\'s the only way in.'], ['reyes', 'Transit it is, then. I hate transit.']),
+    eng: chat(['reyes', 'Sightseeing, sir?'], ['calder', 'A captain should know his ship.'], ['reyes', 'Very wise, sir. The Transit Room is down the port passage, on the lower corridor.']),
+    qtrs: chat(['reyes', 'I\'ll, ah, wait here, sir.'], ['calder', 'It\'s just a room, Number One.'], ['reyes', 'It\'s the captain\'s room. Regulations are very clear about the captain\'s room.']),
+  };
+  const arrive0 = arrive;
+  arrive = function () {
+    arrive0();
+    if (REY.follow) { REY.area = S.area; REY.x = S.x; REY.y = S.y + (S.face === 'n' ? 10 : -10); REY.face = S.face; REY.trail = []; }
+    if (REY.follow && WALKTALK[S.area] && !S.flags['wt' + S.area]) { S.flags['wt' + S.area] = 1; setTimeout(() => talk(WALKTALK[S.area]), 450); }
+  };
+  reyesTalk = function () {
+    if (!S.done.xo) {
+      S.done.xo = true;
+      return { lines: chat(['reyes', 'Captain. The Hearthlight\'s safe, and the Blades are holding station on her.'], ['reyes', 'That gunboat to the south, the Magpie, she\'s gone dark. No transponder, no answer, no life signs we can read.'], ['reyes', 'Request permission to lead the boarding party myself, sir. Walk me down to the Transit Room? It\'s on Deck 2.'], ['calder', 'Granted. After you, Number One.'], ['reyes', 'With respect, sir, after you. It\'s my first week too. I don\'t know the way either.']), done: () => { REY.seated = false; REY.y += 12; REY.face = 's'; REY.follow = true; renderObj(); toast('Reyes is following you'); } };
+    }
+    if (REY.follow) return { lines: S.area === 'transit' ? say('reyes', 'Chief Brandt\'s ready when you are, sir.') : say('reyes', ({ bridge: 'Left lift, sir. Deck 2.', corridor: 'Transit Room\'s on the lower corridor, sir. Down one of the passages.' })[S.area] || 'After you, sir. The Transit Room is on Deck 2.') };
+    return { lines: say('reyes', 'The chair will keep, sir.') };
+  };
+  const brandt = AREAS.transit.npcs.find(n => n.id === 'brandt');
+  brandt.talk = () => {
+    if (S.done.beam) return say('brandt', 'Clean crossing, sir. Four out, all in one piece. I\'ll keep the pads warm for the trip back.');
+    if (!REY.follow || REY.area !== 'transit') return say('brandt', 'Pads are warm, Captain. I\'m waiting on the boarding party lead.');
+    crossing(); return null;
+  };
+  function crossing() {
+    S.cut = true; S.done.walk = true; REY.follow = false; renderObj();
+    talk(chat(['brandt', 'Four to cross, sir. I\'ve got a lock on the Magpie\'s cargo deck. It\'s the only part of her with air.'], ['reyes', 'Party, on the pads.']), () => {
+      REY.x = TR.pads[2][0]; REY.y = TR.pads[2][1]; REY.face = 's';
+      talk(chat(['reyes', 'If I\'m not back in an hour, sir, the chair\'s all yours.'], ['calder', 'It\'s already mine, Number One.'], ['reyes', 'So it is. Chief, energise.'], ['brandt', 'Crossing.']), () => { S.beamT = 0.0001; audio('beam'); });
+    });
+  }
+  afterBeam = function () {
+    REY.gone = true; REY.area = 'magpie';
+    for (const n of AREAS.transit.npcs) if (['lewin', 'diaz', 'marsh'].includes(n.id)) n.gone = true;
+    S.done.beam = true; renderObj();
+    talk(chat(['reyesc', 'Resolute, we\'re across. Dark as a cave in here, and it smells of burnt wiring.'], ['reyesc', 'No crew. Their lifepod\'s gone. Starting the sweep, sir.'], ['calder', 'Understood. I\'ll be on the bridge.']), () => { S.cut = false; });
+  };
+  for (const u of AREAS.bridge.uses) if (u.label === 'SIT' && u.x === BR.seats[0].x) u.run = () => sitChair();
+  sitChair = function () {
+    if (!S.done.xo) return say('note', 'Reyes looks like she wants a word first.');
+    if (!S.done.beam) return say('note', 'Not yet. The boarding party comes first.');
+    sitAt(BR.seats[0].x, BR.seats[0].y, 'n', 'chair');
+    talk(chat(['okonjo', 'Captain on the bridge.'], ['calder', 'Helm, hold us off the Magpie\'s bow. Let\'s see what Number One finds.']), () => { S.done.chair = true; renderObj(); setTimeout(walkDone, 700); });
+    return null;
+  };
+  function walkDone() { if (inGame) parent.postMessage({ fa: 'crew-exit', walk: 'b101', done: true }, '*'); else { $('endp').textContent = 'Reyes and the boarding party are aboard the Magpie. In 1.01 the game cuts back to the ship view here.'; $('end').hidden = false; } }
+  quit = function () { if (inGame) parent.postMessage({ fa: 'crew-exit', walk: 'b101', done: true, skipped: true }, '*'); else location.reload(); };
+  $('quit').textContent = 'Skip to the battle';
+  $('start').querySelector('h1').textContent = 'UESC Resolute';
+  $('start').querySelector('p').textContent = 'Mission 1.01, between the battles. The Hearthlight is safe and the raider Magpie is adrift. Walk your Number One down to the Transit Room, see the boarding party across, then take the chair.';
+  $('start').querySelector('p.s').textContent = 'WASD or arrow keys to move, E to talk, use and sit, Esc to pause or skip';
+  $('tag').textContent = 'MISSION 1.01 · FIRST COMMAND';
+  $('pause').querySelector('p.s').textContent = 'Skipping sends the boarding party across and goes straight back to the battle.';
+}
+if (MODE === 'crew') load(); buildKey();
 // ---------------------------------------------------------------- free seats: E to sit, E again to stand
 {
   const SEATS = {
