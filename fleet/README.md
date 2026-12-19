@@ -55,7 +55,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   scenes before the briefing (MissionDef.pre): 1.04 opens on SNN with Cyrene, then Calder explains the Lumen from Nyx Point; 2.03 opens with Calder's shuttle crossing to the Wildfire.
   1.04: more raider waves after the choke point, Earth closer to the station. 2.02: a stasis barrier round the vault (crossable, burns hulls), Lumen fields against it, Lantern science
   tasks (Relay 9 scan, two barrier sweeps), three more drone waves, map edges at the border. 2.03: Dave's script, the Erebus Hollow cave map with a cathedral temple and Lumen shard
-  resonance points, a new Solancy fleet. 2.04: joint UESC and Kharr patrol rescues the liner Starlit Meridian from Red Dust pirates, SNN covers it live, then the Wildfire fires on
+  resonance points, a new Solancy fleet. 2.04: joint UESC and Kharr patrol rescues the liner Starlit Meridian from Black Fang pirates, SNN covers it live, then the Wildfire fires on
   the Kharr in a cutscene. 2.05: five waves, including an eight-raider swarm and a Vorkhan dreadnought.
   New art (tools/solancy.py, tools/story_art.py, tools/campaign_maps.py): Solancy Choir, Psalm, Hulk, Litany and Requiem ships, temple guns and the temple; old UE-Space diamond
   stations (Deepwatch, Relay 9); portraits of Cyrene and Osei; SNN studio, Neptune orbit and shuttle backdrops; habitat dome icon; Erebus Hollow and Neptune map art.
@@ -206,7 +206,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Chapter 4 (src/campaign/chapter4.ts, maps c401 Phobos Run, c402 Port Helios, c403 Helix Treaty Zone): Commodore Rhea Vantor (Rhe'Vanthor, Ochrai)
   on the railcruiser MFS Valles. 4.01 Running Red (run the UESC blockade to Vesta Rock unseen; picket sensor rings and a detection meter; fire first and
   the mission fails), 4.02 Neutral Ground (Port Helios base, Kharr raids only hit the Lumen haulers, beat the Ashen Vow down without killing her and let
-  Vessa go), 4.03 The Treaty Zone (clear Red Dust pirates, Mars minelayers sow mines and laser buoys round Helix, scan a Red Choir hermit and the summit's
+  Vessa go), 4.03 The Treaty Zone (clear Black Fang pirates, Mars minelayers sow mines and laser buoys round Helix, scan a Red Choir hermit and the summit's
   advance ships: the UESC Vigil has no crew; Lyra Voss on comms), 4.04 The Helix Summit (escort three delegations, the summit scene, the Vigils go dark,
   Ambassador Amara Osei is killed, Calder's Resolute fights its own escorts, the mines read the dark ships as friendly, save the delegates' shuttles),
   4.05 Red Line (Hale's emergency powers on SNN, hold Port Helios against UESC and crewless Vigils, Xenk's courier takes the logs to Kade Renn, Lyra's

@@ -9,7 +9,7 @@ import { playScene, type Scene } from './ui';
 import { vanish, leave, scatter, hunt, chase, warships, type MissionDef } from './missions';
 import { tracker, killedBy } from './chapter2';
 
-const MARS = '#e8703a', UESC = '#9db6ff', KHARR = '#e8c060', BELT = '#d8c8a0', DUST = '#c8a078', DARK = '#c8a0ff', GREY = '#b8b8b8';
+const MARS = '#e8703a', UESC = '#9db6ff', KHARR = '#e8c060', BELT = '#d8c8a0', FANG = '#ff6a6a', DARK = '#c8a0ff', GREY = '#b8b8b8';
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const nearest = <T extends { x: number; y: number }>(p: { x: number; y: number }, xs: T[]) => xs.reduce<T | undefined>((a, b) => !a || dist(p, b) < dist(p, a) ? b : a, undefined);
 const ids = (d: Director, key: string) => String(d.flags[key] ?? '').split(',').filter(Boolean).map(Number);
@@ -295,12 +295,12 @@ const m402: MissionDef = {
 const HELIX = { x: 1400, y: 900 }, ZONE = 480;
 const m403: MissionDef = {
   id: '4.03', chapter: 4, title: 'The Treaty Zone', map: 'c403', place: 'helix', music: 'ambient',
-  blurb: 'Castellan has invited UESC, the Kharr and the Belt to peace talks at Helix Station, neutral ground in the Belt. Clear out the Red Dust pirates, sow a mine ring round the station, and scan every ship that comes early.',
+  blurb: 'Castellan has invited UESC, the Kharr and the Belt to peace talks at Helix Station, neutral ground in the Belt. Clear out the Black Fang pirates, sow a mine ring round the station, and scan every ship that comes early.',
   teaches: 'Minelayers: mines (M) and laser buoys (K), and scanning ships',
   rules: '1 star: finish. 2 stars: the Red Choir ship is scanned before it jumps. 3 stars: that, and no Mars ship lost.',
   players: [
     { species: 'mars', colour: MARS, team: 0, human: true },
-    { species: 'mars', colour: DUST, team: 1, human: false, name: 'Red Dust pirates' },
+    { species: 'mars', colour: FANG, team: 1, human: false, name: 'Black Fang pirates' },
     { species: 'mars', colour: BELT, team: 0, human: false, name: 'Belt Trade Alliance' },
     { species: 'mars', colour: '#d05050', team: 0, human: false, name: 'Unregistered' },
     { species: 'uesc', colour: GREY, team: 0, human: false, name: 'Summit advance party' },
@@ -319,7 +319,7 @@ const m403: MissionDef = {
       { who: 'vantor', text: 'Lyra Voss. Twenty-nine years, and you still call on an open channel.' },
       { who: 'lyra', text: 'I\'m hauling for the Belt these days. I\'ll be on comms round Helix. Old habits. Somebody has to watch your back.' },
       { who: 'vantor', text: 'We fought together in the tunnels in 2210, Lyra. You never needed a reason.' },
-      { who: 'lyra', text: 'Red Dust pirates have been squatting round Helix for months. Clean them out, and I\'ll buy the first round.' },
+      { who: 'lyra', text: 'Black Fang pirates have been squatting round Helix for months. Clean them out, and I\'ll buy the first round.' },
     ],
   },
   setup(d) {
@@ -351,11 +351,11 @@ const m403: MissionDef = {
     ], HELIX, 0.7);
     d.mark({ id: 'zone', kind: 'ring', x: HELIX.x, y: HELIX.y, r: ZONE, col: 0xf0c868, label: 'TREATY ZONE' });
     // 1. clear the pirates
-    d.objective('pir', 'Clear the Red Dust pirates from round Helix'); d.count('pir', '0/7');
-    tip(d, 'Red Dust pirates are camped on the alloy fields round the station. Clear them out. Damaged pirates <b>run</b>; that counts.', 14);
+    d.objective('pir', 'Clear the Black Fang pirates from round Helix'); d.count('pir', '0/7');
+    tip(d, 'Black Fang pirates are camped on the alloy fields round the station. Clear them out. Damaged pirates <b>run</b>; that counts.', 14);
     const gone = () => pir.filter(u => u.dead).length;
     d.every(() => d.count('pir', `${gone()}/7`));
-    later(d, 40, () => d.radio('lyra', 'They always run when it gets hot, Rhea. Red Dust were never brave, just hungry.'));
+    later(d, 40, () => d.radio('lyra', 'They always run when it gets hot, Rhea. The Fang were never brave, just hungry.'));
     await d.until(() => gone() >= 7);
     d.complete('pir');
     // 2. the mine ring and the buoys, while a strange ship turns up in the north
@@ -426,7 +426,7 @@ const m404: MissionDef = {
   rules: '1 star: finish. 2 stars: the Belt shuttle reaches the Valles too. 3 stars: that, and the Valles keeps over half her hull.',
   players: [
     { species: 'mars', colour: MARS, team: 0, human: true },
-    { species: 'mars', colour: DUST, team: 1, human: false, name: 'Red Dust pirates' },
+    { species: 'mars', colour: FANG, team: 1, human: false, name: 'Black Fang pirates' },
     { species: 'mars', colour: BELT, team: 0, human: false, name: 'Belt Trade Alliance' },
     { species: 'uesc', colour: UESC, team: 0, human: false, name: 'UESC delegation' },
     { species: 'kharr', colour: KHARR, team: 0, human: false, name: 'Kharr delegation' },
@@ -487,10 +487,10 @@ const m404: MissionDef = {
       ['vessa', 'Rhe\'Vanthor. I came, as you asked. The Thane is watching.'],
     ], { x: 1400, y: 900 }, 0.45);
     d.objective('in', 'Bring all three delegations safely to Helix'); d.count('in', '0/3');
-    tip(d, 'Three delegations, from the <b>west</b>, the <b>north-east</b> and the <b>south</b>. Red Dust pirates will want to spoil the party. Keep them off the guests.', 16);
+    tip(d, 'Three delegations, from the <b>west</b>, the <b>north-east</b> and the <b>south</b>. Black Fang pirates will want to spoil the party. Keep them off the guests.', 16);
     const pir = (list: [number, number][], tgt: Unit) => list.forEach(([x, y]) => { const u = d.spawn('p_pirate', 1, x, y, 0, undefined, true); u.stance = 'aggressive'; chase(d, u, () => (tgt.dead ? undefined : tgt) ?? nearest(u, warships(d))); });
     later(d, 10, () => { pir([[2300, 1600], [2400, 1500], [2200, 1700]], belt); d.radio('belt', 'Pirates on our tail! Mars, anyone, help!'); });
-    later(d, 22, () => { pir([[2200, 120], [2350, 200]], vow); d.radio('vessa', 'Little ships with rust paint, behind me. I will not fire in the treaty zone, Commodore. Will you?'); });
+    later(d, 22, () => { pir([[2200, 120], [2350, 200]], vow); d.radio('vessa', 'Little black ships with red teeth, behind me. I will not fire in the treaty zone, Commodore. Will you?'); });
     later(d, 30, () => { pir([[500, 300], [600, 250]], concord); d.radio('calder', 'Contacts on the Concord\'s flank. Resolute engaging.'); res.stance = 'defensive'; });
     const there = () => [[concord, 1080, 900], [vow, 1640, 720], [belt, 1560, 1060]].filter(([u, x, y]) => !(u as Unit).dead && dist(u as Unit, { x: x as number, y: y as number }) < 120).length;
     d.every(() => { if (!d.flags.summit) d.count('in', `${there()}/3`); });

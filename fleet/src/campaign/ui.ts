@@ -28,7 +28,7 @@ export const CAST: Record<string, Speaker> = {
   osei: { name: 'Ambassador Osei', title: 'UESC Concord', port: 'portrait_osei', tone: 'uesc' },
   cyrene: { name: 'Cyrene Joo Joo Jamoon', title: 'SNN · Solar News Network', port: 'portrait_cyrene', tone: 'civil' },
   liner: { name: 'Starlit Meridian', title: 'cruise liner', tone: 'civil', static: 'MAYDAY' },
-  pirate: { name: 'Red Dust pirates', title: 'no registry', tone: 'raider', static: 'NO ID' },
+  pirate: { name: 'Black Fang pirates', title: 'no registry', tone: 'raider', static: 'NO ID' },
   kofficer: { name: 'Kharr first officer', title: 'Thane Korrath\'s fleet', tone: 'raider', static: 'KHARR' },
   kharr: { name: 'Kharr patrol', title: 'Kharr Dominion', tone: 'raider', static: 'KHARR' },
   governor: { name: 'Governor', title: 'Proteus Colony', tone: 'civil', static: 'AUDIO ONLY' },

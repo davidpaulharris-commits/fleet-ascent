@@ -8,7 +8,7 @@ import type { Director } from './director';
 import { playScene, type Scene } from './ui';
 import { vanish, leave, scatter, raiderBrains, hunt, chase, gone, warships, type MissionDef } from './missions';
 
-const UESC = '#9db6ff', RAIDER = '#a8a29a', KHARR = '#e8c060', SOLANCY = '#5fd4e0', UNKNOWN = '#5fd4e0', ALLY = '#d8e4ff', ROGUE = '#c99cf2';
+const UESC = '#9db6ff', RAIDER = '#a8a29a', KHARR = '#e8c060', SOLANCY = '#5fd4e0', UNKNOWN = '#5fd4e0', ALLY = '#d8e4ff', ROGUE = '#c99cf2', FANG = '#ff6a6a';
 const order = () => 'right-click';
 const pick = () => 'Click';
 const holdKey = () => 'press <kbd>F</kbd> (or <b>Hold fire</b> on the ship card)';
@@ -613,7 +613,7 @@ const m204: MissionDef = {
     { species: 'uesc', colour: UESC, team: 0, human: true },
     { species: 'kharr', colour: KHARR, team: 0, human: false, name: 'Kharr patrol' },
     { species: 'uesc', colour: ROGUE, team: 2, human: false, name: 'Wildfire' },
-    { species: 'mars', colour: '#e07050', team: 3, human: false, name: 'Red Dust pirates' },
+    { species: 'mars', colour: FANG, team: 3, human: false, name: 'Black Fang pirates' },
   ],
   brief: {
     bg: 'bridge', loc: 'UESC RESOLUTE · BRIDGE · THE ACCORD LINE', left: 'calder', right: 'hale', lines: [
@@ -671,23 +671,23 @@ const m204: MissionDef = {
     const liner = d.spawn('c_liner', 0, LINER.x, LINER.y, Math.PI, 'Starlit Meridian');
     liner.order = { t: 'move', x: LINER.x - 80, y: LINER.y }; liner.stance = 'holdfire';
     d.failIf(() => !d.released.has(liner.id) && (!w.get(liner.id) || liner.dead), 'The Starlit Meridian is lost, with two thousand passengers aboard.');
-    const raid = (pts: number[][]) => pts.map(([x, y]) => { const u = d.spawn('p_pirate', 3, x, y, Math.PI, undefined, true); u.stance = 'aggressive'; u.order = { t: 'attack', id: liner.id }; return u; });
+    const raid = (pts: number[][]) => pts.map(([x, y]) => { const u = d.spawn('p_pirate', 3, x, y, Math.PI, undefined, true); u.stance = 'aggressive'; chase(d, u, () => (liner.dead ? undefined : liner)); return u; });
     raid([[2750, 1050], [2800, 1150], [2780, 1300], [2700, 1400]]);
     w.explore(LINER.x, LINER.y, 380);
     await d.beat('MAYDAY · THE STARLIT MERIDIAN', [
       ['liner', 'Mayday, mayday! Cruise liner Starlit Meridian, two thousand passengers. Pirates! They\'re cutting into our hull!'],
-      ['pirate', 'Red Dust takes what it likes. Keep your engines cold and nobody gets spaced.'],
+      ['pirate', 'The Black Fang takes what it likes. Keep your engines cold and nobody gets spaced.'],
       ['calder', 'Resolute to Kharr patrol. Civilians under attack. Will you fly with us?'],
       ['kofficer', 'Pirates are pirates, in any tongue. We fly with you, human.'],
     ], LINER, 0.8);
-    d.objective('rescue', 'Together with the Kharr, save the Starlit Meridian from the Red Dust pirates');
+    d.objective('rescue', 'Together with the Kharr, save the Starlit Meridian from the Black Fang pirates');
     d.mark({ id: 'liner', kind: 'unit', x: 0, y: 0, r: 0, unit: liner.id, col: 0x7dff7a });
     d.prompt(`Take your fleet to the liner and drive the pirates off. The Kharr patrol fights beside you. Keep the <b>Starlit Meridian</b> alive.`);
     for (const k of kharr()) { k.stance = 'aggressive'; k.order = { t: 'amove', x: LINER.x, y: LINER.y }; }
     sf.order = { t: 'amove', x: LINER.x - 120, y: LINER.y - 60 };
     void d.wait(22).then(() => {
-      raid([[3100, 800], [3120, 900], [3080, 1000]]);
-      d.beatLater('RED DUST · REINFORCEMENTS', [['pirate', 'More guns coming in! Take the liner, leave the bugs!'], ['kofficer', 'They call us bugs. Good. Bugs bite.']], { x: 3050, y: 900 }, 0.8);
+      raid([[2950, 800], [2970, 900], [2930, 1000]]);
+      d.beatLater('BLACK FANG · REINFORCEMENTS', [['pirate', 'More guns coming in! Take the liner, leave the bugs!'], ['kofficer', 'They call us bugs. Good. Bugs bite.']], { x: 2950, y: 900 }, 0.8);
     }).catch(() => {});
     await d.wait(24);
     await d.until(() => pirates().length === 0);
@@ -701,7 +701,7 @@ const m204: MissionDef = {
     await d.camera(LINER.x - 200, LINER.y - 80, 1.2, 1.1);
     await playScene({ bg: 'ssn', loc: 'SNN · SOLAR NEWS NETWORK · LIVE FROM THE ACCORD LINE', left: 'cyrene', right: 'kofficer', music: 'nyx', lines: [
       { who: 'cyrene', text: 'Good evening, solar system. Cyrene Joo Joo Jamoon, SNN, live from the Accord Line, where something nobody believed possible has just happened.' },
-      { who: 'cyrene', text: 'Human and Kharr warships, side by side, have saved the cruise liner Starlit Meridian from Red Dust pirates. Two thousand passengers. Not one lost.' },
+      { who: 'cyrene', text: 'Human and Kharr warships, side by side, have saved the cruise liner Starlit Meridian from Black Fang pirates. Two thousand passengers. Not one lost.' },
       { who: 'kofficer', text: 'The humans fly well. For humans.' },
       { who: 'cyrene', text: 'Commander Calder, a word for our viewers? Is this the start of a real peace?' },
       { who: 'calder', text: 'It\'s a start. Today we were just two crews doing the right thing.' },
