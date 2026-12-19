@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.27.2 beta)
+# Fleet Ascent: The Lumen Wars (v0.27.3 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -139,6 +139,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.0: Mission 1.01 gets its first on-foot section. Once the Hearthlight is safe the battle pauses and you are on the bridge: Reyes asks to lead the boarding party, follows you down to the Transit Room (with walk-and-talk on the way), and beams across to the Magpie with three security crew. Take the captain's chair to go back to the battle, where the Magpie is captured and Reyes gives the boarding report. Esc then "Skip to the battle" skips it. The walk is crew.html in mission mode (MODE b101), opened by Director.walk().
 - v0.27.1: 1.01 opening: the camera pulls back so the approach beacon is on screen (it sat just off the left edge at the new zoom). After the first raiders, the Hearthlight spots the Magpie drifting off the south edge of the map; the Blades stay with the freighter and the Resolute goes alone to a nav point north of the Magpie, which starts the on-foot boarding walk.
 - v0.27.2: 1.01 DRIFTING CONTACT: the Magpie sits further up the map and the Hearthlight leaves a marker buoy on her, so she is actually visible through the fog when the camera goes to her.
+- v0.27.3: on foot, doors you can walk through no longer show the "E OPEN" prompt; lifts and locked doors still do.
 - v0.26.4: the Resolute lift shows a close-up side view (Dave's reference): the saucer edge, the white hull with rows of windows, a
   nacelle in front with its glowing red cap, deck tags D1 to D5 by the lift shaft, and the chosen deck lit gold.
 - v0.26.3: the Olympus lift shows the station from above, as on the station map; the picture stays put and a gold tag moves to the
