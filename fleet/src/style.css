@@ -610,3 +610,13 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 .bcbtns.three .go { font-size: 26px; }
 .bcbtns.three .alt { width: 160px; font-size: 22px; }
 #sel .fg { font-style: normal; font-size: 0.8em; margin-right: 2px; display: inline-block; min-width: 0.9em; text-align: center; }
+
+/* v0.29 edge hint: an arrow on the screen edge pointing to an off-screen place to fly to (BattleScene.drawNav) */
+#navEdge { position: fixed; z-index: 30; pointer-events: none; display: none; transform: translate(-50%, -50%); --c: #7dff7a; }
+#navEdge.show { display: block; animation: navPulse 1.2s ease-in-out infinite; }
+#navEdge i { display: block; width: 0; height: 0; border-top: 11px solid transparent; border-bottom: 11px solid transparent; border-left: 20px solid var(--c); filter: drop-shadow(0 0 6px var(--c)); }
+#navEdge span { position: absolute; top: 50%; left: 30px; transform: translateY(-50%); white-space: nowrap; color: var(--c); background: rgba(6, 10, 16, 0.88); border: 1px solid var(--c); border-radius: 6px; padding: 3px 8px 1px; font-size: 18px; }
+#navEdge.left span { left: auto; right: 30px; }
+#navEdge.up span { top: auto; bottom: 26px; transform: none; left: 50%; translate: -50% 0; }
+@keyframes navPulse { 50% { opacity: 0.6; } }
+body.reduce-motion #navEdge.show { animation: none; }

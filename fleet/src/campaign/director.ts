@@ -1,6 +1,6 @@
 // The mission runtime. A mission is an async script that awaits game events ("until the Resolute reaches the
 // beacon"), talks over comms, sets objectives and moves the camera. The Director runs it beside the battle.
-import type { Session, Mark } from '../game/Session';
+import { isNav, type Session, type Mark } from '../game/Session';
 import type { World, Unit } from '../game/World';
 import { DEFS, type Side } from '../game/data';
 import { MissionUI, CAST, type ObjView } from './ui';
@@ -204,6 +204,72 @@ export class Director {
     script(this).catch(e => { if (!(e instanceof Over)) console.error('mission script', e); });
     this.superBeat().catch(() => {});
     this.xoAdvice();
+    this.navGuide();
+  }
+  /** Navigation help (Dave, v0.29), for places the player must fly to (nav marks):
+   *  - fly-over (everyone): a new place to fly to that is off screen gets a 2 s camera glide there and back;
+   *  - edge hint (when the ship compass is off): if the fleet makes no headway for 45 s while the place is off
+   *    screen, an arrow on the screen edge points to it and the first officer says where it is. */
+  private navGuide() {
+    const s = this.s, w = this.w, me = s.me;
+    const key = (m: Mark) => `${m.id}@${Math.round(m.x)},${Math.round(m.y)}`;
+    const onScreen = (m: Mark, pad = 0) => { const v = s.view; return m.x > v.x - pad && m.x < v.x + v.w + pad && m.y > v.y - pad && m.y < v.y + v.h + pad; };
+    const fleet = () => w.units.filter(u => !u.dead && u.side === me && u.ship && (u.def.role === 'warship' || u.def.role === 'support'));
+    const centre = (us: Unit[]) => us.length ? { x: us.reduce((a, u) => a + u.x, 0) / us.length, y: us.reduce((a, u) => a + u.y, 0) / us.length } : { x: s.view.x + s.view.w / 2, y: s.view.y + s.view.h / 2 };
+    const navs = () => s.marks.filter(isNav);
+    const busy = () => this.over || s.locked || document.body.classList.contains('cine') || !!document.querySelector('#story.show');
+    const seen = new Set<string>();
+    let pending: Mark | null = null, flying = false;
+    let track: { key: string; best: number; since: number; hinted: boolean } | null = null;
+    const DIRS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+    const voice = () => {
+      const sp = w.players[me].sp.id;
+      return sp === 'kharr' ? 'vessa' : sp === 'mars' ? 'sensors' : s.setup.mission?.startsWith('A.') ? 'okafor' : 'xo';
+    };
+    const fly = async (m: Mark) => {
+      flying = true;
+      let skip = false;
+      const stop = (e: Event) => { if (e instanceof KeyboardEvent && e.code !== 'Space' && e.code !== 'Escape') return; skip = true; };
+      addEventListener('pointerdown', stop, true); addEventListener('keydown', stop, true);
+      try {
+        const back = { x: s.view.x + s.view.w / 2, y: s.view.y + s.view.h / 2 };
+        this.ui.captionText(`NEW OBJECTIVE · ${(m.label ?? 'NAV POINT').toUpperCase()}`);
+        s.glide = { x: m.x, y: m.y, dur: 0.8 };
+        const t0 = this.realTime;
+        await this.until(() => this.realTime >= t0 + 2.4 || skip || busy());
+        if (!busy()) { this.ui.captionText(null); s.glide = { x: back.x, y: back.y, dur: skip ? 0.25 : 0.7 }; }
+      } finally {
+        removeEventListener('pointerdown', stop, true); removeEventListener('keydown', stop, true);
+        if (!s.locked) this.ui.captionText(null);
+        flying = false;
+      }
+    };
+    this.every(() => {
+      if (this.over) return;
+      const ns = navs(), us = fleet(), c = centre(us);
+      // 1. fly-over to a new place that is off screen
+      const fresh = ns.filter(m => !seen.has(key(m)));
+      for (const m of fresh) seen.add(key(m));
+      if (fresh.length && !fresh.some(m => onScreen(m, -40))) pending = fresh.reduce((a, b) => Math.hypot(b.x - c.x, b.y - c.y) < Math.hypot(a.x - c.x, a.y - c.y) ? b : a);
+      if (pending && !flying && !busy() && w.time > 1.5) {
+        const m = pending; pending = null;
+        if (s.marks.includes(m) && !onScreen(m, -40)) fly(m).catch(() => {});
+      }
+      // 2. edge hint when the player is slow to get there (compass off only)
+      if (s.compassOn() || !ns.length || !us.length) { s.navHint = null; track = null; return; }
+      const tgt = ns.reduce((a, b) => Math.hypot(b.x - c.x, b.y - c.y) < Math.hypot(a.x - c.x, a.y - c.y) ? b : a);
+      const d = Math.min(...us.map(u => Math.hypot(u.x - tgt.x, u.y - tgt.y))) - tgt.r;
+      if (!track || track.key !== key(tgt)) track = { key: key(tgt), best: d, since: w.time, hinted: false };
+      if (d < track.best - 80) { track.best = d; track.since = w.time; }
+      if (d <= 0) { s.navHint = null; return; }
+      if (!track.hinted && !onScreen(tgt) && w.time - track.since > 45 && !busy()) {
+        track.hinted = true;
+        const a = Math.atan2(tgt.y - c.y, tgt.x - c.x), dir = DIRS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
+        const what = !tgt.label ? 'the nav point' : /HERE/.test(tgt.label) ? 'the rally point' : tgt.label.split('·')[0].trim().toLowerCase();
+        this.radio(voice(), `${voice() === 'okafor' ? 'Cadet' : 'Commander'}, ${what} is off to the ${dir} of us. I've put a marker on the edge of your screen.`);
+      }
+      s.navHint = track.hinted && !onScreen(tgt) ? tgt.id : null;
+    });
   }
   /** Reyes, the Resolute's First Officer, now and then suggests a power mode when the Resolute is in a hard fight
    *  (Dave, v0.25). Only while the Resolute is ours; at most one tip every 70 s of battle and five a mission. */

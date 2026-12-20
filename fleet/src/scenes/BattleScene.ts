@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { Session, Mark } from '../game/Session';
+import { isNav, type Session, type Mark } from '../game/Session';
 import type { Unit, Order } from '../game/World';
 import { WORLD, SPECIALS, FOG, NEUTRAL, NEUTRAL_COLOUR, SPECIES, STATION, MAPS, ION_PALETTES, RES, LUMEN_MAPS, type Side } from '../game/data';
 import { ASSETS, META } from '../assets';
@@ -728,6 +728,7 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.drawMarks(t);
+    this.drawNav();
 
     // beams
     for (const b of w.fx.beams) {
@@ -880,7 +881,15 @@ export class BattleScene extends Phaser.Scene {
           f.fillTriangle(x, y - 6, x + 4, y, x, y + 6); f.fillTriangle(x, y - 6, x - 4, y, x, y + 6);
           break;
         }
-        case 'ring': g.lineStyle(1, col, 0.8); dashedCircle(g, x, y, m.r, 36, now * 0.2); break;
+        case 'ring':
+          if (isNav(m)) {
+            // a place to fly to (v0.29): brighter, a faint fill and a slow pulse, so it reads from across the screen
+            const p = (now * 0.5) % 1;
+            f.fillStyle(col, 0.05); f.fillCircle(x, y, m.r);
+            g.lineStyle(2, col, 0.95); dashedCircle(g, x, y, m.r, 48, now * 0.2);
+            g.lineStyle(1, col, 0.45 * (1 - p)); g.strokeCircle(x, y, m.r * (0.2 + 0.8 * p));
+          } else { g.lineStyle(1, col, 0.8); dashedCircle(g, x, y, m.r, 36, now * 0.2); }
+          break;
         case 'scan': {
           g.lineStyle(1, col, 0.55); dashedCircle(g, x, y, m.r, 40, -now * 0.15);
           if (m.prog) arc(f, x, y, m.r + 3, Math.min(1, m.prog), col);
@@ -977,12 +986,67 @@ export class BattleScene extends Phaser.Scene {
         if (!tx) { tx = this.add.text(0, 0, '', { fontFamily: '"Jersey 10"', fontSize: '10px', color: '#ffcc66', resolution: 4, backgroundColor: '#000000' }).setOrigin(0.5, 0).setDepth(31).setPadding(2, 1, 2, 0); this.markTexts.set(m.id, tx); }
         const txt = m.prog !== undefined && m.kind === 'scan' ? `${m.label} ${Math.round(Math.min(1, m.prog) * 100)}%` : m.label;
         if (tx.text !== txt) tx.setText(txt);
-        tx.setColor('#' + col.toString(16).padStart(6, '0')).setPosition(Math.round(x), Math.round(y + m.r + 4)).setVisible(true);
+        tx.setColor('#' + col.toString(16).padStart(6, '0')).setPosition(Math.round(x), Math.round(m.kind === 'ring' && isNav(m) ? y - 6 : y + m.r + 4)).setVisible(true);
       }
     }
     for (const [id, tx] of this.markTexts) if (!seen.has(id)) tx.setVisible(false);
     if (scanning !== this.scanSound) { this.scanSound = scanning; audio.loop('scan', scanning); }
     void t;
+  }
+  /** Ship compass and edge hint (Dave, v0.29). With the compass on: one selected ship gets a small arrow just off
+   *  her hull pointing to the nearest place to fly to; a selected group gets a faint ring round it with one arrow
+   *  on the rim. The edge hint (s.navHint, set by the Director when the player is slow) is an HTML arrow on the screen edge. */
+  private navText?: Phaser.GameObjects.Text;
+  private navEdge?: HTMLElement;
+  private drawNav() {
+    const s = this.s, f = this.fxg, cam = this.cameras.main, z = cam.zoom, now = this.time.now / 1000;
+    const navs = s.marks.filter(isNav);
+    if (!this.navText) this.navText = this.add.text(0, 0, '', { fontFamily: '"Jersey 10"', fontSize: '10px', color: '#7dff7a', resolution: 4, backgroundColor: '#000000' }).setDepth(31).setPadding(2, 1, 2, 0);
+    this.navText.setVisible(false);
+    const sel = s.ownSelected().filter(u => u.ship);
+    if (navs.length && sel.length && s.compassOn() && !s.locked) {
+      const cx = sel.reduce((a, u) => a + u.x, 0) / sel.length, cy = sel.reduce((a, u) => a + u.y, 0) / sel.length;
+      const m = navs.reduce((a, b) => Math.hypot(b.x - cx, b.y - cy) < Math.hypot(a.x - cx, a.y - cy) ? b : a);
+      if (sel.some(u => Math.hypot(u.x - m.x, u.y - m.y) > m.r)) {
+        const a = Math.atan2(m.y - cy, m.x - cx), col = m.col ?? 0xffcc66, bob = Math.sin(now * 4) * 1.5 / z;
+        let px: number, py: number;
+        if (sel.length === 1) {
+          const u = sel[0], d = u.def.radius + 16 / z + bob;
+          px = u.x + Math.cos(a) * d; py = u.y + Math.sin(a) * d;
+          chevron(f, px, py, a, 10 / z, col);
+        } else {
+          const R = Math.max(...sel.map(u => Math.hypot(u.x - cx, u.y - cy) + u.def.radius)) + 14 / z;
+          g2(f, col); dashedCircle(f, cx, cy, R, Math.max(24, Math.round(R * z / 9)), now * 0.15);
+          px = cx + Math.cos(a) * (R + 9 / z + bob); py = cy + Math.sin(a) * (R + 9 / z + bob);
+          chevron(f, px, py, a, 10 / z, col);
+        }
+        const tx = this.navText, lab = (m.label ?? 'NAV POINT').split('·')[0].trim();
+        if (tx.text !== lab) tx.setText(lab);
+        const right = Math.cos(a) >= 0;
+        tx.setColor('#' + col.toString(16).padStart(6, '0')).setScale(1.4 / z).setOrigin(right ? 0 : 1, 0.5)
+          .setPosition(px + Math.cos(a) * 10 / z + (right ? 4 : -4) / z, py + Math.sin(a) * 10 / z).setVisible(true);
+      }
+    }
+    // the edge hint
+    const hint = s.navHint ? navs.find(m => m.id === s.navHint) : undefined;
+    if (!this.navEdge) { this.navEdge = document.createElement('div'); this.navEdge.id = 'navEdge'; this.navEdge.innerHTML = '<i></i><span></span>'; document.body.appendChild(this.navEdge); this.events.once('shutdown', () => { this.navEdge?.remove(); this.navEdge = undefined; }); }
+    const el = this.navEdge;
+    if (!hint || s.locked) { el.classList.remove('show'); return; }
+    const r = this.game.canvas.getBoundingClientRect(), k = r.width / cam.width, wv = cam.worldView;
+    const ox = r.left + r.width / 2, oy = r.top + r.height / 2;
+    const tx = r.left + (hint.x - wv.x) * z * k, ty = r.top + (hint.y - wv.y) * z * k, a = Math.atan2(ty - oy, tx - ox);
+    const L = r.left + 24, R2 = r.right - 24, T = r.top + 24, B = r.bottom - 84;   // keep clear of the order bar at the bottom
+    const sx = Math.cos(a) > 0 ? (R2 - ox) / Math.cos(a) : Math.cos(a) < 0 ? (L - ox) / Math.cos(a) : Infinity;
+    const sy = Math.sin(a) > 0 ? (B - oy) / Math.sin(a) : Math.sin(a) < 0 ? (T - oy) / Math.sin(a) : Infinity;
+    const d = Math.min(sx, sy), ex = ox + Math.cos(a) * d, ey = oy + Math.sin(a) * d;
+    const col = '#' + (hint.col ?? 0xffcc66).toString(16).padStart(6, '0');
+    el.style.setProperty('--c', col); el.style.left = `${Math.round(ex)}px`; el.style.top = `${Math.round(ey)}px`;
+    (el.firstChild as HTMLElement).style.transform = `rotate(${a}rad)`;
+    const span = el.lastChild as HTMLElement, lab = (hint.label ?? 'NAV POINT').split('·')[0].trim();
+    if (span.textContent !== lab) span.textContent = lab;
+    el.classList.toggle('left', Math.cos(a) > 0.3);   // the label sits on the inside of the arrow
+    el.classList.toggle('up', Math.sin(a) > 0.6);
+    el.classList.add('show');
   }
   /** F11 (v0.24): Solancy shadow ships (the unknown contacts) are grey-black hulls with shimmering blue-violet light,
    *  and a 1-pixel outline sheet that the game tints in a slow shimmer, so they read on the map instead of vanishing. */
@@ -1232,6 +1296,15 @@ const SHADE = new Set(['u_drone', 'u_watcher']);
 function lerpCol(a: number, b: number, k: number) {
   const ch = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * k);
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+function g2(f: Phaser.GameObjects.Graphics, col: number) { f.lineStyle(1, col, 0.45); }
+/** A filled arrowhead at (x, y) pointing along angle a. */
+function chevron(f: Phaser.GameObjects.Graphics, x: number, y: number, a: number, size: number, col: number) {
+  const c = Math.cos(a), s = Math.sin(a);
+  const tip = { x: x + c * size, y: y + s * size }, mid = { x: x - c * size * 0.15, y: y - s * size * 0.15 };
+  const l = { x: x - c * size * 0.6 - s * size * 0.7, y: y - s * size * 0.6 + c * size * 0.7 }, r = { x: x - c * size * 0.6 + s * size * 0.7, y: y - s * size * 0.6 - c * size * 0.7 };
+  f.fillStyle(0x000000, 0.6); f.fillTriangle(tip.x + c, tip.y + s, l.x, l.y, r.x, r.y);
+  f.fillStyle(col, 1); f.fillTriangle(tip.x, tip.y, l.x, l.y, mid.x, mid.y); f.fillTriangle(tip.x, tip.y, mid.x, mid.y, r.x, r.y);
 }
 function dashedCircle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, n: number, rot: number) {
   for (let i = 0; i < n; i++) {

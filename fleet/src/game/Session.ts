@@ -1,6 +1,7 @@
 // Shared state between the Phaser scene and the HTML HUD.
 import { World, type Command } from './World';
 import { BotAI } from './ai';
+import { prefs } from './prefs';
 import { FORMATIONS, type PowerMode, type Stance, type PatrolShape, type GameSetup, type Side, type Formation } from './data';
 
 /** An online game: the host runs the battle; other players send commands and receive what they can see. */
@@ -23,7 +24,12 @@ export interface Mark {
   out?: boolean; ang?: number; size?: number;
   /** scan: a science sensor scan (F6): a sensor wave from the scanning ship and the scan sound while it climbs */
   sensor?: boolean;
+  /** a place the player is asked to fly to (v0.29): the fly-over, ship compass, edge hint and minimap use it.
+   *  Beacons are places to fly to unless nav is false; rings only when nav is true. */
+  nav?: boolean;
 }
+/** Is this mark a place the player should fly to? */
+export const isNav = (m: Mark) => m.nav ?? (m.kind === 'beacon' && m.unit === undefined);
 
 export type Mode = 'none' | 'super' | 'stasis' | 'amove' | 'transfer' | 'rally' | 'patrol-circle' | 'patrol-square' | 'patrol-eight';
 
@@ -34,7 +40,9 @@ export class Session {
   speed = 1;               // 1, 2 or 4 (pause is world.paused)
   selected = new Set<number>();
   mode: Mode = 'none';
-  view = { x: 0, y: 0, w: 1, h: 1, zoom: 2 };  // camera rect in world px (written by the scene)
+  view = { x: 0, y: 0, w: 1, h: 1, zoom: 2 };
+  /** campaign: the nav mark whose screen-edge hint arrow is showing (v0.29), or null */
+  navHint: string | null = null;  // camera rect in world px (written by the scene)
   requestCamera: { x: number; y: number } | null = null;
   requestZoom: number | null = null;
   /** Zoom presses (wheel, keys, buttons), counted even at the zoom limit: the 1.01 tutorial waits on these. */
@@ -101,6 +109,13 @@ export class Session {
     for (const id of ids) this.selected.add(id);
     this.mode = 'none';
     this.emit();
+  }
+  /** Ship compass (v0.29, Dave): a pointer by the selected ship or group to the next place to fly to.
+   *  Settings: auto (on at Cadet and in the Fleet Academy), on, or off. Campaign missions only. */
+  compassOn() {
+    const c = prefs.get().compass, m = this.setup.mission;
+    if (!m || c === 'off') return false;
+    return c === 'on' || this.setup.difficulty === 'cadet' || m.startsWith('A.');
   }
   toggleSelect(id: number) { if (this.selected.has(id)) this.selected.delete(id); else this.selected.add(id); this.emit(); }
   clearSelection() { this.selected.clear(); this.mode = 'none'; this.emit(); }

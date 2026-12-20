@@ -335,7 +335,7 @@ const a2: MissionDef = {
     // 2. lay a minefield round the satellite
     const spots = [[-110, 0], [110, 0], [0, -110], [0, 110]].map(([dx, dy], i) => ({ i, x: SAT.x + dx, y: SAT.y + dy, done: false }));
     d.objective('mines', 'Lay a mine on each of the four marks round Comsat Tellus-4'); d.count('mines', '0/4');
-    for (const p of spots) d.mark({ id: 'mk' + p.i, kind: 'beacon', x: p.x, y: p.y, r: 22, col: 0xff9e5e, label: 'MINE' });
+    for (const p of spots) d.mark({ id: 'mk' + p.i, kind: 'beacon', x: p.x, y: p.y, r: 22, col: 0xff9e5e, label: 'MINE', nav: false });
     await showWay(d, 'ORDERS · UESC BASTION', bast, [{ x: SAT.x, y: SAT.y, line: ['okafor', 'That old comsat is the bait: Comsat Tellus-4, right there. Mine all four approaches.'] }]);
     d.prompt('Fly the Bastion onto each orange mark and press <kbd>M</kbd> (or <b>Mine</b>) to lay a mine there. Dropped one in the wrong place? Fly up to it and press <kbd>G</kbd> (<b>Recover</b>) to take it back aboard.', '[data-k="mineBtn"]');
     d.every(() => {

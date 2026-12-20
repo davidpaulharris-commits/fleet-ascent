@@ -789,7 +789,7 @@ const m204: MissionDef = {
     await d.beat('UESC WILDFIRE · BOARDED', [['steng', 'We\'re aboard! I\'ve pulled the core couplings. She\'s dead in the water. Weapons cold.'], ['calder', 'Get her out of here. Everyone else, with me.']], { x: sf.x, y: sf.y });
     // 6. calm it: hold fire, pull back across the lane
     d.objective('calm', 'Put your warships on Hold Fire and pull back west of the lane');
-    d.mark({ id: 'west', kind: 'ring', x: 700, y: 850, r: 320, col: 0x7dff7a, label: 'PULL BACK HERE' });
+    d.mark({ id: 'west', kind: 'ring', x: 700, y: 850, r: 320, col: 0x7dff7a, label: 'PULL BACK HERE', nav: true });
     d.prompt(`Select all your warships and ${holdKey()}. Then ${order()} inside the green ring, west of the lane. Don't shoot back.`, '[data-k="holdBtn"]');
     for (const k of kharr()) if (k.order.t === 'attack' && k.order.id === sf.id) { const t = nearest(k, warships(d)); if (t) k.order = { t: 'attack', id: t.id }; }
     await d.until(() => warships(d).filter(u => u.id !== sf.id).every(u => u.stance === 'holdfire' && u.x < 1250));

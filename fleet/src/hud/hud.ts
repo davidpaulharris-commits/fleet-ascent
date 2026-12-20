@@ -1,5 +1,5 @@
 // HTML overlay in the Bridge Console style: menus, top bar, build sidebar, selected-ship card, minimap, log, in-game menu.
-import type { Session } from '../game/Session';
+import { isNav, type Session } from '../game/Session';
 import type { Unit, World } from '../game/World';
 import {
   RES, DEFS, RESEARCH, POWER_MODES, SPECIALS, WORLD, DIFFICULTY, STANCES, SPECIES, SPECIES_ORDER, PLAYER_COLOURS, MAPS, SKIRMISH_MAPS, NEUTRAL, NEUTRAL_COLOUR, VERSION, FORMATIONS,
@@ -236,6 +236,7 @@ export class Hud {
     $$<HTMLInputElement>('[data-pref]').forEach(i => { i.checked = !!(p as unknown as Record<string, unknown>)[i.dataset.pref!]; });
     $$<HTMLButtonElement>('[data-speed]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.speed! - p.textSpeed) < 0.01));
     $$<HTMLButtonElement>('[data-vision]').forEach(b => b.classList.toggle('on', b.dataset.vision === p.vision));
+    $$<HTMLButtonElement>('[data-compass]').forEach(b => b.classList.toggle('on', b.dataset.compass === p.compass));
     $$<HTMLInputElement>('[data-full]').forEach(i => { i.checked = !!document.fullscreenElement; });
   }
 
@@ -295,6 +296,7 @@ export class Hud {
     $$<HTMLInputElement>('[data-pref]').forEach(i => i.onchange = () => prefs.set({ [i.dataset.pref!]: i.checked }));
     $$<HTMLButtonElement>('[data-speed]').forEach(b => b.onclick = () => { prefs.set({ textSpeed: +b.dataset.speed! }); this.renderSettings(); });
     $$<HTMLButtonElement>('[data-vision]').forEach(b => b.onclick = () => { prefs.set({ vision: b.dataset.vision as 'full' | 'fog' | 'open' }); this.renderSettings(); });
+    $$<HTMLButtonElement>('[data-compass]').forEach(b => b.onclick = () => { prefs.set({ compass: b.dataset.compass as 'auto' | 'on' | 'off' }); this.renderSettings(); });
     $$<HTMLInputElement>('[data-full]').forEach(i => i.onchange = () => {
       if (i.checked) document.documentElement.requestFullscreen?.().catch(() => { i.checked = false; });
       else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1173,6 +1175,13 @@ export class Hud {
       g.fillRect(Math.round(u.x * sx - sz / 2), Math.round(u.y * sy - sz / 2), sz, sz);
     }
     g.globalAlpha = 1;
+    // places to fly to (v0.29): a ring and a dot, so the minimap shows where to go
+    for (const m of s.marks) {
+      if (!isNav(m)) continue;
+      const c = '#' + (m.col ?? 0xffcc66).toString(16).padStart(6, '0');
+      g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.arc(m.x * sx, m.y * sy, Math.max(4, m.r * sx), 0, Math.PI * 2); g.stroke();
+      g.fillStyle = c; g.fillRect(Math.round(m.x * sx) - 1, Math.round(m.y * sy) - 1, 3, 3);
+    }
     const rp = w.players[this.me].rally;
     if (rp) { g.fillStyle = rp.attack ? '#e8636a' : '#ffcc66'; g.fillRect(Math.round(rp.x * sx), Math.round(rp.y * sy) - 4, 1, 5); g.fillRect(Math.round(rp.x * sx) + 1, Math.round(rp.y * sy) - 4, 3, 2); }
     const v = s.view;
@@ -1428,6 +1437,8 @@ const TEMPLATE = `
           <label class="tg"><input type="checkbox" data-pref="prompts"><span class="sw"></span>Tutorial prompts in missions</label>
         </div>
         <div class="srow"><span class="k">Map vision</span>${[['full', 'Full'], ['fog', 'Fog only'], ['open', 'Open map']].map(([v, l]) => `<button class="el sm" data-vision="${v}">${l.toUpperCase()}</button>`).join('')}</div>
+        <div class="srow"><span class="k">Ship compass</span>${[['auto', 'Cadet only'], ['on', 'On'], ['off', 'Off']].map(([v, l]) => `<button class="el sm" data-compass="${v}">${l.toUpperCase()}</button>`).join('')}</div>
+        <p class="snote">Ship compass: in campaign missions, a small arrow by your selected ship, or a ring round a selected group, points to the next place to fly to. Cadet only: on at Cadet difficulty and in the Fleet Academy. With it off, an arrow appears on the screen edge if you take a while to find the place.</p>
         <p class="snote">Full: black uncharted space plus the sensor layer. Fog only: once charted, you see everything there live. Open map: the whole map, always. Applies to campaign chapters from the next battle. The Fleet Academy always uses Full, Skirmish uses Fog only, and online the host chooses.</p>
         <p class="snote">Campaign saves live in three slots on this computer: Main menu → Campaign panel → Save slots.</p>
       </div>
