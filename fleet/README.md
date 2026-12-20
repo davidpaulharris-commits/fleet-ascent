@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.28.1 beta)
+# Fleet Ascent: The Lumen Wars (v0.28.2 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -151,6 +151,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.12: Crew Mode: bridge crew (and Reyes) get up now and then, one or two at a time, to stand by a colleague or a spare panel; EXIT button at the bottom of the side bar; start, pause and end cards are solid boxes with bigger text.
 - v0.27.13: Main menu: the middle panel starts hidden. CAMPAIGN opens it (BEGIN MISSION, GALAXY MAP, SAVE SLOTS); CREW MODE opens its own panel (what it is, where you left off, CONTINUE or START AFRESH). Crew Mode saves remember the place name.
 - v0.27.14: Main menu arrows: Campaign, Crew Mode and Multiplayer all use the same size arrow (Multiplayer turns down when open).
+- v0.28.2: 2.04 Ghost Trigger fix: the pirates attacking the Starlit Meridian no longer sit idle where they appear (an attack order on a ship they couldn't yet see was dropped); they now fly at the liner until they see it, and the reinforcements arrive further in from the map edge. The pirates are now the Black Fang everywhere (2.04, 4.03, 4.04, the pirate gunboat, comms), in Black Fang red with darker hulls; "Red Dust" is gone.
 - v0.28.1: Story fix for Ochrai canon. Cyrene's SNN first-contact line in 2.01 no longer says humanity is "not alone" for the first time (humans met the Ochrai on Mars in 2038); the Kharr are now the second people humanity has met, the first from the stars. The Crew Mode history panel's first Mars landing now says 2038, matching the Archives and the novella.
 - v0.28.0: Ship formations. Select two or more ships and a Formation button leads the bottom bar: No formation, Triangle (arrowhead pointing the way you send them, heaviest ship at the tip), Circle (a ring round the point; ordered to attack, the group spreads out round the target and surrounds it) or Line (line abreast across the direction of travel). V cycles them. A group in formation turns to face the way it travels and keeps to its slowest ship's speed so the shape holds; picking a formation forms the group up at once. Bots and story scripts are unchanged.
 - v0.26.4: the Resolute lift shows a close-up side view (Dave's reference): the saucer edge, the white hull with rows of windows, a
