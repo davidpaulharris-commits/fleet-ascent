@@ -1432,14 +1432,22 @@ const TEMPLATE = `
         <p class="snote">Fleet Ascent is built for laptops and desktops: a mouse or trackpad and a keyboard. Wider than 1280 × 720 looks best.</p>
       </div>
       <div class="spage" data-spage="gameplay" hidden>
-        <div class="srow"><span class="k">Comms text speed</span>${[['Slow', 0.6], ['Normal', 1], ['Fast', 1.8]].map(([l, v]) => `<button class="el sm" data-speed="${v}">${String(l).toUpperCase()}</button>`).join('')}</div>
-        <div class="toggles">
+        <div class="sgrp">
+          <div class="srow"><span class="k">Comms text speed</span>${[['Slow', 0.6], ['Normal', 1], ['Fast', 1.8]].map(([l, v]) => `<button class="el sm" data-speed="${v}">${String(l).toUpperCase()}</button>`).join('')}</div>
+        </div>
+        <div class="sgrp">
+          <div class="toggles">
           <label class="tg"><input type="checkbox" data-pref="prompts"><span class="sw"></span>Tutorial prompts in missions</label>
         </div>
-        <div class="srow"><span class="k">Map vision</span>${[['full', 'Full'], ['fog', 'Fog only'], ['open', 'Open map']].map(([v, l]) => `<button class="el sm" data-vision="${v}">${l.toUpperCase()}</button>`).join('')}</div>
-        <div class="srow"><span class="k">Ship compass</span>${[['auto', 'Cadet only'], ['on', 'On'], ['off', 'Off']].map(([v, l]) => `<button class="el sm" data-compass="${v}">${l.toUpperCase()}</button>`).join('')}</div>
-        <p class="snote">Ship compass: in campaign missions, a small arrow by your selected ship, or a ring round a selected group, points to the next place to fly to. Cadet only: on at Cadet difficulty and in the Fleet Academy. With it off, an arrow appears on the screen edge if you take a while to find the place.</p>
-        <p class="snote">Full: black uncharted space plus the sensor layer. Fog only: once charted, you see everything there live. Open map: the whole map, always. Applies to campaign chapters from the next battle. The Fleet Academy always uses Full, Skirmish uses Fog only, and online the host chooses.</p>
+        </div>
+        <div class="sgrp">
+          <div class="srow"><span class="k">Map vision</span>${[['full', 'Full'], ['fog', 'Fog only'], ['open', 'Open map']].map(([v, l]) => `<button class="el sm" data-vision="${v}">${l.toUpperCase()}</button>`).join('')}</div>
+          <p class="snote">Full: uncharted space is black, plus the sensor layer. Fog only: charted space stays live. Open map: the whole map, always. Campaign only, from the next battle (the Academy uses Full, Skirmish Fog only, online the host chooses).</p>
+        </div>
+        <div class="sgrp">
+          <div class="srow"><span class="k">Ship compass</span>${[['auto', 'Cadet only'], ['on', 'On'], ['off', 'Off']].map(([v, l]) => `<button class="el sm" data-compass="${v}">${l.toUpperCase()}</button>`).join('')}</div>
+          <p class="snote">An arrow by your selected ship, or a ring round a selected group, points to the next place to fly to in missions. Cadet only: on at Cadet and in the Academy. Off: an arrow shows on the screen edge if you take a while to find it.</p>
+        </div>
         <p class="snote">Campaign saves live in three slots on this computer: Main menu → Campaign panel → Save slots.</p>
       </div>
       <div class="spage" data-spage="controls" hidden>
