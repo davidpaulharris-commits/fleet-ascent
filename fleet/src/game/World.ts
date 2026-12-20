@@ -332,7 +332,7 @@ export class World {
   placeName(x: number, y: number) {
     const places: { n: string; x: number; y: number }[] = [
       ...this.planets.map(p => ({ n: p.name, x: p.x, y: p.y })),
-      ...this.units.filter(u => u.def.role === 'station' && !u.dead).map(u => ({ n: u.def.key === 'n_post' ? u.name : this.players[u.side]?.sp.station ?? u.name, x: u.x, y: u.y })),
+      ...this.units.filter(u => u.def.role === 'station' && !u.dead).map(u => ({ n: u.def.key.endsWith('_starbase') ? this.players[u.side]?.sp.station ?? u.name : u.name || u.def.name, x: u.x, y: u.y })),
     ];
     let best = places[0], bd = Infinity;
     for (const p of places) { const d = dist(p.x, p.y, x, y); if (d < bd) { bd = d; best = p; } }
