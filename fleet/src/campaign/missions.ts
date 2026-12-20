@@ -23,7 +23,7 @@ export interface MissionDef {
   script(d: Director): Promise<void>;
 }
 
-const UESC = '#9db6ff', RAIDER = '#a8a29a', UNKNOWN = '#5fd4e0', ALLY = '#d8e4ff';
+const UESC = '#9db6ff', FANG = '#ff6a6a', UNKNOWN = '#5fd4e0', ALLY = '#d8e4ff';
 // laptop and desktop only: mouse words throughout
 const order = () => 'right-click';
 const pick = () => 'Click';
@@ -119,7 +119,7 @@ const m101: MissionDef = {
   rules: '1 star: finish. 2 stars: the Hearthlight keeps over half its hull. 3 stars: that, and no ships lost.',
   players: [
     { species: 'uesc', colour: UESC, team: 0, human: true },
-    { species: 'mars', colour: RAIDER, team: 1, human: false, name: 'Belt raider' },
+    { species: 'mars', colour: FANG, team: 1, human: false, name: 'Black Fang · Ceres Strays' },
     { species: 'uesc', colour: ALLY, team: 0, human: false, name: 'UESC' },
   ],
   brief: {
@@ -246,7 +246,8 @@ const m101: MissionDef = {
         await d.beat('UESC RESOLUTE · BOARDING PARTY REPORT', [
           ['xo', 'Reyes here, sir. The crew got away in a lifepod. But the nav log is intact.'],
           ['xo', 'There\'s a claim registry in here. Belt miners, dozens of them. Every Ceres claim struck off, signed by the UESC Mining Directorate.'],
-          ['hale', 'Pirates keep all sorts of forgeries, Commander. Log it and move on.'],
+          ['xo', 'And she flew a Black Fang flag, sir. A band out of Ceres that calls itself the Strays.'],
+          ['hale', 'The Black Fang keep all sorts of forgeries, Commander. Log it and move on.'],
           ['calder', '...Aye, Admiral. The Magpie joins the fleet.'],
         ], { x: mg.x, y: mg.y });
       } else d.failObj('board');
@@ -697,14 +698,14 @@ const m104: MissionDef = {
       { who: 'cyrene', text: 'Guarding them, the UESC Resolute. Commander Calder joins us from the bridge. Commander, for anyone who has been living under a rock on Ceres: what exactly is Lumen?' },
       { who: 'calder', text: 'A crystal, Cyrene. We found it at Nyx Point, out past Neptune, four years ago. One shard holds more energy than a tanker full of fuel.' },
       { who: 'calder', text: 'Every crystal in those holds was mined at Nyx Point and carried home the long way. Tonight\'s the first full convoy. That\'s why we\'re out here.' },
-      { who: 'cyrene', text: 'And the raiders? The Belt says they\'ve been circling all week.' },
-      { who: 'calder', text: 'Then the Belt knows where to find us. Those freighters are getting home.' },
+      { who: 'cyrene', text: 'And the raiders? The Belt says Black Fang gunboats have been circling all week.' },
+      { who: 'calder', text: 'Then the Black Fang know where to find us. Those freighters are getting home.' },
       { who: 'cyrene', text: 'Brave words on a big night. Stay with SNN: we\'ll be live on the lane until the last freighter docks.' },
     ] },
   ],
   players: [
     { species: 'uesc', colour: UESC, team: 0, human: true },
-    { species: 'mars', colour: RAIDER, team: 1, human: false, name: 'Belt raider' },
+    { species: 'mars', colour: FANG, team: 1, human: false, name: 'Black Fang · Ceres Strays' },
     { species: 'uesc', colour: '#c8f0ff', team: 0, human: false, name: 'Lumen convoy' },
   ],
   brief: {

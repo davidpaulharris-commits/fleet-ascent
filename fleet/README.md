@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.28.2 beta)
+# Fleet Ascent: The Lumen Wars (v0.28.3 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -151,6 +151,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.12: Crew Mode: bridge crew (and Reyes) get up now and then, one or two at a time, to stand by a colleague or a spare panel; EXIT button at the bottom of the side bar; start, pause and end cards are solid boxes with bigger text.
 - v0.27.13: Main menu: the middle panel starts hidden. CAMPAIGN opens it (BEGIN MISSION, GALAXY MAP, SAVE SLOTS); CREW MODE opens its own panel (what it is, where you left off, CONTINUE or START AFRESH). Crew Mode saves remember the place name.
 - v0.27.14: Main menu arrows: Campaign, Crew Mode and Multiplayer all use the same size arrow (Multiplayer turns down when open).
+- v0.28.3: Every rogue group outside the major powers now flies the Black Fang flag, as separate bands: the Ceres Strays (1.01, 1.04), the Greyhulls (2.01), the Red Teeth (2.04, 4.04) and the Helix Squatters (4.03), all in Black Fang red. 1.01's Magpie report names the Strays' flag; 2.01 and 1.04 lines name the Black Fang; the Archives entry explains the bands; Dart gunboat blurb and the raider comms title updated.
 - v0.28.2: 2.04 Ghost Trigger fix: the pirates attacking the Starlit Meridian no longer sit idle where they appear (an attack order on a ship they couldn't yet see was dropped); they now fly at the liner until they see it, and the reinforcements arrive further in from the map edge. The pirates are now the Black Fang everywhere (2.04, 4.03, 4.04, the pirate gunboat, comms), in Black Fang red with darker hulls; "Red Dust" is gone.
 - v0.28.1: Story fix for Ochrai canon. Cyrene's SNN first-contact line in 2.01 no longer says humanity is "not alone" for the first time (humans met the Ochrai on Mars in 2038); the Kharr are now the second people humanity has met, the first from the stars. The Crew Mode history panel's first Mars landing now says 2038, matching the Archives and the novella.
 - v0.28.0: Ship formations. Select two or more ships and a Formation button leads the bottom bar: No formation, Triangle (arrowhead pointing the way you send them, heaviest ship at the tip), Circle (a ring round the point; ordered to attack, the group spreads out round the target and surrounds it) or Line (line abreast across the direction of travel). V cycles them. A group in formation turns to face the way it travels and keeps to its slowest ship's speed so the shape holds; picking a formation forms the group up at once. Bots and story scripts are unchanged.
@@ -278,7 +279,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - In missions: comms box with portraits, objective list (with optional objectives and timers), tutorial prompts that light up the
   button you need, cinema bars and camera moves for cutscenes (skippable), hero ships (lose the Resolute and the mission fails),
   a debrief with 1 to 3 stars. Progress is saved in the browser
-- New enemies: Belt raiders (grey Dart gunboats that run when badly hurt) and black, crewless "unidentified contacts"
+- New enemies: Black Fang raiders (grey Dart gunboats that run when badly hurt) and black, crewless "unidentified contacts"
 
 **Menus**
 - Opening screen (Press Start) and main menu over an animated Olympus Station traffic scene; taglines in the bottom strip

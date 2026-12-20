@@ -177,7 +177,7 @@ export const DEFS: Record<string, UnitDef> = {
   // ---------------- campaign-only ships
   r_gunboat: { key: 'r_gunboat', species: 'mars', name: 'Dart gunboat', short: 'Raider', role: 'warship', sprite: 'm_escort', icon: 'icon_mescort', cost: FREE, cmd: 0, build: 0,
     hull: 150, shield: 50, crew: 30, speed: 80, turn: 3.4, radius: 9, sensor: 200, weapons: [W('rail', 5, 1.2, 115, 2)], energy: 90, eRegen: 1.4, tint: '#a8a29a',
-    blurb: 'An old Dart-class gunboat in grey Belt raider paint. Raiders run once badly hurt.' },
+    blurb: 'An old Dart-class gunboat in grey paint, flying the Black Fang flag. Raiders run once badly hurt.' },
   u_drone: { key: 'u_drone', species: 'solace', name: 'Contact', short: 'Unknown', role: 'warship', sprite: 's_choir', icon: 'icon_s_choir', cost: FREE, cmd: 0, build: 0,
     hull: 150, shield: 70, crew: 1, speed: 72, turn: 3.2, radius: 9, sensor: 170, weapons: [W('beam', 6, 1.1, 115, 2)], energy: 90, eRegen: 2, crewless: true, tint: '#3c4652',
     blurb: 'Black hull, no heat signature, no hail. Nothing aboard is breathing.' },
@@ -451,4 +451,4 @@ export interface SetupPlayer { species: SpeciesId; colour: string; team: number;
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export type Vision = 'full' | 'fog' | 'open';
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
-export const VERSION = 'v0.28.2 beta';
+export const VERSION = 'v0.28.3 beta';

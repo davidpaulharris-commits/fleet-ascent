@@ -8,7 +8,7 @@ import type { Director } from './director';
 import { playScene, type Scene } from './ui';
 import { vanish, leave, scatter, raiderBrains, hunt, chase, gone, warships, type MissionDef } from './missions';
 
-const UESC = '#9db6ff', RAIDER = '#a8a29a', KHARR = '#e8c060', SOLANCY = '#5fd4e0', UNKNOWN = '#5fd4e0', ALLY = '#d8e4ff', ROGUE = '#c99cf2', FANG = '#ff6a6a';
+const UESC = '#9db6ff', KHARR = '#e8c060', SOLANCY = '#5fd4e0', UNKNOWN = '#5fd4e0', ALLY = '#d8e4ff', ROGUE = '#c99cf2', FANG = '#ff6a6a';
 const order = () => 'right-click';
 const pick = () => 'Click';
 const holdKey = () => 'press <kbd>F</kbd> (or <b>Hold fire</b> on the ship card)';
@@ -62,7 +62,7 @@ const m201: MissionDef = {
   players: [
     { species: 'uesc', colour: UESC, team: 0, human: true },
     { species: 'kharr', colour: KHARR, team: 1, human: false, name: 'Kharr Dominion' },
-    { species: 'mars', colour: RAIDER, team: 1, human: false, name: 'Belt raider' },
+    { species: 'mars', colour: FANG, team: 1, human: false, name: 'Black Fang · Greyhulls' },
   ],
   brief: {
     bg: 'bridge', loc: 'UESC RESOLUTE · BRIDGE · NYX POINT APPROACH', left: 'calder', right: 'hale', lines: [
@@ -162,10 +162,10 @@ const m201: MissionDef = {
     w.explore(1220, 750, 460);
     await d.beat('RAIDERS · INBOUND', [
       ['osei', 'Contacts! Grey hulls, coming straight for us!'],
-      ['calder', 'Belt raiders. Here, of all places. Somebody wants these talks to fail.'],
+      ['calder', 'Black Fang raiders. Here, of all places. Somebody wants these talks to fail.'],
       ['calder', 'Careful, everyone. One stray shot into a Kharr ship and this is a war.'],
     ], { x: 1220, y: 750 }, 0.6);
-    d.objective('drive', 'Drive off the Belt raiders');
+    d.objective('drive', 'Drive off the Black Fang raiders');
     d.prompt(`Ships on Hold Fire still shoot at a target <b>you give them</b>. Select your warships and ${order()} a raider to attack it. Switching to Weapons free works too, but watch where the Kharr are.`);
     void d.wait(16).then(() => d.prompt(null)).catch(() => {});
     await d.until(() => gone(d, raiders.map(u => u.id)));
@@ -613,7 +613,7 @@ const m204: MissionDef = {
     { species: 'uesc', colour: UESC, team: 0, human: true },
     { species: 'kharr', colour: KHARR, team: 0, human: false, name: 'Kharr patrol' },
     { species: 'uesc', colour: ROGUE, team: 2, human: false, name: 'Wildfire' },
-    { species: 'mars', colour: FANG, team: 3, human: false, name: 'Black Fang pirates' },
+    { species: 'mars', colour: FANG, team: 3, human: false, name: 'Black Fang · Red Teeth' },
   ],
   brief: {
     bg: 'bridge', loc: 'UESC RESOLUTE · BRIDGE · THE ACCORD LINE', left: 'calder', right: 'hale', lines: [

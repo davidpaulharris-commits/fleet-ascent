@@ -17,7 +17,7 @@ export const CAST: Record<string, Speaker> = {
   lyra: { name: 'Lyra Voss', title: '', port: 'portrait_lyra', tone: 'civil' },
   talon: { name: 'Talon Raithe', title: '', port: 'portrait_talon', tone: 'civil' },
   hearthlight: { name: 'Hearthlight', title: 'colony freighter', tone: 'civil', static: 'AUDIO ONLY' },
-  raider: { name: 'Raider', title: 'unregistered gunboat', tone: 'raider', static: 'NO ID' },
+  raider: { name: 'Raider', title: 'Black Fang gunboat', tone: 'raider', static: 'NO ID' },
   foreman: { name: 'Foreman Dace', title: 'Kessler Deep', tone: 'civil', static: 'AUDIO ONLY' },
   lifeline: { name: 'UESC Lifeline', title: 'medical transport', tone: 'uesc', static: 'AUDIO ONLY' },
   lantern: { name: 'UESC Lantern', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },

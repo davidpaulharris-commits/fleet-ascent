@@ -300,7 +300,7 @@ const m403: MissionDef = {
   rules: '1 star: finish. 2 stars: the Red Choir ship is scanned before it jumps. 3 stars: that, and no Mars ship lost.',
   players: [
     { species: 'mars', colour: MARS, team: 0, human: true },
-    { species: 'mars', colour: FANG, team: 1, human: false, name: 'Black Fang pirates' },
+    { species: 'mars', colour: FANG, team: 1, human: false, name: 'Black Fang · Helix Squatters' },
     { species: 'mars', colour: BELT, team: 0, human: false, name: 'Belt Trade Alliance' },
     { species: 'mars', colour: '#d05050', team: 0, human: false, name: 'Unregistered' },
     { species: 'uesc', colour: GREY, team: 0, human: false, name: 'Summit advance party' },
@@ -426,7 +426,7 @@ const m404: MissionDef = {
   rules: '1 star: finish. 2 stars: the Belt shuttle reaches the Valles too. 3 stars: that, and the Valles keeps over half her hull.',
   players: [
     { species: 'mars', colour: MARS, team: 0, human: true },
-    { species: 'mars', colour: FANG, team: 1, human: false, name: 'Black Fang pirates' },
+    { species: 'mars', colour: FANG, team: 1, human: false, name: 'Black Fang · Red Teeth' },
     { species: 'mars', colour: BELT, team: 0, human: false, name: 'Belt Trade Alliance' },
     { species: 'uesc', colour: UESC, team: 0, human: false, name: 'UESC delegation' },
     { species: 'kharr', colour: KHARR, team: 0, human: false, name: 'Kharr delegation' },
