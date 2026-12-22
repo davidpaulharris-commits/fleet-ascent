@@ -7,7 +7,7 @@ import type { Unit } from '../game/World';
 import type { Director } from './director';
 import type { Scene } from './ui';
 import { vanish, scatter, hunt, chase, warships, type MissionDef } from './missions';
-import { watchers, tracker, killedBy } from './chapter2';
+import { watchers, tracker } from './chapter2';
 
 const UESC = '#9db6ff', KHARR = '#e8c060', SOLANCY = '#5fd4e0', HALE = '#b8c4e8';
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -50,8 +50,8 @@ const STONES = { x: 1700, y: 750, r: 330 };
 const RIGS = [{ x: 1590, y: 640 }, { x: 1820, y: 630 }, { x: 1580, y: 870 }, { x: 1810, y: 880 }];
 const m301: MissionDef = {
   id: '3.01', chapter: 3, title: 'The Keeper\'s Watch', map: 'c201', place: 'nyx', music: 'ambient',
-  blurb: 'Through the gateway to Nyx Point. Guard three Keeper pilgrim ships to the shrine stones, and tear out the UESC mining rigs inside the ring without killing a single human.',
-  teaches: 'Commanding the Kharr: dreadnought, warbirds and raiders. Damage without destroying',
+  blurb: 'Through the gateway to Nyx Point. Guard three Keeper pilgrim ships to the shrine stones, then tear out the UESC mining rigs inside the ring and send the human picket home beaten but alive.',
+  teaches: 'Commanding the Kharr: dreadnought, warbirds and raiders. Choosing when to start a fight',
   rules: '1 star: finish. 2 stars: all three pilgrim ships survive. 3 stars: that, and the Ancestor\'s Oath keeps over half her hull.',
   players: [
     { species: 'kharr', colour: KHARR, team: 0, human: true },
@@ -78,12 +78,20 @@ const m301: MissionDef = {
     d.spawn('k_raider', 0, 2360, 560, Math.PI, 'Ghor\'ak Vel'); d.spawn('k_raider', 0, 2360, 940, Math.PI, 'Ghor\'ak Tasch');
     d.flags.oath = oath.id;
     d.flags.pil = [[2560, 660], [2600, 750], [2560, 840]].map(([x, y], i) => d.spawn('k_colony', 2, x, y, Math.PI, ['Pilgrim Ossa', 'Pilgrim Rhel', 'Pilgrim Gethra'][i]).id).join(',');
-    d.flags.rigs = RIGS.map((q, i) => { const r = d.spawn('c_silo', 1, q.x, q.y, 0, `UESC mining rig ${i + 1}`); return r.id; }).join(',');
+    // v0.29.3 (option A, Dave): two phases. Until the pilgrims are safe the UESC are under truce (same team, so
+    // nobody's guns wake by themselves), and the rigs are lighter than a standard silo so the strike is short.
+    w.players[1].team = 0;
+    d.flags.rigs = RIGS.map((q, i) => {
+      const r = d.spawn('c_silo', 1, q.x, q.y, 0, `UESC mining rig ${i + 1}`);
+      r.def = { ...r.def, hull: 420, shield: 80 }; r.hull = 420; r.shield = 80; r.immortal = true;
+      return r.id;
+    }).join(',');
     // the UESC picket round the stones: watching, not shooting, until someone touches the rigs
     const loops = [[[1250, 500], [1450, 380], [1450, 620]], [[1250, 1000], [1450, 1120], [1450, 880]], [[1180, 750], [1300, 650], [1300, 850]]];
     d.flags.pat = loops.map((pts, i) => {
       const u = d.spawn(i === 2 ? 'c_cruiser' : 'c_escort', 1, pts[0][0], pts[0][1], 0, ['UESC Sabre', 'UESC Arrow', 'UESC Valiant'][i]);
       u.order = { t: 'patrol', pts: pts.map(([x, y]) => ({ x, y })), i: 0, shape: 'circle' }; u.stance = 'holdfire';
+      u.immortal = true;   // Kharr guns cripple the picket, never kill it (they break off and jump out)
       return u.id;
     }).join(',');
     w.explore(2450, 750, 360);
@@ -91,88 +99,93 @@ const m301: MissionDef = {
   },
   async script(d) {
     const w = d.w, oath = w.get(d.flags.oath as number)!;
-    const pil = units(d, 'pil'), rigs = units(d, 'rigs'), uesc = tracker(d, 1);
+    const pil = units(d, 'pil'), rigs = units(d, 'rigs'), pat = units(d, 'pat');
     d.hero(oath, 'The Ancestor\'s Oath');
-    d.failIf(() => killedBy(d, uesc().filter(u => u.def.role === 'warship')), 'A UESC ship was destroyed. The Thane wanted no human dead, and now the humans have a reason.');
     d.failIf(() => pil.filter(u => u.dead).length >= 2, 'Two pilgrim ships are lost. The Long Night prayers will not be said this year.');
-    const off = driveOff(d, 1, { x: 80, y: 750 }, 0.45, (u) => d.chatter([['patrol', `${u.name} breaking off. We're hit, we're hit!`]]));
-    d.mark({ id: 'stones', kind: 'ring', x: STONES.x, y: STONES.y, r: STONES.r, col: 0xc99cf2, label: 'THE SHRINE STONES' });
+    // crippled UESC ships break off and jump out; the Kharr can't kill them (immortal), so there is no kill-fail any more
+    const off = driveOff(d, 1, { x: 80, y: 750 }, 0.45, (u) => {
+      d.chatter([['patrol', `${u.name} breaking off. Engines hit, we're pulling out!`]]);
+    });
+    d.mark({ id: 'stones', kind: 'ring', x: STONES.x, y: STONES.y, r: STONES.r, col: 0xc99cf2, label: 'THE SHRINE STONES', nav: true });
     await d.wait(0.5);
     await d.beat('NYX POINT · THROUGH THE GATE', [
       ['korrath', 'The stones. Twelve of them, carved before we had a word for "ship". And there, inside the ring, the human drills.'],
       ['keeper', 'Four of them, Thane. I can hear every one.'],
-      ['vessa', 'The pilgrims fly to the stones on their own. We keep them safe, tear out the four drills, and send the picket home hurt but alive.'],
+      ['vessa', 'Their picket is under the truce flag for now. The pilgrims first, Thane. The drills can wait until the Keepers are safe.'],
     ], STONES, 0.7);
-    // v0.29.2 (Dave's playtest): story beats are spaced out. A beat that would come hard on the heels of another plays
-    // as radio chatter instead, so the battle never cuts away twice in a few seconds.
     let lastBeat = w.time;
     const story = (cap: string, lines: [string, string][], at: { x: number; y: number }, force = false) => {
       if (!force && w.time - lastBeat < 30) { d.chatter(lines); return; }
       lastBeat = w.time; d.beatLater(cap, lines, at, 0.8);
     };
-    // 1. escort the pilgrims to the stones
+    // ---------------------------------------------------------------- phase 1: the escort
     for (const u of pil) { u.order = { t: 'move', x: STONES.x + 120, y: STONES.y + (u.y - 750) * 0.6 }; u.stance = 'holdfire'; }
-    // newest open objective shows on top as CURRENT, so they are set last-first: escort on top, then the rigs
-    d.objective('nokill', 'Kill no UESC ship: hurt them until they break off and jump away');
-    d.objective('rigs', 'Destroy the 4 mining rigs (red marks) inside the stone ring'); d.count('rigs', '0/4');
-    d.objective('escort', 'Guard the 3 pilgrim ships until they reach the stones (they fly themselves)'); d.count('escort', '0/3');
+    // newest open objective shows on top as CURRENT, so the main one is set last
     d.objective('pilgrims', 'All three pilgrim ships survive', true);
-    d.prompt('You command the Kharr now. <b>Guard the pilgrims</b> on their way to the stones and <b>destroy the 4 mining rigs</b> inside the ring. The UESC picket will fight for the rigs: <b>hurt them, never kill them</b>. Drag a box to select, <b>right-click</b> to move or attack.');
+    d.objective('escort', 'Guard the 3 pilgrim ships to the stones (they fly themselves)'); d.count('escort', '0/3');
+    d.prompt('You command the Kharr now. <b>Guard the pilgrims</b> as they fly to the stones. The UESC picket is under truce: leave it be for now. Drag a box to select, <b>right-click</b> to move or attack. The <b>Ancestor\'s Oath</b> is slow and very hard to kill.');
     void d.wait(18).then(() => d.prompt(null)).catch(() => {});
-    for (const r of rigs) d.mark({ id: 'rig' + r.id, kind: 'unit', x: r.x, y: r.y, r: 26, unit: r.id, col: 0xe8636a, label: 'MINING RIG' });
-    let hitRig = false, wave = 0, waveT = 0, arrived = false;
+    let wave = 0, waveT = 0;
     const drones = (pts: number[][], line: [string, string][], cap: string, force = false) => {
       for (const [x, y] of pts) { const u = d.spawn('u_drone', 3, x, y, 0, undefined, true); chase(d, u, () => nearest(u, alive(pil))); }
       waveT = w.time;
       story(cap, line, { x: pts[0][0], y: pts[0][1] }, force);
     };
     hunt(d, 3, () => [...alive(pil), ...warships(d)]);
+    const there = () => pil.filter(u => !u.dead && dist(u, STONES) < STONES.r);
+    const ghosts = () => w.units.some(u => !u.dead && u.side === 3);
     d.every(() => {
-      const there = pil.filter(u => !u.dead && dist(u, STONES) < STONES.r);
-      d.count('escort', `${there.length}/${alive(pil).length}`);
-      // the escort is done once the pilgrims are all at the stones and both ghost waves are beaten
-      const ghosts = w.units.some(u => !u.dead && u.side === 3);
-      if (!arrived && wave === 2 && !ghosts && there.length === alive(pil).length) {
-        arrived = true; d.complete('escort');
-        d.chatter(rigs.every(r => r.dead)
-          ? [['keeper', 'We are at the stones, Thane. The prayers can begin.']]
-          : [['keeper', 'We are at the stones, Thane. But the drills still scream. Tear them out.']]);
-      }
-      const gone = rigs.filter(r => r.dead).length;
-      d.count('rigs', `${gone}/4`);
-      for (const r of rigs) if (r.dead) d.unmark('rig' + r.id);
-      if (!hitRig && rigs.some(r => r.lastHit > 0 && r.hitBy === d.s.me)) {
-        hitRig = true;
-        // the picket wakes up and defends the rigs
-        for (const u of alive(units(d, 'pat'))) { u.stance = 'aggressive'; const t = nearest(u, warships(d)); if (t) u.order = { t: 'attack', id: t.id }; }
-        story('THE PICKET', [
-          ['patrol', 'Kharr vessels, cease fire on UESC property! All picket ships, defend the rigs!'],
-          ['vessa', 'They come at us. Beat them back, Thane. Break their engines, not their necks.'],
-        ], STONES);
-        d.prompt('Hurt UESC ships enough and they <b>break off and jump out</b>. Destroy one and the mission fails. Watch their hull bars, and pull a ship back with <b>Hold fire</b> (<kbd>F</kbd>) if a kill is close.');
-        void d.wait(16).then(() => d.prompt(null)).catch(() => {});
-      }
-      // the first ghost wave comes once the pilgrims are well under way; the second only when they reach the
-      // stones and at least 40 s after the first (before v0.29.2 the two came a second apart, three cutscenes in a row)
+      d.count('escort', `${there().length}/${alive(pil).length}`);
+      // the first ghost wave once the pilgrims are under way; the second when they reach the stones, 40 s+ later
       if (wave === 0 && w.time - lastBeat > 14 && pil.some(u => !u.dead && u.x < 2150)) { wave = 1; drones([[1900, 120], [1980, 110], [2060, 140]], [['vessa', 'Contacts, north! Black hulls, no heat, no hail!'], ['keeper', 'No souls aboard. Ghost ships. Protect the pilgrims!']], 'GHOST SHIPS · NORTH', true); }
       if (wave === 1 && w.time - waveT > 40 && pil.some(u => !u.dead && dist(u, STONES) < STONES.r)) { wave = 2; drones([[1900, 1400], [1980, 1390], [2060, 1410], [1820, 1420]], [['korrath', 'More of them, from the south. Whoever sends these wants the pilgrims dead.']], 'GHOST SHIPS · SOUTH'); }
     });
-    let rigsSaid = false;
+    await d.until(() => wave === 2 && !ghosts() && there().length === alive(pil).length);
+    d.complete('escort');
+    // ---------------------------------------------------------------- phase 2: the strike, when the player chooses
+    lastBeat = w.time;
+    await d.beat('THE LONG NIGHT BEGINS', [
+      ['keeper', 'We are at the stones, Thane. The prayers begin. But the drills still scream in the Heart.'],
+      ['korrath', 'Vessa, mark the drills. We end the truce when the Oath is ready.'],
+      ['vessa', 'Marked. The moment we fire, their picket comes for us. Our guns can only cripple them. Hurt them and they run.'],
+    ], STONES, 0.8);
+    d.objective('rigs', 'Destroy the 4 mining rigs (red marks) inside the stone ring'); d.count('rigs', '0/4');
+    for (const r of rigs) d.mark({ id: 'rig' + r.id, kind: 'unit', x: r.x, y: r.y, r: 26, unit: r.id, col: 0xe8636a, label: 'MINING RIG' });
+    // the player picks the moment: STRIKE in the Orders box, or the truce runs out by itself after 45 s
+    let strike = false;
+    d.timer = { end: w.time + 45, label: 'Truce ends in' };
+    d.prompt('Move your ships into position round the <b>red-marked rigs</b>, then press <b>Strike</b>. The picket will fight back: hurt UESC ships enough and they are <b>crippled</b> and jump out. Keep the pilgrims covered.<br><button class="pill peach" id="strike301" style="margin-top:6px">Strike</button>');
+    d.every(() => { const b = document.getElementById('strike301'); if (b && !b.onclick) b.onclick = () => { strike = true; }; });
+    await d.until(() => strike || w.time >= d.timer!.end);
+    d.timer = null; d.prompt(null);
+    w.players[1].team = 1;
+    for (const r of rigs) r.immortal = false;
+    w.computeVis(true);
+    d.chatter([['korrath', 'The truce is over. Tear out the drills!']]);
+    d.prompt('<b>Right-click a mining rig</b> to attack it. Crippled UESC ships jump out on their own.');
+    void d.wait(12).then(() => d.prompt(null)).catch(() => {});
+    let woke = false;
     d.every(() => {
-      if (!rigsSaid && rigs.every(r => r.dead)) {
-        rigsSaid = true; d.complete('rigs');
-        if (!arrived) d.chatter([['vessa', 'The last drill is dead. Now see the pilgrims safe to the stones.']]);
+      d.count('rigs', `${rigs.filter(r => r.dead).length}/4`);
+      for (const r of rigs) if (r.dead) d.unmark('rig' + r.id);
+      if (!woke && w.units.some(u => u.side === 1 && u.lastHit > 0 && u.hitBy === d.s.me)) {
+        woke = true;
+        for (const u of alive(pat)) { u.stance = 'aggressive'; const t = nearest(u, warships(d)); if (t) u.order = { t: 'attack', id: t.id }; }
+        story('THE PICKET', [
+          ['patrol', 'Kharr vessels, cease fire on UESC property! All picket ships, defend the rigs!'],
+          ['vessa', 'Here they come. Break their engines, not their necks.'],
+        ], STONES);
       }
     });
-    await d.until(() => rigsSaid && arrived);
+    await d.until(() => rigs.every(r => r.dead));
+    d.complete('rigs');
     scatter(d, w.units.filter(u => !u.dead && (u.side === 3 || (u.side === 1 && u.ship))));   // they break off and fly off the map
     if (pil.every(u => !u.dead)) d.complete('pilgrims'); else d.failObj('pilgrims');
-    d.complete('nokill');
     await d.beat('THE LONG NIGHT', [
       ['keeper', 'The drills are silent. Listen, Thane. The Heart is singing again.'],
       ['keeper', 'Korrath, son of Korrath. Your ship carries the Oath of every Thane before you. I bless it again tonight.'],
       ['korrath', 'And not one human dead. Let them say that about the raiders of Nyx.'],
-      ['vessa', off.size ? `${off.size} of their ships ran home. They will tell their Admiral what they saw.` : 'Their picket never fired a shot. They will tell their Admiral what they saw.'],
+      ['vessa', off.size ? `${off.size} of their ships limped home. They will tell their Admiral what they saw.` : 'Their picket never fired a shot. They will tell their Admiral what they saw.'],
     ], STONES, 0.7);
     await d.waitReal(0.5);
     const full = pil.every(u => !u.dead);
