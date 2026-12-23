@@ -1,11 +1,21 @@
 import Phaser from 'phaser';
 import { isNav, type Session, type Mark } from '../game/Session';
 import type { Unit, Order } from '../game/World';
-import { WORLD, SPECIALS, FOG, NEUTRAL, NEUTRAL_COLOUR, SPECIES, STATION, MAPS, ION_PALETTES, RES, LUMEN_MAPS, type Side } from '../game/data';
+import { WORLD, SPECIALS, FOG, NEUTRAL, NEUTRAL_COLOUR, SPECIES, STATION, MAPS, ION_PALETTES, RES, LUMEN_MAPS, type Side, type SpeciesId } from '../game/data';
 import { ASSETS, META } from '../assets';
 import { audio } from '../audio/audio';
+import { SHRINE, TIPS, paintShrine, paintShrineGrid } from './shrine';
 
 const hex = (s: string) => parseInt(s.slice(1), 16);
+
+/** The sensor grid (charted space with no live sensors) in the player's own colours (Dave, v0.30): the main colour for the
+ *  grid, a second one for every 4th grid line, bright outlines and the dotted sensor edge. */
+const GRID_COLS: Partial<Record<SpeciesId, { main: number[]; second: number[] }>> = {
+  uesc: { main: [64, 128, 255], second: [255, 204, 102] },
+  kharr: { main: [226, 58, 34], second: [226, 160, 82] },
+  mars: { main: [255, 134, 38], second: [255, 244, 228] },
+  solace: { main: [150, 84, 232], second: [214, 218, 232] },
+};
 
 const ZOOMS = [1, 1.5, 2, 3, 4];
 const COL = {
@@ -151,7 +161,8 @@ export class BattleScene extends Phaser.Scene {
     this.fogCtx = this.fogCanvas.getContext('2d')!;
     this.fogCtx.imageSmoothingEnabled = false;
     this.buildIon();
-    this.realImg = this.heliteWorld();
+    this.realImg = this.heliteWorld() ?? this.shrineWorld();
+    this.gridImg = this.sensorGrid();
     this.shroud = document.createElement('canvas');
     this.shroud.width = this.s.world.exW; this.shroud.height = this.s.world.exH;
     if (this.textures.exists('fogworld')) this.textures.remove('fogworld');
@@ -476,7 +487,7 @@ export class BattleScene extends Phaser.Scene {
   private refreshFog() {
     const w = this.s.world, ctx = this.fogCtx;
     const real = this.realImg ?? this.textures.get(`world_${this.mapId}`).getSourceImage() as HTMLImageElement;
-    const grid = this.textures.get(`world_sensor_${this.mapId}`).getSourceImage() as HTMLImageElement;
+    const grid = this.gridImg ?? this.textures.get(`world_sensor_${this.mapId}`).getSourceImage() as HTMLImageElement;
     const neb = this.textures.get(`neb_${this.mapId}`).getSourceImage() as HTMLImageElement;
     ctx.drawImage(grid, 0, 0);
     const cs = w.liveCircles, full = w.fullSensors(w.me);   // Sensor upgrade IV: all charted space is live (the shroud still hides the uncharted)
@@ -498,7 +509,7 @@ export class BattleScene extends Phaser.Scene {
       this.drawIon(ctx, now);
       ctx.restore();
       // dotted sensor perimeter: only the outer edge of the combined sensor bubble
-      ctx.fillStyle = 'rgba(120, 220, 255, 0.6)';
+      ctx.fillStyle = this.gridEdge;
       if (w.vision === 'full') for (const c of cs) {
         const n = Math.ceil((Math.PI * 2 * c.r) / 3);
         for (let i = 0; i < n; i += 2) {
@@ -986,7 +997,7 @@ export class BattleScene extends Phaser.Scene {
         if (!tx) { tx = this.add.text(0, 0, '', { fontFamily: '"Jersey 10"', fontSize: '10px', color: '#ffcc66', resolution: 4, backgroundColor: '#000000' }).setOrigin(0.5, 0).setDepth(31).setPadding(2, 1, 2, 0); this.markTexts.set(m.id, tx); }
         const txt = m.prog !== undefined && m.kind === 'scan' ? `${m.label} ${Math.round(Math.min(1, m.prog) * 100)}%` : m.label;
         if (tx.text !== txt) tx.setText(txt);
-        tx.setColor('#' + col.toString(16).padStart(6, '0')).setPosition(Math.round(x), Math.round(m.kind === 'ring' && isNav(m) ? y - 6 : y + m.r + 4)).setVisible(true);
+        tx.setColor('#' + col.toString(16).padStart(6, '0')).setPosition(Math.round(x), Math.round(m.labelY !== undefined ? y + m.labelY : m.kind === 'ring' && isNav(m) ? y - 6 : y + m.r + 4)).setVisible(true);
       }
     }
     for (const [id, tx] of this.markTexts) if (!seen.has(id)) tx.setVisible(false);
@@ -1111,6 +1122,56 @@ export class BattleScene extends Phaser.Scene {
     }
     return cv;
   }
+  /** The shrine at Nyx Point (2.01 and 3.01), painted over a copy of the map art. */
+  private shrineWorld(): HTMLCanvasElement | null {
+    if (this.mapId !== 'c201') return null;
+    const src = this.textures.get(`world_${this.mapId}`).getSourceImage() as HTMLImageElement;
+    const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
+    const g = cv.getContext('2d')!; g.drawImage(src, 0, 0); paintShrine(g);
+    return cv;
+  }
+  /** The sensor-grid art recoloured for the player on this screen (see GRID_COLS); null keeps the original teal. */
+  private gridImg: HTMLCanvasElement | null = null;
+  private gridEdge = 'rgba(120, 220, 255, 0.6)';
+  private sensorGrid(): HTMLCanvasElement | null {
+    const pal = GRID_COLS[this.s.world.players[this.me]?.species];
+    this.gridEdge = pal ? `rgba(${pal.second.join(', ')}, 0.6)` : 'rgba(120, 220, 255, 0.6)';
+    if (!pal) return null;
+    const src = this.textures.get(`world_sensor_${this.mapId}`).getSourceImage() as HTMLImageElement;
+    const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
+    const g = cv.getContext('2d', { willReadFrequently: true })!; g.drawImage(src, 0, 0);
+    const im = g.getImageData(0, 0, cv.width, cv.height), d = new Uint32Array(im.data.buffer);
+    const { main, second } = pal, pack = (c: number[]) => (0xff000000 | (Math.min(255, c[2]) << 16) | (Math.min(255, c[1]) << 8) | Math.min(255, c[0])) >>> 0;
+    const lut = new Map<number, number>();   // the art has only a handful of colours
+    const recolour = (v: number) => {
+      const r = v & 255, gg = (v >> 8) & 255, b = (v >> 16) & 255, L = r * 0.3 + gg * 0.59 + b * 0.11;
+      if (r === 14 && gg === 56 && b === 60) return pack(second.map(c => Math.round(c * 0.27)));   // every 4th grid line
+      if (L < 130) { const k = 0.05 + 0.6 * L / 130; return pack(main.map(c => Math.round(c * k))); }
+      const k = Math.min(1, (L - 130) / 90); return pack(main.map((c, i) => Math.round((c + (second[i] - c) * k) * (0.65 + 0.2 * k))));
+    };
+    let last = -1, out = 0;
+    for (let i = 0; i < d.length; i++) {
+      const v = d[i];
+      if (v !== last) { last = v; const have = lut.get(v); if (have === undefined) { out = recolour(v); lut.set(v, out); } else out = have; }
+      d[i] = out;
+    }
+    g.putImageData(im, 0, 0);
+    if (this.mapId === 'c201') paintShrineGrid(g, `rgba(${main.join(', ')}, 0.6)`, `rgba(${second.join(', ')}, 0.8)`);
+    return cv;
+  }
+  /** The Lumen on the shrine's centre rock breathes, and its crystal tips glint. */
+  private shrineGlow(now: number) {
+    if (this.mapId !== 'c201' || !this.s.world.isLive(SHRINE.x, SHRINE.y)) return;
+    const g = this.twinkleG, p = 0.5 + 0.5 * Math.sin(now * 1.3);
+    for (const [r, a] of [[96, 0.05], [68, 0.07], [44, 0.09]]) { g.fillStyle(0xa970f2, a * (0.4 + p)); g.fillCircle(SHRINE.x, SHRINE.y - 10, r + p * 6); }
+    const q = (now * 0.22) % 1; g.lineStyle(1, 0xc99cf2, 0.4 * (1 - q)); g.strokeCircle(SHRINE.x, SHRINE.y, 50 + q * 90);
+    TIPS.forEach((t, i) => {
+      const v = Math.sin(now * (1.1 + (i % 4) * 0.23) + i * 2.1); if (v < 0.45) return;
+      const x = Math.round(t.x), y = Math.round(t.y), k = (v - 0.45) / 0.55;
+      g.fillStyle(0xffffff, k); g.fillRect(x, y, 1, 1);
+      g.fillStyle(0xe8d0ff, k * 0.8); g.fillRect(x - 2, y, 5, 1); g.fillRect(x, y - 2, 1, 5);
+    });
+  }
   /** Science scans (F6): while a sensor scan mark's progress is climbing, a light-blue sensor wave pulses out from the
    *  scanning ship to the target. Returns true while the scan is live (it drives the looping scan sound). */
   private scanSeen = new Map<string, { p: number; t: number }>();
@@ -1187,6 +1248,7 @@ export class BattleScene extends Phaser.Scene {
       mo.spr.setPosition(Math.round(x), Math.round(y)).setDepth(Math.sin(th) < 0 ? 2.5 : 3.5).setVisible(w.isLive(x, y));
     }
     const g = this.twinkleG; g.clear();
+    this.shrineGlow(now);
     const stars = META.maps[this.mapId].stars;
     for (let i = 0; i < stars.length; i++) {
       const [x, y, c, big] = stars[i];

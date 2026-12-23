@@ -1414,7 +1414,7 @@ const TEMPLATE = `
         <img class="midlogo sm" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
         <div class="cred"><p><span>Created by</span> David Novak</p><p><span>Published by</span> Harvak Systems</p><p><span>Version</span> ${VERSION}</p>
       <p class="mus"><span>Music</span> "Starfleet Command" by Geoff Harvey · "Space" by Luceris · "Space" by Leberch · "Space" by Sub_Clair<br><span class="dim">Royalty-free tracks</span></p>
-      <p class="mus"><span>Sound effects</span> "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound)</p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
+      <p class="mus"><span>Sound effects</span> "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound)</p><p class="mus"><span>Music</span> "Space Ambient" by PlayStarz Music, "Space" by Electroanimals, "Deep Space" by The Mountain</p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
       </div>
       <div class="spage" data-spage="audio">
         <div class="vbars"><div class="vbar" data-vol="master"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MASTER</span></div><div class="vbar" data-vol="music"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MUSIC</span></div><div class="vbar" data-vol="sfx"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">EFFECTS</span></div></div>

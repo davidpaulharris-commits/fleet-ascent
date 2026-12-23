@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.29.3 beta)
+# Fleet Ascent: The Lumen Wars (v0.30.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -151,6 +151,19 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.12: Crew Mode: bridge crew (and Reyes) get up now and then, one or two at a time, to stand by a colleague or a spare panel; EXIT button at the bottom of the side bar; start, pause and end cards are solid boxes with bigger text.
 - v0.27.13: Main menu: the middle panel starts hidden. CAMPAIGN opens it (BEGIN MISSION, GALAXY MAP, SAVE SLOTS); CREW MODE opens its own panel (what it is, where you left off, CONTINUE or START AFRESH). Crew Mode saves remember the place name.
 - v0.27.14: Main menu arrows: Campaign, Crew Mode and Multiplayer all use the same size arrow (Multiplayer turns down when open).
+- v0.30.0: the 3.01 and feedback release (Dave, 2026-12-23).
+  3.01 The Keeper's Watch: opens on a medium zoom with the whole fleet in shot (Session.glide zoom 1.5; Mark.noFly stops a second fly-over to a place the opening scene just showed).
+  The shrine is a giant Stonehenge in space: twelve tall stones on the ring, four trilithons and eight lone stones inside, and a great rock at the centre with glowing violet Lumen
+  growing out of it. It is painted at run time over map c201 (src/scenes/shrine.ts, outlines on the sensor grid too), so 2.01 Envoy has it as well; 2.01's meeting point moved from the
+  centre to just west of the rock. Four UESC freighters cut rock and carry it to the rigs (miningTraffic), then run for the map edge at the strike (Unit.noTarget: guns never pick them).
+  Strike is a big button at the bottom centre with a pulsing border (Director.action, #mAction). Rigs blow up with a small harmless shockwave (UnitDef.softBlast).
+  No fog and no sensor grid in this mission (one World.peeks circle over the whole map).
+  Sensor grid colours follow the player's side: UESC blue and gold, Kharr red and bronze, Mars orange and white, Solancy purple and silver (BattleScene GRID_COLS / sensorGrid recolours
+  the map's grid art when a battle starts). The second colour is every 4th grid line, the brightest outlines and the dotted sensor edge.
+  Galaxy map: Vharos is mirrored (StarSystem.flip): Nyx Gate on the left, the red star on the right, facing the Sol map. New place: Agica, the Kharr shipyard as big as a small planet.
+  Small UESC ships are now and then named Matilda or Evie (data.ts LITTLE_NAMES, LITTLE_SHIPS).
+  Music: "Space Ambient", "Space" and "Deep Space" (space_ambient, space, deep_space .webm) join the calm missions and both shuffles, and play under the book reader, which has
+  pause, next track and volume controls (AudioSys.hold / skip; the pause is remembered).
 - v0.29.1: Settings > Gameplay tidied (Dave): each option sits in its own group with a divider line, and each explanation sits under its own option (Map vision's note was under Ship compass). Notes shortened so the page fits; it scrolls if it ever overflows.
 - v0.29.3: 3.01 The Keeper's Watch reworked (Dave picked option A after a review: just flying to the stones failed in ~22 s, because ships auto-fired at the rigs in passing, woke the picket, and auto-fire then killed a fragile Blade). Now two phases. Phase 1, escort: the UESC are under truce (same team as the Kharr, so no guns wake by themselves), both ghost waves come here. Phase 2, strike: once the pilgrims are safe at the stones, the rigs are marked and you press Strike in the Orders box when your ships are in place (or the truce ends after 45 s). UESC ships and the rigs are immortal while the truce holds; afterwards UESC ships are crippled at 45% hull and jump out, never killed, so the kill-fail is gone. Rigs are lighter (420 hull, 80 shield, was 900/200). Headless runs: passive play (wait out the truce) wins at ~190 s, pressing Strike at once wins at ~125 s, no UESC ship killed.
 - v0.29.2: 3.01 The Keeper's Watch sense-checked (Dave). The two ghost-ship waves no longer fire a second apart: the north wave (a cutscene) comes about 15 s after the opening, the south wave only once the pilgrims reach the stones and at least 40 s later. A beat that would land within 30 s of another plays as radio chatter instead of pausing the battle. Clearer goals: Vessa states the plan in the opening, the first prompt names all three jobs (guard pilgrims, destroy 4 rigs, hurt but never kill UESC ships), objective wording says the pilgrims fly themselves and the rigs are the red marks, the escort ticks off when the pilgrims are safe at the stones, and comms nudge you to whichever job is left. Log place names: only starbases use the species station name, so 3.01 no longer reports fights "near Olympus Station" (it was naming the mining rigs that).
@@ -316,7 +329,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - Yellow / red alert, planet owner tags in each player's colour, twinkling station navigation lights, drifting nebula glow
 
 **Sound**
-- Credits: "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound), the campaign mission-complete sound
+- Credits: "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound), the campaign mission-complete sound; music "Space Ambient" by PlayStarz Music, "Space" by Electroanimals, "Deep Space" by The Mountain
 - Music: "Starfleet Command" (Geoff Harvey) on the menus; "Space" by Luceris, Leberch and Sub_Clair shuffled in battle, crossfaded with no gap.
   The tracks in `public/music` were level-matched and re-encoded to 112 kbps to keep the download small
 - Effects are synthesised live (no sound files): a different weapon sound per species, shield shimmer, shields-down warble, hull clangs,
@@ -365,6 +378,7 @@ src/
   game/ai.ts             bot commander (any species, any side)
   game/Session.ts        shared state: speed, selection, targeting mode
   scenes/BattleScene.ts  drawing + mouse input
+  scenes/shrine.ts       the shrine at Nyx Point, painted over map c201
   hud/hud.ts             menus, skirmish setup and the Bridge Console overlay
   hud/menuScene.ts       animated menu background
   hud/logoIntro.ts       title intro: the logo's ships fly in and build the logo
@@ -390,7 +404,7 @@ src/
   net/sync.ts            per-player snapshots: what each seat can see
   net/transport.ts       Supabase Realtime channels (or same-computer BroadcastChannel)
   net/config.ts          Supabase project URL and anon key
-public/music/            the music tracks, Opus .webm at 64 kbps (menu, three battle, Kharr battle, UESC, Kharr, Mars and Black Fang story themes, Nyx theme, history cinematic, SNN, drums, ambient, Celestial Bloom, Calm Space Night, Crew Mode "Adventure")
+public/music/            the music tracks, Opus .webm at 64 kbps (menu, three battle, Kharr battle, UESC, Kharr, Mars and Black Fang story themes, Nyx theme, history cinematic, SNN, drums, ambient, Celestial Bloom, Calm Space Night, Space Ambient, Space, Deep Space, Crew Mode "Adventure")
 src/assets/sfx.json      recorded effects as data URLs (red alert, transporter, weapons, explosions); rebuild with tools/pack_sfx.py
   style.css              the Bridge Console look
   assets/art.json        ALL the pixel art, packed into one file (keeps the repo under GitHub's 100-file upload limit)

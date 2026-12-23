@@ -83,6 +83,7 @@ export interface UnitDef {
   fighters?: { key: string; max: number; every: number };
   noBuoys?: boolean;      // a station that doesn't throw out laser buoys when attacked
   tint?: string;          // livery tint drawn over the sprite (raiders, unknown contacts)
+  softBlast?: boolean;    // blows up with a small harmless shockwave (3.01's mining rigs)
   blurb: string;
 }
 
@@ -339,6 +340,9 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
     keys: { light: '', line: '', carrier: '', colony: '', freighter: '', support: '', heavy: '', starbase: '' }, superweapon: null, superName: '', superBlurb: '', dome: 'dome_c',
   },
 };
+/** Names that turn up at random on small UESC ships. */
+export const LITTLE_NAMES = ['Matilda', 'Evie'];
+export const LITTLE_SHIPS = new Set(['c_escort', 'c_freighter', 'c_science', 'c_minelayer', 'c_hospital']);
 export const SPECIES_ORDER: SpeciesId[] = ['uesc', 'kharr', 'mars', 'fang', 'solace'];
 export const PLAYER_COLOURS = ['#9db6ff', '#7dff7a', '#ff9e5e', '#ff6a6a', '#c99cf2', '#6ff0ff', '#ffd23f', '#f0f0f0'];
 export const NEUTRAL_COLOUR = '#f5c77e';
@@ -451,4 +455,4 @@ export interface SetupPlayer { species: SpeciesId; colour: string; team: number;
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export type Vision = 'full' | 'fog' | 'open';
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
-export const VERSION = 'v0.29.3 beta';
+export const VERSION = 'v0.30.0 beta';

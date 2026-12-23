@@ -3,25 +3,28 @@
 // effects packed in src/assets/sfx.json. A recorded effect falls back to its synth version until it has loaded.
 // Browsers only allow sound after the first tap or key press, so nothing plays until unlock() runs.
 
-export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'cine_fang' | 'bloom' | 'requiem' | 'battle_campaign' | 'crew' | 'jukebox' | 'none';
+export type MusicKind = 'menu' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'cine_fang' | 'bloom' | 'requiem' | 'battle_campaign' | 'crew' | 'reader' | 'jukebox' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
 import { prefs } from '../game/prefs';
 import SFX_JSON from '../assets/sfx.json';
 const SFX = SFX_JSON as Record<string, string>;   // recorded effects, packed as data URLs (tools/pack_sfx.py)
+const NEW_BGM = ['music/space_ambient.webm', 'music/space.webm', 'music/deep_space.webm'];
 const TRACKS = { menu: ['music/menu.webm'], nyx: ['music/nyx.webm'], cine_uesc: ['music/cine_uesc.webm'], cine_kharr: ['music/cine_kharr.webm'], history: ['music/history.webm'],
   battle_kharr: ['music/battle_kharr.webm'],
+  // v0.30: Dave's "Space Ambient", "Space" and "Deep Space" join the calm missions and both shuffles, and play under the book reader
+  ambient: ['music/ambient.webm', ...NEW_BGM], reader: [...NEW_BGM],
   // v0.14: Dave's "Battle Drums" (big battles) and "Are We Alone" (calm space ambience); both also in the skirmish shuffle
-  drums: ['music/drums.webm'], ambient: ['music/ambient.webm'], crew: ['music/crew.webm'],
+  drums: ['music/drums.webm'], crew: ['music/crew.webm'],
   jukebox: [] as string[],   // v0.15: the Archives' Audio section plays one chosen track, on repeat
   snn: ['music/snn.webm'],   // v0.15: the Solar News Network theme, under every SNN segment
   // v0.16: the Mars Free States theme (chapter 4 story scenes), the Black Fang theme (chapter 5) and "Celestial Bloom" (mission BGM, also in the shuffle)
   cine_mars: ['music/cine_mars.webm'], cine_fang: ['music/cine_fang.webm'], bloom: ['music/bloom.webm'],
   requiem: ['music/requiem.webm'],   // v0.17: "The Requiem of Stars" (1.01 and the skirmish shuffle)
   // v0.25: "Calm Space Night" (Dave), in both shuffles
-  battle: ['music/battle1.webm', 'music/battle2.webm', 'music/battle3.webm', 'music/drums.webm', 'music/ambient.webm', 'music/bloom.webm', 'music/requiem.webm', 'music/night.webm'],
+  battle: ['music/battle1.webm', 'music/battle2.webm', 'music/battle3.webm', 'music/drums.webm', 'music/ambient.webm', 'music/bloom.webm', 'music/requiem.webm', 'music/night.webm', ...NEW_BGM],
   // campaign missions with no track of their own: the battle shuffle without "The Requiem of Stars", which belongs to 1.01 alone (Dave, playtest 6)
-  battle_campaign: ['music/battle1.webm', 'music/battle2.webm', 'music/battle3.webm', 'music/drums.webm', 'music/ambient.webm', 'music/bloom.webm', 'music/night.webm'] };
+  battle_campaign: ['music/battle1.webm', 'music/battle2.webm', 'music/battle3.webm', 'music/drums.webm', 'music/ambient.webm', 'music/bloom.webm', 'music/night.webm', ...NEW_BGM] };
 // recorded effects: sound name -> one or more files (picked at random), each with its own gain so they sit level
 // with each other and with the synth sounds. Loaded once audio is unlocked.
 type Sample = { f: string; g: number };
@@ -88,7 +91,7 @@ class AudioSys {
 
   /** Create the audio graph on the first user gesture (browser autoplay rules). */
   /** True once sound can actually be heard. */
-  get running() { return !!this.ctx && this.ctx.state === 'running' && (!this.live || !this.live.el.paused || this.want === 'none'); }
+  get running() { return !!this.ctx && this.ctx.state === 'running' && (!this.live || !this.live.el.paused || this.held || this.want === 'none'); }
   unlock() {
     if (this.ctx) {
       if (this.ctx.state === 'suspended' && !document.hidden) this.ctx.resume().then(() => this.retry()).catch(() => {});
@@ -126,6 +129,7 @@ class AudioSys {
   /** A track that the browser refused to start (no gesture yet) gets another go. */
   private retry() {
     const d = this.live;
+    if (this.held) return;
     if (d && d.el.paused && d.el.src && this.ctx?.state === 'running') d.el.play().then(() => { for (const f of this.listeners) f(); }).catch(() => {});
   }
 
@@ -151,6 +155,15 @@ class AudioSys {
     if (!file) { this.music('none'); return; }
     TRACKS.jukebox = [file]; this.want = 'none'; this.music('jukebox');
   }
+  /** The book reader's controls: hold the music (it stays held through track changes), and skip to the next track. */
+  private held = false;
+  get musicHeld() { return this.held; }
+  hold(on: boolean) {
+    this.held = on;
+    if (on) for (const d of this.decks) d.el.pause(); else this.retry();
+    for (const f of this.listeners) f();
+  }
+  skip() { this.held = false; void this.next(0.8); }
   music(kind: MusicKind) {
     if (kind === this.want) return;
     this.want = kind;
@@ -215,10 +228,10 @@ class AudioSys {
     d.el.currentTime = 0;
     const t = this.ctx.currentTime;
     d.gain.gain.cancelScheduledValues(t); d.gain.gain.setValueAtTime(0, t); d.gain.gain.linearRampToValueAtTime(1, t + fade);
-    d.el.play().then(() => { for (const f of this.listeners) f(); }).catch(() => { /* blocked until a gesture; unlock() retries */ });
+    if (!this.held) d.el.play().then(() => { for (const f of this.listeners) f(); }).catch(() => { /* blocked until a gesture; unlock() retries */ });
     this.fadeOut(old, fade);
     // fetch the next battle track in the background so the change-over is instant
-    if ((this.want === 'battle' || this.want === 'battle_campaign') && this.order[0]) this.url(this.order[0]);
+    if (TRACKS[want].length > 1 && this.order[0]) this.url(this.order[0]);
   }
   private fadeOut(d: Deck | null, fade: number) {
     if (!d || !this.ctx) return;

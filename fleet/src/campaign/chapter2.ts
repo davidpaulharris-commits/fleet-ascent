@@ -54,6 +54,7 @@ export const killedBy = (d: Director, units: Unit[]) => units.some(u => u.dead &
 
 // ================================================================== 2.01 Envoy
 const STONES = { x: 1700, y: 750, r: 330 };
+const MEET = { x: 1590, y: 750 };   // inside the ring, on the near side of the centre rock
 const m201: MissionDef = {
   id: '2.01', chapter: 2, title: 'Envoy', map: 'c201', place: 'nyx', music: 'ambient',
   blurb: 'First contact. Bring Ambassador Osei to Thane Korrath inside the ring of carved stones at Nyx Point. Show strength. Do not fire first.',
@@ -128,9 +129,9 @@ const m201: MissionDef = {
     d.every(() => { if (!raidersIn && !calmBroken && !allHold()) { calmBroken = true; d.failObj('calm'); } });
     // 2. escort: the Kharr raiders shadow the fleet and make close passes
     d.objective('escort', 'Bring the Concord to the meeting point inside the stones');
-    d.mark({ id: 'meet', kind: 'beacon', x: STONES.x, y: STONES.y, r: 60, col: 0xc99cf2, label: 'MEETING POINT' });
+    d.mark({ id: 'meet', kind: 'beacon', x: MEET.x, y: MEET.y, r: 60, col: 0xc99cf2, label: 'MEETING POINT' });
     d.mark({ id: 'con', kind: 'unit', x: 0, y: 0, r: 0, unit: C()!.id, col: 0x7dff7a });
-    d.prompt(`Select the <b>Concord</b> and ${order()} the meeting point in the middle of the stones. Keep your warships beside her.`);
+    d.prompt(`Select the <b>Concord</b> and ${order()} the meeting point inside the stones. Keep your warships beside her.`);
     void d.until(() => C()?.order.t === 'move' || (C()?.x ?? 0) > 520).then(() => { d.unmark('con'); d.prompt(null); }).catch(() => {});
     const patrols = new Map(kr.map(u => [u.id, u.order]));
     let buzzT = 6, bi = 0;
@@ -171,18 +172,18 @@ const m201: MissionDef = {
     await d.until(() => gone(d, raiders.map(u => u.id)));
     d.complete('drive');
     await d.say('calder', 'Raiders gone. Concord, carry on to the meeting point.');
-    await d.until(() => d.near(C(), STONES.x, STONES.y, 75));
+    await d.until(() => d.near(C(), MEET.x, MEET.y, 75));
     d.complete('escort'); d.unmark('meet');
     for (const u of kharr) if (!u.dead) { u.stance = 'holdfire'; }
     // 4. the meeting
-    dread.order = { t: 'move', x: 1930, y: 750 };
+    dread.order = { t: 'move', x: 1835, y: 750 };
     await d.beat('INSIDE THE STONES · FIRST CONTACT', [
       ['korrath', 'I am Korrath, Thane of the Kharr. You have come a long way to stand on our dead.'],
       ['osei', 'Thane Korrath. I speak for United Earth. We come to trade, openly and fairly, for the Lumen.'],
       ['korrath', 'You dig in the bones of our fathers and call it light. Take your ships and go.'],
       ['osei', 'Then we\'ll pay for it. Name a price.'],
       ['korrath', 'Some things are not for sale. Your kind has never learned that.'],
-    ], { x: 1800, y: 750 }, 0.9);
+    ], { x: 1720, y: 750 }, 0.9);
     // they fly east, off the edge of the map (no warp-out, playtest 6)
     for (const u of kharr) if (!u.dead) { u.order = { t: 'move', x: WORLD.w + 150, y: 750 + (u.y - 750) * 0.5 }; u.stance = 'holdfire'; }
     d.every(() => { for (const u of kharr) if (!u.dead && u.x > WORLD.w - 10) leave(d, u); });

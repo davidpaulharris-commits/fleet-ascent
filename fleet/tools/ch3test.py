@@ -14,7 +14,7 @@ CHEAT = {
   "3.01": """
     const pil = w.units.filter(u => !u.dead && u.side === 2);
     for (const p of pil) { p.x += (1760 - p.x) * 0.2; p.y += (750 - p.y) * 0.2; }
-    document.getElementById('strike301')?.click();
+    document.getElementById('mAction')?.click();
     for (const g of w.units.filter(u => !u.dead && u.side === 3)) w.damage(g, 40, me[0]);
     if (w.time > 20) { const rig = w.units.find(u => !u.dead && u.def.key === 'c_silo'); const o = me.find(u => u.def.key === 'k_dread'); if (rig && o) w.damage(rig, 400, o); }
   """,

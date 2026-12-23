@@ -1,6 +1,8 @@
 // The novels, readable in the game: a simple book reader over everything else, one part per page, with a
 // contents list, text size, and a PDF download. The text lives in src/assets/books.json (loaded only when a
 // book is opened); the original PDFs are in public/books. Your place in each book is remembered.
+import { audio } from '../audio/audio';
+
 type Book = { title: string; by: string; parts: { title: string; paras: string[] }[] };
 export type BookId = 'marauder' | 'callirrhoe' | 'redstone';
 export const BOOKS: { id: BookId; title: string; year: string; blurb: string; pdf: string; file: string; md?: boolean; kind?: string }[] = [
@@ -15,7 +17,7 @@ export const BOOKS: { id: BookId; title: string; year: string; blurb: string; pd
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const KEY = 'fa-books';
-type Saved = { size: number; at: Record<string, { part: number; scroll: number }> };
+type Saved = { size: number; quiet?: boolean; at: Record<string, { part: number; scroll: number }> };
 const load = (): Saved => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.at) return s; } catch { /* none */ } return { size: 21, at: {} }; };
 const save = (s: Saved) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* none */ } };
 
@@ -42,9 +44,20 @@ export async function openBook(id: BookId): Promise<void> {
         <div class="rt"><b>${esc(book.title)}</b><span>by ${esc(book.by)}</span></div>
         <select aria-label="Contents">${book.parts.map((p, i) => `<option value="${i}">${esc(p.title)}</option>`).join('')}</select>
         <button class="pill ghost" data-r="smaller" aria-label="Smaller text">A−</button><button class="pill ghost" data-r="bigger" aria-label="Bigger text">A+</button>
+        <span class="rmus"><button class="pill ghost" data-r="play"></button><button class="pill ghost" data-r="skip" aria-label="Next track" title="Next track"><i class="ic nx"></i></button><input type="range" min="0" max="100" aria-label="Music volume" title="Music volume"></span>
         <a class="pill blue" href="${meta.pdf}" download="${esc(meta.file)}">PDF</a></div>
       <div class="rpage"><article></article></div>`;
     const page = root.querySelector('.rpage') as HTMLElement, art = root.querySelector('article') as HTMLElement, sel = root.querySelector('select') as HTMLSelectElement;
+    // calm music while you read, with small controls; the page underneath gets its own music back on closing
+    const before = audio.musicKind, vol = root.querySelector('.rmus input') as HTMLInputElement, play = root.querySelector('[data-r="play"]') as HTMLButtonElement;
+    const sounding = () => !audio.musicHeld && !audio.settings.muted;
+    const paint = () => {
+      const on = sounding();
+      play.innerHTML = `<i class="ic ${on ? 'ps' : 'pl'}"></i>`; play.title = on ? 'Pause music' : 'Play music'; play.setAttribute('aria-label', play.title);
+      vol.value = String(Math.round(audio.settings.music * 100));
+    };
+    audio.hold(!!st.quiet); audio.music('reader'); paint();
+    vol.oninput = () => { audio.set({ music: +vol.value / 100, muted: false }); paint(); };
     const keep = () => { st.at[id] = { part, scroll: page.scrollTop }; save(st); };
     const show = (i: number, scroll = 0) => {
       part = i; sel.value = String(i);
@@ -56,7 +69,7 @@ export async function openBook(id: BookId): Promise<void> {
         ${i < book.parts.length - 1 ? `<button class="pill" data-r="next">${esc(book.parts[i + 1].title)} →</button>` : '<span class="rend">The end</span>'}</div>`;
       page.scrollTop = scroll; keep();
     };
-    const close = () => { keep(); root.classList.remove('show'); document.removeEventListener('keydown', key); res(); };
+    const close = () => { keep(); root.classList.remove('show'); document.removeEventListener('keydown', key); audio.hold(false); audio.music(before); res(); };
     const key = (e: KeyboardEvent) => { if (e.code === 'Escape') close(); };
     root.onclick = (e) => {
       const r = (e.target as HTMLElement).closest('[data-r]') as HTMLElement | null; if (!r) return;
@@ -64,6 +77,12 @@ export async function openBook(id: BookId): Promise<void> {
       if (a === 'close') close();
       else if (a === 'prev') show(part - 1);
       else if (a === 'next') show(part + 1);
+      else if (a === 'play' || a === 'skip') {
+        const quiet = a === 'play' && sounding();
+        if (audio.settings.muted) audio.set({ muted: false });
+        if (a === 'skip') audio.skip(); else audio.hold(quiet);
+        st.quiet = quiet; keep(); paint();
+      }
       else if (a === 'bigger' || a === 'smaller') { st.size = Math.max(14, Math.min(32, st.size + (a === 'bigger' ? 2 : -2))); art.style.fontSize = st.size + 'px'; keep(); }
     };
     sel.onchange = () => show(+sel.value);

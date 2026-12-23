@@ -4,6 +4,7 @@
 // Each mission: who is in the battle, the scenes, a setup and a script (see missions.ts).
 import { audio } from '../audio/audio';
 import type { Unit } from '../game/World';
+import { WORLD } from '../game/data';
 import type { Director } from './director';
 import type { Scene } from './ui';
 import { vanish, scatter, hunt, chase, warships, type MissionDef } from './missions';
@@ -45,6 +46,32 @@ const COUNCIL: Scene = {
   ],
 };
 
+/** 3.01: each freighter cuts rock (from the outer stones and the great rock in turn) and carries it to its own rig. */
+function miningTraffic(d: Director, ships: Unit[], stop: () => boolean) {
+  const jobs = ships.map((u, i) => {
+    const rig = RIGS[i], a = Math.atan2(rig.y - STONES.y, rig.x - STONES.x), on = (r: number, da = 0) => ({ x: STONES.x + Math.cos(a + da) * r, y: STONES.y + Math.sin(a + da) * r });
+    const dock = (r: number) => { const p = on(r), k = 34 / dist(p, rig); return { x: rig.x + (p.x - rig.x) * k, y: rig.y + (p.y - rig.y) * k }; };
+    // where to stop, and the rock being cut there (none at the rig)
+    const legs: { to: { x: number; y: number }; rock?: { x: number; y: number } }[] = [{ to: on(290, 0.12), rock: on(326, 0.12) }, { to: dock(290) }, { to: on(82), rock: on(38) }, { to: dock(82) }];
+    return { u, i: i % 2 ? 2 : 0, wait: 0, zap: 0, legs };
+  });
+  d.every(dt => {
+    if (stop()) return;
+    for (const j of jobs) {
+      if (j.u.dead) continue;
+      const leg = j.legs[j.i], o = j.u.order;
+      if (dist(j.u, leg.to) > 14) { if (o.t !== 'move' || o.x !== leg.to.x || o.y !== leg.to.y) j.u.order = { t: 'move', ...leg.to }; continue; }
+      j.wait += dt; j.zap -= dt;
+      if (leg.rock && j.zap <= 0) {   // a cutting beam and chips of rock
+        j.zap = 0.35;
+        const x = leg.rock.x + (Math.random() - 0.5) * 8, y = leg.rock.y + (Math.random() - 0.5) * 8;
+        d.w.fx.beams.push({ x1: j.u.x, y1: j.u.y, x2: x, y2: y, side: j.u.side, t: d.w.time }); d.w.fx.sparks.push({ x, y, t: d.w.time });
+      }
+      if (j.wait > (leg.rock ? 4 : 2)) { j.wait = 0; j.i = (j.i + 1) % j.legs.length; }
+    }
+  });
+}
+
 // ================================================================== 3.01 The Keeper's Watch
 const STONES = { x: 1700, y: 750, r: 330 };
 const RIGS = [{ x: 1590, y: 640 }, { x: 1820, y: 630 }, { x: 1580, y: 870 }, { x: 1810, y: 880 }];
@@ -83,7 +110,7 @@ const m301: MissionDef = {
     w.players[1].team = 0;
     d.flags.rigs = RIGS.map((q, i) => {
       const r = d.spawn('c_silo', 1, q.x, q.y, 0, `UESC mining rig ${i + 1}`);
-      r.def = { ...r.def, hull: 420, shield: 80 }; r.hull = 420; r.shield = 80; r.immortal = true;
+      r.def = { ...r.def, hull: 420, shield: 80, softBlast: true }; r.hull = 420; r.shield = 80; r.immortal = true;
       return r.id;
     }).join(',');
     // the UESC picket round the stones: watching, not shooting, until someone touches the rigs
@@ -94,11 +121,15 @@ const m301: MissionDef = {
       u.immortal = true;   // Kharr guns cripple the picket, never kill it (they break off and jump out)
       return u.id;
     }).join(',');
-    w.explore(2450, 750, 360);
-    d.s.requestCamera = { x: 2300, y: 750 };
+    // UESC freighters working the rigs: rock from the stones to a rig and back, until the strike sends them running
+    d.flags.haul = RIGS.map(q => { const u = d.spawn('c_freighter', 1, q.x, q.y + 34); u.stance = 'holdfire'; u.immortal = true; u.noTarget = true; return u.id; }).join(',');
+    // no fog and no sensor grid in this mission: the whole map is in plain view (Dave)
+    w.peeks.push({ x: WORLD.w / 2, y: WORLD.h / 2, r: Math.hypot(WORLD.w, WORLD.h), side: 0 });
+    d.s.glide = { x: 2440, y: 750, dur: 0, zoom: 1.5 };   // a medium zoom, so the whole fleet is in shot
   },
   async script(d) {
     const w = d.w, oath = w.get(d.flags.oath as number)!;
+    let strike = false;
     const pil = units(d, 'pil'), rigs = units(d, 'rigs'), pat = units(d, 'pat');
     d.hero(oath, 'The Ancestor\'s Oath');
     d.failIf(() => pil.filter(u => u.dead).length >= 2, 'Two pilgrim ships are lost. The Long Night prayers will not be said this year.');
@@ -106,7 +137,8 @@ const m301: MissionDef = {
     const off = driveOff(d, 1, { x: 80, y: 750 }, 0.45, (u) => {
       d.chatter([['patrol', `${u.name} breaking off. Engines hit, we're pulling out!`]]);
     });
-    d.mark({ id: 'stones', kind: 'ring', x: STONES.x, y: STONES.y, r: STONES.r, col: 0xc99cf2, label: 'THE SHRINE STONES', nav: true });
+    d.mark({ id: 'stones', kind: 'ring', x: STONES.x, y: STONES.y, r: STONES.r, col: 0xc99cf2, label: 'THE SHRINE STONES', nav: true, noFly: true, labelY: 66 });
+    miningTraffic(d, units(d, 'haul'), () => strike);
     await d.wait(0.5);
     await d.beat('NYX POINT · THROUGH THE GATE', [
       ['korrath', 'The stones. Twelve of them, carved before we had a word for "ship". And there, inside the ring, the human drills.'],
@@ -151,17 +183,18 @@ const m301: MissionDef = {
     ], STONES, 0.8);
     d.objective('rigs', 'Destroy the 4 mining rigs (red marks) inside the stone ring'); d.count('rigs', '0/4');
     for (const r of rigs) d.mark({ id: 'rig' + r.id, kind: 'unit', x: r.x, y: r.y, r: 26, unit: r.id, col: 0xe8636a, label: 'MINING RIG' });
-    // the player picks the moment: STRIKE in the Orders box, or the truce runs out by itself after 45 s
-    let strike = false;
+    // the player picks the moment: the big STRIKE button at the bottom of the view, or the truce runs out by itself after 45 s
     d.timer = { end: w.time + 45, label: 'Truce ends in' };
-    d.prompt('Move your ships into position round the <b>red-marked rigs</b>, then press <b>Strike</b>. The picket will fight back: hurt UESC ships enough and they are <b>crippled</b> and jump out. Keep the pilgrims covered.<br><button class="pill peach" id="strike301" style="margin-top:6px">Strike</button>');
-    d.every(() => { const b = document.getElementById('strike301'); if (b && !b.onclick) b.onclick = () => { strike = true; }; });
+    d.prompt('Move your ships into position round the <b>red-marked rigs</b>, then press <b>Strike</b> at the bottom of the screen. The picket will fight back: hurt UESC ships enough and they are <b>crippled</b> and jump out. Keep the pilgrims covered.');
+    d.action('Strike', 'End the truce', () => { strike = true; });
     await d.until(() => strike || w.time >= d.timer!.end);
+    strike = true; d.action(null);
     d.timer = null; d.prompt(null);
     w.players[1].team = 1;
     for (const r of rigs) r.immortal = false;
     w.computeVis(true);
-    d.chatter([['korrath', 'The truce is over. Tear out the drills!']]);
+    scatter(d, alive(units(d, 'haul')));   // the miners drop everything and run for the edge of the map
+    d.chatter([['korrath', 'The truce is over. Tear out the drills!'], ['patrol', 'All haulers, drop your loads and run! Get clear of the rigs!']]);
     d.prompt('<b>Right-click a mining rig</b> to attack it. Crippled UESC ships jump out on their own.');
     void d.wait(12).then(() => d.prompt(null)).catch(() => {});
     let woke = false;

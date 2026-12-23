@@ -27,6 +27,10 @@ export interface Mark {
   /** a place the player is asked to fly to (v0.29): the fly-over, ship compass, edge hint and minimap use it.
    *  Beacons are places to fly to unless nav is false; rings only when nav is true. */
   nav?: boolean;
+  /** a place just shown in a cutscene: no fly-over to it straight afterwards */
+  noFly?: boolean;
+  /** where the label sits, in map units below (x, y), when the usual spot is taken */
+  labelY?: number;
 }
 /** Is this mark a place the player should fly to? */
 export const isNav = (m: Mark) => m.nav ?? (m.kind === 'beacon' && m.unit === undefined);

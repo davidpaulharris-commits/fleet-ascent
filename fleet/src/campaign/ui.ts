@@ -164,6 +164,7 @@ export class MissionUI {
     while (ol.children.length > 40) ol.lastChild!.remove();
   }
   destroy() {
+    this.actEl?.remove(); this.actEl = null;
     this.promptEl.remove(); this.objEl.remove(); this.comms.remove();
     this.root.remove(); this.caption.remove(); this.skip.remove();
     document.querySelectorAll('.m-bar').forEach(e => e.remove());
@@ -226,6 +227,15 @@ export class MissionUI {
     this.objEl.style.display = list.length ? '' : 'none';
   }
 
+  private actEl: HTMLButtonElement | null = null;
+  action(label: string | null, note: string, onClick: () => void) {
+    this.actEl?.remove(); this.actEl = null;
+    if (!label) return;
+    const b = document.createElement('button'); b.id = 'mAction';
+    b.innerHTML = `<b>${esc(label)}</b>${note ? `<span>${esc(note)}</span>` : ''}`;
+    b.onclick = () => { this.action(null, '', onClick); audio.play('click'); onClick(); };
+    (document.getElementById('view') ?? this.root).appendChild(b); this.actEl = b;
+  }
   /** The prompt box's label: ORDERS in the story, TRAINING at the Fleet Academy (review: no TUTORIAL label after the Academy). */
   promptLabel(t: string) { $('.k', this.promptEl).textContent = t; }
   /** A tutorial prompt at the top of the view. Text may use <kbd>…</kbd>. Optionally highlight a HUD element. */

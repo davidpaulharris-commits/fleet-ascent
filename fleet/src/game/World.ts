@@ -2,7 +2,7 @@
 // Side 0 is always the human player; sides 1.. are bots. NEUTRAL owns trading posts and unsettled planets.
 import {
   DEFS, RESEARCH, CMD, ECON, EMERGENCY, FLEE, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, WORLD, FOG, STATION, SPECIES, MAPS, NEUTRAL, setMap,
-  STANCES, SENSOR_STEP, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape, type Formation, type SpeciesId, type SpeciesDef,
+  STANCES, SENSOR_STEP, LITTLE_NAMES, LITTLE_SHIPS, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape, type Formation, type SpeciesId, type SpeciesDef,
   type GameSetup, type MapDef, RES,
 } from './data';
 
@@ -76,6 +76,7 @@ export class Unit {
   buoyCd = 0;            // stations: laser-buoy screen reload
   wasDerelict = false;
   immortal = false;      // campaign: can be beaten down but never destroyed
+  noTarget = false;      // campaign: guns never pick it by themselves (3.01's fleeing miners)
   hitBy = -1;            // side that last hit it
   killedBy = -1;         // side that destroyed it
   constructor(id: number, def: UnitDef, side: Side, x: number, y: number, angle: number, name: string) {
@@ -429,8 +430,14 @@ export class World {
     if ((def.role === 'warship' || def.role === 'support') && side !== NEUTRAL) {
       const p = this.players[side];
       const pool = p.sp.names.length ? p.sp.names : ['Unit'];
-      const i = p.nameIdx++;
-      name = p.sp.prefix + pool[i % pool.length] + (i >= pool.length ? ' ' + (Math.floor(i / pool.length) + 1) : '');
+      // now and then a little UESC ship is called Matilda or Evie (Dave, v0.30), never two of the same name at once
+      const little = p.species === 'uesc' && LITTLE_SHIPS.has(key) && Math.random() < 0.2
+        ? LITTLE_NAMES.map(n => p.sp.prefix + n).filter(n => !this.units.some(u => !u.dead && u.name === n)) : [];
+      if (little.length) name = little[Math.floor(Math.random() * little.length)];
+      else {
+        const i = p.nameIdx++;
+        name = p.sp.prefix + pool[i % pool.length] + (i >= pool.length ? ' ' + (Math.floor(i / pool.length) + 1) : '');
+      }
     }
     const u = new Unit(this.nextId++, def, side, x, y, angle, name);
     if (side !== NEUTRAL) u.shield = this.maxShield(u);
@@ -930,7 +937,7 @@ export class World {
   private findTarget(u: Unit, range: number) {
     let best: Unit | undefined, bd = Infinity;
     for (const e of this.units) {
-      if (e.dead || !this.hostile(u.side, e.side) || !this.visibleTo(u.side, e)) continue;
+      if (e.dead || e.noTarget || !this.hostile(u.side, e.side) || !this.visibleTo(u.side, e)) continue;
       let d = dist(u.x, u.y, e.x, e.y) - e.def.radius;
       if (d > range) continue;
       // prefer threats: armed ships first, stations last, fighters only for light ships and fighters
@@ -1290,7 +1297,7 @@ export class World {
     if (u.def.special === 'stasis' && u.autoSpecial && u.specialCd <= 0) {
       let best: Unit | undefined;
       for (const e of this.units) {
-        if (e.dead || !this.hostile(u.side, e.side) || e.def.role !== 'warship' || e.disabled || this.isFrozen(e) || !this.visibleTo(u.side, e)) continue;
+        if (e.dead || e.noTarget || !this.hostile(u.side, e.side) || e.def.role !== 'warship' || e.disabled || this.isFrozen(e) || !this.visibleTo(u.side, e)) continue;
         if (dist(u.x, u.y, e.x, e.y) > SPECIALS.stasis.range + e.def.radius) continue;
         if (!best || e.def.hull > best.def.hull) best = e;
       }
@@ -1342,7 +1349,7 @@ export class World {
       const c = home ?? u;
       let bd = 200;
       for (const e of this.units) {
-        if (e.dead || !this.hostile(u.side, e.side) || !this.visibleTo(u.side, e)) continue;
+        if (e.dead || e.noTarget || !this.hostile(u.side, e.side) || !this.visibleTo(u.side, e)) continue;
         const d = dist(c.x, c.y, e.x, e.y);
         if (d < bd) { bd = d; t = e; }
       }
@@ -1590,7 +1597,12 @@ export class World {
       this.fx.booms.push({ x: u.x + (Math.random() - 0.5) * u.def.radius * 1.6, y: u.y + (Math.random() - 0.5) * u.def.radius * 1.6, size: 6, t: this.time + Math.random() * 0.6 });
     if (u.ship || u.def.role === 'station') {
       const r = u.def.radius * (u.def.role === 'station' ? 1.3 : 1);
-      this.shocks.push({ x: u.x, y: u.y, r: u.def.radius * 0.5, max: SHOCK.reach(r), dmg: SHOCK.dmg(r), side: u.side, t: this.time, kind: 'core', size: u.def.radius, hit: new Set([u.id]) });
+      const soft = u.def.softBlast;   // a show of an explosion: a wider ring that hurts nobody
+      if (soft) {
+        for (let i = 0; i < 6; i++) this.fx.booms.push({ x: u.x + (Math.random() - 0.5) * 34, y: u.y + (Math.random() - 0.5) * 34, size: 8 + Math.random() * 8, t: this.time + 0.05 + Math.random() * 0.5 });
+        this.sfx('shock', u.x, u.y, u.side);
+      }
+      this.shocks.push({ x: u.x, y: u.y, r: u.def.radius * 0.5, max: soft ? 95 : SHOCK.reach(r), dmg: soft ? 0 : SHOCK.dmg(r), side: u.side, t: this.time, kind: 'core', size: u.def.radius, hit: new Set([u.id]) });
     }
     if (u.def.role === 'buoy') { this.tell(u.side, 'A sensor buoy has gone dark.', 'bad', u); return; }
     if (u.def.role === 'mine') return;

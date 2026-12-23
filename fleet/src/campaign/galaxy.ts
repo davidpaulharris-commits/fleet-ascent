@@ -5,8 +5,8 @@ import { MISSIONS, CHAPTERS, type MissionDef } from './missions';
 import { esc } from './ui';
 
 // ------------------------------------------------------------------ places
-export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string; moon?: string; mo?: [number, number]; beyond?: boolean; gate?: boolean; reveal?: string }
-export interface StarSystem { id: string; name: string; charted: boolean; places: Place[]; sun?: number[][]; chapter?: number; note?: string }
+export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string; moon?: string; mo?: [number, number]; beyond?: boolean; gate?: boolean; reveal?: string; yard?: boolean }
+export interface StarSystem { flip?: boolean; id: string; name: string; charted: boolean; places: Place[]; sun?: number[][]; chapter?: number; note?: string }
 export const SYSTEMS: StarSystem[] = [
   { id: 'sol', name: 'Sol', charted: true, places: [
     { id: 'mercury', name: 'Mercury', orbit: 0.07, ang: -0.6, r: 3, col: '#b0a090', note: 'Forge worlds.' },
@@ -26,12 +26,13 @@ export const SYSTEMS: StarSystem[] = [
     { id: 'erebus', name: 'Erebus Hollow', orbit: 1.0, ang: 0.2, r: 3, col: '#5fd4e0', beyond: true, note: 'Beyond the charts. The Solancy\'s stronghold.' },
   ] },
   // the Kharr home system, about seven light years out: a red star, reached through the gateway at Nyx Point (Dave, 2026-12-12)
-  { id: 'vharos', name: 'Vharos', charted: false, chapter: 3, sun: [[255, 220, 190], [255, 150, 90], [235, 90, 50], [190, 50, 30], [110, 20, 20]],
+  { id: 'vharos', name: 'Vharos', flip: true, charted: false, chapter: 3, sun: [[255, 220, 190], [255, 150, 90], [235, 90, 50], [190, 50, 30], [110, 20, 20]],
     note: 'A red star about seven light years from Sol. Home of the Kharr Dominion.', places: [
     { id: 'ember', name: 'Ember Belt', orbit: 0.2, ang: 0.35, r: 3, col: '#c87a4a', belt: true, note: 'Molten rock and ore. The Kharr forges.' },
     { id: 'khartuun', name: "Khar'Tuun", orbit: 0.34, ang: -0.22, r: 7, col: '#c2563a', note: 'Kharr homeworld. Red stone, ember seas, the Thane\'s halls.' },
     { id: 'ossa', name: 'Ossa', orbit: 0.34, ang: -0.22, r: 2, col: '#d8d0c0', moon: 'khartuun', mo: [12, -9], note: 'The bone-white moon. Kharr shipyards.' },
     { id: 'rhel', name: 'Rhel', orbit: 0.34, ang: -0.22, r: 2, col: '#7a6a8a', moon: 'khartuun', mo: [-11, 11], note: 'The dark moon. The Keepers\' first shrine.' },
+    { id: 'agica', name: 'Agica', orbit: 0.45, ang: 0.04, r: 9, col: '#a87848', yard: true, note: 'The great shipyard of the Kharr, built ring upon ring until it was the size of a small planet.' },
     { id: 'gethra', name: 'Gethra', orbit: 0.54, ang: 0.3, r: 10, col: '#b0784a', ring: true, note: 'Gas giant. Kharr fuel skimmers.' },
     { id: 'vosk', name: 'Vosk', orbit: 0.7, ang: -0.3, r: 5, col: '#a8d0e0', note: 'Ice world. Exile and penance.' },
     { id: 'drift', name: 'Shard Drift', orbit: 0.8, ang: 0.18, r: 2, col: '#b48ad8', note: 'Lumen shards blown through the gateway. Ion storms.' },
@@ -58,6 +59,7 @@ const vnoise = (x: number, y: number, s: number) => {
 const sprites = new Map<string, HTMLCanvasElement>();
 function planetSprite(p: Place): HTMLCanvasElement {
   const have = sprites.get(p.id); if (have) return have;
+  if (p.yard) return yardSprite(p);
   const R = Math.max(3, Math.round(p.r * PX)), ringW = p.ring || p.id === 'neptune' ? Math.round(R * 2.1) : R + 1;
   const W = ringW * 2 + 2, H = R * 2 + 4;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -118,6 +120,27 @@ function planetSprite(p: Place): HTMLCanvasElement {
   g.putImageData(img, 0, 0);
   sprites.set(p.id, cv);
   return cv;
+}
+/** Agica: not a planet but a shipyard as big as one. A forge core, two girder rings on spokes, and hulls on the slips. */
+function yardSprite(p: Place): HTMLCanvasElement {
+  const R = Math.round(p.r * PX), S = R * 2 + 5, c = S / 2, cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+  const g = cv.getContext('2d')!, IRON = ['#1c120e', '#43291c', '#7a5030', '#b98a54', '#ecd09a'];
+  const iron = (v: number, max: number) => IRON[Math.max(1, Math.min(max, Math.floor(v)))];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, r = Math.hypot(dx, dy) / R, a = Math.atan2(dy, dx), th = BAYER[(y % 4) * 4 + (x % 4)];
+    const lit = 0.55 - (dx * 0.75 + dy * 0.35) / R * 0.5 + th * 0.3;
+    let col = '';
+    if (r < 0.34) col = r < 0.13 ? '#fff0b0' : r < 0.21 ? '#ffa040' : iron(lit * 4.2, 4);
+    else if (r > 0.86 && r < 1.05) col = Math.floor((a + Math.PI) / (Math.PI / 12)) % 6 === 5 ? '' : iron(lit * 4.6, 4);   // the outer ring, with open slips
+    else if (r > 0.56 && r < 0.66) col = iron(lit * 3.6, 3);
+    else if (r < 0.9 && Math.abs(Math.sin(a * 2 + 0.6)) * r * R < 1.1) col = iron(lit * 3.4, 3);   // four spokes
+    if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+  }
+  for (const k of [0.35, 1.9, 3.4, 5.0]) {   // hulls on the slips, with welding light
+    const x = Math.round(c + Math.cos(k) * R * 0.77), y = Math.round(c + Math.sin(k) * R * 0.77);
+    g.fillStyle = '#d8c090'; g.fillRect(x - 1, y, 3, 1); g.fillStyle = '#7dff7a'; g.fillRect(x + 1, y, 1, 1);
+  }
+  sprites.set(p.id, cv); return cv;
 }
 function sunSprite(R: number, ramp0?: number[][]): HTMLCanvasElement {
   const key = 'sun' + R + (ramp0 ? 'v' : ''), have = sprites.get(key); if (have) return have;
@@ -355,25 +378,26 @@ export class GalaxyMap {
     g.fillStyle = '#02030a'; g.fillRect(0, 0, bw, bh);
     for (const s of this.stars) { const tw = Math.sin(this.t * (0.5 + s.b) + s.b * 20) > 0.7; g.fillStyle = s.b > 0.8 || tw ? '#c8d0ff' : '#3a4060'; g.fillRect(Math.floor(s.x * bw), Math.floor(s.y * bh), 1, 1); }
     world();
-    // the sun, half off the left edge
+    // the sun, half off the left edge; Vharos is the other way round, so its gateway faces the one on the Sol map (Dave, v0.30)
     const SYS = SYSTEMS[this.sys], places = SYS.places;
-    const sx = -bw * 0.02, sy = bh * 0.56, span = bw * 1.0;
+    const dir = SYS.flip ? -1 : 1, sx = SYS.flip ? bw * 1.02 : -bw * 0.02, sy = bh * 0.56, span = bw * 1.0;
     { const sr = Math.round(bh * (SYS.sun ? 0.065 : 0.08) / 2), sp = sunSprite(sr, SYS.sun), sc = 2; g.drawImage(sp, sx - sp.width * sc / 2, sy - sp.height * sc / 2, sp.width * sc, sp.height * sc); }
     const pos = (p: Place): { x: number; y: number } => {
-      if (p.moon) { const h = places.find(q => q.id === p.moon)!, b = pos(h); return p.mo ? { x: b.x + p.mo[0], y: b.y + p.mo[1] } : { x: b.x + h.r + 5, y: b.y + h.r + 4 }; }
-      return { x: sx + Math.cos(p.ang) * p.orbit * span, y: sy + Math.sin(p.ang) * p.orbit * span };
+      if (p.moon) { const h = places.find(q => q.id === p.moon)!, b = pos(h); return p.mo ? { x: b.x + p.mo[0] * dir, y: b.y + p.mo[1] } : { x: b.x + h.r + 5, y: b.y + h.r + 4 }; }
+      return { x: sx + dir * Math.cos(p.ang) * p.orbit * span, y: sy + Math.sin(p.ang) * p.orbit * span };
     };
     const label = (txt: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign) => {
       screen(); g.font = `${size}px "Jersey 10", monospace`; g.textAlign = align; g.textBaseline = 'alphabetic';
       {   // keep every label on screen (Mercury sits right by the left edge on smaller screens)
         const tr = g.getTransform(), W = g.canvas.width / (tr.a || 1), tw = g.measureText(txt).width;
         const left = (align === 'center' ? x - tw / 2 : align === 'right' || align === 'end' ? x - tw : x) + tr.e / (tr.a || 1);
+        if (left + tw < 0 || left > W) { world(); return; }   // its place is off the screen: no label stuck to the edge
         if (left < 4) x += 4 - left; else if (left + tw > W - 4) x -= left + tw - (W - 4);
       }
       g.fillStyle = 'rgba(2,3,10,0.85)'; g.fillText(txt, x + 0.6, y + 0.6);
       g.fillStyle = col; g.fillText(txt, x, y); world();
     };
-    const drawPlanet = (p: Place, x: number, y: number) => { const sp = planetSprite(p); g.imageSmoothingEnabled = false; g.drawImage(sp, x - sp.width / PX / 2, y - sp.height / PX / 2, sp.width / PX, sp.height / PX); };
+    const drawPlanet = (p: Place, x: number, y: number) => { const sp = planetSprite(p); g.imageSmoothingEnabled = false; g.save(); g.translate(x, y); g.scale(dir, 1); g.drawImage(sp, -sp.width / PX / 2, -sp.height / PX / 2, sp.width / PX, sp.height / PX); g.restore(); };   // lit from the side its sun is on
     const fs = Math.round(13 + Math.min(5, (z - 1) * 1.5));   // labels grow a little as you zoom in
     this.nodes = [];
     const ch2 = MISSIONS.some(m => m.chapter === 2 && unlocked(this.prog, m));
@@ -398,7 +422,7 @@ export class GalaxyMap {
       const n = Math.floor(R * 0.9 * Math.min(3, z));
       for (let i = 0; i < n; i++) {
         const a = -1.2 + i / n * 2.4; if (!p.belt && i % 3) continue;
-        const x = sx + Math.cos(a) * (R + (p.belt ? ((i * 7) % 9) - 4 : 0)), y = sy + Math.sin(a) * (R + (p.belt ? ((i * 13) % 9) - 4 : 0));
+        const x = sx + dir * Math.cos(a) * (R + (p.belt ? ((i * 7) % 9) - 4 : 0)), y = sy + Math.sin(a) * (R + (p.belt ? ((i * 13) % 9) - 4 : 0));
         g.fillRect(x, y, u, u);
       }
       const { x, y } = pos(p);
@@ -408,12 +432,12 @@ export class GalaxyMap {
         const L2 = S(x, y - 22 * u); label('GATEWAY TO VHAROS ›', bw - 6, L2.y, fs - 3, '#b48ad8', 'right');
       }
       if (p.gate) {   // on the Vharos side: the road back to Sol
-        g.fillStyle = '#6a4a8a'; for (let i = 0; i < 12; i++) if (i % 2 === 0) g.fillRect(x + p.r + 4 * u + i * 3 * u, y + i * 1.2 * u, 2 * u, u);
-        const L2 = S(x, y - p.r - 6 * u); label('TO SOL ›', L2.x, L2.y - 4, fs - 3, '#b48ad8', 'center');
+        g.fillStyle = '#6a4a8a'; for (let i = 0; i < 12; i++) if (i % 2 === 0) g.fillRect(x - p.r - 6 * u - i * 3 * u, y + i * 1.2 * u, 2 * u, u);
+        const L2 = S(x, y - p.r - 6 * u); label('‹ TO SOL', L2.x, L2.y - 4, fs - 3, '#b48ad8', 'center');
       }
       if (p.id === 'nyx' || p.gate) { const pu = 0.5 + 0.5 * Math.sin(this.t * 2); g.strokeStyle = `rgba(201,156,242,${0.3 + pu * 0.5})`; g.lineWidth = u; g.beginPath(); g.arc(x, y, p.r + (3 + pu * 3) * u, 0, Math.PI * 2); g.stroke(); }
       const L = S(x, y + p.r);
-      label(p.id === 'nyx' && !ch2 ? 'NYX POINT ?' : p.name.toUpperCase(), L.x, L.y + fs, fs, p.id === 'nyx' || p.gate ? '#c99cf2' : p.id === 'khartuun' ? '#e8c060' : '#aab4d8', 'center');
+      label(p.id === 'nyx' && !ch2 ? 'NYX POINT ?' : p.name.toUpperCase(), L.x, L.y + fs, fs, p.id === 'nyx' || p.gate ? '#c99cf2' : p.id === 'khartuun' || p.yard ? '#e8c060' : '#aab4d8', 'center');
     }
     // mission nodes: placed off their planet at a fixed screen distance, so they never sit on top of it
     const pr = this.prog;
@@ -425,7 +449,7 @@ export class GalaxyMap {
       const below = p.id === 'ceres' || p.id === 'jupiter' || (p.id === 'nyx' && m.chapter >= 3);
       const bk = p.id + (below ? 'b' : 'a');
       const { x, y } = pos(p), k2 = byPlace.get(bk) ?? 0; byPlace.set(bk, k2 + 1);
-      const right = p.orbit < 0.85;   // the outer places sit near the right edge: put their missions on the left
+      const right = (p.orbit < (SYS.flip ? 0.75 : 0.85)) === !SYS.flip;   // the outer places sit near the edge of the map: put their missions on the side away from it
       const nx = right ? x + p.r * 0.6 + 14 * u : x - p.r * 0.6 - 14 * u;
       const lift = p.moon ? 58 * u : 0;   // a moon's missions sit well above, clear of the next place's stack
       const ny = (below ? y + p.r + 22 * u + fs * 0.6 * u : y - p.r - 12 * u - lift) + (below ? 1 : -1) * k2 * (fs + 4) * u;

@@ -101,6 +101,9 @@ export class Director {
   chatter(lines: [string, string][]) { this.talk(lines).catch(() => {}); }
   prompt(html: string | null, hl?: string) { this.ui.prompt(html, hl); }
 
+  /** A big button at the bottom centre of the view, for a moment the player chooses (3.01's Strike). Null takes it away. */
+  action(label: string | null, note = '', onClick: () => void = () => {}) { this.ui.action(label, note, onClick); }
+
   // ---------------------------------------------------------------- objectives
   objective(id: string, text: string, optional = false) {
     if (this.over) return;
@@ -248,8 +251,8 @@ export class Director {
       if (this.over) return;
       const ns = navs(), us = fleet(), c = centre(us);
       // 1. fly-over to a new place that is off screen
-      const fresh = ns.filter(m => !seen.has(key(m)));
-      for (const m of fresh) seen.add(key(m));
+      const isNew = ns.filter(m => !seen.has(key(m))), fresh = isNew.filter(m => !m.noFly);
+      for (const m of isNew) seen.add(key(m));
       if (fresh.length && !fresh.some(m => onScreen(m, -40))) pending = fresh.reduce((a, b) => Math.hypot(b.x - c.x, b.y - c.y) < Math.hypot(a.x - c.x, a.y - c.y) ? b : a);
       if (pending && !flying && !busy() && w.time > 1.5) {
         const m = pending; pending = null;
