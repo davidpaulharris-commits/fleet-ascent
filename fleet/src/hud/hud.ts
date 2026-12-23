@@ -11,6 +11,8 @@ import { MenuBg } from './menuScene';
 import { LogoIntro } from './logoIntro';
 import { audio } from '../audio/audio';
 import CREW_HTML from '../crew/crew.html?raw';
+import CREW_FLIGHT from '../crew/flight.js?raw';
+import CREW_JOBS from '../crew/jobs.js?raw';
 import { prefs } from '../game/prefs';
 import QRCode from 'qrcode';
 import { HostLobby, ClientLobby, HostNet, ClientNet, newCode, joinLink, myPid, type LobbyState, type Seat } from '../net/online';
@@ -138,15 +140,15 @@ export class Hud {
   private setMenuPane(p: '' | 'camp' | 'crew') { this.menuPane = this.menuPane === p ? '' : p; this.crewConfirm = false; audio.play('click'); this.renderCampPanel(); }
   private renderCrewPanel() {
     const el = $('#mmCamp'); el.classList.add('crew');
-    let d: { area?: string; label?: string } | null = null;
+    let d: { area?: string; label?: string; done?: { hale?: boolean }; ship?: { docked?: boolean }; job?: { title?: string } | null } | null = null;
     try { d = JSON.parse(localStorage.getItem('fa-crew-1') || 'null'); } catch { d = null; }
     const where = d?.label ? d.label.split(' · ').map(w => esc(w)).join(' · ') : '';
     const open = this.modesOpen();
-    el.innerHTML = `<div class="k1">CREW MODE · SHORE LEAVE</div>
-      <div class="k2">The Resolute is docked at Olympus Station</div>
+    el.innerHTML = `<div class="k1">CREW MODE</div>
+      <div class="k2">${d?.ship?.docked === false ? 'The Resolute is out among the planets' : 'The Resolute is docked at Olympus Station'}</div>
       <h1>Crew Mode</h1>
-      <p>Leave the battle map and walk your ship and Olympus Station on foot. Meet the crew, try the firing range, have a drink on the Promenade, then go ashore and report to the Fleet Admiral.</p>
-      ${open ? `<p class="dim">${d ? `Last time: ${where || 'shore leave in progress'}` : 'No shore leave yet. You start on the bridge.'}</p>` : '<p class="dim">Unlocks when you finish the Fleet Academy (or Mission 1.01) in the campaign.</p>'}
+      <p>Leave the battle map and walk your ship and Olympus Station on foot. Meet the crew, try the firing range, and report to the Fleet Admiral. Then take the captain's chair, fly the Resolute from Earth to Saturn, and answer whatever Reyes calls you to the bridge for.</p>
+      ${open ? `<p class="dim">${d ? `Last time: ${where || 'shore leave in progress'}${d.job?.title ? `. On a job: ${esc(d.job.title)}` : ''}` : 'No shore leave yet. You start on the bridge.'}</p>` : '<p class="dim">Unlocks when you finish the Fleet Academy (or Mission 1.01) in the campaign.</p>'}
       ${open ? `<div class="bcbtns"><button class="go" id="mmCrewGo">${d ? 'CONTINUE' : 'BEGIN'}</button>${d ? `<button class="alt" id="mmCrewNew">${this.crewConfirm ? 'CONFIRM?' : 'START AFRESH'}</button>` : ''}</div>` : ''}`;
     if (!open) return;
     $('#mmCrewGo').onclick = () => { audio.unlock(); this.openCrew(); };
@@ -1260,12 +1262,16 @@ const HELP: { name: string; title: string; col: string; lead: string; tips: [str
     ['The Kharr', 'Hit harder as they\'re damaged. Finish them!'],
     ['Deployables', 'B drops a sensor buoy, K a laser buoy, M a mine. L fires the Stasis Lance'],
   ] },
-  { name: 'CREW MODE', title: 'Crew Mode', col: '#7dff7a', lead: 'Leave the battle map and walk the Resolute and Olympus Station on foot. Unlocks with Skirmish.', tips: [
+  { name: 'CREW MODE', title: 'Crew Mode', col: '#7dff7a', lead: 'Walk the Resolute and Olympus Station on foot, then fly her and take on jobs. Unlocks with Skirmish.', tips: [
     ['Walking', 'WASD or the arrow keys move you. Walk into an open door to go through it'],
     ['Talk and use', 'E talks to people and uses things: lifts, locked doors, consoles and the firing range'],
     ['Sit down', 'Walk up to an empty seat and press E to sit, E again to stand. The captain\'s chair too'],
     ['Lifts', 'E at a lift opens the deck panel. Pick a deck or level with UP and DOWN, or click it'],
     ['Going ashore', 'The Deck 2 airlock leads to Olympus Station at Berth 1. The station lift reaches every level, the Academy included'],
+    ['Flying', 'Report to the Admiral, then sit in the captain\'s chair. WASD or a click flies the ship, Shift burns hard, M opens the navigation map, C stands you up'],
+    ['Fighting', 'Hold Space for beams at the nearest raider ahead, F fires a homing torpedo. Shields come back if you stay out of trouble'],
+    ['Jobs', 'Reyes calls when something comes up. Or ask her, a port, or the Tasking Board in Fleet Command. Eight kinds, never quite the same twice'],
+    ['Helite and refits', 'Jobs pay Helite. Rhian Vega at Berth 1 spends it on better shields, hull, beams and torpedoes. Any port mends the ship for free'],
     ['Who\'s who', 'U shows the uniform key: ship crew, station crew, Fleet Command, cadets, station staff and civilians'],
     ['Objectives', 'The side bar shows where you are and what to do next. Esc pauses or goes back to the menu. Progress saves'],
     ['In the campaign', 'Some missions stop the battle for an on-foot part, like the walk to the Transit Room in 1.01. Esc there lets you skip it'],
@@ -1542,24 +1548,31 @@ const TEMPLATE = `
 
 void MAPS;
 
+/** The ships, stations and bits Crew Mode needs for flying. */
+const CREW_ART = ['c_cruiser', 'c_escort', 'c_freighter', 'c_colony', 'c_science', 'c_hospital', 'm_escort', 'm_cruiser', 'm_freighter', 'm_colony', 'c_starbase_rot', 'm_starbase_rot', 'n_post_rot', 'd_relay_rot', 'c_habdome', 'c_buoy', 'moonlet_a', 'moonlet_b', 'boom'];
+const CREW_MUSIC = ['crew', 'drums'] as const;
+
 /** The on-foot page (Crew Mode, or a mission's walk such as 'b101') in a full-screen frame. Resolves when it closes. */
 export function openCrewFrame(mode: 'crew' | 'b101' = 'crew'): Promise<void> {
   return new Promise(resolve => {
     document.getElementById('crewFrame')?.remove();
     const ports: Record<string, string> = {};
-    for (const k of ['portrait_reyes', 'portrait_calder', 'portrait_hale', 'portrait_okafor', 'portrait_cyrene', 'portrait_cadet', 'hero_resolute']) ports[k] = (ASSETS as Record<string, string>)[k];
+    for (const k of ['portrait_reyes', 'portrait_calder', 'portrait_hale', 'portrait_okafor', 'portrait_cyrene', 'portrait_cadet', 'hero_resolute', ...(mode === 'crew' ? CREW_ART : [])]) ports[k] = (ASSETS as Record<string, string>)[k];
     let fonts = '';   // hand the game's own pixel font to the frame
     for (const sh of Array.from(document.styleSheets)) {
       let rules: CSSRuleList; try { rules = sh.cssRules; } catch { continue; }
       for (const r of Array.from(rules)) if (r instanceof CSSFontFaceRule && r.cssText.includes('Jersey')) fonts += r.cssText.replace(/url\((['"]?)([^'")]+)\1\)/g, (_m, _q, u) => `url("${new URL(u, sh.href || location.href).href}")`);
     }
-    const html = CREW_HTML.replace('__PORTS__', JSON.stringify(ports)).split('__MODE__').join(mode).replace('<style>', `<style>${fonts}`).replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
+    const html = CREW_HTML.replace('/*__FLIGHT__*/', () => CREW_FLIGHT + '\n' + CREW_JOBS).replace('__PORTS__', () => JSON.stringify(ports)).split('__MODE__').join(mode).replace('<style>', `<style>${fonts}`).replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
     const f = document.createElement('iframe');
     f.id = 'crewFrame'; f.title = mode === 'crew' ? 'Crew Mode' : 'On foot';
     f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';
     f.srcdoc = html;
     const done = (e: MessageEvent) => {
-      if (e.source !== f.contentWindow || !e.data || e.data.fa !== 'crew-exit') return;
+      if (e.source !== f.contentWindow || !e.data) return;
+      if (e.data.fa === 'crew-sfx') { audio.play(String(e.data.n), Number(e.data.v) || 1); return; }
+      if (e.data.fa === 'crew-music') { const k = CREW_MUSIC.find(m => m === e.data.k); if (k) audio.music(k); return; }
+      if (e.data.fa !== 'crew-exit') return;
       removeEventListener('message', done); f.remove(); window.focus(); resolve();
     };
     addEventListener('message', done);

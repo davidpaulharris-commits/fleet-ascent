@@ -12,7 +12,7 @@
 html,body{margin:0;height:100%;background:#000;color:var(--text);font:20px/1 'Jersey 10',system-ui,sans-serif;overflow:hidden;user-select:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #stage{position:relative;aspect-ratio:16/9;width:min(100vw,calc(100vh*16/9));--u:calc(min(100vw,calc(100vh*16/9))/1920)}
-canvas{display:block;width:100%;height:100%;image-rendering:pixelated;outline:none}
+canvas{display:block;image-rendering:pixelated;outline:none}
 .hud{position:absolute;pointer-events:none;font-size:calc(var(--u)*30)}
 #view{position:absolute;left:0;top:0;width:80%;height:100%}
 #side{position:absolute;right:0;top:0;width:20%;height:100%;box-sizing:border-box;background:#070a14;border-left:calc(var(--u)*5) solid var(--blue);display:flex;flex-direction:column;gap:calc(var(--u)*18);padding:calc(var(--u)*18) calc(var(--u)*18) calc(var(--u)*16);font-size:calc(var(--u)*30)}
@@ -45,7 +45,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;outline:no
 #who span{color:var(--dim);font-size:calc(var(--u)*25);margin-left:calc(var(--u)*14);letter-spacing:0}
 #txt{font-size:calc(var(--u)*36);line-height:1.1;min-height:calc(var(--u)*80)}
 #more{color:var(--dim);font-size:calc(var(--u)*23);text-align:right;margin-top:calc(var(--u)*6)}
-#toast{left:40%;top:calc(var(--u)*80);transform:translateX(-50%);background:#000;border:calc(var(--u)*3) solid var(--gold);border-radius:calc(var(--u)*24);padding:calc(var(--u)*6) calc(var(--u)*22);color:var(--gold);display:none;font-size:calc(var(--u)*30)}
+#toast{left:40%;top:calc(var(--u)*170);transform:translateX(-50%);background:#000;border:calc(var(--u)*3) solid var(--gold);border-radius:calc(var(--u)*24);padding:calc(var(--u)*6) calc(var(--u)*22);color:var(--gold);display:none;font-size:calc(var(--u)*30)}
 #toast.show{display:block}
 #start,#end,#pause{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*24);background:rgba(0,0,0,.72);text-align:center;cursor:pointer}
 #pause{background:rgba(0,0,0,.8);cursor:default}
@@ -76,6 +76,30 @@ button:disabled{background:#3a4258;color:#7f8fc0;cursor:default}
 #start .s,#end .s{color:var(--blue);font-size:calc(var(--u)*32)}
 button{font:inherit;font-size:calc(var(--u)*32);color:#000;background:var(--gold);border:0;border-radius:calc(var(--u)*12);padding:calc(var(--u)*10) calc(var(--u)*30);cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#fly{position:absolute;left:0;top:0;width:80%;height:100%;cursor:crosshair;touch-action:none}
+.port{flex:none;width:calc(var(--u)*144);height:calc(var(--u)*144);border:calc(var(--u)*3) solid var(--blue);border-radius:calc(var(--u)*14);background:#05070c no-repeat 0 0/400% 100%;image-rendering:pixelated;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:calc(var(--u)*23);text-align:center}
+.port.static{background-image:repeating-linear-gradient(0deg,#111 0 4px,#1c1f26 4px 8px);background-size:auto}
+#comm{left:calc(var(--u)*20);top:calc(var(--u)*18);max-width:calc(var(--u)*1000);display:none;gap:calc(var(--u)*16);align-items:center;background:rgba(0,0,0,.86);border:calc(var(--u)*3) solid var(--blue);border-left-width:calc(var(--u)*10);border-radius:calc(var(--u)*10) calc(var(--u)*26) calc(var(--u)*26) calc(var(--u)*10);padding:calc(var(--u)*10) calc(var(--u)*22) calc(var(--u)*10) calc(var(--u)*12)}
+#comm.show{display:flex}#comm .port{width:calc(var(--u)*88);height:calc(var(--u)*88);font-size:calc(var(--u)*20)}
+#commwho{color:var(--gold);font-size:calc(var(--u)*25)}#commtxt{font-size:calc(var(--u)*33);line-height:1.08;margin-top:calc(var(--u)*4)}
+#ask{right:calc(var(--u)*399);bottom:calc(var(--u)*15);width:calc(var(--u)*1100);display:none;gap:calc(var(--u)*22);align-items:flex-start;background:rgba(0,0,0,.95);border:calc(var(--u)*5) solid var(--gold);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*18) calc(var(--u)*30) calc(var(--u)*18) calc(var(--u)*20);pointer-events:auto}
+#ask.show{display:flex}#askwho{color:var(--gold);font-size:calc(var(--u)*30);letter-spacing:1px;margin-bottom:calc(var(--u)*8)}#askwho span{color:var(--dim);font-size:calc(var(--u)*25);margin-left:calc(var(--u)*14);letter-spacing:0}
+#asktxt{font-size:calc(var(--u)*36);line-height:1.1}#askopts{display:flex;flex-direction:column;gap:calc(var(--u)*8);margin-top:calc(var(--u)*16)}
+#askopts button{display:flex;align-items:center;gap:calc(var(--u)*14);text-align:left;font-size:calc(var(--u)*32);line-height:1.05;color:var(--blue);background:#0c1226;border:calc(var(--u)*3) solid #263a72;border-radius:calc(var(--u)*10);padding:calc(var(--u)*7) calc(var(--u)*14)}
+#askopts button.on{color:#fff;border-color:var(--gold);background:#2a2210}#askopts b{font-weight:normal;color:#000;background:var(--gold);border-radius:calc(var(--u)*6);padding:0 calc(var(--u)*11)}
+#nav{position:absolute;inset:0;display:none;background:#000}#nav.show{display:block}#navcv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}
+#navk,#navm{position:absolute;background:rgba(0,0,0,.92);border:calc(var(--u)*5) solid var(--gold);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*34) calc(var(--u)*34) calc(var(--u)*14);padding:calc(var(--u)*14) calc(var(--u)*20)}
+#navk{left:calc(var(--u)*16);top:calc(var(--u)*16);width:calc(var(--u)*620)}#navk .h{color:var(--gold);font-size:calc(var(--u)*28);margin-bottom:calc(var(--u)*8)}
+#navl{list-style:none;margin:0;padding:0}#navl li{display:flex;align-items:center;gap:calc(var(--u)*12);font-size:calc(var(--u)*31);padding:calc(var(--u)*4) calc(var(--u)*8);border:calc(var(--u)*2) solid transparent;border-radius:calc(var(--u)*8);cursor:pointer;white-space:nowrap}
+#navl li.on{border-color:var(--gold);background:#2a2210}#navl b{font-weight:normal;color:#000;background:var(--gold);border-radius:calc(var(--u)*6);padding:0 calc(var(--u)*9);font-size:calc(var(--u)*27)}#navl i{font-style:normal;color:#7f8fc0;font-size:calc(var(--u)*24)}
+#navl em{margin-left:auto;font-style:normal;font-size:calc(var(--u)*22);color:var(--blue);border:calc(var(--u)*2) solid var(--blue);border-radius:calc(var(--u)*7);padding:0 calc(var(--u)*9)}#navl em.job{color:#ff5a50;border-color:#ff5a50}
+#navm{right:calc(var(--u)*430);bottom:calc(var(--u)*16);width:calc(var(--u)*860);border-color:var(--blue)}#navm .n{color:var(--gold);font-size:calc(var(--u)*28)}#navm .n span{color:var(--dim);margin-left:calc(var(--u)*12);font-size:calc(var(--u)*24)}
+#navs{font-size:calc(var(--u)*34);line-height:1.1;margin:calc(var(--u)*8) 0 calc(var(--u)*14)}#navm .row{justify-content:flex-start}#navm .f{color:var(--dim);font-size:calc(var(--u)*23);margin-top:calc(var(--u)*10)}
+#ship{display:flex;flex-direction:column;gap:calc(var(--u)*10)}#radar{width:100%;height:auto;image-rendering:pixelated;border:calc(var(--u)*3) solid #263a72;border-radius:calc(var(--u)*8)}
+.bars{display:flex;flex-direction:column;gap:calc(var(--u)*5)}.bars div{display:flex;align-items:center;gap:calc(var(--u)*10)}.bars i{font-style:normal;color:var(--blue);font-size:calc(var(--u)*25);width:calc(var(--u)*88)}.bars u{flex:1;height:calc(var(--u)*16);background:#141a30;text-decoration:none;display:block}.bars s{display:block;height:100%;width:100%}.bars.low .hu s{background:#ff5a50!important}
+.hl{display:flex;align-items:center;gap:calc(var(--u)*8);color:var(--gold);font-size:calc(var(--u)*25)}.hl span{flex:1}.hl button{font-size:calc(var(--u)*23);padding:calc(var(--u)*3) calc(var(--u)*11);background:#263a72;color:#fff}
+#keys.fly{grid-template-columns:auto 1fr auto 1fr;font-size:calc(var(--u)*22);gap:calc(var(--u)*5) calc(var(--u)*7)}
+#obj li.ttl{padding-left:0;color:var(--gold);font-size:calc(var(--u)*31)}#obj li.ttl::before{display:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -84,15 +108,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <canvas id="view" width="256" height="180" tabindex="0"></canvas>
   <div id="side">
     <div id="loc"><div id="locs">UESC RESOLUTE</div><div id="locw">DECK 1</div><div id="locr">BRIDGE</div></div>
+    <div id="ship" hidden><canvas id="radar" width="150" height="100"></canvas><div class="bars"><div><i>Shields</i><u><s id="bSh" style="background:#5ac8ff"></s></u></div><div class="hu"><i>Hull</i><u><s id="bHu" style="background:#7dff7a"></s></u></div><div><i>Energy</i><u><s id="bEn" style="background:#ffcc66"></s></u></div><div><i>Torpedo</i><u><s id="bTo" style="background:#ff9e5e"></s></u></div></div><div class="hl"><span id="helite"></span><button id="navb" type="button">MAP</button><button id="leave" type="button">STAND UP</button></div></div>
     <div id="obj"><div class="h"><span>OBJECTIVES</span><b id="objn">0/4</b></div><ul id="objl"></ul></div>
     <div id="keys"><div><b>WASD</b>move</div><div><b>E</b>talk, use</div><div><b>U</b>who's who</div></div>
     <button id="exitBtn" type="button">EXIT</button>
     <div id="tag">CREW MODE · SHORE LEAVE</div>
   </div>
+  <canvas id="fly" width="384" height="270" hidden></canvas>
+  <div class="hud" id="comm"><div class="port" id="commport"></div><div><div id="commwho"></div><div id="commtxt"></div></div></div>
+  <div class="hud" id="ask"><div class="port" id="askport"></div><div style="flex:1"><div id="askwho"></div><div id="asktxt"></div><div id="askopts"></div></div></div>
+  <div id="nav"><canvas id="navcv" width="320" height="180"></canvas><div id="navk"><div class="h">HELM · PLOT A COURSE</div><ul id="navl"></ul></div><div id="navm"><div class="n">LT MARA OKONJO<span>Helm</span></div><div id="navs"></div><div class="row"><button id="navgo">ENGAGE</button><button id="navx" class="ghost">Close map</button></div><div class="f">W and S, 1 to 7, or click a world · E to engage · M to close</div></div></div>
   <div class="hud" id="toast"></div>
   <div class="hud" id="talk"><div id="port"></div><div style="flex:1"><div id="who"></div><div id="txt"></div><div id="more">E or click to continue</div></div></div>
-  <div id="start"><div class="card"><h1>Crew Mode</h1><p>Shore leave. The Resolute is docked at Olympus Station, Berth 1. Walk your ship, go ashore through the Deck 2 airlock, and report to the Fleet Admiral.</p><button id="go">Click to start</button><p class="s">WASD or arrow keys to move, E or Space to talk and use, U for who's who, Esc or the Exit button for the menu</p></div></div>
-  <div id="end" hidden><div class="card"><h1>Reported in</h1><p id="endp"></p><div class="row"><button id="again">Keep walking</button><button id="menu2">Main menu</button></div><p class="s">Crew Mode, stage 1</p></div></div>
+  <div id="start"><div class="card"><h1>Crew Mode</h1><p>Shore leave. The Resolute is docked at Olympus Station, Berth 1. Walk your ship, go ashore through the Deck 2 airlock, and report to the Fleet Admiral. Then the Resolute is yours to fly.</p><button id="go">Click to start</button><p class="s">WASD or arrow keys to move, E or Space to talk and use, U for who's who, Esc or the Exit button for the menu</p></div></div>
+  <div id="end" hidden><div class="card"><h1>Reported in</h1><p id="endp"></p><div class="row"><button id="again">Keep walking</button><button id="menu2">Main menu</button></div><p class="s">Berth 1 is on level D. The captain's chair is on Deck 1</p></div></div>
   <div id="lift"><canvas id="liftcv" width="320" height="180"></canvas><div id="liftk"><div class="h" id="lifth">UESC RESOLUTE · LIFT</div><div id="liftd"></div><ul id="liftr"></ul><div class="row"><button id="liftup">UP</button><button id="liftdn">DOWN</button></div><button id="liftgo">GO</button><div class="f">W and S, or click the ship, to choose · E to go</div><button id="liftx" class="ghost">Stay here</button></div></div>
   <div class="hud" id="key"><div class="h">WHO'S WHO<span>U to close</span></div><ul id="keyl"></ul><button id="keyx" class="ghost">Close</button></div>
   <div id="pause" hidden><div class="card"><h1>Paused</h1><div class="row"><button id="resume">Resume</button><button id="quit">Main menu</button></div><p class="s">Your walk is saved as you go.</p></div></div>
@@ -326,6 +355,7 @@ const BR = (() => {   // the bridge: a horseshoe of stations round a raised chai
 const STARS = (() => { const r = rnd(99), a = []; for (let i = 0; i < 70; i++) a.push({ x: r() * 120, y: r() * 30, z: 0.3 + r() * 1.4 }); return a; })();
 const scr = document.createElement('canvas'); scr.width = BR.W; scr.height = BR.H; const sg = scr.getContext('2d');
 function drawScreen(t) {   // docked: Earth below, the station's docking ring overhead
+  if (awayScreen(t)) return;
   const [x0, y0, x1, y1] = BR.sbox;
   sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, BR.W, BR.H);
   sg.fillStyle = '#02030a'; sg.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
@@ -862,6 +892,7 @@ function arrive() {
   S.area = p.area; S.x = p.x; S.y = p.y; S.face = p.face; S.seated = false; if (!AREAS[S.area].ship) S.red = false; showLoc();
   if (TOUR[S.area] || STOUR[S.area]) S.seen[S.area] = true;
   if (S.area === 'berth' && !S.done.ashore) { S.done.ashore = true; toast('Olympus Station · Berth 1'); }
+  if (p.then) p.then();
   renderObj(); save();
   if (from === 'bridge' && S.area === 'corridor' && !S.flags.deck2) { S.flags.deck2 = 1; toast('Deck 2'); }
 }
@@ -876,20 +907,21 @@ function standUp() { const p = S.stand || { x: S.x, y: S.y + 14 }; S.seated = fa
 
 // ---------------------------------------------------------------- saving the walk between visits
 const SAVE = 'fa-crew-1';
-function save() { try { localStorage.setItem(SAVE, JSON.stringify({ label: AREAS[S.area].label, area: S.area, x: S.x, y: S.y, face: S.face, met: S.met, flags: S.flags, done: S.done, seen: S.seen })); } catch { /* private mode */ } }
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ label: AREAS[S.area].label, area: S.area, x: S.x, y: S.y, face: S.face, met: S.met, flags: S.flags, done: S.done, seen: S.seen, ship: S.ship, rep: S.rep, up: S.up, helite: S.helite, jobsDone: S.jobsDone, job: S.job, board: S.board, calls: S.calls, callT: S.callT, lastType: S.lastType, blades: S.blades })); } catch { /* private mode */ } }
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d && AREAS[d.area]) { Object.assign(S, d); S.seated = false; S.cut = false; } } catch { /* ignore */ } }
 
 // ---------------------------------------------------------------- input
 const keys = new Set();
 const inGame = window.parent !== window;
 function quit() { save(); if (inGame) parent.postMessage({ fa: 'crew-exit' }, '*'); else location.reload(); }
-$('exitBtn').addEventListener('click', () => { if (talkQ || S.menu) return; if (started) setPause(true); });
+$('exitBtn').addEventListener('click', () => { if (talkQ || S.menu || busy()) return; if (started) setPause(true); });
 function setPause(on) { S.paused = on; $('pause').hidden = !on; keys.clear(); if (!on) cv.focus(); }
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].includes(k)) e.preventDefault();
   if (e.repeat) return;
   if (S.paused) { if (k === 'escape') setPause(false); return; }
+  if (started && shipKey(k, e)) return;
   if (S.menu) { liftKey(k); e.preventDefault(); return; }
   if (k === 'escape') { if (talkQ) return; if ($('key').classList.contains('show')) { $('key').classList.remove('show'); return; } if (started) setPause(true); return; }
   keys.add(k);
@@ -929,7 +961,7 @@ function interact() {
   if (!started) { start(); return; }
   if (!$('end').hidden || fade || S.paused) return;
   if (talkQ) { advance(); return; }
-  if (S.menu) return;
+  if (S.menu || busy()) return;
   if (S.area === 'range' && RANGE.on) { rangeFire(); return; }
   if (S.seated) { standUp(); return; }
   if (S.cut) return;
@@ -950,7 +982,7 @@ function interact() {
 function finish() {
   renderObj(); save();
   const extra = [S.done.crew && 'met the whole bridge crew', S.done.tour && 'explored the whole ship', S.done.stn && 'seen all of Olympus'].filter(Boolean);
-  $('endp').textContent = `You've reported to Fleet Admiral Hale.${extra.length ? ' You also ' + extra.join(' and ') + '.' : ''} Keep exploring if you like. Next in Crew Mode: Reyes calls you back to the bridge with jobs, from distress calls and escorts to prisoners and pirates.`;
+  $('endp').textContent = `You've reported to Fleet Admiral Hale.${extra.length ? ' You also ' + extra.join(' and ') + '.' : ''} The Resolute is cleared to sail. Take the captain's chair and fly her, or pick a job from Reyes or the Tasking Board in Fleet Command. Reyes will call you when something comes up.`;
   $('end').hidden = false;
 }
 
@@ -967,7 +999,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = (now - T0) / 1000;
   const A = AREAS[S.area];
   moving = false;
-  if (started && !talkQ && !fade && !S.seated && !S.cut && !S.menu && !S.paused && $('end').hidden) {
+  if (started && !talkQ && !fade && !S.seated && !S.cut && !S.menu && !busy() && $('end').hidden) {
     let mx = 0, my = 0;
     if (keys.has('a') || keys.has('arrowleft')) mx--; if (keys.has('d') || keys.has('arrowright')) mx++;
     if (keys.has('w') || keys.has('arrowup')) my--; if (keys.has('s') || keys.has('arrowdown')) my++;
@@ -1001,7 +1033,8 @@ function frame(now) {
   }
   if (talkQ && typed < talkQ[0].t.length) { typed = Math.min(talkQ[0].t.length, typed + dt * 70); $('txt').textContent = talkQ[0].t.slice(0, typed | 0); }
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('show');
-  draw(t); if (S.menu) drawLift(t);
+  if (!FL.on) draw(t); if (S.menu) drawLift(t);
+  shipFrame(dt, t);
   requestAnimationFrame(frame);
 }
 const doorsOf = { corridor: () => Object.values(CO.doors) };
@@ -1056,7 +1089,7 @@ function draw(t) {
     }
     g.fillStyle = `rgba(150,210,255,${Math.max(0, 0.35 - Math.abs(k - 1.3) * 0.3)})`; for (const [px, py] of TR.pads) g.fillRect(px - 7, py - 22, 14, 24);
   }
-  if (started && !talkQ && !fade && !S.seated && !S.cut && !S.menu && !(S.area === 'range' && RANGE.on)) { const n = near(); if (n && !(n.kind === 'use' && n.u.walk)) bubble(Math.round(n.x), Math.round(n.y + Math.sin(t * 4)), n.label); }
+  if (started && !talkQ && !fade && !S.seated && !S.cut && !S.menu && !busy() && !(S.area === 'range' && RANGE.on)) { const n = near(); if (n && !(n.kind === 'use' && n.u.walk)) bubble(Math.round(n.x), Math.round(n.y + Math.sin(t * 4)), n.label); }
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (S.red) { g.fillStyle = `rgba(255,30,30,${0.10 + 0.08 * Math.sin(t * 4)})`; g.fillRect(0, 0, VW, VH); }
   if (fade) { g.fillStyle = `rgba(0,0,0,${fade < 1 ? fade : 2 - fade})`; g.fillRect(0, 0, VW, VH); }
@@ -1096,7 +1129,7 @@ function lifePick(o, all) {
   return { x, y, face };
 }
 function lifeTick(dt) {
-  if (S.area !== 'bridge' || talkQ || fade || S.cut || S.paused || S.menu) return;
+  if (S.area !== 'bridge' || ASK.on || NAV.on || talkQ || fade || S.cut || S.paused || S.menu) return;
   const all = lifeActors();
   LIFE.out = LIFE.out.filter(o => all.includes(o));
   if ((LIFE.t -= dt) <= 0) {
@@ -2461,10 +2494,11 @@ if (MODE === 'crew') load(); buildKey();
   }
   for (const u of AREAS.bridge.uses) if (u.label === 'SIT') u.y = BR.seats[0].y - 13;   // the command chairs face the screen: sit from the front (v0.27.4)
 }
+/*__FLIGHT__*/
 showLoc();
 if (S.done.xo) $('go').textContent = 'Carry on';
 renderObj(); requestAnimationFrame(frame);
-window.__crew = { S, REY, AREAS, travel, interact, keys, openLift, LIFT, liftGo, liftMove };
+window.__crew = { torpedo, shipFrame, talk, advance, isTalking: () => !!talkQ, flightUse, buildScene, P, FL, RT, JOBS, LOCS, ASK, NAV, foes, makeJob, accept, offer, engage, takeConn, dockAt, choose, castOff, busy, S, REY, AREAS, travel, interact, keys, openLift, LIFT, liftGo, liftMove };
 }
 </script>
 </body>

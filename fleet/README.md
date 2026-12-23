@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.30.0 beta)
+# Fleet Ascent: The Lumen Wars (v0.31.0 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -151,6 +151,12 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.12: Crew Mode: bridge crew (and Reyes) get up now and then, one or two at a time, to stand by a colleague or a spare panel; EXIT button at the bottom of the side bar; start, pause and end cards are solid boxes with bigger text.
 - v0.27.13: Main menu: the middle panel starts hidden. CAMPAIGN opens it (BEGIN MISSION, GALAXY MAP, SAVE SLOTS); CREW MODE opens its own panel (what it is, where you left off, CONTINUE or START AFRESH). Crew Mode saves remember the place name.
 - v0.27.14: Main menu arrows: Campaign, Crew Mode and Multiplayer all use the same size arrow (Multiplayer turns down when open).
+- v0.31.0: Crew Mode, stage 2 (Dave, 2026-12-23): fly the Resolute and take on jobs. Report to Admiral Hale, then sit in the captain's chair.
+  - Flying: WASD or click to fly, Shift full burn, Space beams, F torpedo, E dock or hail, M navigation map, C stand up. Radar, shields, hull, energy and torpedo bars in the side bar.
+  - Navigation map: Olympus, Tycho Yards (Luna), Port Helios (Mars), Ceres Waystation, Vesta Rock, Europa and Kessler Deep (Saturn). You can walk the ship while she travels; the viewscreen and the crew's lines follow where she is.
+  - Jobs: Reyes calls you to the bridge (On my way / Send the Blades / Log it) every 8 to 12 minutes, or ask her, a port, or the Tasking Board. Distress call, escort, colony defence, salvage, prisoner transport (talk to them in the brig), diplomatic incident, survey and bounty, most with a twist.
+  - Jobs pay Helite and change standing with Fleet Command, Mars and the colonies. Rhian Vega at Berth 1 sells refits. If the ship is crippled she is towed home and the job is lost. None of it touches the campaign.
+  - Code: src/crew/flight.js (ship, map, travel, combat) and src/crew/jobs.js (jobs), dropped into crew.html by hud.ts. tools/crewtest.cjs has an autopilot that plays every job.
 - v0.30.0: the 3.01 and feedback release (Dave, 2026-12-23).
   3.01 The Keeper's Watch: opens on a medium zoom with the whole fleet in shot (Session.glide zoom 1.5; Mark.noFly stops a second fly-over to a place the opening scene just showed).
   The shrine is a giant Stonehenge in space: twelve tall stones on the ring, four trilithons and eight lone stones inside, and a great rock at the centre with glowing violet Lumen
@@ -391,6 +397,7 @@ src/
   campaign/chapter3.ts   chapter 3 mission scripts (3.01-3.05), told from the Kharr side
   campaign/chapter4.ts   chapter 4 mission scripts (4.01-4.05), told from the Mars side
   crew/crew.html         Crew Mode: the on-foot ship and station, one self-contained page (opened by hud.ts openCrew)
+  crew/flight.js, jobs.js  Crew Mode's flying, navigation map and jobs, added into crew.html
   campaign/director.ts   mission runtime: waits, objectives, comms, markers, camera, hero ships, win/fail
   campaign/ui.ts         comms box, portraits, prompts, cinema bars, story scenes, debrief
   campaign/intro.ts      Chapter N Opening Titles (cold open, titles, cast and ships, episode card), one entry per chapter in TITLES
