@@ -4,7 +4,7 @@ import type { Unit, Order } from '../game/World';
 import { WORLD, SPECIALS, FOG, NEUTRAL, NEUTRAL_COLOUR, SPECIES, STATION, MAPS, ION_PALETTES, RES, LUMEN_MAPS, type Side, type SpeciesId } from '../game/data';
 import { ASSETS, META } from '../assets';
 import { audio } from '../audio/audio';
-import { SHRINE, TIPS, paintShrine, paintShrineGrid } from './shrine';
+import { SHRINE, TIPS, clearOldRocks, drawRocks, drawRocksGrid, paintShrine, paintShrineGrid } from './shrine';
 
 const hex = (s: string) => parseInt(s.slice(1), 16);
 
@@ -490,6 +490,7 @@ export class BattleScene extends Phaser.Scene {
     const grid = this.gridImg ?? this.textures.get(`world_sensor_${this.mapId}`).getSourceImage() as HTMLImageElement;
     const neb = this.textures.get(`neb_${this.mapId}`).getSourceImage() as HTMLImageElement;
     ctx.drawImage(grid, 0, 0);
+    if (this.mapId === 'c201') drawRocksGrid(ctx, this.rockLine);
     const cs = w.liveCircles, full = w.fullSensors(w.me);   // Sensor upgrade IV: all charted space is live (the shroud still hides the uncharted)
     if (cs.length || full) {
       ctx.save();
@@ -506,6 +507,7 @@ export class BattleScene extends Phaser.Scene {
       ctx.drawImage(neb, Math.round(-Math.sin(now * 0.031) * 9), Math.round(Math.sin(now * 0.027) * 6 + 3));
       ctx.globalAlpha = 1;
       ctx.imageSmoothingEnabled = false;
+      if (this.mapId === 'c201') drawRocks(ctx);
       this.drawIon(ctx, now);
       ctx.restore();
       // dotted sensor perimeter: only the outer edge of the combined sensor bubble
@@ -1122,17 +1124,18 @@ export class BattleScene extends Phaser.Scene {
     }
     return cv;
   }
-  /** The shrine at Nyx Point (2.01 and 3.01), painted over a copy of the map art. */
+  /** The centre of the shrine at Nyx Point (2.01 and 3.01), painted over a copy of the map art; its rocks orbit (refreshFog). */
   private shrineWorld(): HTMLCanvasElement | null {
     if (this.mapId !== 'c201') return null;
     const src = this.textures.get(`world_${this.mapId}`).getSourceImage() as HTMLImageElement;
     const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
-    const g = cv.getContext('2d')!; g.drawImage(src, 0, 0); paintShrine(g);
+    const g = cv.getContext('2d')!; g.drawImage(src, 0, 0); clearOldRocks(g, false); paintShrine(g);
     return cv;
   }
   /** The sensor-grid art recoloured for the player on this screen (see GRID_COLS); null keeps the original teal. */
   private gridImg: HTMLCanvasElement | null = null;
   private gridEdge = 'rgba(120, 220, 255, 0.6)';
+  private rockLine = 'rgba(120, 220, 255, 0.5)';
   private sensorGrid(): HTMLCanvasElement | null {
     const pal = GRID_COLS[this.s.world.players[this.me]?.species];
     this.gridEdge = pal ? `rgba(${pal.second.join(', ')}, 0.6)` : 'rgba(120, 220, 255, 0.6)';
@@ -1140,6 +1143,7 @@ export class BattleScene extends Phaser.Scene {
     const src = this.textures.get(`world_sensor_${this.mapId}`).getSourceImage() as HTMLImageElement;
     const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
     const g = cv.getContext('2d', { willReadFrequently: true })!; g.drawImage(src, 0, 0);
+    if (this.mapId === 'c201') clearOldRocks(g, true);
     const im = g.getImageData(0, 0, cv.width, cv.height), d = new Uint32Array(im.data.buffer);
     const { main, second } = pal, pack = (c: number[]) => (0xff000000 | (Math.min(255, c[2]) << 16) | (Math.min(255, c[1]) << 8) | Math.min(255, c[0])) >>> 0;
     const lut = new Map<number, number>();   // the art has only a handful of colours
@@ -1156,7 +1160,8 @@ export class BattleScene extends Phaser.Scene {
       d[i] = out;
     }
     g.putImageData(im, 0, 0);
-    if (this.mapId === 'c201') paintShrineGrid(g, `rgba(${main.join(', ')}, 0.6)`, `rgba(${second.join(', ')}, 0.8)`);
+    this.rockLine = `rgba(${main.join(', ')}, 0.6)`;
+    if (this.mapId === 'c201') paintShrineGrid(g, `rgba(${second.join(', ')}, 0.8)`);
     return cv;
   }
   /** The Lumen on the shrine's centre rock breathes, and its crystal tips glint. */

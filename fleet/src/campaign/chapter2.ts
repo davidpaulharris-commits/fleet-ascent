@@ -57,7 +57,7 @@ const STONES = { x: 1700, y: 750, r: 330 };
 const MEET = { x: 1590, y: 750 };   // inside the ring, on the near side of the centre rock
 const m201: MissionDef = {
   id: '2.01', chapter: 2, title: 'Envoy', map: 'c201', place: 'nyx', music: 'ambient',
-  blurb: 'First contact. Bring Ambassador Osei to Thane Korrath inside the ring of carved stones at Nyx Point. Show strength. Do not fire first.',
+  blurb: 'First contact. Bring Ambassador Osei to Thane Korrath inside the ring of orbiting stones at Nyx Point. Show strength. Do not fire first.',
   teaches: 'Hold Fire, being watched, and no-fire zones',
   rules: '1 star: finish. 2 stars: no Kharr ship hit by your fleet. 3 stars: that, and the Concord keeps over half its hull.',
   players: [
@@ -112,7 +112,7 @@ const m201: MissionDef = {
     // arrival: show the stones and the dreadnought
     w.explore(STONES.x, STONES.y, 200);
     await d.beat('NYX POINT · THE STONES', [
-      ['calder', 'Look at them. Standing stones, carved from asteroids. Hundreds of years old, maybe more.'],
+      ['calder', 'Look at them. Great stones, all circling one glowing rock. Somebody set them moving, a very long time ago.'],
       ['calder', 'And that ship… It\'s bigger than anything UESC has ever built.'],
       ['hale', 'Show them strength, Commander. Do not fire first.'],
     ], { x: 1950, y: 750 }, 0.6);

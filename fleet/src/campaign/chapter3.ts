@@ -2,6 +2,7 @@
 // through the gateway from Vharos to Nyx Point: they guard the pilgrims, rob a UESC Lumen convoy and find Hale's 2234
 // survey, hunt Solancy harvest hulks in the Shard Drift, lose the Heart of Nyx when the vault falls, and declare war.
 // Each mission: who is in the battle, the scenes, a setup and a script (see missions.ts).
+import { outerAngle, outerNear } from '../scenes/shrine';
 import { audio } from '../audio/audio';
 import type { Unit } from '../game/World';
 import { WORLD } from '../game/data';
@@ -46,20 +47,25 @@ const COUNCIL: Scene = {
   ],
 };
 
-/** 3.01: each freighter cuts rock (from the outer stones and the great rock in turn) and carries it to its own rig. */
+/** 3.01: each freighter cuts rock (from the nearest big orbiting rock and the great rock in turn) and carries it to its own rig. */
 function miningTraffic(d: Director, ships: Unit[], stop: () => boolean) {
   const jobs = ships.map((u, i) => {
     const rig = RIGS[i], a = Math.atan2(rig.y - STONES.y, rig.x - STONES.x), on = (r: number, da = 0) => ({ x: STONES.x + Math.cos(a + da) * r, y: STONES.y + Math.sin(a + da) * r });
     const dock = (r: number) => { const p = on(r), k = 34 / dist(p, rig); return { x: rig.x + (p.x - rig.x) * k, y: rig.y + (p.y - rig.y) * k }; };
     // where to stop, and the rock being cut there (none at the rig)
-    const legs: { to: { x: number; y: number }; rock?: { x: number; y: number } }[] = [{ to: on(290, 0.12), rock: on(326, 0.12) }, { to: dock(290) }, { to: on(82), rock: on(38) }, { to: dock(82) }];
-    return { u, i: i % 2 ? 2 : 0, wait: 0, zap: 0, legs };
+    const legs: { to: { x: number; y: number }; rock?: { x: number; y: number } }[] = [{ to: on(286), rock: on(318) }, { to: dock(290) }, { to: on(82), rock: on(38) }, { to: dock(82) }];
+    return { u, i: i % 2 ? 2 : 0, wait: 0, zap: 0, legs, a, big: outerNear(a) };
   });
   d.every(dt => {
     if (stop()) return;
     for (const j of jobs) {
       if (j.u.dead) continue;
       const leg = j.legs[j.i], o = j.u.order;
+      if (j.i === 0) {   // the outer rocks move, so keep up with the one being cut
+        const at = outerAngle(j.big), p = (r: number) => ({ x: STONES.x + Math.cos(at) * r, y: STONES.y + Math.sin(at) * r });
+        leg.rock = p(STONES.r - 14);
+        if (dist(leg.to, p(282)) > 10) leg.to = p(282);
+      }
       if (dist(j.u, leg.to) > 14) { if (o.t !== 'move' || o.x !== leg.to.x || o.y !== leg.to.y) j.u.order = { t: 'move', ...leg.to }; continue; }
       j.wait += dt; j.zap -= dt;
       if (leg.rock && j.zap <= 0) {   // a cutting beam and chips of rock
@@ -67,7 +73,7 @@ function miningTraffic(d: Director, ships: Unit[], stop: () => boolean) {
         const x = leg.rock.x + (Math.random() - 0.5) * 8, y = leg.rock.y + (Math.random() - 0.5) * 8;
         d.w.fx.beams.push({ x1: j.u.x, y1: j.u.y, x2: x, y2: y, side: j.u.side, t: d.w.time }); d.w.fx.sparks.push({ x, y, t: d.w.time });
       }
-      if (j.wait > (leg.rock ? 4 : 2)) { j.wait = 0; j.i = (j.i + 1) % j.legs.length; }
+      if (j.wait > (leg.rock ? 4 : 2)) { j.wait = 0; j.i = (j.i + 1) % j.legs.length; if (j.i === 0) j.big = outerNear(j.a); }
     }
   });
 }
@@ -141,7 +147,7 @@ const m301: MissionDef = {
     miningTraffic(d, units(d, 'haul'), () => strike);
     await d.wait(0.5);
     await d.beat('NYX POINT · THROUGH THE GATE', [
-      ['korrath', 'The stones. Twelve of them, carved before we had a word for "ship". And there, inside the ring, the human drills.'],
+      ['korrath', 'The stones. Twelve of them, set circling the Heart before we had a word for "ship". And there, inside the ring, the human drills.'],
       ['keeper', 'Four of them, Thane. I can hear every one.'],
       ['vessa', 'Their picket is under the truce flag for now. The pilgrims first, Thane. The drills can wait until the Keepers are safe.'],
     ], STONES, 0.7);

@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.31.0 beta)
+# Fleet Ascent: The Lumen Wars (v0.31.1 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -151,6 +151,8 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.12: Crew Mode: bridge crew (and Reyes) get up now and then, one or two at a time, to stand by a colleague or a spare panel; EXIT button at the bottom of the side bar; start, pause and end cards are solid boxes with bigger text.
 - v0.27.13: Main menu: the middle panel starts hidden. CAMPAIGN opens it (BEGIN MISSION, GALAXY MAP, SAVE SLOTS); CREW MODE opens its own panel (what it is, where you left off, CONTINUE or START AFRESH). Crew Mode saves remember the place name.
 - v0.27.14: Main menu arrows: Campaign, Crew Mode and Multiplayer all use the same size arrow (Multiplayer turns down when open).
+- v0.31.1: the shrine at Nyx Point (Dave, 2026-12-23).
+  The standing stones are gone. Twelve big clumps of rock now orbit the glowing Lumen rock, with loose rocks and rubble inside the ring, all slowly turning. `src/scenes/shrine.ts` holds the orbits (`ROCKS`, on a real-time clock, so they keep moving through pauses and story beats), `BattleScene.refreshFog` draws them, and the 3.01 freighters follow the rock they are cutting.
 - v0.31.0: Crew Mode, stage 2 (Dave, 2026-12-23): fly the Resolute and take on jobs. Report to Admiral Hale, then sit in the captain's chair.
   - Flying: WASD or click to fly, Shift full burn, Space beams, F torpedo, E dock or hail, M navigation map, C stand up. Radar, shields, hull, energy and torpedo bars in the side bar.
   - Navigation map: Olympus, Tycho Yards (Luna), Port Helios (Mars), Ceres Waystation, Vesta Rock, Europa and Kessler Deep (Saturn). You can walk the ship while she travels; the viewscreen and the crew's lines follow where she is.
