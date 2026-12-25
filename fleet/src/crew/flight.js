@@ -10,6 +10,8 @@ if (S.calls === undefined) S.calls = true;
 if (S.callT === undefined) S.callT = 75;
 const cleared = () => CREW && !!S.done.hale;   // Hale has cleared the Resolute to sail
 const away = () => CREW && !S.ship.docked;
+/** Where she is, to follow "we're": docked at a port, off a world, under way, or stopped between them. */
+const whereNow = () => S.ship.docked ? 'docked at Olympus Station' : S.ship.to ? 'under way to ' + LOCS[S.ship.to].name : S.ship.loc === 'lane' ? 'in open space, between worlds' : (S.ship.berth ? 'docked at ' : 'off ') + LOCS[S.ship.loc].name;
 const chance = p => Math.random() < p;
 const pickOf = a => a[Math.random() * a.length | 0];
 const between = (a, b) => a + Math.random() * (b - a);
@@ -598,6 +600,27 @@ function shipFrame(dt, t) {
 }
 
 // ---------------------------------------------------------------- the bridge, now that she can sail
+// the deck windows show it too: [area, x0, x1, floor line, gap between bars, has a view of the world outside]
+const PANES = [['corridor', 334, 426, 46, 31, 1], ['corridor', 186, 234, 70, 40], ['corridor', 452, 512, 70, 40], ['corridor', 186, 230, 300, 40], ['corridor', 298, 346, 300, 40], ['corridor', 525, 580, 262, 28],
+  ['d3', 178, 262, 70, 42], ['d3', 430, 496, 70, 33], ['d4', 186, 240, 70, 40], ['d5', 304, 416, 46, 38, 1]];
+function paneView(x0, y0, x1, y1, t, world) {   // the glass itself, corners included
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, to = S.ship.to;
+  if (!to && !world) return;
+  g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.fillStyle = '#02030a'; g.fillRect(x0, y0, w, h);
+  if (to) STARS.forEach((s, i) => { const l = 6 + s.z * 12, x = x1 + l - ((s.x * 3 + t * 130 * s.z) % (w + l * 2)); g.fillStyle = s.z > 1.2 ? '#e1e8f5' : s.z > 0.8 ? '#5ac8ff' : '#263a72'; if (i % 2) g.fillRect(x | 0, y0 + (s.y * h / 30 | 0), l | 0, 1); });
+  else {
+    for (const s of STARS) { g.fillStyle = s.z > 1.2 ? '#e1e8f5' : s.z > 0.7 ? '#96d2ff' : '#585a60'; g.fillRect(x0 + (s.x * 1.7 % w | 0), y0 + (s.y * h / 30 | 0), 1, 1); }
+    const L = LOCS[S.ship.loc], c = (x0 + x1) / 2; if (L.planet) { const im = globe(L.planet[0], L.planet[0] === 'saturn' ? 17 : 44, L.planet[4]); g.drawImage(im, Math.round(c + 8 - im.width / 2), L.planet[0] === 'saturn' ? Math.round(y0 + h / 2 - im.height / 2) : y0 + 3); }
+    if (L.moon) { const im = globe('ice', 5, 9); g.drawImage(im, x0 + 9, y0 + 2); }
+  }
+  g.restore();
+}
+function drawPanes(t) {
+  if (!CREW || !AREAS[S.area].ship) return;
+  for (const [a, x0, x1, fl, mull, world] of PANES) if (a === S.area) { const y0 = fl - 20, y1 = fl - 7; paneView(x0 + 2, y0, x1 - 2, y1, t, world); if (S.ship.to || world) { g.fillStyle = '#b07e26'; for (let x = x0 + mull; x < x1 - 8; x += mull) g.fillRect(x, y0 - 1, 2, y1 - y0 + 3); } }
+  if (S.area === 'qtrs') paneView(66, QT_GLASS[0], 134, QT_GLASS[1], t, 1);
+}
+const QT_GLASS = [23, 33];
 const VIEW = { olympus: ['#1a4a8a', '#164080', '#7ab4e8'], luna: ['#8a8a94', '#7c7c86', '#dcdce4'], mars: ['#b85628', '#a04a22', '#e8a070'], ceres: ['#6a625a', '#5c544e', '#94887a'], vesta: ['#6a625a', '#4c4642', '#94887a'], europa: ['#dce8f4', '#c8dcec', '#ffffff'], saturn: ['#d8b880', '#c0a068', '#f0e0b0'] };
 /** The viewscreen when we're not in dock: star streaks under way, or the world we're at. Returns false to use the docked view. */
 function awayScreen(t) {

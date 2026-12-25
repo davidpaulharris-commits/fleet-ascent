@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v0.31.4 beta)
+# Fleet Ascent: The Lumen Wars (v0.31.5 beta)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -151,6 +151,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.12: Crew Mode: bridge crew (and Reyes) get up now and then, one or two at a time, to stand by a colleague or a spare panel; EXIT button at the bottom of the side bar; start, pause and end cards are solid boxes with bigger text.
 - v0.27.13: Main menu: the middle panel starts hidden. CAMPAIGN opens it (BEGIN MISSION, GALAXY MAP, SAVE SLOTS); CREW MODE opens its own panel (what it is, where you left off, CONTINUE or START AFRESH). Crew Mode saves remember the place name.
 - v0.27.14: Main menu arrows: Campaign, Crew Mode and Multiplayer all use the same size arrow (Multiplayer turns down when open).
+- v0.31.5: Crew Mode: everything aboard now follows where the ship is (Dave, 2026-12-25): the captain's log, the crew's lines, the notices and displays, the windows (`PANES` in `flight.js`: the world outside, or star streaks under way), the welcome card and the main menu. `whereNow()` gives the words.
 - v0.31.4: Crew Mode: you can tie up at any port (Dave, 2026-12-25). Hail the port and pick "Just passing through. We'll dock for a while": the ship lies alongside with a docking tube until you press E, set a course or take a job. You can leave the chair and walk the ship meanwhile, and it is kept in the save.
 - v0.31.3: Crew Mode: taking a job in the place you're already in no longer throws the ship to the far left of the area. She stays where she is and the job starts around her (Dave, 2026-12-25).
 - v0.31.2: Crew Mode: fixed being stuck in the captain's chair after loading a save made while flying or sitting down (Dave, 2026-12-25). Old saves are put right on loading, with nothing lost.

@@ -908,7 +908,7 @@ function standUp() { const p = S.stand || { x: S.x, y: S.y + 14 }; S.seated = fa
 // ---------------------------------------------------------------- saving the walk between visits
 const SAVE = 'fa-crew-1';
 // a save made sitting down keeps the spot you'd stand up in, because a loaded walk always starts on foot
-function save() { const at = S.seated && S.stand ? S.stand : S; try { localStorage.setItem(SAVE, JSON.stringify({ label: AREAS[S.area].label, area: S.area, x: at.x, y: at.y, face: S.face, met: S.met, flags: S.flags, done: S.done, seen: S.seen, ship: S.ship, rep: S.rep, up: S.up, helite: S.helite, jobsDone: S.jobsDone, job: S.job, board: S.board, calls: S.calls, callT: S.callT, lastType: S.lastType, blades: S.blades })); } catch { /* private mode */ } }
+function save() { const at = S.seated && S.stand ? S.stand : S; try { localStorage.setItem(SAVE, JSON.stringify({ label: AREAS[S.area].label, where: whereNow(), area: S.area, x: at.x, y: at.y, face: S.face, met: S.met, flags: S.flags, done: S.done, seen: S.seen, ship: S.ship, rep: S.rep, up: S.up, helite: S.helite, jobsDone: S.jobsDone, job: S.job, board: S.board, calls: S.calls, callT: S.callT, lastType: S.lastType, blades: S.blades })); } catch { /* private mode */ } }
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d && AREAS[d.area]) { Object.assign(S, d); S.seated = false; S.cut = false; } } catch { /* ignore */ } }
 
 // ---------------------------------------------------------------- input
@@ -1063,6 +1063,7 @@ function draw(t) {
     for (let i = 0; i < 4; i++) { const p = 0.5 + 0.5 * Math.sin(t * 2 + i); g.fillStyle = `rgba(150,210,255,${0.2 + p * 0.4})`; g.fillRect(75 + i * 30 - 4, TR.y0 - 14, 8, 3); }
   }
   if (FX[S.area]) FX[S.area](t);
+  drawPanes(t);
   // sliding doors in the corridor: they open as you come close, unless locked
   if (doorsOf[S.area]) for (const d of doorsOf[S.area]()) {
     const open = !d.locked && Math.abs(S.x - d.x) < 16 && S.y < d.y + 20 && S.y > d.y - 4;
@@ -2517,6 +2518,7 @@ function freeSpot() {
 /*__FLIGHT__*/
 showLoc();
 if (S.done.xo) $('go').textContent = 'Carry on';
+if (CREW && S.done.hale) $('start').querySelector('p').textContent = `Welcome back, Captain. The Resolute is ${whereNow()}.${S.job ? ` Current job: ${S.job.title}.` : ''} ${S.ship.docked ? 'Take the captain\'s chair to cast off, or go ashore through the Deck 2 airlock.' : 'Take the captain\'s chair to fly her, or stretch your legs around the ship.'}`;
 renderObj(); requestAnimationFrame(frame);
 window.__crew = { torpedo, shipFrame, talk, advance, isTalking: () => !!talkQ, flightUse, buildScene, P, FL, RT, JOBS, LOCS, ASK, NAV, foes, makeJob, accept, offer, engage, takeConn, dockAt, choose, castOff, busy, S, REY, AREAS, travel, interact, keys, openLift, LIFT, liftGo, liftMove };
 }

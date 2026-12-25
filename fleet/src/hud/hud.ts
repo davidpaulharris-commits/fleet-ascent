@@ -140,12 +140,12 @@ export class Hud {
   private setMenuPane(p: '' | 'camp' | 'crew') { this.menuPane = this.menuPane === p ? '' : p; this.crewConfirm = false; audio.play('click'); this.renderCampPanel(); }
   private renderCrewPanel() {
     const el = $('#mmCamp'); el.classList.add('crew');
-    let d: { area?: string; label?: string; done?: { hale?: boolean }; ship?: { docked?: boolean }; job?: { title?: string } | null } | null = null;
+    let d: { area?: string; where?: string; label?: string; done?: { hale?: boolean }; ship?: { docked?: boolean }; job?: { title?: string } | null } | null = null;
     try { d = JSON.parse(localStorage.getItem('fa-crew-1') || 'null'); } catch { d = null; }
     const where = d?.label ? d.label.split(' · ').map(w => esc(w)).join(' · ') : '';
     const open = this.modesOpen();
     el.innerHTML = `<div class="k1">CREW MODE</div>
-      <div class="k2">${d?.ship?.docked === false ? 'The Resolute is out among the planets' : 'The Resolute is docked at Olympus Station'}</div>
+      <div class="k2">${d?.ship?.docked === false ? `The Resolute is ${esc(d.where || 'out among the planets')}` : 'The Resolute is docked at Olympus Station'}</div>
       <h1>Crew Mode</h1>
       <p>Leave the battle map and walk your ship and Olympus Station on foot. Meet the crew, try the firing range, and report to the Fleet Admiral. Then take the captain's chair, fly the Resolute from Earth to Saturn, and answer whatever Reyes calls you to the bridge for.</p>
       ${open ? `<p class="dim">${d ? `Last time: ${where || 'shore leave in progress'}${d.job?.title ? `. On a job: ${esc(d.job.title)}` : ''}` : 'No shore leave yet. You start on the bridge.'}</p>` : '<p class="dim">Unlocks when you finish the Fleet Academy (or Mission 1.01) in the campaign.</p>'}
