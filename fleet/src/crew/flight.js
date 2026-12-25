@@ -210,8 +210,8 @@ function dockAt(loc) {
 }
 function dockOlympus(lines) {
   repairShip(); S.ship.docked = true; S.ship.berth = false; S.ship.loc = 'olympus'; S.ship.to = null; S.ship.resume = null; FL.loc = null; FL.ents = [];
-  closeFlight(); S.area = 'bridge'; S.seated = false; S.x = BR.CX; S.y = 146; S.face = 'n'; COM.q = []; nextComm(); fade = 1; showLoc(); renderObj(); save(); music('crew'); audio('door');
-  toast('Docked at Olympus Station, Berth 1'); talk(lines || say('okonjo', pickOf(['Docking clamps on, sir. Home again.', 'Berth 1, all clamps green. Shore power\'s connected.', 'We\'re in, sir. Didn\'t scratch a thing.'])));
+  closeFlight(); S.area = 'bridge'; S.stand = { x: BR.seats[0].x, y: BR.seats[0].y - 14 }; S.seated = 'chair'; S.x = BR.seats[0].x; S.y = BR.seats[0].y; S.face = 'n'; COM.q = []; nextComm(); fade = 1; showLoc(); renderObj(); save(); music('crew'); audio('door');
+  toast('Docked at Olympus Station, Berth 1 · E to stand up'); talk(lines || say('okonjo', pickOf(['Docking clamps on, sir. Home again.', 'Berth 1, all clamps green. Shore power\'s connected.', 'We\'re in, sir. Didn\'t scratch a thing.'])), () => { S.hold = performance.now() + 600; });
 }
 const PORTLINE = {
   luna: 'Tycho Yards. Mind the cranes, Resolute, they don\'t mind you. Repairs, or a chat?', mars: 'Tharsis Dock. A UESC cruiser. How lovely for us. Papers, please, and keep your guns to yourself.',

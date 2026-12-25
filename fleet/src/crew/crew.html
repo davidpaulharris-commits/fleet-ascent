@@ -964,6 +964,7 @@ function interact() {
   if (talkQ) { advance(); return; }
   if (S.menu || busy()) return;
   if (S.area === 'range' && RANGE.on) { rangeFire(); return; }
+  if (performance.now() < (S.hold || 0)) { S.hold = performance.now() + 400; return; }   // still tapping E through the last conversation: don't jump up
   if (S.seated) { standUp(); return; }
   if (S.cut) return;
   const t = near(); if (!t) return;
