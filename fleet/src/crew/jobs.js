@@ -255,7 +255,7 @@ function accept(j) {
   S.job = j; S.board = S.board.filter(b => b.job.id !== j.id); renderObj(); save();
   const go = () => {
     if (S.ship.to) { comm('reyes', `We'll turn for ${lname(j)} as soon as we arrive, sir.`); return; }
-    if (j.loc === S.ship.loc && !S.ship.docked) { FL.loc = null; if (FL.on) buildScene(j.loc); else takeConn(); } else openNav(j.loc);
+    if (j.loc === S.ship.loc && !S.ship.docked) { const there = FL.loc === j.loc; if (!FL.on) takeConn(); if (there) jobHere(j); else if (FL.loc !== j.loc) buildScene(j.loc); } else openNav(j.loc);
   };
   if (FL.on) go(); else goBridge(go);
 }

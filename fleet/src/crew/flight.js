@@ -150,6 +150,14 @@ function addEnt(o) { const e = Object.assign({ x: 0, y: 0, vx: 0, vy: 0, a: 0, s
 function boom(x, y, big) { FL.fx.push({ k: 'boom', x, y, t: 0 }); if (big) { for (let i = 0; i < 5; i++) FL.fx.push({ k: 'boom', x: x + between(-14, 14), y: y + between(-14, 14), t: -0.12 * i }); FL.fx.push({ k: 'ring', x, y, t: 0 }); } sfx(big ? 'boom_l' : 'boom_s', big ? 0.8 : 0.6); }
 
 /** Fill the area for a place: planet, station, rocks and passing ships, then whatever the current job puts there. */
+/** A job in the place you're already in: the ship, station, rocks and traffic stay put, and the job is set out around them. */
+function jobHere(j) {
+  FL.ents = FL.ents.filter(e => !e.dead && (e.kind === 'port' || e.drift || e.run || (e.kind === 'rock' && !e.job))); for (const e of FL.ents) e.goal = false;
+  FL.engaged = false; FL.aim = null; P.auto = null; for (const k of Object.keys(RT)) delete RT[k];
+  const had = new Set(FL.ents); JOBS[j.type].arrive(j);
+  for (const e of FL.ents) if (!had.has(e) && e.kind === 'rock') { e.job = true; if (Math.hypot(e.x - P.x, e.y - P.y) < 50) e.dead = true; }   // never drop a rock on the ship
+  renderObj();
+}
 function buildScene(loc, from) {
   const L = LOCS[loc]; FL.loc = loc; FL.ents = []; FL.shots = []; FL.fx = []; FL.engaged = false; FL.aim = null; P.auto = null; P.beam = null; for (const k of Object.keys(RT)) delete RT[k];
   if (from === 'dock' && L.port) { P.x = L.port[1] + 70; P.y = L.port[2] + 40; P.a = 0.5; P.vx = 24; P.vy = 14; }
