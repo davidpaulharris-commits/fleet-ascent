@@ -170,6 +170,7 @@ function traffic(loc) {
 
 /** Take the conn: the flight view opens in place of the bridge. */
 function takeConn(from) {
+  S.stand = { x: BR.seats[0].x, y: BR.seats[0].y - 14 };
   FL.on = true; S.seated = 'chair'; S.x = BR.seats[0].x; S.y = BR.seats[0].y; S.face = 'n'; S.red = false; S.flags.sailed = 1;
   $('fly').hidden = false; $('ship').hidden = false; $('keys').classList.add('fly'); $('keys').innerHTML = FLYKEYS; keys.clear(); shipPanel(true);
   if (!S.ship.to && FL.loc !== S.ship.loc) buildScene(S.ship.loc, from);

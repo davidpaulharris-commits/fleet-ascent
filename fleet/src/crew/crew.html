@@ -907,7 +907,8 @@ function standUp() { const p = S.stand || { x: S.x, y: S.y + 14 }; S.seated = fa
 
 // ---------------------------------------------------------------- saving the walk between visits
 const SAVE = 'fa-crew-1';
-function save() { try { localStorage.setItem(SAVE, JSON.stringify({ label: AREAS[S.area].label, area: S.area, x: S.x, y: S.y, face: S.face, met: S.met, flags: S.flags, done: S.done, seen: S.seen, ship: S.ship, rep: S.rep, up: S.up, helite: S.helite, jobsDone: S.jobsDone, job: S.job, board: S.board, calls: S.calls, callT: S.callT, lastType: S.lastType, blades: S.blades })); } catch { /* private mode */ } }
+// a save made sitting down keeps the spot you'd stand up in, because a loaded walk always starts on foot
+function save() { const at = S.seated && S.stand ? S.stand : S; try { localStorage.setItem(SAVE, JSON.stringify({ label: AREAS[S.area].label, area: S.area, x: at.x, y: at.y, face: S.face, met: S.met, flags: S.flags, done: S.done, seen: S.seen, ship: S.ship, rep: S.rep, up: S.up, helite: S.helite, jobsDone: S.jobsDone, job: S.job, board: S.board, calls: S.calls, callT: S.callT, lastType: S.lastType, blades: S.blades })); } catch { /* private mode */ } }
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d && AREAS[d.area]) { Object.assign(S, d); S.seated = false; S.cut = false; } } catch { /* ignore */ } }
 
 // ---------------------------------------------------------------- input
@@ -2475,7 +2476,26 @@ if (MODE === 'b101') {
   $('tag').textContent = 'MISSION 1.01 · FIRST COMMAND';
   $('pause').querySelector('p.s').textContent = 'Skipping sends the boarding party across and goes straight back to the battle.';
 }
-if (MODE === 'crew') load(); buildKey();
+if (MODE === 'crew') { load(); freeSpot(); } buildKey();
+/** v0.31.0 saved the command chair itself as the place you stood, which left you stuck inside it. Step out to somewhere you can walk. */
+function freeSpot() {
+  const A = AREAS[S.area];
+  const roomy = (x, y) => {   // not blocked, and not a sealed pocket behind the scenery
+    if (blocked(A, x, y)) return false;
+    const seen = new Set([y * A.W + x]), todo = [[x, y]];
+    while (todo.length && seen.size < 1500) {
+      const [cx, cy] = todo.pop();
+      for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) { const k = ny * A.W + nx; if (!seen.has(k) && !blocked(A, nx, ny)) { seen.add(k); todo.push([nx, ny]); } }
+    }
+    return seen.size >= 1500;
+  };
+  const go = (x, y) => { S.x = x; S.y = y; return true; };
+  const x0 = Math.round(S.x) || 0, y0 = Math.round(S.y) || 0;
+  if (roomy(x0, y0)) return;
+  if (S.area === 'bridge') for (const c of BR.seats) if (Math.abs(x0 - c.x) < 10 && Math.abs(y0 - c.y) < 10 && roomy(c.x, c.y - 14)) { go(c.x, c.y - 14); S.face = 's'; return; }
+  for (let d = 2; d < Math.max(A.W, A.H); d += 2) for (let i = -d; i <= d; i += 2)
+    for (const [x, y] of [[x0 + i, y0 - d], [x0 + i, y0 + d], [x0 - d, y0 + i], [x0 + d, y0 + i]]) if (roomy(x, y)) { go(x, y); return; }
+}
 // ---------------------------------------------------------------- free seats: E to sit, E again to stand
 {
   const SEATS = {
