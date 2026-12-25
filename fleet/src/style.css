@@ -603,6 +603,8 @@ body.simview.moreopen #view::after { opacity: 0 !important; visibility: hidden; 
 .bcnav .el.sub { margin-left: 28px; }
 #mmMain .el.locked i:not(.lk), .bcnav .el.locked i:not(.lk) { display: none; }
 
+.bcnav .el .two { display: flex; flex-direction: column; line-height: .82; } .bcnav .el .two small { font-size: 18px; margin-top: 4px; line-height: .9; opacity: .8; }
+.bcpanel.crew h1 { font-size: 40px; }
 /* main menu middle panel: Campaign or Crew Mode, opened from the menu */
 .bcpanel { width: 640px; }
 .bcpanel.crew { border-color: #7dff7a; }

@@ -118,7 +118,7 @@ export class Hud {
       if (!open) b.insertAdjacentHTML('beforeend', '<i class="lk">LOCKED</i>');
     }
   }
-  /** Crew Mode: walk the Resolute and Olympus Station on foot. It runs in its own frame, over the main menu. */
+  /** The Resolute: Captain's Chair (called crew mode in the code): walk the Resolute and Olympus Station on foot. It runs in its own frame, over the main menu. */
   openCrew() {
     if (document.getElementById('crewFrame')) return;
     audio.music('crew');
@@ -134,7 +134,7 @@ export class Hud {
   onSlotName: (n: number, name: string) => void = () => {};
   private naming = 0;   // the slot whose nickname is being edited
   private confirmSlot = 0;
-  /** Which panel shows in the middle of the main menu: none until CAMPAIGN or CREW MODE is clicked. */
+  /** Which panel shows in the middle of the main menu: none until CAMPAIGN or THE RESOLUTE is clicked. */
   private menuPane: '' | 'camp' | 'crew' = '';
   private crewConfirm = false;
   private setMenuPane(p: '' | 'camp' | 'crew') { this.menuPane = this.menuPane === p ? '' : p; this.crewConfirm = false; audio.play('click'); this.renderCampPanel(); }
@@ -144,9 +144,9 @@ export class Hud {
     try { d = JSON.parse(localStorage.getItem('fa-crew-1') || 'null'); } catch { d = null; }
     const where = d?.label ? d.label.split(' · ').map(w => esc(w)).join(' · ') : '';
     const open = this.modesOpen();
-    el.innerHTML = `<div class="k1">CREW MODE</div>
+    el.innerHTML = `<div class="k1">FREE ROAM</div>
       <div class="k2">${d?.ship?.docked === false ? `The Resolute is ${esc(d.where || 'out among the planets')}` : 'The Resolute is docked at Olympus Station'}</div>
-      <h1>Crew Mode</h1>
+      <h1>The Resolute: Captain's Chair</h1>
       <p>Leave the battle map and walk your ship and Olympus Station on foot. Meet the crew, try the firing range, and report to the Fleet Admiral. Then take the captain's chair, fly the Resolute from Earth to Saturn, and answer whatever Reyes calls you to the bridge for.</p>
       ${open ? `<p class="dim">${d ? `Last time: ${where || 'shore leave in progress'}${d.job?.title ? `. On a job: ${esc(d.job.title)}` : ''}` : 'No shore leave yet. You start on the bridge.'}</p>` : '<p class="dim">Unlocks when you finish the Fleet Academy (or Mission 1.01) in the campaign.</p>'}
       ${open ? `<div class="bcbtns"><button class="go" id="mmCrewGo">${d ? 'CONTINUE' : 'BEGIN'}</button>${d ? `<button class="alt" id="mmCrewNew">${this.crewConfirm ? 'CONFIRM?' : 'START AFRESH'}</button>` : ''}</div>` : ''}`;
@@ -1262,7 +1262,7 @@ const HELP: { name: string; title: string; col: string; lead: string; tips: [str
     ['The Kharr', 'Hit harder as they\'re damaged. Finish them!'],
     ['Deployables', 'B drops a sensor buoy, K a laser buoy, M a mine. L fires the Stasis Lance'],
   ] },
-  { name: 'CREW MODE', title: 'Crew Mode', col: '#7dff7a', lead: 'Walk the Resolute and Olympus Station on foot, then fly her and take on jobs. Unlocks with Skirmish.', tips: [
+  { name: 'THE RESOLUTE', title: 'The Resolute: Captain\'s Chair', col: '#7dff7a', lead: 'Walk the Resolute and Olympus Station on foot, then fly her and take on jobs. Unlocks with Skirmish.', tips: [
     ['Walking', 'WASD or the arrow keys move you. Walk into an open door to go through it'],
     ['Talk and use', 'E talks to people and uses things: lifts, locked doors, consoles and the firing range'],
     ['Sit down', 'Walk up to an empty seat and press E to sit, E again to stand. The captain\'s chair too'],
@@ -1385,7 +1385,7 @@ const TEMPLATE = `
     <nav class="bcnav">
       <div class="bchdr"><span></span><span>MAIN MENU</span></div>
       <button class="el" style="background:#ffcc66" id="mmCampaign"><span>CAMPAIGN</span><i>▶</i></button>
-      <button class="el" style="background:#7dff7a" id="mmCrew"><span>CREW MODE</span><i>▶</i></button>
+      <button class="el" style="background:#7dff7a" id="mmCrew"><span class="two">THE RESOLUTE<small>CAPTAIN'S CHAIR</small></span><i>▶</i></button>
       <button class="el" style="background:#9db6ff" id="mmMulti" aria-expanded="false"><span>MULTIPLAYER</span><i class="caret">▶</i></button>
       <div class="mpsub" id="mmMultiSub">
         <button class="el sub" style="background:#9db6ff" id="mmSkirmish"><span>SKIRMISH</span></button>
@@ -1565,7 +1565,7 @@ export function openCrewFrame(mode: 'crew' | 'b101' = 'crew'): Promise<void> {
     }
     const html = CREW_HTML.replace('/*__FLIGHT__*/', () => CREW_FLIGHT + '\n' + CREW_JOBS).replace('__PORTS__', () => JSON.stringify(ports)).split('__MODE__').join(mode).replace('<style>', `<style>${fonts}`).replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
     const f = document.createElement('iframe');
-    f.id = 'crewFrame'; f.title = mode === 'crew' ? 'Crew Mode' : 'On foot';
+    f.id = 'crewFrame'; f.title = mode === 'crew' ? 'The Resolute: Captain\'s Chair' : 'On foot';
     f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';
     f.srcdoc = html;
     const done = (e: MessageEvent) => {

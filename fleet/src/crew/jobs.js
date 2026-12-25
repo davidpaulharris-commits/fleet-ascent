@@ -386,6 +386,6 @@ if (CREW) renderObj = function () {
   }
   if (!FL.on) html += OBJ.filter(o => o.opt && !S.done[o.id] && !(away() && ['stn', 'drink'].includes(o.id)))   /* no sightseeing on Olympus from out here */.map(o => li(o.text, 'opt', o.n ? `${Math.min(o.c(), o.n)}/${o.n}` : '')).join('');
   $('objl').innerHTML = html; $('objn').textContent = `${done}/${total}`;
-  $('tag').textContent = S.ship.docked ? 'CREW MODE · IN DOCK' : S.ship.berth ? 'CREW MODE · DOCKED AT ' + LOCS[S.ship.loc].name.toUpperCase() : S.ship.to ? 'CREW MODE · UNDER WAY' : 'CREW MODE · ' + (LOCS[S.ship.loc].map ? 'AT ' + LOCS[S.ship.loc].name.toUpperCase() : 'IN DEEP SPACE');
+  $('tag').textContent = S.ship.docked ? 'CAPTAIN\'S CHAIR · IN DOCK' : S.ship.berth ? 'CAPTAIN\'S CHAIR · DOCKED AT ' + LOCS[S.ship.loc].name.toUpperCase() : S.ship.to ? 'CAPTAIN\'S CHAIR · UNDER WAY' : 'CAPTAIN\'S CHAIR · ' + (LOCS[S.ship.loc].map ? 'AT ' + LOCS[S.ship.loc].name.toUpperCase() : 'IN DEEP SPACE');
 };
 if (CREW) setInterval(() => { if (FL.on && S.job && S.job.type === 'diplomat' && !busy()) renderObj(); }, 500);   // its clock

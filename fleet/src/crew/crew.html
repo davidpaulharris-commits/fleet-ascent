@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fleet Ascent · Crew Mode</title>
+<title>Fleet Ascent · The Resolute: Captain's Chair</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
 <style>
@@ -72,6 +72,7 @@ button:disabled{background:#3a4258;color:#7f8fc0;cursor:default}
 #keyl b{display:block;color:var(--gold);font-weight:normal;font-size:calc(var(--u)*31)}#keyl span{color:var(--blue);font-size:calc(var(--u)*26)}
 #start .card,#end .card,#pause .card{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*24);background:#070a14;border:calc(var(--u)*5) solid var(--gold);border-radius:calc(var(--u)*30);padding:calc(var(--u)*40) calc(var(--u)*56);max-width:calc(var(--u)*1180);box-shadow:0 0 0 calc(var(--u)*4) #000}
 #start h1,#end h1{margin:0;color:var(--gold);font-weight:normal;font-size:calc(var(--u)*84);line-height:1.05}
+#start h1 small{display:block;font-size:.55em;color:var(--blue);line-height:1.2}
 #start p,#end p{margin:0;color:var(--text);font-size:calc(var(--u)*40);max-width:calc(var(--u)*1100);line-height:1.15}
 #start .s,#end .s{color:var(--blue);font-size:calc(var(--u)*32)}
 button{font:inherit;font-size:calc(var(--u)*32);color:#000;background:var(--gold);border:0;border-radius:calc(var(--u)*12);padding:calc(var(--u)*10) calc(var(--u)*30);cursor:pointer}
@@ -112,7 +113,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div id="obj"><div class="h"><span>OBJECTIVES</span><b id="objn">0/4</b></div><ul id="objl"></ul></div>
     <div id="keys"><div><b>WASD</b>move</div><div><b>E</b>talk, use</div><div><b>U</b>who's who</div></div>
     <button id="exitBtn" type="button">EXIT</button>
-    <div id="tag">CREW MODE · SHORE LEAVE</div>
+    <div id="tag">CAPTAIN'S CHAIR · SHORE LEAVE</div>
   </div>
   <canvas id="fly" width="384" height="270" hidden></canvas>
   <div class="hud" id="comm"><div class="port" id="commport"></div><div><div id="commwho"></div><div id="commtxt"></div></div></div>
@@ -120,7 +121,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div id="nav"><canvas id="navcv" width="320" height="180"></canvas><div id="navk"><div class="h">HELM · PLOT A COURSE</div><ul id="navl"></ul></div><div id="navm"><div class="n">LT MARA OKONJO<span>Helm</span></div><div id="navs"></div><div class="row"><button id="navgo">ENGAGE</button><button id="navx" class="ghost">Close map</button></div><div class="f">W and S, 1 to 7, or click a world · E to engage · M to close</div></div></div>
   <div class="hud" id="toast"></div>
   <div class="hud" id="talk"><div id="port"></div><div style="flex:1"><div id="who"></div><div id="txt"></div><div id="more">E or click to continue</div></div></div>
-  <div id="start"><div class="card"><h1>Crew Mode</h1><p>Shore leave. The Resolute is docked at Olympus Station, Berth 1. Walk your ship, go ashore through the Deck 2 airlock, and report to the Fleet Admiral. Then the Resolute is yours to fly.</p><button id="go">Click to start</button><p class="s">WASD or arrow keys to move, E or Space to talk and use, U for who's who, Esc or the Exit button for the menu</p></div></div>
+  <div id="start"><div class="card"><h1>The Resolute<small>Captain's Chair</small></h1><p>Shore leave. The Resolute is docked at Olympus Station, Berth 1. Walk your ship, go ashore through the Deck 2 airlock, and report to the Fleet Admiral. Then the Resolute is yours to fly.</p><button id="go">Click to start</button><p class="s">WASD or arrow keys to move, E or Space to talk and use, U for who's who, Esc or the Exit button for the menu</p></div></div>
   <div id="end" hidden><div class="card"><h1>Reported in</h1><p id="endp"></p><div class="row"><button id="again">Keep walking</button><button id="menu2">Main menu</button></div><p class="s">Berth 1 is on level D. The captain's chair is on Deck 1</p></div></div>
   <div id="lift"><canvas id="liftcv" width="320" height="180"></canvas><div id="liftk"><div class="h" id="lifth">UESC RESOLUTE · LIFT</div><div id="liftd"></div><ul id="liftr"></ul><div class="row"><button id="liftup">UP</button><button id="liftdn">DOWN</button></div><button id="liftgo">GO</button><div class="f">W and S, or click the ship, to choose · E to go</div><button id="liftx" class="ghost">Stay here</button></div></div>
   <div class="hud" id="key"><div class="h">WHO'S WHO<span>U to close</span></div><ul id="keyl"></ul><button id="keyx" class="ghost">Close</button></div>
