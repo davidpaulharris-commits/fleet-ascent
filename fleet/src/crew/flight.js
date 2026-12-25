@@ -163,12 +163,13 @@ function buildScene(loc, from) {
   if (from === 'dock' && L.port) { P.x = L.port[1] + 70; P.y = L.port[2] + 40; P.a = 0.5; P.vx = 24; P.vy = 14; }
   else { P.x = 260; P.y = between(480, 720); P.a = 0; P.vx = 120; P.vy = 0; }
   P.en = 100; P.torp = 0;
-  if (L.port) addEnt({ kind: 'port', spr: L.port[0], x: L.port[1], y: L.port[2], label: L.port[3], r: 44, use: { label: 'DOCK', r: 78, run: () => dockAt(loc) } });
+  if (S.ship.berth && L.port) { P.x = L.port[1] + LIE[0]; P.y = L.port[2] + LIE[1]; P.a = 0; P.vx = P.vy = 0; }   // still tied up from before
+  if (L.port) addEnt({ kind: 'port', spr: L.port[0], x: L.port[1], y: L.port[2], label: L.port[3], r: 44, use: { label: 'DOCK', r: 78, pri: 40, run: () => dockAt(loc) } });
   for (let i = 0; i < (L.rocks || 0); i++) { const x = between(150, AW - 150), y = between(100, AH - 100); if (Math.hypot(x - P.x, y - P.y) > 120 && (!L.port || Math.hypot(x - L.port[1], y - L.port[2]) > 130)) addEnt({ kind: 'rock', big: chance(0.5), seed: i, x, y, vx: between(-4, 4), vy: between(-4, 4), r: 7 }); }
   if (loc !== 'lane') for (let i = 0; i < 3; i++) traffic(loc);
   if (S.job && S.job.loc === loc) JOBS[S.job.type].arrive(S.job);
   if (loc === 'olympus' && !L.greet) { L.greet = 1; }
-  $('locs').textContent = 'UESC RESOLUTE'; $('locw').textContent = L.at; $('locr').textContent = 'AT THE CONN'; renderObj();
+  $('locs').textContent = 'UESC RESOLUTE'; $('locw').textContent = L.at; $('locr').textContent = 'AT THE CONN'; if (S.ship.berth) connLabel(); renderObj();
 }
 const PASSING = ['Good day to you, Resolute. Nothing to see here. Honestly.', 'Resolute, you make the lanes feel safer. Slower, but safer.', 'You\'re blocking my view, Resolute. It\'s a very nice view.', 'Morning, Resolute. Got any decent coffee over there?', 'Oh, it\'s the navy. I\'ve paid that docking fee, before you ask.', 'My kids are at the window, Resolute. Could you waggle your nacelles?', 'We\'re three days late already. Lovely talking to you.'];
 function traffic(loc) {
@@ -183,7 +184,7 @@ function takeConn(from) {
   $('fly').hidden = false; $('ship').hidden = false; $('keys').classList.add('fly'); $('keys').innerHTML = FLYKEYS; keys.clear(); shipPanel(true);
   if (!S.ship.to && FL.loc !== S.ship.loc) buildScene(S.ship.loc, from);
   if (S.ship.to) cruiseLabel();
-  else { $('locs').textContent = 'UESC RESOLUTE'; $('locw').textContent = LOCS[S.ship.loc].at; $('locr').textContent = 'AT THE CONN'; }
+  else connLabel();
   renderObj(); save();
 }
 const WALKKEYS = $('keys').innerHTML;
@@ -193,7 +194,7 @@ function leaveConn() {
   if (foes().length) { comm('reyes', 'With respect, sir, not while they\'re shooting at us.'); return; }
   if (FL.engaged) { comm('reyes', 'They still need us out here, sir. The coffee can wait.'); return; }
   closeFlight(); S.area = 'bridge'; S.stand = { x: BR.seats[0].x, y: BR.seats[0].y - 14 }; standUp(); S.seated = false;
-  showLoc(); renderObj(); save(); toast(S.ship.to ? 'Reyes has the conn. We\'re still under way' : 'Reyes has the conn');
+  showLoc(); renderObj(); save(); toast(S.ship.to ? 'Reyes has the conn. We\'re still under way' : S.ship.berth ? 'Docked at ' + LOCS[S.ship.loc].name + '. Reyes has the conn' : 'Reyes has the conn');
 }
 
 // ---------------------------------------------------------------- docking
@@ -206,7 +207,7 @@ function dockAt(loc) {
   portMenu(loc);
 }
 function dockOlympus(lines) {
-  repairShip(); S.ship.docked = true; S.ship.loc = 'olympus'; S.ship.to = null; S.ship.resume = null; FL.loc = null; FL.ents = [];
+  repairShip(); S.ship.docked = true; S.ship.berth = false; S.ship.loc = 'olympus'; S.ship.to = null; S.ship.resume = null; FL.loc = null; FL.ents = [];
   closeFlight(); S.area = 'bridge'; S.seated = false; S.x = BR.CX; S.y = 146; S.face = 'n'; COM.q = []; nextComm(); fade = 1; showLoc(); renderObj(); save(); music('crew'); audio('door');
   toast('Docked at Olympus Station, Berth 1'); talk(lines || say('okonjo', pickOf(['Docking clamps on, sir. Home again.', 'Berth 1, all clamps green. Shore power\'s connected.', 'We\'re in, sir. Didn\'t scratch a thing.'])));
 }
@@ -221,8 +222,34 @@ function portMenu(loc) {
   ask(L.ctl, loc === 'mars' && S.rep.mars >= 4 ? 'Tharsis Dock. Resolute! You\'re all right, for Earthers. What do you need?' : loc === 'mars' && S.rep.mars <= -4 ? 'Tharsis Dock. You again. Make it quick, and touch nothing.' : PORTLINE[loc], [
     [hurt ? 'Repairs, please' : 'Top us up, please', () => { repairShip(); sfx('repair'); comm(L.ctl, 'All done, Resolute. Hull patched, shields full.'); }],
     ['Any work going?', () => { if (S.job) comm('reyes', 'We\'ve a job on already, sir. One at a time.'); else offer(makeJob({ near: loc })); }],
-    ['Just passing', () => comm(L.ctl, 'Safe flying, Resolute.'), true],
+    ['Just passing through. We\'ll dock for a while', () => tieUp(loc)],
+    ['Nothing today, thanks', () => comm(L.ctl, 'Safe flying, Resolute.'), true],
   ]);
+}
+// tied up at a port away from home (S.ship.berth): engines off, crew at ease, until E, a course or a job lets her go
+const TIEDLINE = {
+  luna: 'Clamps on, Resolute. Stay as long as you like. If the lights flicker, that\'s normal.', mars: 'You may stay, Resolute. Berth nine. It\'s the one with the draught.',
+  ceres: 'You\'re tied up, Resolute. Bar\'s open. Bar\'s always open. It\'s most of what we do.', vesta: 'Got you, Resolute. Put your feet up. We\'ll shout if anything explodes.',
+  europa: 'You\'re staying? They\'re staying! Somebody put the kettle on!', saturn: 'Clamps on, Resolute. Best view in the system, and nobody to spoil it.',
+};
+const portEnt = () => FL.ents.find(e => e.kind === 'port');
+const LIE = [56, 6];   // where she lies, from the middle of the station
+function tieUp(loc) {
+  S.ship.berth = true; P.auto = null; keys.clear(); audio('door'); connLabel(); toast('Docked at ' + LOCS[loc].name + ' · E to undock');
+  comm(LOCS[loc].ctl, TIEDLINE[loc]); renderObj(); save();
+}
+function undock(quiet) {
+  if (!S.ship.berth) return; S.ship.berth = false; P.vx = 34; P.vy = 4; audio('door'); if (FL.on) connLabel();
+  if (!quiet) comm(LOCS[S.ship.loc].ctl, pickOf(['Clamps released, Resolute. Come back soon.', 'You\'re clear, Resolute. Safe flying.', 'Off you go, Resolute. Mind the paintwork.']));
+  renderObj(); save();
+}
+function connLabel() { $('locs').textContent = 'UESC RESOLUTE'; $('locw').textContent = LOCS[S.ship.loc].at; $('locr').textContent = S.ship.berth ? 'DOCKED · ' + LOCS[S.ship.loc].port[3] : 'AT THE CONN'; }
+/** Lying at the station: ease into the berth and stay there. Trouble outside lets her go at once. */
+function berthTick(dt) {
+  const o = portEnt(); if (!o) { S.ship.berth = false; return; }
+  if (foes().length) { undock(true); comm('okonjo', 'Raiders, sir! Clamps off, we\'re loose!'); return; }
+  const k = 1 - Math.exp(-dt * 3); P.x += (o.x + LIE[0] - P.x) * k; P.y += (o.y + LIE[1] - P.y) * k; P.a += angDiff(P.a, 0) * k; P.vx = P.vy = 0; P.auto = null;
+  FL.hint = Math.max(0, (FL.hint || 0) - dt); if (!FL.hint && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(x => keys.has(x))) { FL.hint = 4; toast('Docked · Press E to undock'); }
 }
 
 // ---------------------------------------------------------------- the navigation map
@@ -297,7 +324,7 @@ function engage(to) {
   if (FL.on && FL.engaged) {
     ask('reyes', 'If we leave now, sir, we\'re walking out on the job. Are you sure?', [['Stay and finish it', null], ['Leave them', () => { failJob('We left before the job was done. Word gets round, sir.'); engage(to); }]]); return;
   }
-  const was = S.ship.docked; S.ship.docked = false; S.ship.to = to; S.ship.prog = 0; S.ship.dur = legTime(S.ship.loc, to); FL.loc = null; FL.ents = []; FL.shots = []; FL.flash = 1; sfx('shock', 0.5);
+  const was = S.ship.docked || S.ship.berth; S.ship.docked = S.ship.berth = false; S.ship.to = to; S.ship.prog = 0; S.ship.dur = legTime(S.ship.loc, to); FL.loc = null; FL.ents = []; FL.shots = []; FL.flash = 1; sfx('shock', 0.5);
   if (!FL.on) takeConn(); else cruiseLabel();
   if (was) comm('traffic', 'Clamps released, Resolute. Good hunting.');
   comm('okonjo', `Course laid in for ${LOCS[to].name}. Engaging.`); renderObj(); save();
@@ -377,8 +404,9 @@ function foeTick(e, dt) {
 function flightTick(dt) {
   FL.t += dt; const s = S.ship; P.beam = null;
   if (s.to) { P.a += angDiff(P.a, 0) * dt * 2; return; }
+  if (s.berth) berthTick(dt);
   // the helm
-  const K = (...k) => k.some(x => keys.has(x));
+  const K = (...k) => !s.berth && k.some(x => keys.has(x));
   let turn = 0, thr = 0; const burn = K('shift') && P.en > 4;
   if (K('a', 'arrowleft')) turn--; if (K('d', 'arrowright')) turn++; if (K('w', 'arrowup')) thr = 1; if (K('s', 'arrowdown')) thr = -1;
   if (turn || thr) P.auto = null;
@@ -429,6 +457,7 @@ function flightTick(dt) {
   if (tune === 'drums' && !foes().length) { if ((FL.calm = (FL.calm || 0) + dt) > 4) music('crew'); } else FL.calm = 0;
 }
 function flightUse() {   // the nearest thing E can work on
+  if (S.ship.berth) { const o = portEnt(); return o ? { x: o.x, y: o.y, r: o.r, kind: 'berth', use: { label: 'UNDOCK', r: 99, run: () => undock() } } : null; }
   let b = null, bd = 1e9; for (const e of FL.ents) if (e.use && !e.dead) { const d = Math.hypot(e.x - P.x, e.y - P.y); if (d < e.use.r && d - (e.use.pri || 0) < bd) { bd = d - (e.use.pri || 0); b = e; } } return b;
 }
 
@@ -470,6 +499,9 @@ function drawFlight(t) {
     if (sp > 8) for (let i = 1; i < sp / 9; i++) for (const o of [-8, 8]) { const bx = px - Math.cos(P.a) * (16 + i * 2) - Math.sin(P.a) * o, by = py - Math.sin(P.a) * (16 + i * 2) + Math.cos(P.a) * o; fg.fillStyle = `rgba(90,170,255,${0.55 - i * 0.03})`; fg.fillRect(Math.round(bx), Math.round(by), i < 4 ? 2 : 1, 1); }
     if (P.auto) { const o = P.auto.ent || P.auto; pline(px, py, X(o), Y(o), 'rgba(255,204,102,.6)', 6); }
     if (P.beam) { const ex = X(P.beam) + (Math.random() * 4 - 2), ey = Y(P.beam) + (Math.random() * 4 - 2), [mx, my] = muzzle(P, 12); pline(mx - camx, my - camy, ex, ey, '#ffb060'); pline(mx - camx, my - camy + 1, ex, ey, '#ff6a3a'); fg.fillStyle = '#fff'; fg.fillRect(ex - 1 | 0, ey - 1 | 0, 3, 3); }
+    if (s.berth) { const o = portEnt(); if (o) {   // the docking tube, with its lights
+      const x0 = X(o) + 19, x1 = px - 15; for (const [dy, c] of [[-3, '#3a4a6a'], [-2, '#8a94ac'], [-1, '#6a7490'], [0, '#6a7490'], [1, '#5a647e'], [2, '#3a4a6a']]) { fg.fillStyle = c; fg.fillRect(x0, py + dy, Math.max(0, x1 - x0), 1); }
+      for (let x = x0 + 2, i = 0; x < x1 - 1; x += 4, i++) { fg.fillStyle = (t * 2 + i | 0) % 3 ? '#7dff7a' : '#ffcc66'; fg.fillRect(x, py - 1, 1, 1); } } }
     drawShip('c_cruiser', px, py, P.a);
     for (const b of FL.shots) {
       const x = X(b), y = Y(b); if (b.torp) { fg.fillStyle = '#ff9e5e'; fg.fillRect(x - 1, y - 1, 3, 3); fg.fillStyle = '#ffffff'; fg.fillRect(x, y, 1, 1); for (let i = 1; i < 6; i++) { fg.fillStyle = `rgba(255,158,94,${0.6 - i * 0.1})`; fg.fillRect(x - b.vx * i * 0.012 | 0, y - b.vy * i * 0.012 | 0, 1, 1); } }

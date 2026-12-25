@@ -255,7 +255,9 @@ function accept(j) {
   S.job = j; S.board = S.board.filter(b => b.job.id !== j.id); renderObj(); save();
   const go = () => {
     if (S.ship.to) { comm('reyes', `We'll turn for ${lname(j)} as soon as we arrive, sir.`); return; }
-    if (j.loc === S.ship.loc && !S.ship.docked) { const there = FL.loc === j.loc; if (!FL.on) takeConn(); if (there) jobHere(j); else if (FL.loc !== j.loc) buildScene(j.loc); } else openNav(j.loc);
+    if (j.loc === S.ship.loc && !S.ship.docked) { const there = FL.loc === j.loc; if (!FL.on) takeConn(); if (there) jobHere(j); else if (FL.loc !== j.loc) buildScene(j.loc);
+      if (S.ship.berth && !(j.type === 'prisoner' && JOBS.prisoner.dock(j, j.loc))) undock(true);   // a prisoner comes aboard while we're tied up here
+    } else openNav(j.loc);
   };
   if (FL.on) go(); else goBridge(go);
 }
@@ -308,9 +310,9 @@ if (CREW) {
   };
   for (const u of AREAS.bridge.uses) if (u.label === 'SIT' && u.x === BR.seats[0].x) u.run = () => sitChair();
   // under way, or away from Olympus, the crew have different things to say
-  const here = () => S.ship.to ? 'under way to ' + LOCS[S.ship.to].name : 'off ' + LOCS[S.ship.loc].name;
+  const here = () => S.ship.to ? 'under way to ' + LOCS[S.ship.to].name : (S.ship.berth ? 'from the dock at ' : 'off ') + LOCS[S.ship.loc].name;
   const AWAY = {
-    okonjo: () => say('okonjo', S.ship.to ? `${LOCS[S.ship.to].name}, dead ahead, sir. She's running like silk.` : 'Holding station, sir. She pulls to the left a bit. I like that about her.'),
+    okonjo: () => say('okonjo', S.ship.to ? `${LOCS[S.ship.to].name}, dead ahead, sir. She's running like silk.` : S.ship.berth ? 'Tied up and quiet, sir. I\'ve got my boots off. You didn\'t see that.' : 'Holding station, sir. She pulls to the left a bit. I like that about her.'),
     hallam: () => say('hallam', `We're ${here()}, sir. I've plotted the way home too. Just in case. Four ways.`),
     sen: () => say('sen', S.ship.to ? 'Nothing on the scope but us, sir. I\'ll shout if that changes.' : 'Sensors are clear, sir. Clear-ish. There\'s always a bit of -ish.'),
     lund: () => say('lund', 'Lots of chatter out here, sir. Mostly miners arguing about football.'), kim: () => say('kim', 'Weapons warm and ready, sir. I\'m a different person.'),
@@ -326,7 +328,7 @@ if (CREW) {
   for (const A of Object.values(AREAS)) if (A.ship) for (const n of A.npcs) if (AWAY[n.id]) { const t0 = n.talk; n.talk = () => away() ? AWAY[n.id]() : t0(); }
   const awayUse = (area, x, label, lines) => { const u = AREAS[area].uses.find(q => Math.abs(q.x - x) < 2 && (!label || q.label === label)); if (!u) return; const r0 = u.run; u.run = () => away() ? lines() : r0(); };
   const sv = BR.stations.find(s => s.label === 'SURVEY'), ms = BR.stations.find(s => s.label === 'MASTER SYSTEMS');
-  awayUse('bridge', sv.x, 'USE', () => say('sys', S.ship.to ? `UNDER WAY. Destination: ${LOCS[S.ship.to].name}. ${Math.round(S.ship.prog * 100)} per cent of the way there.` : `POSITION: ${LOCS[S.ship.loc].name}, ${LOCS[S.ship.loc].sub}. Holding station.`));
+  awayUse('bridge', sv.x, 'USE', () => say('sys', S.ship.to ? `UNDER WAY. Destination: ${LOCS[S.ship.to].name}. ${Math.round(S.ship.prog * 100)} per cent of the way there.` : `POSITION: ${LOCS[S.ship.loc].name}, ${LOCS[S.ship.loc].sub}. ${S.ship.berth ? 'Docked.' : 'Holding station.'}`));
   awayUse('bridge', ms.x, 'USE', () => say('sys', `UESC RESOLUTE. Shields ${Math.round(S.ship.sh / maxSh() * 100)} per cent. Hull ${Math.round(S.ship.hull / maxHull() * 100)} per cent. Crew 212. One captain, on duty.`));
   awayUse('corridor', 394, 'LOOK', () => say('note', S.ship.to ? 'Stars stream past the window. Somewhere behind us, Earth is one of them.' : `The view ${here()}. You could stand here for an hour. You have about a minute.`));
   awayUse('d5', 330, 'LOOK', () => say('note', S.ship.to ? 'The observatory. Starlight pours past in long blue lines.' : `The observatory. ${LOCS[S.ship.loc].name}, and more stars than you can count.`));
@@ -335,7 +337,7 @@ if (CREW) {
   awayUse('sci', 140, 'LOOK', () => say('note', `The big display shows ${S.ship.to ? 'the road ahead' : LOCS[S.ship.loc].name}, in more detail than anyone needs. Dr Varga has drawn arrows on it.`));
   const lock = AREAS.corridor.uses.find(u => u.label === 'ASHORE'), ashore = lock.run;   // no going ashore when there's no shore
   Object.defineProperty(lock, 'label', { get: () => away() ? 'LOOK' : 'ASHORE' }); Object.defineProperty(lock, 'walk', { get: () => away() ? null : 'n' });
-  lock.run = () => away() ? say('note', 'The airlock, sealed. On the other side is a great deal of nothing. Olympus is the place to go ashore.') : ashore();
+  lock.run = () => S.ship.berth ? say('note', `The airlock. ${LOCS[S.ship.loc].name} is on the other side, but there\'s no shore leave here. You can hear somebody singing.`) : away() ? say('note', 'The airlock, sealed. On the other side is a great deal of nothing. Olympus is the place to go ashore.') : ashore();
   // the brig's guest
   const cell = { id: 'prisoner', x: 62, y: BRIG.y0 + 30, face: 's', seated: true, r: 34, talk: () => { JOBS.prisoner.brig(S.job); return null; } };
   const held = () => !!(S.job && S.job.type === 'prisoner' && S.job.stage > 0);
@@ -371,6 +373,6 @@ if (CREW) renderObj = function () {
   }
   if (!FL.on) html += OBJ.filter(o => o.opt && !S.done[o.id]).map(o => li(o.text, 'opt', o.n ? `${Math.min(o.c(), o.n)}/${o.n}` : '')).join('');
   $('objl').innerHTML = html; $('objn').textContent = `${done}/${total}`;
-  $('tag').textContent = S.ship.docked ? 'CREW MODE · IN DOCK' : S.ship.to ? 'CREW MODE · UNDER WAY' : 'CREW MODE · ' + (LOCS[S.ship.loc].map ? 'AT ' + LOCS[S.ship.loc].name.toUpperCase() : 'IN DEEP SPACE');
+  $('tag').textContent = S.ship.docked ? 'CREW MODE · IN DOCK' : S.ship.berth ? 'CREW MODE · DOCKED AT ' + LOCS[S.ship.loc].name.toUpperCase() : S.ship.to ? 'CREW MODE · UNDER WAY' : 'CREW MODE · ' + (LOCS[S.ship.loc].map ? 'AT ' + LOCS[S.ship.loc].name.toUpperCase() : 'IN DEEP SPACE');
 };
 if (CREW) setInterval(() => { if (FL.on && S.job && S.job.type === 'diplomat' && !busy()) renderObj(); }, 500);   // its clock
