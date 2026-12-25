@@ -1385,12 +1385,12 @@ const TEMPLATE = `
     <nav class="bcnav">
       <div class="bchdr"><span></span><span>MAIN MENU</span></div>
       <button class="el" style="background:#ffcc66" id="mmCampaign"><span>CAMPAIGN</span><i>▶</i></button>
-      <button class="el" style="background:#7dff7a" id="mmCrew"><span class="two">THE RESOLUTE<small>CAPTAIN'S CHAIR</small></span><i>▶</i></button>
       <button class="el" style="background:#9db6ff" id="mmMulti" aria-expanded="false"><span>MULTIPLAYER</span><i class="caret">▶</i></button>
       <div class="mpsub" id="mmMultiSub">
         <button class="el sub" style="background:#9db6ff" id="mmSkirmish"><span>SKIRMISH</span></button>
         <button class="el sub" style="background:#c99cf2" id="mmOnline"><span>ONLINE</span></button>
       </div>
+      <button class="el" style="background:#7dff7a" id="mmCrew"><span class="two">THE RESOLUTE<small>CAPTAIN'S CHAIR</small></span><i>▶</i></button>
       <button class="el" style="background:#c99cf2" id="mmCodex"><span>ARCHIVES</span></button>
       <button class="el" style="background:#9db6ff" id="mmHelp"><span>HOW TO PLAY</span></button>
       <button class="el" style="background:#f5c77e" id="mmSettings"><span>SETTINGS</span></button>
