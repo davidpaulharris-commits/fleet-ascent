@@ -21,6 +21,7 @@ export interface MapDef {
   nodes: { kind: string; x: number; y: number }[];
   ion: { x: number; y: number; r: number; style?: IonStyle }[];
   deco?: number[][];
+  opens?: number;                // a skirmish map that opens with this campaign chapter, so it spoils nothing
   campaign?: boolean;            // story maps: only the campaign uses them
   bounds?: number[][];           // play area polygon [[x, y], ...]; outside it is a dust wall ships can't enter
 }
@@ -32,7 +33,7 @@ export const WORLD = { w: 1400, h: 900 };
 export function setMap(m: MapDef) { WORLD.w = m.world.w; WORLD.h = m.world.h; setRes(m.id); }
 /** F12 (v0.24): the second resource. Everywhere it is Helite, the everyday helium-3 ice ore (pale gold); only at Nyx Point
  *  and on the Vharos side of its gate is it real Lumen crystal. The code key stays 'lumen' (saves, online play). */
-export const LUMEN_MAPS = new Set(['c201', 'c202', 'c302', 'c303', 'c304', 'deepwatch']);
+export const LUMEN_MAPS = new Set(['c201', 'c202', 'c302', 'c303', 'c304', 'deepwatch', 'sharddrift']);
 export const RES = { name: 'Helite', col: '#e8b84a', hex: 0xe8b84a, lumen: false };
 export function setRes(mapId: string) {
   const l = LUMEN_MAPS.has(mapId);
@@ -96,7 +97,7 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 22, shield: 0, crew: 2, speed: 115, turn: 6, radius: 4, sensor: 120, weapons: [W('bolt', 3, 0.7, 55, 2)], energy: 24, eRegen: 0, blurb: 'Launched by carriers. Rearms at its carrier.' },
   c_escort: { key: 'c_escort', species: 'uesc', name: 'Blade-class interceptor', short: 'Interceptor', role: 'warship', sprite: 'c_escort', icon: 'icon_escort', cost: { alloy: 260, lumen: 0, crew: 40 }, cmd: 1, build: 12,
     hull: 135, shield: 95, crew: 40, speed: 78, turn: 3.2, radius: 9, sensor: 210, weapons: [W('beam', 7, 1.0, 115, 3)], energy: 90, eRegen: 1.4, blurb: 'Fast, cheap screen. Good against fighters.' },
-  c_cruiser: { key: 'c_cruiser', species: 'uesc', name: 'Lancer-class cruiser', short: 'Cruiser', role: 'warship', sprite: 'c_cruiser', icon: 'icon_cruiser', cost: { alloy: 600, lumen: 110, crew: 120 }, cmd: 3, build: 24,
+  c_cruiser: { key: 'c_cruiser', species: 'uesc', name: 'Lancer-class cruiser', short: 'Lancer', role: 'warship', sprite: 'c_cruiser', icon: 'icon_cruiser', cost: { alloy: 600, lumen: 110, crew: 120 }, cmd: 3, build: 24,
     hull: 380, shield: 270, crew: 120, speed: 46, turn: 1.8, radius: 14, sensor: 230, weapons: [W('beam', 15, 1.4, 145, 6), W('torp', 42, 5.0, 200)], energy: 160, eRegen: 1.8, torps: 6, special: 'stasis',
     blurb: 'Line ship. Stasis Lance freezes a target for 3s (fires on its own unless switched off).' },
   c_carrier: { key: 'c_carrier', species: 'uesc', name: 'Olympus-class carrier', short: 'Carrier', role: 'warship', sprite: 'c_carrier', icon: 'icon_carrier', cost: { alloy: 1400, lumen: 300, crew: 280 }, cmd: 6, build: 45,
@@ -151,7 +152,7 @@ export const DEFS: Record<string, UnitDef> = {
   k_starbase: { key: 'k_starbase', species: 'kharr', name: 'Kharr fortress', role: 'station', sprite: 'k_starbase', icon: 'icon_kstarbase', cost: FREE, cmd: 0, build: 0,
     hull: 6000, shield: 1900, crew: 600, speed: 0, turn: 0, radius: 30, sensor: 300, weapons: [W('bolt', 14, 1.8, 200), W('torp', 28, 4.5, 230)],
     blurb: 'Kharr headquarters and shipyard. Launches laser buoys when attacked.' },
-  // ---------------- Mars Free States: tough hulls, cheap, quick to build, kinetic railguns
+  // ---------------- Ochrai-Martian Union: tough hulls, cheap, quick to build, kinetic railguns
   m_fighter: { key: 'm_fighter', species: 'mars', name: 'Gnat fighter', role: 'fighter', sprite: 'm_fighter', icon: 'icon_mfighter', cost: FREE, cmd: 0, build: 0,
     hull: 26, shield: 0, crew: 2, speed: 110, turn: 6, radius: 4, sensor: 120, weapons: [W('rail', 3, 0.75, 60, 2)], energy: 24, eRegen: 0, blurb: 'Launched by Hellas carriers.' },
   m_escort: { key: 'm_escort', species: 'mars', name: 'Dart-class gunboat', short: 'Gunboat', role: 'warship', sprite: 'm_escort', icon: 'icon_mescort', cost: { alloy: 230, lumen: 0, crew: 40 }, cmd: 1, build: 10,
@@ -174,7 +175,7 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 130, shield: 30, crew: 20, speed: 52, turn: 2.6, radius: 9, sensor: 160, weapons: [], cargo: true, blurb: 'Mines Alloy and Helite automatically. Uses no Command.' },
   m_starbase: { key: 'm_starbase', species: 'mars', name: 'Tharsis Dock', role: 'station', sprite: 'm_starbase', icon: 'icon_mstarbase', cost: FREE, cmd: 0, build: 0,
     hull: 6400, shield: 1600, crew: 600, speed: 0, turn: 0, radius: 30, sensor: 300, weapons: [W('rail', 15, 1.9, 210), W('torp', 28, 4.5, 230)],
-    blurb: 'Mars Free States shipyard. Rearms and repairs nearby ships. Launches laser buoys when attacked.' },
+    blurb: 'Ochrai-Martian Union shipyard. Rearms and repairs nearby ships. Launches laser buoys when attacked.' },
   // ---------------- campaign-only ships
   r_gunboat: { key: 'r_gunboat', species: 'mars', name: 'Dart gunboat', short: 'Raider', role: 'warship', sprite: 'm_escort', icon: 'icon_mescort', cost: FREE, cmd: 0, build: 0,
     hull: 150, shield: 50, crew: 30, speed: 80, turn: 3.4, radius: 9, sensor: 200, weapons: [W('rail', 5, 1.2, 115, 2)], energy: 90, eRegen: 1.4, tint: '#a8a29a',
@@ -204,9 +205,12 @@ export const DEFS: Record<string, UnitDef> = {
   m_courier: { key: 'm_courier', species: 'mars', name: 'Fast courier', short: 'Courier', role: 'support', sprite: 'm_escort', icon: 'icon_mescort', cost: FREE, cmd: 0, build: 0,
     hull: 420, shield: 160, crew: 12, speed: 70, turn: 3, radius: 9, sensor: 220, weapons: [], tint: '#f0e0c0',
     blurb: 'Daro Xenk\'s courier: stripped-out gunboat, oversized engines, a hold full of things nobody is meant to know about.' },
-  c_dark: { key: 'c_dark', species: 'uesc', name: 'Lancer-class cruiser (dark)', short: 'Dark Lancer', role: 'warship', sprite: 'c_cruiser', icon: 'icon_cruiser', cost: FREE, cmd: 0, build: 0,
+  c_dark: { key: 'c_dark', species: 'uesc', name: 'Experimental cruiser (dark)', short: 'Dark cruiser', role: 'warship', sprite: 'c_aurora', icon: 'icon_aurora', cost: FREE, cmd: 0, build: 0,
     hull: 380, shield: 270, crew: 1, speed: 48, turn: 1.8, radius: 14, sensor: 240, weapons: [W('beam', 15, 1.3, 150, 5), W('torp', 42, 5.0, 200)], energy: 200, eRegen: 2.4, torps: 6, crewless: true, tint: '#c8a0ff',
-    blurb: 'A Lumen-cored Lancer with no crew aboard. Its lights burn violet and it answers no hail.' },
+    blurb: 'An experimental cruiser with a Lumen core and no crew aboard. Its lights burn violet and it answers no hail.' },
+  c_vigil: { key: 'c_vigil', species: 'uesc', name: 'Experimental cruiser', short: 'Experimental', role: 'warship', sprite: 'c_aurora', icon: 'icon_aurora', cost: FREE, cmd: 0, build: 0,
+    hull: 380, shield: 270, crew: 1, speed: 46, turn: 1.8, radius: 14, sensor: 230, weapons: [W('beam', 15, 1.4, 145, 6), W('torp', 42, 5.0, 200)], energy: 160, eRegen: 1.8, torps: 6, special: 'stasis', crewless: true,
+    blurb: 'Built on the Wildfire\'s lines, with a Lumen core. Nobody has ever been seen aboard one.' },
   c_darkfr: { key: 'c_darkfr', species: 'uesc', name: 'Lumen tender (dark)', short: 'Dark tender', role: 'warship', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
     hull: 260, shield: 140, crew: 1, speed: 52, turn: 2.4, radius: 9, sensor: 200, weapons: [W('beam', 8, 1.1, 125, 3)], energy: 120, eRegen: 2, crewless: true, tint: '#c8a0ff',
     blurb: 'A Lumen tender with no crew aboard, running dark.' },
@@ -223,10 +227,29 @@ export const DEFS: Record<string, UnitDef> = {
   t_barge: { key: 't_barge', species: 'uesc', name: 'Hardened target barge', short: 'Barge', role: 'warship', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
     hull: 150, shield: 60, crew: 1, speed: 0, turn: 0, radius: 11, sensor: 60, weapons: [], crewless: true, tint: '#ff9a3a',
     blurb: 'An armoured Academy target barge.' },
-  // chapter 2
+  // chapter 2: a one-off prototype, campaign only (Dave, 2026-12-27)
   c_aurora: { key: 'c_aurora', species: 'uesc', name: 'Aurora-class prototype cruiser', short: 'Prototype', role: 'warship', sprite: 'c_aurora', icon: 'icon_aurora', cost: FREE, cmd: 0, build: 0,
-    hull: 620, shield: 360, crew: 160, speed: 58, turn: 2.2, radius: 15, sensor: 260, weapons: [W('beam', 15, 1.2, 150, 5), W('torp', 40, 5.0, 210)], energy: 190, eRegen: 2.2, torps: 8,
+    hull: 620, shield: 360, crew: 100, speed: 58, turn: 2.2, radius: 15, sensor: 260, weapons: [W('beam', 15, 1.2, 150, 5), W('torp', 40, 5.0, 210)], energy: 190, eRegen: 2.2, torps: 8,
     blurb: 'UESC\'s first Lumen-powered ship. An experimental prototype with a Lumen core along her spine.' },
+  // ---------------- cruiser classes 2 and 3 (v1.01), unlocked by the 'proto' and 'heavy' research
+  c_trident: { key: 'c_trident', species: 'uesc', name: 'Trident-class cruiser', short: 'Trident', role: 'warship', sprite: 'c_trident', icon: 'icon_trident', cost: { alloy: 950, lumen: 240, crew: 140 }, cmd: 4, build: 38,
+    hull: 600, shield: 360, crew: 140, speed: 54, turn: 2.0, radius: 16, sensor: 260, weapons: [W('beam', 6.3, 1.4, 150, 2), W('beam', 6.3, 1.4, 150, 2), W('beam', 6.3, 1.4, 150, 2), W('torp', 40, 5.0, 210)], energy: 190, eRegen: 2.2, torps: 8,
+    blurb: 'Three prongs, three beams: she can fire them all at once. Faster and tougher than a Lancer.' },
+  c_halberd: { key: 'c_halberd', species: 'uesc', name: 'Halberd-class heavy cruiser', short: 'Halberd', role: 'warship', sprite: 'c_halberd', icon: 'icon_halberd', cost: { alloy: 1350, lumen: 380, crew: 160 }, cmd: 5, build: 55,
+    hull: 860, shield: 530, crew: 160, speed: 42, turn: 1.4, radius: 19, sensor: 260, weapons: [W('beam', 22, 1.4, 160, 7), W('torp', 50, 4.8, 210)], energy: 260, eRegen: 2.6, torps: 8, special: 'stasis',
+    blurb: 'The heaviest cruiser Earth can build. Carries the Lancer\'s Stasis Lance on a hull twice as tough.' },
+  k_zhakar: { key: 'k_zhakar', species: 'kharr', name: 'Zhakar stalker', short: 'Zhakar', role: 'warship', sprite: 'k_zhakar', icon: 'icon_k_zhakar', cost: { alloy: 980, lumen: 240, crew: 120 }, cmd: 4, build: 39,
+    hull: 560, shield: 270, crew: 120, speed: 60, turn: 2.2, radius: 16, sensor: 250, weapons: [W('bolt', 15, 1.3, 145, 5), W('torp', 43, 5.0, 200)], energy: 190, eRegen: 2.2, torps: 8, special: 'bloodoath',
+    blurb: 'A fast hunter with two blade arms. Blood Oath: hits harder as its hull drops.' },
+  k_morvhan: { key: 'k_morvhan', species: 'kharr', name: 'Morvhan warhorn', short: 'Morvhan', role: 'warship', sprite: 'k_morvhan', icon: 'icon_k_morvhan', cost: { alloy: 1400, lumen: 380, crew: 170 }, cmd: 5, build: 56,
+    hull: 840, shield: 400, crew: 170, speed: 40, turn: 1.4, radius: 20, sensor: 250, weapons: [W('bolt', 22, 1.5, 155, 7.5), W('torp', 58, 4.8, 205)], energy: 260, eRegen: 2.6, torps: 8, special: 'bloodoath',
+    blurb: 'Two great horns round an open furnace. Blood Oath: hits harder as its hull drops.' },
+  m_arsia: { key: 'm_arsia', species: 'mars', name: 'Arsia-class twin railcruiser', short: 'Arsia', role: 'warship', sprite: 'm_arsia', icon: 'icon_m_arsia', cost: { alloy: 890, lumen: 210, crew: 110 }, cmd: 4, build: 33,
+    hull: 590, shield: 240, crew: 110, speed: 52, turn: 2.0, radius: 16, sensor: 250, weapons: [W('rail', 18, 1.6, 160, 6), W('torp', 40, 5.3, 200)], energy: 190, eRegen: 2.2, torps: 8, special: 'repair',
+    blurb: 'Two railguns side by side on a stripped hull. Emergency Repairs when badly damaged.' },
+  m_pavonis: { key: 'm_pavonis', species: 'mars', name: 'Pavonis-class heavy railcruiser', short: 'Pavonis', role: 'warship', sprite: 'm_pavonis', icon: 'icon_m_pavonis', cost: { alloy: 1260, lumen: 340, crew: 160 }, cmd: 5, build: 48,
+    hull: 980, shield: 390, crew: 160, speed: 37, turn: 1.3, radius: 20, sensor: 250, weapons: [W('rail', 25, 1.8, 170, 8), W('torp', 52, 5.0, 205)], energy: 260, eRegen: 2.6, torps: 8, special: 'repair',
+    blurb: 'Slabs of asteroid plate round one long rail. Emergency Repairs when badly damaged.' },
   c_concord: { key: 'c_concord', species: 'uesc', name: 'Diplomatic ship', short: 'Envoy', role: 'support', sprite: 'c_colony', icon: 'icon_colony', cost: FREE, cmd: 0, build: 0,
     hull: 600, shield: 240, crew: 60, speed: 36, turn: 1.8, radius: 12, sensor: 180, weapons: [], tint: '#f0e8ff',
     blurb: 'An unarmed UESC diplomatic ship.' },
@@ -296,8 +319,8 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
     colour: '#9db6ff', weapon: { outer: '#ffc23a', core: '#fff3b8', torp: '#9de8ff' }, shield: '#8cc8ff',
     badge: 'badge_uesc', tagline: 'Balanced and defensive', traits: ['Stasis Lance cruisers', 'Warden minelayers', 'Temporal Snare from the starbase'],
     station: 'Olympus Station', prefix: 'UESC ',
-    names: ['Olympus', 'Ganymede', 'Lagrange', 'Valles', 'Helios', 'Callisto', 'Titan', 'Ceres', 'Phobos', 'Thebe', 'Enceladus', 'Iapetus', 'Triton', 'Charon', 'Amalthea', 'Mercury', 'Vesta', 'Nyx'],
-    buildable: ['c_freighter', 'c_escort', 'c_cruiser', 'c_carrier', 'c_hospital', 'c_colony', 'c_science', 'c_minelayer'],
+    names: ['Olympus', 'Ganymede', 'Lagrange', 'Europa', 'Dione', 'Callisto', 'Titan', 'Ceres', 'Tethys', 'Thebe', 'Enceladus', 'Iapetus', 'Triton', 'Charon', 'Amalthea', 'Mercury', 'Vesta', 'Ariel'],
+    buildable: ['c_freighter', 'c_escort', 'c_cruiser', 'c_trident', 'c_halberd', 'c_carrier', 'c_hospital', 'c_colony', 'c_science', 'c_minelayer'],
     starter: ['c_freighter', 'c_escort', 'c_cruiser'],
     keys: { light: 'c_escort', line: 'c_cruiser', carrier: 'c_carrier', colony: 'c_colony', freighter: 'c_freighter', support: 'c_hospital', heavy: '', starbase: 'c_starbase' },
     superweapon: 'snare', superName: 'Temporal Snare', superBlurb: 'Freezes every enemy ship in an area for 6 seconds.', dome: 'dome_c',
@@ -306,20 +329,20 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
     id: 'kharr', name: 'Kharr Dominion', short: 'Kharr', adj: 'Kharr', playable: true, lockNote: '',
     colour: '#7dff7a', weapon: { outer: '#5aff5a', core: '#d8ffcc', torp: '#7dff6a' }, shield: '#9dff8a',
     badge: 'badge_kharr', tagline: 'Aggressive brawlers', traits: ['Blood Oath: hit harder when hurt', 'Boarding raiders', 'Vorkhan blast-cannon dreadnought'],
-    station: 'the Kharr fortress', prefix: 'IKV ',
+    station: 'the Kharr fortress', prefix: 'KDV ',
     names: ["Gor'vash", "Krell'ak", "T'ruuk", "Vor'kel", "Drak'tar", "Mog'hai", "Zhar'ok", "Kuul'ra", "Bresh'na", "Tor'gal"],
-    buildable: ['k_freighter', 'k_raider', 'k_warbird', 'k_carrier', 'k_dread', 'k_colony'],
+    buildable: ['k_freighter', 'k_raider', 'k_warbird', 'k_zhakar', 'k_morvhan', 'k_carrier', 'k_dread', 'k_colony'],
     starter: ['k_freighter', 'k_raider', 'k_warbird'],
     keys: { light: 'k_raider', line: 'k_warbird', carrier: 'k_carrier', colony: 'k_colony', freighter: 'k_freighter', support: '', heavy: 'k_dread', starbase: 'k_starbase' },
     superweapon: 'warcry', superName: 'War Cry', superBlurb: 'Every Kharr weapon burns 20% hotter for 8 seconds.', dome: 'dome_k',
   },
   mars: {
-    id: 'mars', name: 'Mars Free States', short: 'Mars', adj: 'Martian', playable: true, lockNote: '',
+    id: 'mars', name: 'Ochrai-Martian Union', short: 'Mars', adj: 'Martian', playable: true, lockNote: '',
     colour: '#ff9e5e', weapon: { outer: '#ffb070', core: '#fff0dc', torp: '#ffcf8a' }, shield: '#ffc89a',
     badge: 'badge_mars', tagline: 'Ochrai and human: tough, cheap, quick to build', traits: ['Railguns punch through shields', 'Emergency Repairs on cruisers', 'Ares siege frigate'],
-    station: 'Tharsis Dock', prefix: 'MFS ',
+    station: 'Tharsis Dock', prefix: 'OMU ',
     names: ['Tharsis', 'Hellas', 'Arsia', 'Pavonis', 'Elysium', 'Utopia', 'Argyre', 'Noctis', 'Syrtis', 'Acidalia', 'Chryse', 'Isidis'],
-    buildable: ['m_freighter', 'm_escort', 'm_cruiser', 'm_frigate', 'm_carrier', 'm_hospital', 'm_colony'],
+    buildable: ['m_freighter', 'm_escort', 'm_cruiser', 'm_arsia', 'm_pavonis', 'm_frigate', 'm_carrier', 'm_hospital', 'm_colony'],
     starter: ['m_freighter', 'm_escort', 'm_cruiser'],
     keys: { light: 'm_escort', line: 'm_cruiser', carrier: 'm_carrier', colony: 'm_colony', freighter: 'm_freighter', support: 'm_hospital', heavy: 'm_frigate', starbase: 'm_starbase' },
     superweapon: 'barrage', superName: 'Rail Barrage', superBlurb: 'The dock shells an area: heavy damage to everything there after 2 seconds.', dome: 'dome_c',
@@ -350,8 +373,11 @@ export const NEUTRAL_COLOUR = '#f5c77e';
 export interface ResearchDef {
   key: string; name: string; alloy: number; lumen: number; time: number; blurb: string;
   unlocks?: Partial<Record<SpeciesId, string>>;   // ship class this unlocks, per species (absent = that species can't research it)
+  also?: string[];                                 // further researches that must be finished too
   needs?: string;                                  // another research that must be finished first
 }
+/** The first unfinished research that `r` still waits for, if any. */
+export const missing = (r: ResearchDef, done: { has(k: string): boolean }): string | undefined => [r.needs, ...(r.also ?? [])].find(k => !!k && !done.has(k)) as string | undefined;
 /** Sensor upgrade research: range bonus per level. */
 export const SENSOR_STEP = 0.15;
 export const RESEARCH: ResearchDef[] = [
@@ -362,6 +388,8 @@ export const RESEARCH: ResearchDef[] = [
   { key: 'rail', name: 'Siege railguns', alloy: 300, lumen: 200, time: 40, unlocks: { mars: 'm_frigate' }, blurb: 'Mars only. Unlocks the Ares siege frigate.' },
   { key: 'carrier', name: 'Carrier command', alloy: 300, lumen: 220, time: 45, unlocks: { uesc: 'c_carrier', kharr: 'k_carrier', mars: 'm_carrier' }, blurb: 'Unlocks motherships that launch fighters and rearm the fleet.' },
   { key: 'dread', name: 'Spinal blast cannon', alloy: 400, lumen: 300, time: 55, unlocks: { kharr: 'k_dread' }, needs: 'carrier', blurb: 'Kharr only. Unlocks the Vorkhan dreadnought.' },
+  { key: 'proto', name: 'Advanced cruisers', alloy: 400, lumen: 350, time: 75, unlocks: { uesc: 'c_trident', kharr: 'k_zhakar', mars: 'm_arsia' }, needs: 'weapons', also: ['shields'], blurb: 'Unlocks your second cruiser class, faster and tougher than the first. Needs Weapon focusing and Shield harmonics.' },
+  { key: 'heavy', name: 'Heavy cruisers', alloy: 700, lumen: 600, time: 120, unlocks: { uesc: 'c_halberd', kharr: 'k_morvhan', mars: 'm_pavonis' }, needs: 'proto', also: ['academy2'], blurb: 'Unlocks your heaviest cruiser. Needs Advanced cruisers and Officer academy II.' },
   { key: 'shields', name: 'Shield harmonics', alloy: 0, lumen: 260, time: 35, blurb: '+25% shields on all ships.' },
   { key: 'weapons', name: 'Weapon focusing', alloy: 0, lumen: 300, time: 40, blurb: '+20% weapon damage.' },
   { key: 'mining', name: 'Deep-core mining', alloy: 150, lumen: 120, time: 30, blurb: 'Freighters carry 40% more.' },
@@ -455,4 +483,4 @@ export interface SetupPlayer { species: SpeciesId; colour: string; team: number;
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export type Vision = 'full' | 'fog' | 'open';
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
-export const VERSION = 'v1.0.0';
+export const VERSION = 'v1.01';

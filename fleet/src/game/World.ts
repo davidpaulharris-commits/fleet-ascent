@@ -3,7 +3,7 @@
 import {
   DEFS, RESEARCH, CMD, ECON, EMERGENCY, FLEE, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, WORLD, FOG, STATION, SPECIES, MAPS, NEUTRAL, setMap,
   STANCES, SENSOR_STEP, LITTLE_NAMES, LITTLE_SHIPS, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape, type Formation, type SpeciesId, type SpeciesDef,
-  type GameSetup, type MapDef, RES,
+  type GameSetup, type MapDef, RES, missing,
 } from './data';
 
 export type Order =
@@ -604,6 +604,7 @@ export class World {
   /** Research a species can see: every upgrade, plus the unlocks that exist for it. */
   researchFor(side: Side) { const s = this.players[side].species; return RESEARCH.filter(r => (!r.unlocks || r.unlocks[s]) && (!this.researchLimit || this.researchLimit.includes(r.key))); }
   unlockFor(side: Side, key: string) { const s = this.players[side].species; return RESEARCH.find(r => r.unlocks?.[s] === key); }
+  unlockOf(side: Side, research: string) { const p = this.players[side]; return this.researchFor(side).find(r => r.key === research)?.unlocks?.[p.species]; }
   buildable(side: Side) { return this.buildLimit && this.isHuman(side) ? this.buildLimit : this.players[side].sp.buildable; }
   unlocked(side: Side, key: string) {
     if (this.players[side].sp.starter.includes(key)) return true;
@@ -639,7 +640,8 @@ export class World {
     const p = this.players[side];
     const r = RESEARCH.find(r => r.key === key)!;
     if (p.rq || p.research.has(key)) return false;
-    if (r.needs && !p.research.has(r.needs)) { this.tell(side, `${r.name} needs ${RESEARCH.find(x => x.key === r.needs)!.name} first.`, 'note'); return false; }
+    const miss = missing(r, p.research);
+    if (miss) { this.tell(side, `${r.name} needs ${RESEARCH.find(x => x.key === miss)!.name} first.`, 'note'); return false; }
     if (p.alloy < r.alloy || p.lumen < r.lumen) { this.tell(side, `Need ${r.alloy ? r.alloy + ' Alloy and ' : ''}${r.lumen} ${RES.name} for ${r.name}.`, 'note'); return false; }
     p.alloy -= r.alloy; p.lumen -= r.lumen;
     p.rq = { key, prog: 0 };
@@ -1270,6 +1272,7 @@ export class World {
     if (this.noFire.length && this.inNoFire(u.x, u.y)) return;
     const d = dist(u.x, u.y, t.x, t.y) - t.def.radius;
     const unlimited = u.def.role === 'station' || u.def.role === 'turret';
+    const beams = u.def.weapons.filter(w => w.kind === 'beam').length;
     u.def.weapons.forEach((w, i) => {
       if (u.wcd[i] > 0 || d > w.range) return;
       if (!unlimited) {
@@ -1282,7 +1285,8 @@ export class World {
       this.sfx(u.def.role === 'fighter' ? 'fshot' : w.kind === 'torp' ? (sp === 'kharr' ? 'torp_kharr' : sp === 'solace' ? 'torp_alien' : 'torp_uesc') : w.kind === 'blast' ? 'blast' : w.kind === 'rail' ? (w.dmg >= 50 ? 'rail_heavy' : 'rail_mars')
         : sp === 'kharr' || w.kind === 'bolt' ? 'bolt_kharr' : sp === 'mars' ? 'rail_mars' : sp === 'solace' ? 'beam_alien' : sp === 'neutral' ? 'beam_neutral' : 'beam_uesc', u.x, u.y, u.side);
       if (w.kind === 'beam') {
-        this.fx.beams.push({ x1: u.x, y1: u.y, x2: t.x + (Math.random() - 0.5) * t.def.radius, y2: t.y + (Math.random() - 0.5) * t.def.radius, side: u.side, t: this.time });
+        const off = beams > 1 ? (i - (beams - 1) / 2) * u.def.radius * 0.45 : 0;   // the Trident: one beam from each prong
+        this.fx.beams.push({ x1: u.x - Math.sin(u.angle) * off, y1: u.y + Math.cos(u.angle) * off, x2: t.x + (Math.random() - 0.5) * t.def.radius, y2: t.y + (Math.random() - 0.5) * t.def.radius, side: u.side, t: this.time });
         this.damage(t, dmg, u);
       } else {
         const sp = w.kind === 'torp' ? 150 : w.kind === 'blast' ? 105 : w.kind === 'rail' ? 520 : 250;

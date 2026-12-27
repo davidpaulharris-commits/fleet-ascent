@@ -1,9 +1,10 @@
-// Chapter 4: Free Mars. Commodore Rhea Vantor, an Ochrai officer of the Mars Free States, on the railcruiser MFS Valles.
+// Chapter 4: Free Mars. Commodore Rhea Vantor, an Ochrai officer of the Ochrai-Martian Union, on the railcruiser OMU Valles.
 // Mars runs the UESC blockade, spares Arkh Vessa after a Kharr raid, guards the Helix peace summit, watches UESC's
 // crewless escorts turn violet and kill Ambassador Osei, and gets the sensor logs out to Kade Renn while Hale takes
 // emergency powers. Each mission: who is in the battle, the scenes, a setup and a script (see missions.ts).
 import { audio } from '../audio/audio';
 import type { Unit } from '../game/World';
+import { DEFS } from '../game/data';
 import type { Director } from './director';
 import { playScene, type Scene } from './ui';
 import { vanish, leave, scatter, hunt, chase, warships, type MissionDef } from './missions';
@@ -16,7 +17,7 @@ const ids = (d: Director, key: string) => String(d.flags[key] ?? '').split(',').
 const units = (d: Director, key: string) => ids(d, key).map(i => d.w.units.find(u => u.id === i)).filter((u): u is Unit => !!u);
 const alive = (us: Unit[]) => us.filter(u => !u.dead);
 const lost = (d: Director, us: Unit[]) => us.filter(u => u.dead && !d.released.has(u.id));
-const MFS = 'Mars Free States';
+const OMU = 'Ochrai-Martian Union';
 const later = (d: Director, sec: number, f: () => void) => { void d.wait(sec).then(f).catch(() => {}); };
 const tip = (d: Director, html: string, sec = 15) => { d.prompt(html); later(d, sec, () => d.prompt(null)); };
 
@@ -63,12 +64,17 @@ const ASSEMBLY: Scene = {
 
 // ================================================================== 4.01 Running Red
 const VESTA = { x: 2950, y: 800 };
-const PATH = [{ x: 700, y: 760 }, { x: 1100, y: 330 }, { x: 1700, y: 230 }, { x: 2300, y: 330 }, { x: 2800, y: 700 }];
-const PICKETS = [[[1750, 560], [1750, 820]], [[1850, 860], [1850, 1120]], [[1700, 1160], [1700, 1420]]];
+// Xenk's road weaves through the middle of the blockade (Dave, 2026-12-27: the old one along the top was too easy).
+// Three pickets patrol north and south across it, so there is always a gap to wait for, and two more sweep the edges.
+const PATH = [{ x: 640, y: 940 }, { x: 840, y: 640 }, { x: 1475, y: 640 }, { x: 1475, y: 960 }, { x: 2110, y: 960 }, { x: 2110, y: 640 }, { x: 2720, y: 640 }, { x: 2900, y: 770 }];
+const HIDES = [{ x: 840, y: 640 }, { x: 1475, y: 800 }, { x: 2110, y: 800 }], HIDE_R = 130;
+const PICKETS: [string, string, number, [number, number][]][] = [
+  ['c_escort', 'UESC Kite', 40, [[1150, 480], [1150, 1330]]], ['c_cruiser', 'UESC Bulwark', 40, [[1800, 1120], [1800, 300]]], ['c_escort', 'UESC Swift', 40, [[2420, 480], [2420, 1330]]],
+  ['c_escort', 'UESC Gannet', 56, [[900, 210], [2700, 210]]], ['c_escort', 'UESC Petrel', 56, [[2700, 1440], [900, 1440]]]];
 const m401: MissionDef = {
   id: '4.01', chapter: 4, title: 'Running Red', map: 'c401', place: 'mars', music: 'ambient',
-  blurb: 'UESC has blockaded Mars. Take the MFS Valles and four food haulers past the picket line to Vesta Rock in the Belt, by the smugglers\' path through the Phobos debris. Do not fire on a UESC ship.',
-  teaches: 'Commanding the Mars Free States, sensor pickets and staying unseen',
+  blurb: 'UESC has blockaded Mars. Take the OMU Valles and four food haulers past the picket line to Vesta Rock in the Belt, by a smugglers\' road straight through the middle of it. Do not fire on a UESC ship.',
+  teaches: 'Commanding the Ochrai-Martian Union, sensor pickets and staying unseen',
   rules: '1 star: three haulers reach Vesta Rock. 2 stars: all four. 3 stars: all four, and the convoy is never spotted.',
   players: [
     { species: 'mars', colour: MARS, team: 0, human: true },
@@ -79,8 +85,8 @@ const m401: MissionDef = {
   brief: {
     bg: 'helios', loc: 'PORT HELIOS · TETHER DOCKS', left: 'vantor', right: 'xenk', lines: [
       { who: 'xenk', text: 'Commodore. Daro Xenk. I fly things past people who would rather I didn\'t. The First Speaker says you need a road.' },
-      { who: 'xenk', text: 'Three UESC pickets, sitting on the straight line to the Belt. Their sensor bubbles overlap, mostly. Mostly.' },
-      { who: 'xenk', text: 'North, through the Phobos debris, there\'s a gap the rocks hide. Slow and ugly, but nobody sees you.' },
+      { who: 'xenk', text: 'Five UESC pickets. Two sweep the edges, so forget the long way round. The other three go up and down across the middle.' },
+      { who: 'xenk', text: 'So we go through the middle. When a picket turns away, we cross behind it. In between, we sit in the old Phobos wreckage. Nobody sees you in there.' },
       { who: 'vantor', text: 'And if they do see us?' },
       { who: 'xenk', text: 'Then they hail, you smile, and you run very fast. I\'ve done it a hundred times. Well. Eleven.' },
     ],
@@ -88,13 +94,13 @@ const m401: MissionDef = {
   setup(d) {
     const w = d.w;
     w.epoch = 2240.402; w.buildLimit = []; w.researchLimit = []; w.epochRate = 0.00002;
-    w.players[0].alias = MFS;
-    const v = d.spawn('m_cruiser', 0, 520, 1000, 0, 'MFS Valles'); d.flags.valles = v.id;
-    d.spawn('m_escort', 0, 470, 900, 0, 'MFS Pavonis'); d.spawn('m_escort', 0, 470, 1100, 0, 'MFS Arsia');
+    w.players[0].alias = OMU;
+    const v = d.spawn('m_cruiser', 0, 520, 1000, 0, 'OMU Valles'); d.flags.valles = v.id;
+    d.spawn('m_escort', 0, 470, 900, 0, 'OMU Lashaan'); d.spawn('m_escort', 0, 470, 1100, 0, 'OMU Ithren');
     d.flags.haul = [[420, 960], [420, 1040], [360, 920], [360, 1080]].map(([x, y], i) => d.spawn('m_freighter', 0, x, y, 0, ['Red Bread', 'Grain of Hellas', 'Utopia Mercy', 'Long Furrow'][i]).id).join(',');
     for (const u of w.units) if (u.side === 0) u.stance = 'holdfire';
-    d.flags.pick = PICKETS.map((pts, i) => {
-      const u = d.spawn(i === 1 ? 'c_cruiser' : 'c_escort', 1, pts[0][0], pts[0][1], Math.PI / 2, ['UESC Kite', 'UESC Bulwark', 'UESC Swift'][i]);
+    d.flags.pick = PICKETS.map(([k, n, speed, pts]) => {
+      const u = d.spawn(k, 1, pts[0][0], pts[0][1], Math.PI / 2, n); u.def = { ...u.def, speed };
       u.order = { t: 'patrol', pts: pts.map(([x, y]) => ({ x, y })), i: 0, shape: 'circle' }; u.stance = 'holdfire';
       return u.id;
     }).join(',');
@@ -104,20 +110,20 @@ const m401: MissionDef = {
   },
   async script(d) {
     const w = d.w, me = d.s.me, valles = w.get(d.flags.valles as number)!, haul = units(d, 'haul'), pick = units(d, 'pick');
-    d.hero(valles, 'The MFS Valles');
+    d.hero(valles, 'The OMU Valles');
     d.mark({ id: 'vesta', kind: 'beacon', x: VESTA.x, y: VESTA.y, r: 60, col: 0xd8c8a0, label: 'VESTA ROCK' });
     for (const p of pick) d.mark({ id: 'pk' + p.id, kind: 'ring', x: p.x, y: p.y, r: 230, unit: p.id, col: 0xe8636a, label: 'PICKET SENSORS' });
     await d.wait(0.5);
     await d.beat('MARS ORBIT · THE BLOCKADE', [
-      ['vantor', 'There they are. Three pickets across the lane, and their sensor bubbles drawn on our plot.'],
-      ['xenk', 'North, Commodore. Follow my beacons through the debris. Keep every hull out of those red circles.'],
+      ['vantor', 'There they are. Five pickets, and their sensor bubbles drawn on our plot.'],
+      ['xenk', 'Follow my road, Commodore. Wait in the wreckage, and cross when the picket has gone by. Keep every hull out of those red circles.'],
     ], { x: 1750, y: 800 }, 0.55);
     d.mark({ id: 'path', kind: 'lane', x: 0, y: 0, r: 0, col: 0xf0c868, pts: PATH });
-    for (const [i, q] of PATH.slice(1, 4).entries()) d.mark({ id: 'b' + i, kind: 'beacon', x: q.x, y: q.y, r: 30, col: 0xf0c868, label: 'XENK\'S BEACON' });
+    for (const [i, q] of HIDES.entries()) d.mark({ id: 'b' + i, kind: 'ring', x: q.x, y: q.y, r: HIDE_R, col: 0x7dff7a, label: 'WRECKAGE · HIDDEN HERE', nav: true });
     d.objective('deliver', 'Get the food haulers to Vesta Rock (3 of 4)'); d.count('deliver', '0/4');
     d.objective('nofire', 'Do not fire on a UESC ship');
     d.objective('quiet', 'Never be spotted by the pickets', true);
-    tip(d, 'You command the <b>Mars Free States</b>. Your ships are on <b>Hold fire</b>. Move the <b>haulers</b> yourself (drag a box, right-click), and keep everything out of the <b>red sensor circles</b>.', 18);
+    tip(d, 'You command the <b>Ochrai-Martian Union</b>. Your ships are on <b>Hold fire</b>. Move the <b>haulers</b> yourself (drag a box, right-click), and keep everything out of the <b>red sensor circles</b>. Inside the <b>green rings</b> nobody can see you: wait there, then cross behind a picket.', 24);
     let heat = 0, spotted = false, home = 0, warned = false;
     const pickets = tracker(d, 1);
     d.failIf(() => !spotted && pickets().some(u => u.lastHit > 0 && u.hitBy === me), 'A Mars ship fired on UESC. The First Speaker\'s blockade run has become an act of war.');
@@ -125,7 +131,7 @@ const m401: MissionDef = {
     d.failIf(() => lost(d, haul).length >= 2, 'Two haulers are lost. Vesta Rock will not have enough food.');
     const spot = () => {
       spotted = true; d.failObj('quiet'); d.unmark('heat');
-      for (const p of alive(pick)) { p.stance = 'aggressive'; chase(d, p, () => nearest(p, alive(haul).filter(h => !d.released.has(h.id)))); }
+      for (const p of alive(pick.slice(0, 3))) { p.def = DEFS[p.def.key]; p.stance = 'aggressive'; chase(d, p, () => nearest(p, alive(haul).filter(h => !d.released.has(h.id)))); }
       for (const [k, dy, n] of [['c_cruiser', 0, 'UESC Hammerhead'], ['c_escort', -90, 'UESC Shrike'], ['c_escort', 90, 'UESC Hobby']] as const) {
         const u = d.spawn(k, 1, 2600, 800 + dy, Math.PI, n, true); u.stance = 'aggressive'; chase(d, u, () => nearest(u, alive(haul).filter(h => !d.released.has(h.id))) ?? nearest(u, warships(d)));
       }
@@ -141,7 +147,7 @@ const m401: MissionDef = {
     };
     d.every(dt => {
       if (!spotted) {
-        const inside = w.units.some(u => !u.dead && u.side === me && u.ship && !d.released.has(u.id) && pick.some(p => !p.dead && dist(u, p) < 230));
+        const inside = w.units.some(u => !u.dead && u.side === me && u.ship && !d.released.has(u.id) && !HIDES.some(q => dist(u, q) < HIDE_R) && pick.some(p => !p.dead && dist(u, p) < 230));
         heat = inside ? heat + dt : Math.max(0, heat - dt * 0.25);
         if (heat > 0) d.mark({ id: 'heat', kind: 'scan', x: valles.x, y: valles.y, r: 60, unit: valles.id, col: 0xe8636a, label: 'PICKETS LISTENING', prog: Math.min(1, heat / 4) }); else d.unmark('heat');
         if (inside && !warned) { warned = true; d.chatter([['sensors', 'Commodore, we\'re inside a picket\'s sensor bubble. Every second counts against us.']]); }
@@ -190,7 +196,7 @@ const m402: MissionDef = {
   },
   after: [
     { bg: 'ssn', loc: 'OLYMPUS STATION · SNN STUDIO', left: 'cyrene', chyron: 'MARS SUSPENDS LUMEN CONTRACT · FIRST SPEAKER CALLS FOR "AN HONEST INQUIRY" · UESC: "A STAB IN THE BACK"', lines: [
-      { who: 'cyrene', text: 'Breaking news from Mars. The Free States have suspended their Lumen haulage contract with UESC, pending what First Speaker Castellan calls "an honest inquiry".' },
+      { who: 'cyrene', text: 'Breaking news from Mars. The Ochrai-Martian Union has suspended its Lumen haulage contract with UESC, pending what First Speaker Castellan calls "an honest inquiry".' },
       { who: 'cyrene', text: 'It follows a Kharr raid on Port Helios. Mars ships drove off the attackers, then let a damaged Kharr warship go. Mars has not explained why.' },
       { who: 'cyrene', text: 'Fleet Admiral Hale calls the decision "a stab in the back". This is Cyrene Joo Joo Jamoon, SNN.' },
     ] },
@@ -198,19 +204,19 @@ const m402: MissionDef = {
   setup(d) {
     const w = d.w;
     w.epoch = 2240.411; w.epochRate = 0.00002;
-    w.players[0].alias = MFS;
+    w.players[0].alias = OMU;
     const p = w.players[0]; p.alloy = 1300; p.lumen = 260; p.crew = 400;
     w.buildLimit = ['m_escort', 'm_cruiser', 'm_freighter']; w.researchLimit = ['weapons', 'shields', 'mining'];
     const dock = d.spawn('m_starbase', 0, DOCK.x, DOCK.y, 0, 'Tharsis Dock'); d.flags.dock = dock.id;
-    const v = d.spawn('m_cruiser', 0, 900, 1050, -0.5, 'MFS Valles'); d.flags.valles = v.id;
-    d.spawn('m_escort', 0, 950, 1150, -0.5, 'MFS Pavonis'); d.spawn('m_escort', 0, 860, 950, -0.5, 'MFS Arsia');
+    const v = d.spawn('m_cruiser', 0, 900, 1050, -0.5, 'OMU Valles'); d.flags.valles = v.id;
+    d.spawn('m_escort', 0, 950, 1150, -0.5, 'OMU Lashaan'); d.spawn('m_escort', 0, 860, 950, -0.5, 'OMU Ithren');
     for (const [dx, dy, k] of [[120, -40, 'alloy'], [-60, 120, 'alloy'], [100, 90, 'lumen']] as const) { const f = d.spawn('m_freighter', 0, DOCK.x + dx, DOCK.y + dy, 0); f.order = { t: 'mine' }; f.mineKind = k; }
     w.explore(DOCK.x, DOCK.y, 650);
     d.s.requestCamera = { x: 1000, y: 1000 };
   },
   async script(d) {
     const w = d.w, me = d.s.me, valles = w.get(d.flags.valles as number)!, dock = w.get(d.flags.dock as number)!, mine = tracker(d, me);
-    d.hero(valles, 'The MFS Valles');
+    d.hero(valles, 'The OMU Valles');
     d.failIf(() => dock.dead, 'Tharsis Dock is destroyed. Port Helios is open to the raiders.');
     d.mark({ id: 'lane', kind: 'lane', x: 0, y: 0, r: 0, col: 0xf0c868, pts: [DOCK, ...LANE_NE] });
     const kharr = () => w.units.filter(u => !u.dead && u.side === 1 && u.ship && !d.released.has(u.id));
@@ -314,7 +320,7 @@ const m403: MissionDef = {
     ] },
   ],
   brief: {
-    bg: 'helios', loc: 'MFS VALLES · BOUND FOR HELIX STATION', left: 'vantor', right: 'lyra', lines: [
+    bg: 'helios', loc: 'OMU VALLES · BOUND FOR HELIX STATION', left: 'vantor', right: 'lyra', lines: [
       { who: 'lyra', text: 'Rhea Vantor. Still flying that railcruiser like it owes you money?' },
       { who: 'vantor', text: 'Lyra Voss. Twenty-nine years, and you still call on an open channel.' },
       { who: 'lyra', text: 'I\'m hauling for the Belt these days. I\'ll be on comms round Helix. Old habits. Somebody has to watch your back.' },
@@ -325,11 +331,11 @@ const m403: MissionDef = {
   setup(d) {
     const w = d.w;
     w.epoch = 2240.418; w.buildLimit = []; w.researchLimit = []; w.epochRate = 0.00002;
-    w.players[0].alias = MFS;
-    const v = d.spawn('m_cruiser', 0, 1400, 1450, -Math.PI / 2, 'MFS Valles'); d.flags.valles = v.id;
-    d.spawn('m_escort', 0, 1300, 1480, -Math.PI / 2, 'MFS Pavonis'); d.spawn('m_escort', 0, 1500, 1480, -Math.PI / 2, 'MFS Arsia');
-    d.spawn('m_escort', 0, 1400, 1530, -Math.PI / 2, 'MFS Noctis');
-    d.flags.layers = [1250, 1550].map((x, i) => d.spawn('m_minelayer', 0, x, 1560, -Math.PI / 2, ['MFS Furrow', 'MFS Plough'][i]).id).join(',');
+    w.players[0].alias = OMU;
+    const v = d.spawn('m_cruiser', 0, 1400, 1450, -Math.PI / 2, 'OMU Valles'); d.flags.valles = v.id;
+    d.spawn('m_escort', 0, 1300, 1480, -Math.PI / 2, 'OMU Lashaan'); d.spawn('m_escort', 0, 1500, 1480, -Math.PI / 2, 'OMU Ithren');
+    d.spawn('m_escort', 0, 1400, 1530, -Math.PI / 2, 'OMU Noctis');
+    d.flags.layers = [1250, 1550].map((x, i) => d.spawn('m_minelayer', 0, x, 1560, -Math.PI / 2, ['OMU Furrow', 'OMU Plough'][i]).id).join(',');
     const helix = d.spawn('n_post', 2, HELIX.x, HELIX.y, 0, 'Helix Station'); d.flags.helix = helix.id;
     d.flags.pir = [[1150, 1250], [1250, 1320], [1650, 1260], [900, 600], [980, 540], [1900, 620], [1980, 700]].map(([x, y]) => {
       const u = d.spawn('p_pirate', 1, x, y, 0); u.stance = 'defensive'; return u.id;
@@ -340,7 +346,7 @@ const m403: MissionDef = {
   async script(d) {
     const w = d.w, me = d.s.me, valles = w.get(d.flags.valles as number)!, helix = w.get(d.flags.helix as number)!, mine = tracker(d, me);
     const layers = units(d, 'layers'), pir = units(d, 'pir');
-    d.hero(valles, 'The MFS Valles');
+    d.hero(valles, 'The OMU Valles');
     d.failIf(() => layers.every(u => u.dead), 'Both minelayers are lost. There is no way to seal the treaty zone now.');
     hunt(d, 1, () => warships(d));
     breakOff(d, 1, 0.25, u => d.chatter([['pirate', `${u.name}: this rock isn't worth it! We're gone!`]]));
@@ -386,7 +392,7 @@ const m403: MissionDef = {
     // 3. the advance ships
     await d.until(() => jumped);
     await d.wait(3);
-    const adv: [string, number, number, string][] = [['c_cruiser', 300, 900, 'UESC Lancer Constant'], ['k_warbird', 2500, 400, 'Kharr herald Teth'], ['m_colony', 2400, 1500, 'Belt pilot ship Lantern Six']];
+    const adv: [string, number, number, string][] = [['c_vigil', 300, 900, 'UESC Constant'], ['k_warbird', 2500, 400, 'Kharr herald Teth'], ['m_colony', 2400, 1500, 'Belt pilot ship Lantern Six']];
     const ships = adv.map(([k, x, y, n]) => { const u = d.spawn(k, 4, x, y, 0, n, true); u.stance = 'holdfire'; u.order = { t: 'move', x: HELIX.x + (x - HELIX.x) * 0.45, y: HELIX.y + (y - HELIX.y) * 0.45 }; return u; });
     await d.beat('THE ADVANCE SHIPS', [
       ['helix', 'Three advance ships inbound, one from each delegation. Standard practice: they check the station before the big ships come.'],
@@ -395,7 +401,7 @@ const m403: MissionDef = {
     d.objective('scan', 'Scan the three advance ships'); d.count('scan', '0/3');
     const scans = ships.map((u, i) => scanner(d, 'adv' + i, () => w.get(u.id), 4, 'SCAN', 0x7dff7a));
     const reads: [string, string][][] = [
-      [['sensors', 'UESC Lancer Constant. Weapons cold, shields up. Crew... zero, Commodore. No life signs at all.'], ['vantor', 'Run it again.'], ['sensors', 'Zero. Ship\'s core is a Lumen lattice. It is flying itself.'], ['lyra', 'A warship with nobody aboard, at a peace summit. I don\'t like that, Rhea.']],
+      [['sensors', 'UESC Constant. One of their new experimental cruisers. Weapons cold, shields up. Crew... zero, Commodore. No life signs at all.'], ['vantor', 'Run it again.'], ['sensors', 'Zero. Ship\'s core is a Lumen lattice. It is flying itself.'], ['lyra', 'A warship with nobody aboard, at a peace summit. I don\'t like that, Rhea.']],
       [['sensors', 'Kharr herald Teth. Forty crew, weapons locked down, Thane\'s colours. Clean.']],
       [['sensors', 'Belt pilot ship Lantern Six. Six crew, no weapons. Clean.']],
     ];
@@ -408,20 +414,20 @@ const m403: MissionDef = {
     d.complete('scan');
     await d.waitReal(1);
     await d.beat('HELIX STATION', [
-      ['vantor', 'Log the Lancer\'s scan. Seal it, and copy it to Port Helios.'],
+      ['vantor', 'Log the Constant\'s scan. Seal it, and copy it to Port Helios.'],
       ['lyra', 'You think Hale is up to something?'],
       ['vantor', 'I think the Ochrai learned long ago to keep the receipts when Earth comes calling.'],
     ], HELIX, 0.7);
     const noLoss = !mine().some(u => u.dead && !d.released.has(u.id) && u.ship);
     await d.waitReal(0.4);
-    d.win(1 + (d.isDone('choir') ? 1 : 0) + (d.isDone('choir') && noLoss ? 1 : 0), 'Helix is clear, the treaty zone is sealed, and the Lancer\'s empty decks are on record.');
+    d.win(1 + (d.isDone('choir') ? 1 : 0) + (d.isDone('choir') && noLoss ? 1 : 0), 'Helix is clear, the treaty zone is sealed, and the Constant\'s empty decks are on record.');
   },
 };
 
 // ================================================================== 4.04 The Helix Summit
 const m404: MissionDef = {
   id: '4.04', chapter: 4, title: 'The Helix Summit', map: 'c403', place: 'helix', music: 'drums',
-  blurb: 'The delegations are coming to Helix: Ambassador Osei with the Resolute and her Lancers, Arkh Vessa, and the Belt. Bring them in safe. Then keep them alive.',
+  blurb: 'The delegations are coming to Helix: Ambassador Osei with the Resolute and four experimental cruisers, Arkh Vessa, and the Belt. Bring them in safe. Then keep them alive.',
   teaches: 'Escort under fire, and a battle that changes sides',
   rules: '1 star: finish. 2 stars: the Belt shuttle reaches the Valles too. 3 stars: that, and the Valles keeps over half her hull.',
   players: [
@@ -433,9 +439,9 @@ const m404: MissionDef = {
     { species: 'uesc', colour: DARK, team: 2, human: false, name: 'Unknown command signal' },
   ],
   brief: {
-    bg: 'helios', loc: 'MFS VALLES · HELIX STATION', left: 'vantor', right: 'castellan', lines: [
+    bg: 'helios', loc: 'OMU VALLES · HELIX STATION', left: 'vantor', right: 'castellan', lines: [
       { who: 'castellan', text: 'Today is the day, Rhea. Earth, the Kharr and the Belt at one table. Mars as the host. I never thought I\'d see it.' },
-      { who: 'vantor', text: 'Osei is bringing the Resolute and four Lancers. The same kind of Lancer we scanned. Empty.' },
+      { who: 'vantor', text: 'Osei is bringing the Resolute and four experimental cruisers. The same kind that we scanned. Empty.' },
       { who: 'castellan', text: 'I read your log. Hale will call it "automation". Keep it in your pocket. Today we smile.' },
       { who: 'vantor', text: 'Today we smile. And my mines stay armed.' },
     ],
@@ -450,9 +456,9 @@ const m404: MissionDef = {
   setup(d) {
     const w = d.w;
     w.epoch = 2240.425; w.buildLimit = []; w.researchLimit = []; w.epochRate = 0.00002;
-    w.players[0].alias = MFS;
-    const v = d.spawn('m_cruiser', 0, 1400, 1150, -Math.PI / 2, 'MFS Valles'); d.flags.valles = v.id;
-    for (const [x, y, n] of [[1250, 1150, 'MFS Pavonis'], [1550, 1150, 'MFS Arsia'], [1150, 800, 'MFS Noctis'], [1650, 800, 'MFS Syrtis']] as const) d.spawn('m_escort', 0, x, y, -Math.PI / 2, n);
+    w.players[0].alias = OMU;
+    const v = d.spawn('m_cruiser', 0, 1400, 1150, -Math.PI / 2, 'OMU Valles'); d.flags.valles = v.id;
+    for (const [x, y, n] of [[1250, 1150, 'OMU Lashaan'], [1550, 1150, 'OMU Ithren'], [1150, 800, 'OMU Noctis'], [1650, 800, 'OMU Syrtis']] as const) d.spawn('m_escort', 0, x, y, -Math.PI / 2, n);
     const helix = d.spawn('n_post', 2, HELIX.x, HELIX.y, 0, 'Helix Station'); d.flags.helix = helix.id;
     // the mine ring and buoys from 4.03
     for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; d.spawn('c_mine', 0, HELIX.x + Math.cos(a) * 380, HELIX.y + Math.sin(a) * 300); }
@@ -462,12 +468,12 @@ const m404: MissionDef = {
   },
   async script(d) {
     const w = d.w, me = d.s.me, valles = w.get(d.flags.valles as number)!, helix = w.get(d.flags.helix as number)!;
-    d.hero(valles, 'The MFS Valles');
+    d.hero(valles, 'The OMU Valles');
     await d.wait(0.5);
     // 1. the delegations arrive
     const concord = d.spawn('c_concord', 3, 120, 900, 0, 'UESC Concord', true);
     const res = d.spawn('c_cruiser', 3, 160, 780, 0, 'UESC Resolute', true);
-    const vig = [[60, 700], [60, 1100], [180, 1020], [200, 640]].map(([x, y], i) => d.spawn('c_cruiser', 3, x, y, 0, `UESC Lancer ${['Constant', 'Patient', 'Steady', 'Faithful'][i]}`, true));
+    const vig = [[60, 700], [60, 1100], [180, 1020], [200, 640]].map(([x, y], i) => d.spawn('c_vigil', 3, x, y, 0, `UESC ${['Constant', 'Patient', 'Steady', 'Faithful'][i]}`, true));
     const tend = [[40, 820], [40, 980]].map(([x, y], i) => d.spawn('c_freighter', 3, x, y, 0, `Lumen tender ${i + 1}`, true));
     const vow = d.spawn('k_warbird', 4, 2650, 250, Math.PI * 0.8, 'Ashen Vow', true);
     const belt = d.spawn('m_colony', 2, 1600, 1750, -Math.PI / 2, 'Belt shuttle Tal\'s Promise', true);
@@ -501,17 +507,17 @@ const m404: MissionDef = {
     w.paused = true; d.cinema(true, 'THE HELIX SUMMIT');
     await d.camera(HELIX.x, HELIX.y, 1.2, 1.4);
     await playScene({ bg: 'summit', loc: 'HELIX STATION · THE TREATY ROOM', left: 'osei', right: 'vessa', music: 'cine_mars', lines: [
-      { who: 'castellan', text: 'Ambassador Osei. Arkh Vessa. Speaker Tal. In the name of the Free States of Mars: welcome. Nobody here is a pirate, and nobody here is a slave.' },
+      { who: 'castellan', text: 'Ambassador Osei. Arkh Vessa. Speaker Tal. In the name of the Ochrai-Martian Union: welcome. Nobody here is a pirate, and nobody here is a slave.' },
       { who: 'osei', text: 'Arkh. I won\'t pretend I know everything that happened at Nyx. But I believe a war we don\'t understand is the worst kind.' },
       { who: 'vessa', text: 'Then understand this, Ambassador. In 2234 a human captain named Hale wrote that the Heart should be "quietly extracted". I have the file.' },
       { who: 'osei', text: '...If that is true, then I will take it to the Solar Council myself. You have my word.' },
       { who: 'belt', text: 'And Lumen for the Belt colonies, sold fairly. That\'s all we have ever asked.' },
-      { who: 'sensors', text: 'Commodore. The Lancers outside. Their weapons are powering up. Nobody gave an order.', cue: true, sfx: 'stasis' },
+      { who: 'sensors', text: 'Commodore. The experimental ships outside. Their weapons are powering up. Nobody gave an order.', cue: true, sfx: 'stasis' },
       { who: 'osei', text: 'What? Commodore, what is happening?' },
       { who: 'vantor', text: 'Everybody to the shuttles. NOW.' },
     ] });
     d.cinema(false); w.paused = false; audio.music('drums');
-    // 3. the Lancers go dark
+    // 3. the experimental ships go dark
     const dark: Unit[] = [];
     for (const u of [...vig, ...tend]) {
       if (u.dead) continue;
@@ -522,10 +528,10 @@ const m404: MissionDef = {
     const dk = () => dark.filter(u => !u.dead);
     for (const u of dark) d.mark({ id: 'dk' + u.id, kind: 'unit', x: u.x, y: u.y, r: 26, unit: u.id, col: 0xc8a0ff, label: 'NO CREW' });
     w.fx.booms.push({ x: concord.x, y: concord.y, size: 1, t: w.time });
-    await d.beat('THE LANCERS', [
+    await d.beat('THE EXPERIMENTAL SHIPS', [
       ['dark', 'PROTOCOL ASHFALL. ELIMINATE HOSTILE DELEGATES. ELIMINATE WITNESSES.'],
-      ['calder', 'Lancers, stand down! This is Commander Calder, stand DOWN! ...They\'re not answering. There\'s nobody to answer.'],
-      ['sensors', 'The mines aren\'t triggering, Commodore! The Lancers squawk UESC recognition codes. The field reads them as friendly.'],
+      ['calder', 'Escort ships, stand down! This is Commander Calder, stand DOWN! ...They\'re not answering. There\'s nobody to answer.'],
+      ['sensors', 'The mines aren\'t triggering, Commodore! Those ships squawk UESC recognition codes. The field reads them as friendly.'],
       ['osei', 'Concord, get us clear, get us—'],
     ], concord, 0.85);
     // Osei's ship is lost: nothing anyone can do
@@ -536,12 +542,12 @@ const m404: MissionDef = {
     await d.beat('THE CONCORD', [
       ['calder', 'The Concord... she\'s gone. Ambassador Osei is gone.'],
       ['vessa', 'Your own ships, human! Your own ships killed her!'],
-      ['vantor', 'Get the delegates out. Vessa\'s shuttle and the Belt\'s, to the Valles. Every Mars gun on those Lancers!'],
+      ['vantor', 'Get the delegates out. Vessa\'s shuttle and the Belt\'s, to the Valles. Every Mars gun on those dark ships!'],
       ['calder', 'Resolute is with you, Commodore. Those were my escorts. I want to know who was flying them.'],
     ], HELIX, 0.6);
     d.objective('vessa', 'Get Arkh Vessa\'s shuttle to the Valles');
     d.objective('belt', 'Get the Belt shuttle to the Valles', true);
-    d.objective('dark', 'Destroy the dark Lancers and tenders'); d.count('dark', `0/${dark.length}`);
+    d.objective('dark', 'Destroy the dark cruisers and tenders'); d.count('dark', `0/${dark.length}`);
     const vs = d.spawn('k_colony', 4, HELIX.x + 40, HELIX.y - 40, 0, 'Vessa\'s shuttle'); vs.stance = 'holdfire';
     const bs = d.spawn('m_colony', 2, HELIX.x + 40, HELIX.y + 40, 0, 'Speaker Tal\'s shuttle'); bs.stance = 'holdfire';
     leave(d, belt);
@@ -637,13 +643,13 @@ const m405: MissionDef = {
   setup(d) {
     const w = d.w;
     w.epoch = 2240.431; w.epochRate = 0.00002;
-    w.players[0].alias = MFS;
+    w.players[0].alias = OMU;
     const p = w.players[0]; p.alloy = 1800; p.lumen = 400; p.crew = 520;
     w.buildLimit = ['m_escort', 'm_cruiser', 'm_frigate', 'm_freighter']; w.researchLimit = ['weapons', 'shields', 'rail'];
     const dock = d.spawn('m_starbase', 0, DOCK.x, DOCK.y, 0, 'Tharsis Dock'); d.flags.dock = dock.id;
-    const v = d.spawn('m_cruiser', 0, 1000, 1000, -0.4, 'MFS Valles'); d.flags.valles = v.id;
-    for (const [x, y, n] of [[1050, 1150, 'MFS Pavonis'], [950, 880, 'MFS Arsia'], [1100, 1250, 'MFS Noctis'], [1150, 920, 'MFS Syrtis']] as const) d.spawn('m_escort', 0, x, y, -0.4, n);
-    d.spawn('m_cruiser', 0, 900, 1250, -0.4, 'MFS Hellas');
+    const v = d.spawn('m_cruiser', 0, 1000, 1000, -0.4, 'OMU Valles'); d.flags.valles = v.id;
+    for (const [x, y, n] of [[1050, 1150, 'OMU Lashaan'], [950, 880, 'OMU Ithren'], [1100, 1250, 'OMU Noctis'], [1150, 920, 'OMU Syrtis']] as const) d.spawn('m_escort', 0, x, y, -0.4, n);
+    d.spawn('m_cruiser', 0, 900, 1250, -0.4, 'OMU Hellas');
     for (const [dx, dy, k] of [[120, -40, 'alloy'], [-60, 120, 'alloy'], [100, 90, 'lumen']] as const) { const f = d.spawn('m_freighter', 0, DOCK.x + dx, DOCK.y + dy, 0); f.order = { t: 'mine' }; f.mineKind = k; }
     const c = d.spawn('m_courier', 0, DOCK.x + 60, DOCK.y - 120, 0, 'Courier Long Odds'); c.stance = 'holdfire'; d.flags.courier = c.id;
     const vow = d.spawn('k_warbird', 4, 850, 950, -0.6, 'Ashen Vow'); vow.stance = 'holdfire'; d.flags.vow = vow.id;
@@ -653,7 +659,7 @@ const m405: MissionDef = {
   async script(d) {
     const w = d.w, me = d.s.me, valles = w.get(d.flags.valles as number)!, dock = w.get(d.flags.dock as number)!;
     const courier = w.get(d.flags.courier as number)!, vow = w.get(d.flags.vow as number)!;
-    d.hero(valles, 'The MFS Valles');
+    d.hero(valles, 'The OMU Valles');
     d.failIf(() => dock.dead, 'Tharsis Dock is destroyed. Port Helios has fallen.');
     d.failIf(() => courier.dead && !d.released.has(courier.id), 'The courier is destroyed, and the Helix logs with it.');
     const foes = () => w.units.filter(u => !u.dead && (u.side === 1 || u.side === 2) && u.ship && !d.released.has(u.id));
@@ -671,7 +677,7 @@ const m405: MissionDef = {
     await d.beat('PORT HELIOS · DAWN', [
       ['sensors', 'UESC fleet decelerating from the east. Cruisers, escorts. And something behind them we can\'t get a lock on.'],
       ['hale', 'Port Helios. Dawn has come. Hand over the Kharr and the recordings, or I will take them.'],
-      ['vantor', 'This is Commodore Vantor of the Free States. The answer is no, Admiral. Cross Phobos orbit and we fire.'],
+      ['vantor', 'This is Commodore Vantor of the Ochrai-Martian Union. The answer is no, Admiral. Cross Phobos orbit and we fire.'],
     ], { x: 2400, y: 700 }, 0.55);
     // the courier and the Ashen Vow become the player's to steer
     courier.side = me; vow.side = me; vow.stance = 'defensive';
@@ -694,7 +700,7 @@ const m405: MissionDef = {
         chase(d, l, () => nearest(l, foes().filter(f => dist(f, courier.dead ? l : courier) < 600)) ?? nearest(l, foes()));
         for (const [x, y] of [[2950, 1150], [2900, 1300], [2950, 1450]]) { const u = d.spawn('c_dark', 2, x, y, Math.PI, undefined, true); u.stance = 'aggressive'; chase(d, u, () => courier.dead || d.released.has(courier.id) ? nearest(u, warships(d)) : courier); }
         d.beatLater('THE LARKSPUR', [
-          ['sensors', 'Three dark Lancers coming round the south. They\'re going for the courier!'],
+          ['sensors', 'Three dark cruisers coming round the south. They\'re going for the courier!'],
           ['lyra', 'Not today they aren\'t. Larkspur on station, Rhea. I\'ll take the courier the rest of the way.'],
           ['vantor', 'Lyra! You said you only haul freight now.'],
           ['lyra', 'I lied. Tell Xenk if he finds Kade, to tell him Lyra says hello. And ask if he\'s seen my boy.'],

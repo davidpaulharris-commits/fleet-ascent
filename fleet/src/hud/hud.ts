@@ -3,11 +3,11 @@ import { isNav, type Session } from '../game/Session';
 import type { Unit, World } from '../game/World';
 import {
   RES, DEFS, RESEARCH, POWER_MODES, SPECIALS, WORLD, DIFFICULTY, STANCES, SPECIES, SPECIES_ORDER, PLAYER_COLOURS, MAPS, SKIRMISH_MAPS, NEUTRAL, NEUTRAL_COLOUR, VERSION, FORMATIONS,
-  type Difficulty, type PowerMode, type Stance, type PatrolShape, type Formation, type GameSetup, type SpeciesId, type ResearchDef,
+  type Difficulty, type PowerMode, type Stance, type PatrolShape, type Formation, type GameSetup, type SpeciesId, type ResearchDef, missing,
 } from '../game/data';
 import { TICKER_COLS, tickerRun } from './ticker';
 import { ASSETS } from '../assets';
-import { MenuBg } from './menuScene';
+import { MenuBg, type MenuTheme } from './menuScene';
 import { LogoIntro } from './logoIntro';
 import { audio } from '../audio/audio';
 import CREW_HTML from '../crew/crew.html?raw';
@@ -58,7 +58,6 @@ export class Hud {
   private bg: MenuBg;
   private intro: LogoIntro | null = null;
   private setup: SetupState;
-  private mapSize = '';
   private menuOpen = false;
   private wasPaused = false;
   private ended = false;
@@ -95,8 +94,10 @@ export class Hud {
     $$('.screen').forEach(e => e.classList.toggle('show', e.id === id));
     const menu = !!id && $('#' + id).classList.contains('menu');
     $('#menuBg').style.display = menu ? 'block' : 'none';
+    if (menu) this.bg.setFront(id === 'opening');
     if (menu) this.bg.start(); else this.bg.stop();
     if (menu && !this.intro?.playing) audio.music('menu');
+    if (menu) this.applyTheme();
     if (id === 'mainMenu') { this.renderCampPanel(); this.renderLocks(); }
     if (id === 'saveSlots') { this.naming = 0; this.renderSlots(); }
   }
@@ -108,6 +109,53 @@ export class Hud {
   onSkipAcademy: () => void = () => {};
   /** Skirmish and Online stay locked until Chapter 1 of the campaign is done. */
   modesOpen: () => boolean = () => true;
+  /** The Feedback pop-up. It writes an email in the player's own mail app, so nothing is sent unless they send it. */
+  private wireFeedback() {
+    const wrap = $('#fbWrap'), box = $('#fbText') as HTMLTextAreaElement, note = $('#fbNote');
+    let kind = 'Idea';
+    const pickKind = (k: string) => { kind = k; wrap.querySelectorAll<HTMLElement>('[data-fb]').forEach(b => { b.className = b.dataset.fb === k ? 'go' : 'alt'; b.setAttribute('aria-pressed', String(b.dataset.fb === k)); }); };
+    const where = () => { const c = this.campInfo(); return `Fleet Ascent ${VERSION}${c && !c.empty ? `, up to mission ${c.mission}` : ''}`; };
+    const body = () => `${box.value.trim()}\n\n(${where()})`;
+    const close = () => { wrap.hidden = true; $('#mmFeedback').focus(); };
+    const empty = () => { if (box.value.trim()) return false; note.textContent = 'Write a few words first.'; box.focus(); return true; };
+    $('#mmFeedback').onclick = () => { pickKind(kind); note.textContent = ''; $('#fbInfo').textContent = `Added to your message: ${where()}`; wrap.hidden = false; box.focus(); };
+    wrap.querySelectorAll<HTMLElement>('[data-fb]').forEach(b => b.onclick = () => pickKind(b.dataset.fb!));
+    $('#fbSend').onclick = () => {
+      if (empty()) return;
+      const a = document.createElement('a');
+      a.href = `mailto:${FEEDBACK_MAIL}?subject=${encodeURIComponent(`Fleet Ascent feedback: ${kind}`)}&body=${encodeURIComponent(body().replace(/\n/g, '\r\n'))}`;
+      a.click();
+      note.textContent = 'Your email app should open: press Send there. If nothing opens, use Copy message.';
+    };
+    $('#fbCopy').onclick = () => {
+      if (empty()) return;
+      const bad = () => { box.select(); note.textContent = 'Could not copy. Select the text and press Ctrl+C.'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(body()).then(() => { note.textContent = `Copied. Paste it into an email to ${FEEDBACK_MAIL}`; }, bad); else bad();
+    };
+    $('#fbClose').onclick = close;
+    wrap.onclick = (e) => { if (e.target === wrap) close(); };
+    wrap.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      if (e.key !== 'Tab') return;
+      const f = [...wrap.querySelectorAll<HTMLElement>('button, textarea, a')], i = f.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    };
+  }
+
+  /** Which menu themes are open. Each appears with its chapter, so none gives anything away before then. */
+  menuThemes: () => MenuTheme[] = () => ['uesc'];
+  applyTheme() {
+    const open = this.menuThemes(), want = prefs.get().menuTheme, th: MenuTheme = open.includes(want) ? want : 'uesc';
+    for (const k of ['kharr', 'mars']) document.body.classList.toggle('menu-' + k, th === k);
+    this.bg.setTheme(th);
+    audio.menuTheme(({ uesc: 'menu', kharr: 'menu_kharr', mars: 'cine_mars' } as const)[th]);
+    $('#mmTheme').hidden = open.length < 2;
+    $$<HTMLButtonElement>('[data-theme]').forEach(b => {
+      const k = b.dataset.theme as MenuTheme, on = k === th;
+      b.hidden = !open.includes(k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+  }
   private renderLocks() {
     const open = this.modesOpen();
     for (const id of ['#mmMulti', '#mmCrew']) {
@@ -137,7 +185,19 @@ export class Hud {
   /** Which panel shows in the middle of the main menu: none until CAMPAIGN or THE RESOLUTE is clicked. */
   private menuPane: '' | 'camp' | 'crew' = '';
   private crewConfirm = false;
-  private setMenuPane(p: '' | 'camp' | 'crew') { this.menuPane = this.menuPane === p ? '' : p; this.crewConfirm = false; audio.play('click'); this.renderCampPanel(); }
+  private setMenuPane(p: '' | 'camp' | 'crew') { this.menuPane = this.menuPane === p ? '' : p; if (this.menuPane) this.foldMulti(false); this.crewConfirm = false; audio.play('click'); this.renderCampPanel(); }
+  private foldMulti(open: boolean) {
+    $('#mmMultiSub').classList.toggle('open', open); $('#mmMulti').setAttribute('aria-expanded', String(open)); $('#mmMulti .caret').textContent = open ? '▼' : '▶';
+    this.markNav();
+  }
+  /** Gold marks the menu choice whose panel is open, and only that one. */
+  private markNav() {
+    const multi = $('#mmMultiSub').classList.contains('open');
+    for (const [id, on] of [['mmCampaign', this.menuPane === 'camp'], ['mmCrew', this.menuPane === 'crew'], ['mmMulti', multi && !this.menuPane]] as const) {
+      const b = $('#' + id); b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    }
+  }
   private renderCrewPanel() {
     const el = $('#mmCamp'); el.classList.add('crew');
     let d: { area?: string; where?: string; label?: string; done?: { hale?: boolean }; ship?: { docked?: boolean }; job?: { title?: string } | null } | null = null;
@@ -162,6 +222,7 @@ export class Hud {
   private renderCampPanel() {
     const c = this.campInfo(), el = $('#mmCamp');
     el.classList.remove('crew');
+    this.markNav();
     if (this.menuPane === 'crew') return this.renderCrewPanel();
     if (!c || this.menuPane !== 'camp') { el.innerHTML = ''; return; }
     if (c.suggestHistory) {
@@ -280,7 +341,7 @@ export class Hud {
     $('#mmSkirmish').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); this.hosting = false; this.renderSkirmish(); this.show('skirmish'); };
     $('#mmOnline').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); this.showOnline(); };
     // Multiplayer folds Skirmish and Online under one main-menu entry
-    $('#mmMulti').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); const open = !$('#mmMultiSub').classList.contains('open'); $('#mmMultiSub').classList.toggle('open', open); $('#mmMulti').setAttribute('aria-expanded', String(open)); $('#mmMulti .caret').textContent = open ? '▼' : '▶'; };
+    $('#mmMulti').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); const open = !$('#mmMultiSub').classList.contains('open'); this.menuPane = ''; this.foldMulti(open); this.renderCampPanel(); audio.play('click'); };
     $('#mmCrew').onclick = () => { audio.unlock(); this.setMenuPane('crew'); };
     $('#olHost').onclick = () => { this.saveName(); this.hosting = true; this.renderSkirmish(); this.show('skirmish'); };
     $('#olJoin').onclick = () => this.join();
@@ -289,6 +350,8 @@ export class Hud {
     $('#lbLeave').onclick = () => this.leaveLobby();
     $('#lbCopy').onclick = () => { navigator.clipboard?.writeText(this.lobbyLink).then(() => { $('#lbCopy').textContent = 'Copied'; setTimeout(() => { $('#lbCopy').textContent = 'Copy link'; }, 1500); }).catch(() => {}); };
     $('#mmCodex').onclick = () => { audio.unlock(); this.onArchives(); };
+    $$<HTMLButtonElement>('[data-theme]').forEach(b => b.onclick = () => { prefs.set({ menuTheme: b.dataset.theme as MenuTheme }); this.applyTheme(); });
+    this.wireFeedback();
     $('#mmHelp').onclick = () => this.openHelp('mainMenu');
     $('#mmSettings').onclick = () => { this.renderSettings(); this.show('settings'); };
     $$<HTMLButtonElement>('[data-stab]').forEach(b => b.onclick = () => {
@@ -319,8 +382,12 @@ export class Hud {
       if (this.helpBack === 'game') { this.show(null); this.openGameMenu(); }
       else this.show(this.helpBack);
     };
-    $('#again').onclick = () => { if (this.lastGame) { this.ended = false; this.show(null); this.launch(structuredClone(this.lastGame)); } };
-    new MutationObserver(() => { ($('#again') as HTMLElement).style.display = this.lastGame ? '' : 'none'; }).observe($('#end'), { attributes: true, attributeFilter: ['class'] });
+    $('#again').onclick = () => { 
+      if (this.rematchCode) { const code = this.rematchCode; this.rematchCode = ''; this.quit(); this.showOnline(code); this.join(); return; }
+      if (this.online) { this.offerRematch(); return; }
+      if (this.lastGame) { this.ended = false; this.show(null); this.launch(structuredClone(this.lastGame)); }
+    };
+    new MutationObserver(() => { this.endButtons(); }).observe($('#end'), { attributes: true, attributeFilter: ['class'] });
     $('#endMenu').onclick = () => { this.ended = false; this.quit(); this.show('mainMenu'); };
   }
   private helpBack = 'mainMenu';
@@ -393,23 +460,23 @@ export class Hud {
 
   private saveSetup() { try { localStorage.setItem('fa-setup', JSON.stringify(this.setup)); } catch { /* storage may be unavailable */ } }
 
+  /** The maps on offer: some open with the campaign chapter that first visits them, so nothing is spoiled. */
+  private skMaps() { const open = this.menuThemes(); return SKIRMISH_MAPS.filter(m => !m.opens || open.includes(m.opens === 3 ? 'kharr' : 'mars')); }
   private renderSkirmish() {
-    const st = this.setup, map = SKIRMISH_MAPS.find(m => m.id === st.map) ?? SKIRMISH_MAPS[0];
+    const st = this.setup, map = this.skMaps().find(m => m.id === st.map) ?? SKIRMISH_MAPS[0];
+    st.map = map.id;
     const n = map.players;
     const teams = n === 3 ? TEAMS[st.ally] : [0, 1];
     // map cards
     // every preview sits in the same-shaped frame (so the card text lines up), with the map letterboxed inside it
     const FR = 14 / 9;
-    // maps are grouped by size: one tab per size, so only that size's cards show
-    const sizeOf = (m: typeof map) => m.xl ? 'xl' : m.world.w > 1600 ? 'large' : m.world.w > 1400 ? 'long' : 'standard';
-    const SIZES = ([['standard', 'Standard'], ['long', 'Long'], ['large', 'Large'], ['xl', 'XL']] as [string, string][]).filter(([k]) => SKIRMISH_MAPS.some(m => sizeOf(m) === k));
-    if (!this.mapSize || !SIZES.some(([k]) => k === this.mapSize)) this.mapSize = sizeOf(map);
-    $('#skSizes').innerHTML = SIZES.map(([k, l]) => `<button class="pill ${this.mapSize === k ? 'on' : 'ghost'}" data-msize="${k}">${l} <small>(${SKIRMISH_MAPS.filter(m => sizeOf(m) === k).length})</small></button>`).join('');
-    $('#skMaps').innerHTML = SKIRMISH_MAPS.filter(m => sizeOf(m) === this.mapSize).map(m => { const r = m.world.w / m.world.h, iw = r >= FR ? 100 : r / FR * 100, ih = r >= FR ? FR / r * 100 : 100; return `<button class="mapcard ${m.id === st.map ? 'on' : ''}" data-map="${m.id}" aria-pressed="${m.id === st.map}">
+    const sizeOf = (m: typeof map) => m.xl ? 'XL' : m.world.w > 1600 ? 'Large' : m.world.w > 1400 ? 'Long' : 'Standard';
+    $('#skMaps').innerHTML = this.skMaps().map(m => { const r = m.world.w / m.world.h, iw = r >= FR ? 100 : r / FR * 100, ih = r >= FR ? FR / r * 100 : 100; return `<button class="mapcard ${m.id === st.map ? 'on' : ''}" data-map="${m.id}" aria-pressed="${m.id === st.map}">
       <span class="mpf"><span class="mp" style="width:${iw}%;height:${ih}%"><img src="${ASSETS['world_' + m.id]}" alt="">
       ${m.starts.map((s, i) => `<i style="left:${s.x / m.world.w * 100}%;top:${s.y / m.world.h * 100}%;background:${st.players[i].colour}"></i>`).join('')}
       ${m.posts.map(p => `<i class="post" style="left:${p.x / m.world.w * 100}%;top:${p.y / m.world.h * 100}%"></i>`).join('')}</span></span>
-      <span class="mn">${m.name}</span><span class="mi">${m.players} players</span><span class="mb">${m.blurb}</span></button>`; }).join('');
+      <span class="mn">${m.name.replace(' (XL)', '')}</span><span class="mi">${sizeOf(m)} · ${m.players} players</span></button>`; }).join('');
+    $('#skBlurb').innerHTML = `<b>${map.name.replace(' (XL)', '')}</b>${map.blurb}`;
     // commanders
     const rows = [];
     for (let i = 0; i < n; i++) {
@@ -417,26 +484,26 @@ export class Hud {
       const species = SPECIES_ORDER.map(id => {
         const sp = SPECIES[id];
         return `<button class="spb ${p.species === id ? 'on' : ''} ${sp.playable ? '' : 'locked'}" data-pl="${i}" data-sp="${id}" ${sp.playable ? '' : 'disabled'}
-          title="${sp.name}${sp.playable ? ' · ' + sp.tagline : ': locked. ' + sp.lockNote}" aria-label="${sp.name}${sp.playable ? '' : ' (locked)'}"><img src="${ASSETS[sp.badge]}" alt=""></button>`;
+          title="${sp.name}${sp.playable ? ' · ' + sp.tagline : ': locked. ' + sp.lockNote}" aria-label="${sp.name}${sp.playable ? '' : ' (locked)'}">${sp.playable ? `<img src="${ASSETS[sp.badge]}" alt="">` : '<b>?</b>'}</button>`;
       }).join('');
       const cols = PLAYER_COLOURS.map(c => `<button class="sw ${p.colour === c ? 'on' : ''}" data-pl="${i}" data-col="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
       const sp = SPECIES[p.species];
       rows.push(`<div class="cmdr" style="--pc:${p.colour}">
-        <div class="who"><img src="${ASSETS[sp.badge]}" alt=""><span><b>${this.seatLabel(i)}</b><em style="color:${p.colour}">${sp.name}</em>${n === 3 ? `<small>Team ${teams[i] + 1}</small>` : ''}</span></div>
+        <div class="who"><img src="${ASSETS[sp.badge]}" alt=""><span><b>${this.seatLabel(i)}</b><em style="color:${p.colour}">${sp.name}</em>${n === 3 ? `<small>Team ${teams[i] + 1}</small>` : ''}${i === 0 ? `<small class="rec">${recordLine(p.species, this.hosting)}</small>` : ''}</span></div>
         <div class="pick">${this.hosting && i > 0 ? `<div class="fb"><button class="pill ${this.friends[i] ? 'on' : 'ghost'}" data-fb="${i}" data-v="1">Friend</button><button class="pill ${this.friends[i] ? 'ghost' : 'on'}" data-fb="${i}" data-v="0">Bot</button>${this.friends[i] ? '<span class="trait">Your friend picks their own species and colour in the lobby.</span>' : ''}</div>` : ''}
-        ${this.hosting && i > 0 && this.friends[i] ? '' : `<div class="sps">${species}</div><div class="sws">${cols}</div><div class="trait">${sp.traits.join(' · ')}</div>`}</div></div>`);
+        ${this.hosting && i > 0 && this.friends[i] ? '' : `<div class="sps">${species}</div><div class="sws">${cols}</div><div class="trait">${sp.tagline}</div>`}</div>${this.hosting && i > 0 && this.friends[i] ? "" : `<img class="flag" src="${ASSETS[SHIPPIC[p.species] ?? "icon_cruiser"]}" alt="">`}</div>`);
     }
     $('#skPlayers').innerHTML = rows.join('');
     const allyOpts: [number, string][] = [[0, 'Free for all'], [1, `You + ${this.seatLabel(1)}`], [2, `You + ${this.seatLabel(2)}`], [3, `${this.seatLabel(1)} + ${this.seatLabel(2)}`]];
     $('#skTitle').textContent = this.hosting ? 'HOST AN ONLINE BATTLE' : 'SKIRMISH SETUP';
-    $('#skLaunch').textContent = this.hosting ? 'Open lobby' : 'Launch';
+    $('#skLaunch').textContent = this.hosting ? 'OPEN LOBBY' : 'LAUNCH';
     $('#skBack').dataset.back = this.hosting ? 'online' : 'mainMenu';
+    $('#skirmish').classList.toggle('three', n === 3);
     $('#skAlly').style.display = n === 3 ? '' : 'none';
     $('#skAllyBtns').innerHTML = allyOpts.map(([v, l]) => `<button class="pill ${st.ally === v ? 'on' : 'ghost'}" data-ally="${v}">${l}</button>`).join('');
     $('#skDiffBtns').innerHTML = (Object.keys(DIFFICULTY) as Difficulty[]).map(d => `<button class="pill ${st.difficulty === d ? 'on' : 'ghost'}" data-diff="${d}">${DIFFICULTY[d].label}</button>`).join('');
     // wiring
     $$('[data-map]').forEach(b => b.onclick = () => { st.map = b.dataset.map!; this.saveSetup(); this.renderSkirmish(); });
-    $$('[data-msize]').forEach(b => b.onclick = () => { this.mapSize = b.dataset.msize!; this.renderSkirmish(); });
     $$('.spb[data-sp]').forEach(b => b.onclick = () => {
       const i = +b.dataset.pl!, id = b.dataset.sp as SpeciesId;
       const p = st.players[i];
@@ -467,7 +534,7 @@ export class Hud {
   private seatLabel(i: number) { return i === 0 ? 'You' : this.hosting && this.friends[i] ? `Friend ${i}` : `Bot ${i}`; }
   private go() {
     if (this.hosting) { this.openLobby(); return; }
-    this.online = false;
+    this.online = false; this.hostNet = null; this.rematchCode = '';
     const st = this.setup, map = MAPS.find(m => m.id === st.map)!, n = map.players;
     const teams = n === 3 ? TEAMS[st.ally] : [0, 1];
     const g: GameSetup = { map: map.id, difficulty: st.difficulty, players: st.players.slice(0, n).map((p, i) => ({ species: p.species, colour: p.colour, team: teams[i], human: i === 0 })) };
@@ -483,6 +550,7 @@ export class Hud {
   private showOnline(code = '') {
     ($('#olName') as HTMLInputElement).value = this.myName();
     ($('#olCode') as HTMLInputElement).value = code;
+    $('#olRec').textContent = SPECIES_ORDER.filter(k => SPECIES[k].playable).map(k => `${SPECIES[k].short}: ${recordLine(k, true)}`).join('   ·   ');
     $('#olMsg').textContent = '';
     $('#olNote').innerHTML = onlineReady() ? 'One player hosts: their device runs the battle. Friends join with the room code, the link or the QR code. Laptops and desktops can play together.'
       : '<b>Online play isn\'t connected to a game server yet</b>, so for now it only links tabs open on this same device (handy for testing).';
@@ -494,7 +562,9 @@ export class Hud {
     const teams = n === 3 ? TEAMS[st.ally] : [0, 1];
     const seats: Seat[] = st.players.slice(0, n).map((p, i) => ({ kind: i === 0 ? 'host' : this.friends[i] ? 'open' : 'bot', species: p.species, colour: p.colour, team: teams[i],
       name: i === 0 ? this.myName() || 'Host' : undefined, pid: i === 0 ? myPid : undefined }));
-    const state: LobbyState = { code: newCode(), map: map.id, difficulty: st.difficulty, seats };
+    this.enterLobby({ code: newCode(), map: map.id, difficulty: st.difficulty, seats });
+  }
+  private enterLobby(state: LobbyState) {
     this.hostLobby = new HostLobby(state);
     this.hostLobby.onChange = () => this.renderLobby();
     this.lobbyLink = joinLink(state.code);
@@ -515,9 +585,9 @@ export class Hud {
     cl.onStart = (setup, seat) => {
       cl.onClosed = () => {};
       this.clientLobby = null;
-      this.online = true; this.lastGame = null; this.ended = false;
+      this.online = true; this.hostNet = null; this.rematchCode = ''; this.lastGame = null; this.ended = false;
       this.show(null);
-      this.launch(setup, { me: seat, net: (s) => { const n = new ClientNet(s, cl.ch, code, seat); n.onHostGone = (why) => this.netGone(why); return n; } });
+      this.launch(setup, { me: seat, net: (s) => { const n = new ClientNet(s, cl.ch, code, seat); n.onHostGone = (why) => this.netGone(why); n.onRematch = (c) => this.rematchOffered(c); return n; } });
     };
   }
   private renderLobby() {
@@ -530,6 +600,7 @@ export class Hud {
     $('#lbLink').textContent = this.lobbyLink;
     $('#lbShare').style.display = host ? '' : 'none';
     const VIS = { full: 'Full', fog: 'Fog only', open: 'Open map' } as const, vis = st.vision ?? 'full';
+    $('#lbMap').setAttribute('src', ASSETS['world_' + map.id]);
     $('#lbInfo').innerHTML = `${esc(map.name)} · ${map.players} players · bots on ${DIFFICULTY[st.difficulty].label}`
       + (host ? `<span class="lbvis">Vision: ${(Object.keys(VIS) as (keyof typeof VIS)[]).map(v => `<button class="pill sm ${v === vis ? 'on' : 'ghost'}" data-lvis="${v}">${VIS[v]}</button>`).join('')}</span>` : ` · vision: ${VIS[vis]}`);
     $$('[data-lvis]').forEach(b => b.onclick = () => this.hostLobby?.update(s2 => { s2.vision = b.dataset.lvis as keyof typeof VIS; }));
@@ -538,9 +609,9 @@ export class Hud {
       const sp = SPECIES[x.species];
       const who = x.kind === 'host' ? `${esc(x.name || 'Host')} <small>(host)</small>` : x.kind === 'friend' ? esc(x.name || 'Friend') : x.kind === 'bot' ? `Bot · ${DIFFICULTY[st.difficulty].label}` : '<i>Waiting for a friend to join…</i>';
       const me = i === mine;
-      const picker = me && x.kind !== 'bot' ? `<div class="sps">${SPECIES_ORDER.map(id => { const s2 = SPECIES[id]; return `<button class="spb ${x.species === id ? 'on' : ''} ${s2.playable ? '' : 'locked'}" data-lsp="${id}" ${s2.playable ? '' : 'disabled'} title="${s2.name}"><img src="${ASSETS[s2.badge]}" alt=""></button>`; }).join('')}</div>
+      const picker = me && x.kind !== 'bot' ? `<div class="sps">${SPECIES_ORDER.map(id => { const s2 = SPECIES[id]; return `<button class="spb ${x.species === id ? 'on' : ''} ${s2.playable ? '' : 'locked'}" data-lsp="${id}" ${s2.playable ? '' : 'disabled'} title="${s2.name}${s2.playable ? "" : " (locked)"}">${s2.playable ? `<img src="${ASSETS[s2.badge]}" alt="">` : "<b>?</b>"}</button>`; }).join('')}</div>
         <div class="sws">${PLAYER_COLOURS.map(c => { const taken = st.seats.some((o, j) => j !== i && o.colour === c); return `<button class="sw ${x.colour === c ? 'on' : ''}" data-lcol="${c}" style="background:${c};${taken ? 'opacity:.25' : ''}" ${taken ? 'disabled' : ''} aria-label="Colour ${c}"></button>`; }).join('')}</div>` : '';
-      return `<div class="cmdr ${x.kind === 'open' ? 'open' : ''}" style="--pc:${x.kind === 'open' ? '#3a3048' : x.colour}"><div class="who"><img src="${ASSETS[sp.badge]}" alt="" ${x.kind === 'open' ? 'style="filter:brightness(0.25)"' : ''}><span><b>${who}</b><em style="color:${x.colour}">${x.kind === 'open' ? '' : sp.name}</em>${teamsOn ? `<small>Team ${x.team + 1}</small>` : ''}</span></div><div class="pick">${me ? '<span class="you">This is you</span>' : ''}${picker}</div></div>`;
+      return `<div class="cmdr ${x.kind === 'open' ? 'open' : ''}" style="--pc:${x.kind === 'open' ? '#3a3048' : x.colour}"><div class="who"><img src="${ASSETS[sp.badge]}" alt="" ${x.kind === 'open' ? 'style="filter:brightness(0.25)"' : ''}><span><b>${who}</b><em style="color:${x.colour}">${x.kind === 'open' ? '' : sp.name}</em>${teamsOn ? `<small>Team ${x.team + 1}</small>` : ''}</span></div><div class="pick">${me ? '<span class="you">This is you</span>' : ''}${picker}</div>${x.kind === 'open' ? '' : `<img class="flag" src="${ASSETS[SHIPPIC[x.species] ?? 'icon_cruiser']}" alt="">`}</div>`;
     }).join('');
     $$('[data-lsp]').forEach(b => b.onclick = () => this.lobbyPick(b.dataset.lsp as SpeciesId, undefined));
     $$('[data-lcol]').forEach(b => b.onclick = () => this.lobbyPick(undefined, b.dataset.lcol!));
@@ -548,10 +619,10 @@ export class Hud {
     start.style.display = host ? '' : 'none';
     if (host) {
       const wait = host.waiting;
-      start.textContent = wait ? `Start (${wait} empty seat${wait > 1 ? 's' : ''} become${wait > 1 ? '' : 's'} a bot)` : 'Start the battle';
+      start.classList.toggle('long', !!wait); start.textContent = wait ? `START (${wait} empty seat${wait > 1 ? 's' : ''} become${wait > 1 ? '' : 's'} a bot)` : 'START THE BATTLE';
     }
     $('#lbStatus').textContent = host ? (host.waiting ? 'Share the code, link or QR code. Friends appear here as they join.' : 'Everyone is here.') : cl!.seat < 0 ? 'Joining…' : 'Pick your species and colour. Waiting for the host to start.';
-    $('#lbLeave').textContent = host ? 'Close lobby' : 'Leave';
+    $('#lbLeave').textContent = host ? 'CLOSE LOBBY' : 'LEAVE';
   }
   private lobbyPick(species?: SpeciesId, colour?: string) {
     if (this.hostLobby) {
@@ -569,14 +640,42 @@ export class Hud {
     const lb = this.hostLobby; if (!lb) return;
     const pids = lb.state.seats.map(x => x.kind === 'host' || x.kind === 'friend' ? x.pid ?? null : null);
     const setup = lb.start();
+    this.lastLobby = structuredClone(lb.state);
     const code = lb.state.code;
     this.hostLobby = null;
-    this.online = pids.some((p, i) => i > 0 && !!p);
+    this.online = pids.some((p, i) => i > 0 && !!p); this.hostNet = null; this.rematchCode = '';
     this.lastGame = this.online ? null : structuredClone(setup);
     this.ended = false;
     this.show(null);
     if (!this.online) { lb.close(); this.launch(setup); return; }
-    this.launch(setup, { me: 0, net: (s) => new HostNet(s, lb.ch, code, pids, myPid) });
+    this.launch(setup, { me: 0, net: (s) => this.hostNet = new HostNet(s, lb.ch, code, pids, myPid) });
+  }
+  // ---------------------------------------------------------------- online rematch: the same map and seats, no new code to type
+  private lastLobby: LobbyState | null = null;
+  private hostNet: HostNet | null = null;
+  private rematchCode = '';
+  /** Host: open a lobby with the same seats held for the same friends, and tell them where it is. */
+  private offerRematch() {
+    const old = this.lastLobby, net = this.hostNet; if (!old || !net) return;
+    const seats: Seat[] = old.seats.map(x => x.kind === 'friend' ? { ...x, kind: 'open', pid: undefined, was: x.pid } : { ...x });
+    const state: LobbyState = { ...old, code: newCode(), seats };
+    net.rematch(state.code);
+    this.hostNet = null;
+    this.quit();
+    this.enterLobby(state);
+  }
+  /** Friend: the host has offered another battle. */
+  private rematchOffered(code: string) {
+    this.rematchCode = code;
+    if (!this.ended) { this.ended = true; if (this.menuOpen) this.closeGameMenu(); this.showEnd(false, false); }
+    this.endButtons();
+    audio.play('ready');
+  }
+  private endButtons() {
+    const again = $('#again') as HTMLElement, host = this.online && !!this.hostNet;
+    again.style.display = this.lastGame || host || this.rematchCode ? '' : 'none';
+    again.textContent = this.rematchCode ? 'Accept rematch' : host ? 'Offer a rematch' : 'Rematch';
+    $('#endNote').textContent = this.rematchCode ? 'The host has offered another battle on the same map.' : this.online && !host && $('#endTitle').textContent !== 'Connection lost' ? 'If the host offers a rematch, it will appear here.' : '';
   }
   private leaveLobby() {
     if (this.hostLobby) { this.hostLobby.close(); this.hostLobby = null; this.renderSkirmish(); this.show('skirmish'); return; }
@@ -592,18 +691,10 @@ export class Hud {
     $('#endTitle').style.color = 'var(--gold)';
     $('#endSub').textContent = why;
     $('#endStats').innerHTML = '';
+    this.dressEnd();
+    this.endButtons();
     audio.music('none');
     this.show('end');
-  }
-
-  codexHtml() {
-    return SPECIES_ORDER.map(id => {
-      const sp = SPECIES[id];
-      if (!sp.playable) return `<div class="cx locked"><img src="${ASSETS[sp.badge]}" alt=""><div><h3>${sp.name}</h3><p class="tg">Locked</p><p>${sp.lockNote}.</p></div></div>`;
-      const ships = sp.buildable.map(k => `<span class="cs" title="${esc(DEFS[k].blurb)}"><img src="${ASSETS[DEFS[k].icon]}" alt="">${shortName(k)}</span>`).join('');
-      return `<div class="cx" style="--pc:${sp.colour}"><img src="${ASSETS[sp.badge]}" alt=""><div><h3 style="color:${sp.colour}">${sp.name}</h3><p class="tg">${sp.tagline}</p>
-        <p>${sp.traits.join(' · ')}</p><p><b>${sp.superName}:</b> ${sp.superBlurb}</p><div class="cships">${ships}</div></div></div>`;
-    }).join('');
   }
 
   // ================================================================ in-game menu (the logo button)
@@ -625,22 +716,38 @@ export class Hud {
     this.s?.setPaused(this.wasPaused);
   }
 
-  showEnd(win: boolean) {
+  /** The end screen wears the colours of the fleet you commanded, with its flagship across the top. */
+  private dressEnd() {
+    const sp = this.s?.world.players[this.me]?.species ?? 'uesc', el = $('#end');
+    el.dataset.sp = sp;
+    $('#endBadge').setAttribute('src', ASSETS[SPECIES[sp].badge]);
+    $('#endShip').setAttribute('src', ASSETS[ENDSHIP[sp] ?? 'fl_res_side']);
+  }
+  showEnd(win: boolean, count = true) {
     const w = this.s!.world, p = w.players[this.me];
     const foes = w.players.filter(x => w.hostile(this.me, x.side));
     const foeNames = foes.map(f => `<span style="color:${f.colour}">${f.species === p.species ? 'rival ' : ''}${f.sp.name}</span>`).join(' and ');
     $('#endTitle').textContent = win ? 'Victory' : 'Defeat';
     $('#endTitle').style.color = win ? 'var(--green)' : 'var(--red)';
-    $('#endBadge').setAttribute('src', ASSETS[p.sp.badge]);
+    this.dressEnd();
+    if (count) addRecord(p.species, !!this.s!.online, win);
+    this.endButtons();
     $('#endSub').innerHTML = win ? `The ${foeNames} ${foes.length > 1 ? 'are' : 'is'} broken. ${esc(w.map.name)} belongs to the ${esc(p.sp.name)}.` : `${esc(p.sp.station)} is lost. The ${foeNames} hold${foes.length > 1 ? '' : 's'} ${esc(w.map.name)}.`;
     const mins = Math.floor(w.time / 60), secs = Math.floor(w.time % 60);
     $('#endStats').innerHTML = `<div><span>Battle time</span> ${mins}m ${secs.toString().padStart(2, '0')}s</div><div><span>Solar date</span> ${w.starcycle()}</div>
       <div><span>Ships built</span> ${p.stats.built}</div><div><span>Ships lost</span> ${p.stats.lost}</div>
       <div><span>Enemies destroyed</span> ${p.stats.destroyed}</div><div><span>Resources mined</span> ${fmt(p.stats.mined)}</div>
-      <div><span>Planets held</span> ${w.planets.filter(x => x.owner === this.me).length}</div><div><span>Difficulty</span> ${DIFFICULTY[w.difficulty].label}</div>`;
+      <div><span>Planets held</span> ${w.planets.filter(x => x.owner === this.me).length}</div><div><span>Difficulty</span> ${DIFFICULTY[w.difficulty].label}</div>
+      <div class="wide"><span>${esc(p.sp.short)} record, ${this.s!.online ? 'online' : 'skirmish'}</span> ${recordLine(p.species, !!this.s!.online)}</div>`;
     audio.music('none');
     setTimeout(() => audio.play(win ? 'victory' : 'defeat'), 900);
     setTimeout(() => { if (this.ended) this.show('end'); }, 1600);
+  }
+
+  /** The battle HUD takes the look of the fleet you command. UESC keeps the Gunmetal one. */
+  private skin(sp: SpeciesId | null) {
+    const of = { uesc: '', kharr: 'sp-kharr', mars: 'sp-mars', fang: 'sp-fang', solace: 'sp-solancy' } as const;
+    for (const c of Object.values(of)) if (c) document.body.classList.toggle(c, !!sp && of[sp] === c);
   }
 
   // ================================================================ attach a running game
@@ -649,6 +756,7 @@ export class Hud {
     this.selKey = ''; this.resSig = ''; this.ended = false; this.menuOpen = false; this.openSecs.clear();
     this.buildOpen = false; document.body.classList.remove('buildopen');
     const w = s.world, me = w.players[this.me];
+    this.skin(me.species);
     this.buildColourRe(w);
     $('#log').innerHTML = '';
     $('#gmenu').hidden = true;
@@ -743,7 +851,7 @@ export class Hud {
     clearInterval(this.timer);
     this.timer = window.setInterval(() => this.update(), 100);
   }
-  detach() { clearInterval(this.timer); this.s = null; }
+  detach() { clearInterval(this.timer); this.s = null; this.skin(null); }
 
   private fireSuper() {
     const s = this.s!, w = s.world;
@@ -832,7 +940,7 @@ export class Hud {
           <span class="badge"></span><span class="prog"><b></b></span>`;
         b.setAttribute('aria-label', lock ? `${d.name}, locked: research ${lock.name}` : `Build ${d.name}`);
         b.onclick = () => {
-          if (lock) { this.tab = 'research'; this.flashRs = lock.key; this.openSecs = new Set(['ships']); this.buildTiles(); return; }
+          if (lock) { this.tab = 'research'; this.flashRs = lock.key; this.openSecs = new Set([lock.key === 'proto' || lock.key === 'heavy' ? 'cruisers' : 'ships']); this.buildTiles(); return; }
           s.send({ c: 'build', key }); this.update();
         };
         b.oncontextmenu = (e) => { e.preventDefault(); s.send({ c: 'cancel', key }); this.update(); };
@@ -846,7 +954,8 @@ export class Hud {
       // collapsible sections, each with a done count and a progress bar
       const list = w.researchFor(this.me);
       const secs: { id: string; name: string; items: ResearchDef[] }[] = [
-        { id: 'ships', name: 'New ship classes', items: list.filter(r => r.unlocks) },
+        { id: 'ships', name: 'New ship classes', items: list.filter(r => r.unlocks && r.key !== 'proto' && r.key !== 'heavy') },
+        { id: 'cruisers', name: 'Cruiser classes', items: list.filter(r => r.key === 'proto' || r.key === 'heavy') },
         { id: 'upgrades', name: 'Upgrades', items: list.filter(r => !r.unlocks && !r.key.startsWith('academy') && !r.key.startsWith('scan')) },
         { id: 'scan', name: 'Sensor upgrade', items: list.filter(r => r.key.startsWith('scan')) },
         { id: 'academy', name: 'Officer academy', items: list.filter(r => r.key.startsWith('academy')) },
@@ -947,9 +1056,9 @@ export class Hud {
       const done = p.research.has(k), cur = p.rq?.key === k;
       t.classList.toggle('done', done);
       t.classList.toggle('busy', cur);
-      const r = RESEARCH.find(x => x.key === k)!, needs = !done && !!r.needs && !p.research.has(r.needs);
-      t.classList.toggle('blocked', !done && !cur && (!!p.rq || needs));
-      if (needs) t.querySelector('.cost')!.textContent = `Needs ${RESEARCH.find(x => x.key === r.needs)!.name}`;
+      const r = RESEARCH.find(x => x.key === k)!, needs = done ? undefined : missing(r, p.research);
+      t.classList.toggle('blocked', !done && !cur && (!!p.rq || !!needs));
+      if (needs) t.querySelector('.cost')!.textContent = `Needs ${RESEARCH.find(x => x.key === needs)!.name}`;
       if (cur) (t.querySelector('.prog b') as HTMLElement).style.width = `${Math.round(p.rq!.prog * 100)}%`;
       if (done) t.querySelector('.cost')!.textContent = 'Complete';
     });
@@ -1208,6 +1317,21 @@ function orderText(u: Unit) {
 
 const STRIP = `<div class="strip"><span class="sl"></span><span class="sm">© 2027 Harvak Systems</span><span class="sm dim">Created by David Novak</span><span class="sm ver">${VERSION}</span><span class="sr"></span></div>`;
 
+/** The flagship shown on the end screen. */
+const ENDSHIP: Partial<Record<SpeciesId, string>> = { uesc: 'fl_res_side', kharr: 'fl_oath_side', mars: 'fl_val_side' };
+/** Battles won and lost with each fleet, kept in this browser: { uesc: { s: [won, lost], o: [won, lost] } }, s = skirmish, o = online. */
+type Records = Partial<Record<SpeciesId, { s: [number, number]; o: [number, number] }>>;
+const readRecords = (): Records => { try { const r = JSON.parse(localStorage.getItem('fa-record') || '{}'); return r && typeof r === 'object' ? r : {}; } catch { return {}; } };
+function addRecord(sp: SpeciesId, online: boolean, win: boolean) {
+  const all = readRecords(), r = all[sp] ?? { s: [0, 0], o: [0, 0] };
+  r[online ? 'o' : 's'][win ? 0 : 1]++;
+  all[sp] = r;
+  try { localStorage.setItem('fa-record', JSON.stringify(all)); } catch { /* storage may be unavailable */ }
+}
+function recordLine(sp: SpeciesId, online: boolean) { const [w, l] = readRecords()[sp]?.[online ? 'o' : 's'] ?? [0, 0]; return w + l ? `${w} won, ${l} lost` : 'no battles yet'; }
+const SHIPPIC: Partial<Record<SpeciesId, string>> = { uesc: 'sk_uesc', kharr: 'sk_kharr', mars: 'sk_mars' };
+const FEEDBACK_MAIL = 'harvaksystems@gmail.com';
+
 export interface CampInfo { lead?: string; nick?: string; suggestHistory?: boolean; historyMins?: number; academy?: boolean; canSkip?: boolean; label?: string;
   slot: number; active: boolean; empty: boolean; fresh: boolean; chapter: number; chapterTitle: string; mission: string; missionTitle: string; blurb: string;
   chapters: { n: number; done: number; total: number }[]; done: number; planned: number; time: number; saved?: number;
@@ -1394,8 +1518,27 @@ const TEMPLATE = `
       <button class="el" id="mmCodex"><span>ARCHIVES</span></button>
       <button class="el" id="mmHelp"><span>HOW TO PLAY</span></button>
       <button class="el" id="mmSettings"><span>SETTINGS</span></button>
+      <button class="el" id="mmFeedback"><span>FEEDBACK</span></button>
     </nav>
     <section class="bcpanel" id="mmCamp"></section>
+    <div class="mtheme" id="mmTheme" role="group" aria-label="Menu theme" hidden>
+      <span>MENU THEME</span>
+      <button data-theme="uesc"><img src="${ASSETS.badge_uesc}" alt="">UESC</button>
+      <button data-theme="kharr"><img src="${ASSETS.badge_kharr}" alt="">KHARR</button>
+      <button data-theme="mars" title="Ochrai-Martian Union"><img src="${ASSETS.badge_mars}" alt="">OMU</button>
+    </div>
+    <div class="fbwrap" id="fbWrap" hidden>
+      <div class="setpanel fbox" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
+        <h3 id="fbTitle">SEND FEEDBACK</h3>
+        <p>Tell Harvak Systems what you think of Fleet Ascent. What did you enjoy? What should change?</p>
+        <div class="fbkind" role="group" aria-label="Kind of feedback"><button class="alt" data-fb="Idea">IDEA</button><button class="alt" data-fb="Problem">PROBLEM</button><button class="alt" data-fb="Praise">PRAISE</button></div>
+        <textarea id="fbText" maxlength="1200" aria-label="Your feedback" placeholder="Write your feedback here..."></textarea>
+        <p class="fbinfo" id="fbInfo"></p>
+        <div class="fbbtns"><button class="go" id="fbSend">SEND BY EMAIL</button><button class="alt" id="fbCopy">COPY MESSAGE</button><button class="alt" id="fbClose">CLOSE</button></div>
+        <p class="fbmail">Or write to <a href="mailto:${FEEDBACK_MAIL}">${FEEDBACK_MAIL}</a></p>
+        <p class="fbnote" id="fbNote" role="status"></p>
+      </div>
+    </div>
   </div>
   ${TICKERBAR}
 </div>
@@ -1418,9 +1561,9 @@ const TEMPLATE = `
       <div class="stabs">${['audio', 'display', 'gameplay', 'controls', 'credits'].map((t, i) => `<button class="el ${i ? '' : 'on'}" data-stab="${t}">${t.toUpperCase()}</button>`).join('')}</div>
       <div class="spage" data-spage="credits" hidden>
         <img class="midlogo sm" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
-        <div class="cred"><p><span>Created by</span> David Novak</p><p><span>Published by</span> Harvak Systems</p><p><span>Version</span> ${VERSION}</p>
+        <div class="cred" tabindex="0" aria-label="Credits"><p><span>Created by</span> David Novak</p><p><span>Published by</span> Harvak Systems</p><p><span>Version</span> ${VERSION}</p>
       <p class="mus"><span>Music</span> "Starfleet Command" by Geoff Harvey · "Space" by Luceris · "Space" by Leberch · "Space" by Sub_Clair<br><span class="dim">Royalty-free tracks</span></p>
-      <p class="mus"><span>Sound effects</span> "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound)</p><p class="mus"><span>Music</span> "Space Ambient" by PlayStarz Music, "Space" by Electroanimals, "Deep Space" by The Mountain</p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
+      <p class="mus"><span>Sound effects</span> "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound)</p><p class="mus"><span>Ambience</span> "Spaceship Ambience" by nick121087, "Weird Spaceship Ambience" by ilmari_freesound, "Space Station Drone" by db3005, "Ambience Bar" by dokuta_gerovv, Stasis Lance hum by chungus43a, "Archi Soundscape Electric" by elanhickler (Freesound)</p><p class="mus"><span>Olympus Station</span> nIGHT dRFITER2.wav by Xcreenplay -- https://freesound.org/s/658095/ -- License: Attribution NonCommercial 4.0. Mall Ambience.wav by Tats14 -- https://freesound.org/s/408846/ -- License: Attribution NonCommercial 3.0. Both trimmed and their volume changed for the game.</p><p class="mus"><span>Music</span> "Rise from Ashes" by birdsdiealone, "Classical Music" by starostin, "Space Ambient" by PlayStarz Music, "Space" by Electroanimals, "Deep Space" by The Mountain, "Star Child" by tokyorifft, "Martian" by beatwaves</p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
       </div>
       <div class="spage" data-spage="audio">
         <div class="vbars"><div class="vbar" data-vol="master"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MASTER</span></div><div class="vbar" data-vol="music"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MUSIC</span></div><div class="vbar" data-vol="sfx"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">EFFECTS</span></div></div>
@@ -1464,66 +1607,73 @@ const TEMPLATE = `
   ${TICKERBAR}
 </div>
 
-<div class="screen menu" id="skirmish">
-  <div class="panel wide">
-    <div class="mmbar"><span class="l"></span><span class="t" id="skTitle">SKIRMISH SETUP</span><span class="r"></span></div>
-    <div class="sk-h">Map</div>
-    <div class="msizes btns" id="skSizes"></div>
-    <div class="maps" id="skMaps"></div>
-    <div class="sk-h">Commanders</div>
-    <div id="skPlayers"></div>
-    <div class="optrow" id="skAlly"><span class="k">Alliance</span><span id="skAllyBtns" class="btns"></span><span class="hint">One ally at most, in three-player games. Allies share sensors.</span></div>
-    <div class="optrow"><span class="k">Bots</span><span id="skDiffBtns" class="btns"></span></div>
-    <div class="sumline" id="skSummary"></div>
-    <div class="btnrow"><button class="pill ghost big" data-back="mainMenu" id="skBack">Back</button><button class="pill peach launch" id="skLaunch">Launch</button></div>
+<div class="screen menu bc" id="skirmish">
+  <div class="bcstage">
+    <div class="bctitle"><span class="cap"></span><span class="t" id="skTitle">SKIRMISH SETUP</span><button class="el back" data-back="mainMenu" id="skBack">BACK</button></div>
+    <section class="setpanel sk2" id="skLeft">
+      <div class="sk-h">Battlefield</div>
+      <div class="maps" id="skMaps"></div>
+      <div class="sk-blurb" id="skBlurb"></div>
+    </section>
+    <section class="setpanel sk2" id="skRight">
+      <div class="sk-h">Commanders</div>
+      <div id="skPlayers"></div>
+      <div class="optrow" id="skAlly"><span class="k">Alliance</span><span id="skAllyBtns" class="btns"></span></div>
+      <div class="optrow" id="skBots"><span class="k">Bots</span><span id="skDiffBtns" class="btns"></span></div>
+      <div class="sumline" id="skSummary"></div>
+      <button class="go" id="skLaunch">LAUNCH</button>
+    </section>
   </div>
-  ${STRIP}
+  ${TICKERBAR}
 </div>
 
-<div class="screen menu" id="online">
-  <div class="panel">
-    <div class="mmbar"><span class="l"></span><span class="t">ONLINE BATTLE</span><span class="r"></span></div>
-    <p class="olnote" id="olNote"></p>
-    <label class="olf"><span>Your name</span><input id="olName" maxlength="16" placeholder="Commander" autocomplete="nickname"></label>
-    <div class="olrow">
-      <div class="olbox"><h3>Host a game</h3><p>Choose the map and seats, then share the code.</p><button class="pill peach big" id="olHost">Host</button></div>
-      <div class="olbox"><h3>Join a game</h3><p>Type the 4-letter room code from the host.</p>
-        <input id="olCode" class="code" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code">
-        <button class="pill blue big" id="olJoin">Join</button></div>
-    </div>
-    <p class="olmsg" id="olMsg" role="status"></p>
-    <div class="btnrow"><button class="pill ghost big" data-back="mainMenu">Back</button></div>
+<div class="screen menu bc" id="online">
+  <div class="bcstage">
+    <div class="bctitle"><span class="cap"></span><span class="t">ONLINE BATTLE</span><button class="el back" data-back="mainMenu">BACK</button></div>
+    <section class="setpanel sk2 olhalf" id="olLeft">
+      <div class="sk-h">Host a game</div>
+      <img class="olship" src="${ASSETS.fl_res_side}" alt="">
+      <p>Choose the map and the seats, then share the room code. Your computer runs the battle.</p>
+      <button class="go" id="olHost">HOST</button>
+    </section>
+    <section class="setpanel sk2 olhalf" id="olRight">
+      <div class="sk-h">Join a game</div>
+      <label class="olf"><span>Your name</span><input id="olName" maxlength="16" placeholder="Commander" autocomplete="nickname"></label>
+      <p>Type the 4-letter room code from the host.</p>
+      <input id="olCode" class="code" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code">
+      <p class="olmsg" id="olMsg" role="status"></p>
+      <button class="go" id="olJoin">JOIN</button>
+    </section>
+    <section class="setpanel sk2" id="olFoot"><p class="olnote" id="olNote"></p><p class="olrec" id="olRec"></p></section>
   </div>
-  ${STRIP}
+  ${TICKERBAR}
 </div>
 
-<div class="screen menu" id="lobby">
-  <div class="panel wide">
-    <div class="mmbar"><span class="l"></span><span class="t">LOBBY</span><span class="r"></span></div>
-    <div class="lbtop">
-      <div class="lbcode"><span class="k">Room code</span><span class="v" id="lbCode">----</span><span class="i" id="lbInfo"></span></div>
+<div class="screen menu bc" id="lobby">
+  <div class="bcstage">
+    <div class="bctitle"><span class="cap"></span><span class="t">LOBBY</span><button class="el back" id="lbLeave">LEAVE</button></div>
+    <section class="setpanel sk2" id="lbLeft">
+      <div class="sk-h">Room code</div>
+      <span class="v" id="lbCode">----</span>
       <div class="lbshare" id="lbShare"><img id="lbQr" alt="QR code to join this game"><div><span class="k">Or send this link</span><span class="lnk" id="lbLink"></span><button class="pill ghost" id="lbCopy">Copy link</button></div></div>
-    </div>
-    <div id="lbSeats"></div>
-    <p class="olmsg" id="lbStatus" role="status"></p>
-    <div class="btnrow"><button class="pill ghost big" id="lbLeave">Leave</button><button class="pill peach launch" id="lbStart">Start the battle</button></div>
+      <div class="lbmap"><img id="lbMap" alt=""><div id="lbInfo"></div></div>
+    </section>
+    <section class="setpanel sk2" id="lbRight">
+      <div class="sk-h">Commanders</div>
+      <div id="lbSeats"></div>
+      <p class="olmsg" id="lbStatus" role="status"></p>
+      <button class="go" id="lbStart">START THE BATTLE</button>
+    </section>
   </div>
-  ${STRIP}
-</div>
-
-<div class="screen menu" id="codex">
-  <div class="panel wide">
-    <div class="mmbar"><span class="l"></span><span class="t">FLEET CODEX · KNOWN SPECIES</span><span class="r"></span></div>
-    <div class="codex" id="codexList"></div>
-    <div class="btnrow"><button class="pill ghost big" data-back="mainMenu">Back</button></div>
-  </div>
-  ${STRIP}
+  ${TICKERBAR}
 </div>
 
 <div class="screen" id="end">
   <div class="panel">
+    <img class="endship" id="endShip" alt="">
     <div class="endh"><img id="endBadge" src="${ASSETS.badge_uesc}" alt=""><div><div class="title" id="endTitle">Victory</div><div class="subtitle" id="endSub"></div></div></div>
     <div class="stats" id="endStats"></div>
+    <p class="endnote" id="endNote" role="status"></p>
     <div class="btnrow"><button class="pill tan big" id="again">Rematch</button><button class="pill peach launch" id="endMenu">Main menu</button></div>
   </div>
 </div>
@@ -1549,8 +1699,8 @@ const TEMPLATE = `
 void MAPS;
 
 /** The ships, stations and bits Crew Mode needs for flying. */
-const CREW_ART = ['c_cruiser', 'c_escort', 'c_freighter', 'c_colony', 'c_science', 'c_hospital', 'm_escort', 'm_cruiser', 'm_freighter', 'm_colony', 'c_starbase_rot', 'm_starbase_rot', 'n_post_rot', 'd_relay_rot', 'c_habdome', 'c_buoy', 'moonlet_a', 'moonlet_b', 'boom'];
-const CREW_MUSIC = ['crew', 'drums'] as const;
+const CREW_ART = ['c_cruiser', 'c_cruiser_roll', 'c_escort', 'c_freighter', 'c_colony', 'c_science', 'c_hospital', 'm_escort', 'm_cruiser', 'm_freighter', 'm_colony', 'c_starbase_rot', 'm_starbase_rot', 'n_post_rot', 'd_relay_rot', 'c_habdome', 'c_buoy', 'moonlet_a', 'moonlet_b', 'boom'];
+const CREW_MUSIC = ['crew', 'crew_ship', 'crew_bridge', 'crew_bar', 'crew_station', 'crew_lance', 'crew_eng', 'crew_club', 'crew_mall', 'crew_classical', 'drums'] as const;
 
 /** The on-foot page (Crew Mode, or a mission's walk such as 'b101') in a full-screen frame. Resolves when it closes. */
 export function openCrewFrame(mode: 'crew' | 'b101' = 'crew'): Promise<void> {

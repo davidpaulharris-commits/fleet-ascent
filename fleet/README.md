@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v1.0.0)
+# Fleet Ascent: The Lumen Wars (v1.01)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Gunmetal" style: steel panels, brass trim, square corners.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -95,7 +95,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Save slots can be given a nickname (Name / Rename on each slot, up to 20 characters; kept in localStorage fa-slotname-N, survives Restart, cleared by Delete); shown on the
   slot and in the main menu's campaign panel.
   Main menu ticker: categories NEWS (was SNN, five new stories), GOSSIP (new: made-up celebrity and pop star gossip; replaces OTC), WEATHER and SPORT.
-  Music: Mars Free States theme (public/music/cine_mars.mp3, for chapter 4), Black Fang theme (cine_fang.mp3, chapter 5) and "Celestial Bloom" (bloom.mp3: plays in 1.01 and
+  Music: Ochrai-Martian Union theme (public/music/cine_mars.mp3, for chapter 4), Black Fang theme (cine_fang.mp3, chapter 5) and "Celestial Bloom" (bloom.mp3: plays in 1.01 and
   2.03 and joins the skirmish shuffle); all three in Archives → Audio (MusicKind cine_mars, cine_fang, bloom). Level-matched to about -16 LUFS, 112 kbps.
   Archives: Races & powers lists UE-Space (dissolved) first, every faction box the same size in an even grid; History is the timeline only; Characters has sub-tabs along the
   top, one per era (2210 The Marauder's Blade, 2230 Shadows of Callirrhoe, 2240 The Lumen Wars), showing one era at a time.
@@ -151,11 +151,34 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.12: Crew Mode: bridge crew (and Reyes) get up now and then, one or two at a time, to stand by a colleague or a spare panel; EXIT button at the bottom of the side bar; start, pause and end cards are solid boxes with bigger text.
 - v0.27.13: Main menu: the middle panel starts hidden. CAMPAIGN opens it (BEGIN MISSION, GALAXY MAP, SAVE SLOTS); CREW MODE opens its own panel (what it is, where you left off, CONTINUE or START AFRESH). Crew Mode saves remember the place name.
 - v0.27.14: Main menu arrows: Campaign, Crew Mode and Multiplayer all use the same size arrow (Multiplayer turns down when open).
+- v1.01 (package 1.0.1): Dave's feedback on v1.0.0, 37 items in one build.
+  Ship names: no name is shared between fleets. UESC ships drop Valles, Helios, Phobos and Nyx (Martian and Kharr names) for Europa, Dione, Tethys and Ariel.
+  - Ships: three cruiser classes each for the UESC (Lancer, Trident, Halberd), the Kharr (Vashti, Zhakar, Morvhan) and Mars (Tharsis, Arsia, Pavonis), unlocked by the `proto` and `heavy`
+    research (`also` = extra needs, `missing()` in data.ts). The Trident fires three beams, one from each prong. The Aurora stays a one-off campaign prototype. Kharr ships are KDV.
+  - The Mars Free States are now the Ochrai-Martian Union (OMU) everywhere, including the novella.
+  - Missions: 3.04 and Chapter 4 use dark experimental ships (`c_vigil`, `c_dark`) in place of Lancers; in 3.05 the Resolute can be crippled but never destroyed, and turns to run with a clear
+    choice to let her go; 4.01's road now runs through five moving pickets, with wreckage to hide in.
+  - HUD: the battle HUD takes the look of the fleet you command (body classes sp-kharr, sp-mars; sp-fang and sp-solancy wait for their chapters), the whole outline pulses red at battle stations,
+    and the BUILD button lines up with the ship bar (--barh).
+  - Menus: UESC, Kharr and OMU themes (the last two open with Chapters 3 and 4), Earth, the Moon and Olympus Station behind the UESC menu, bigger Lancer in the badge, gold on the open choice only, gold version box, Feedback pop-up.
+  - Galaxy map: Uncharted tab for Erebus Hollow, no Hauling Lane, tabs top right. Archives: Fleets and Fleet codex are one section.
+  - Captain's Chair: blue beams with a full burst per tap, a new under-way screen, room ambience, and a gramophone in the captain's quarters.
+  - Skirmish and online: one-screen setup, new Online, Lobby and end screens, maps Port Helios and The Shard Drift (`opens` = chapter), a version check, online rematch, and a won/lost record per fleet (localStorage fa-record).
+  - Music: "Star Child" (calm playlist) and "Martian" (Chapter 4 titles).
+  - netlify/functions/keep-awake.mjs reads one row from Supabase every six hours, so the free project does not pause. It needs this table, made once in the SQL Editor:
+    ```sql
+    create table public.keep_awake (id int primary key, note text);
+    insert into public.keep_awake values (1, 'Fleet Ascent is awake');
+    alter table public.keep_awake enable row level security;
+    create policy "Anyone can read" on public.keep_awake
+      for select to anon using (true);
+    grant select on public.keep_awake to anon;
+    ```
 - v1.0.0: **Operation Resolute, the release version** (Dave, 2026-12-27). The game is no longer labelled beta.
   - Ships: every UESC and Kharr ship redrawn. The Resolute is a Lancer-class cruiser (was Vigil class) with a long split prow round her Stasis Lance; the rest of the UESC fleet has the stocky, armoured Ironclad look; the Kharr are bronze Scarabs with green lights; the UESC Wildfire is new too. Logo crest, icons, titles, story scenes, history film and main menu all show the new ships. Art scripts: tools/resolute_art/ (tools/gen_assets.py still holds the old designs, so don't run it over these ships).
   - Look: the Gunmetal skin everywhere (src/gunmetal.css, loaded after style.css and campaign.css; colours in `:root` of style.css; Captain's Chair has its own copy in crew.html).
   - Words: Relay and Relay Room, Commander Reyes, Battle stations / On guard / All clear, Kharr reaver, Solar date, Set course.
-  - Archives: a Fleets section (src/campaign/fleets.ts) with every ship design for the UESC, Kharr and Mars, and full pages for the Resolute, Ancestor's Oath, Wildfire, Sovereign, Ashen Vow and MFS Valles. Facts unlock with the missions that reveal them; the Wildfire reads "Classified" until 2.03.
+  - Archives: a Fleets section (src/campaign/fleets.ts) with every ship design for the UESC, Kharr and Mars, and full pages for the Resolute, Ancestor's Oath, Wildfire, Sovereign, Ashen Vow and OMU Valles. Facts unlock with the missions that reveal them; the Wildfire reads "Classified" until 2.03.
   - Captain's Chair: new bridge with windows along the prow, a Stasis Lance room on Deck 3 with a test charge, and a deck view drawn from the ship's new side profile. Crew is 120, and the shuttles are the Petrel and the Wren. tools/crewtest.cjs still plays every job.
   - Galaxy map: Nyx Gate missions also show on the Vharos side; hover over or click a world for a short pop-up (`facts` in galaxy.ts); Agica is now Agica Shipyards; both suns glow and pulse.
   - Main menu order: Campaign, Multiplayer, The Resolute.
@@ -245,7 +268,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Size: art.json +1.65 MB for the XL map art; 83 files, zip 36 MB.
 - v0.23.0: Chapter 4, Free Mars, told from the Mars side, and a much smaller build.
   Chapter 4 (src/campaign/chapter4.ts, maps c401 Phobos Run, c402 Port Helios, c403 Helix Treaty Zone): Commodore Rhea Vantor (Rhe'Vanthor, Ochrai)
-  on the railcruiser MFS Valles. 4.01 Running Red (run the UESC blockade to Vesta Rock unseen; picket sensor rings and a detection meter; fire first and
+  on the railcruiser OMU Valles. 4.01 Running Red (run the UESC blockade to Vesta Rock unseen; picket sensor rings and a detection meter; fire first and
   the mission fails), 4.02 Neutral Ground (Port Helios base, Kharr raids only hit the Lumen haulers, beat the Ashen Vow down without killing her and let
   Vessa go), 4.03 The Treaty Zone (clear Black Fang pirates, Mars minelayers sow mines and laser buoys round Helix, scan a Red Choir hermit and the summit's
   advance ships: the UESC Vigil has no crew; Lyra Voss on comms), 4.04 The Helix Summit (escort three delegations, the summit scene, the Vigils go dark,
@@ -329,7 +352,7 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 **Species (playable now)**
 - UESC: Stasis Lance cruisers, Warden minelayers, Temporal Snare superweapon (yellow beams)
 - Kharr Dominion: Blood Oath, boarding raiders, Vorkhan blast-cannon dreadnought, War Cry superweapon (green bolts)
-- Mars Free States: tough, cheap, quick to build; railguns that punch partly through shields; Emergency Repairs cruisers;
+- Ochrai-Martian Union: tough, cheap, quick to build; railguns that punch partly through shields; Emergency Repairs cruisers;
   Ares siege frigate; Rail Barrage superweapon (orange-white rail slugs)
 
 **Maps**

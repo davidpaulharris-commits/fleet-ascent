@@ -1,6 +1,6 @@
 // Bot commander. Works for any species and any side, so bots can be enemies or allies (and can play side 0 for autoplay tests).
 import { World, Unit } from './World';
-import { DEFS, DIFFICULTY, NEUTRAL, SPECIALS, WORLD, type Side, type Difficulty } from './data';
+import { DEFS, missing, DIFFICULTY, NEUTRAL, SPECIALS, WORLD, type Side, type Difficulty } from './data';
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -60,23 +60,25 @@ export class BotAI {
       if (best) w.issue([c.id], { t: 'colonize', planet: best.i }, false);
     }
     if (!p.rq) {
-      const order = ['colony', 'weapons', 'medical', 'carrier', 'rail', 'shields', 'mining', 'dread', 'academy1', 'academy2', 'academy3'];
+      const order = ['colony', 'weapons', 'medical', 'carrier', 'rail', 'shields', 'mining', 'dread', 'proto', 'academy1', 'academy2', 'heavy', 'academy3'];
       const avail = w.researchFor(side);
-      const r = order.map(k => avail.find(x => x.key === k)).find(r => r && !p.research.has(r.key) && (!r.needs || p.research.has(r.needs)));
+      const r = order.map(k => avail.find(x => x.key === k)).find(r => r && !p.research.has(r.key) && !missing(r, p.research));
       if (r && p.lumen > r.lumen + 150 && (r.alloy === 0 ? p.alloy >= 0 : p.alloy > r.alloy + 300)) w.startResearch(side, r.key);
       // flush with Lumen but short of Alloy: spend it on an upgrade that needs no Alloy
-      else if (p.lumen > 600 && p.alloy < 200) { const up = avail.find(x => !x.alloy && !p.research.has(x.key) && p.lumen >= x.lumen); if (up) w.startResearch(side, up.key); }
+      else if (p.lumen > 600 && p.alloy < 200) { const up = avail.find(x => !x.alloy && !p.research.has(x.key) && !missing(x, p.research) && p.lumen >= x.lumen); if (up) w.startResearch(side, up.key); }
     }
 
     // ---------------- production
     const militaryQueued = p.queue.filter(q => DEFS[q.key].role === 'warship').length;
     if (militaryQueued < 2) {
-      const lights = count(K.light), lines = count(K.line), carriers = count(K.carrier);
+      const lights = count(K.light), [line2, line3] = ['proto', 'heavy'].map(k => w.unlockOf(side, k)), lines = count(K.line) + (line2 ? count(line2) : 0) + (line3 ? count(line3) : 0), carriers = count(K.carrier);
       let pick: string = K.light;
       const heavies = K.heavy ? count(K.heavy) : 9;
       if (K.heavy && w.unlocked(side, K.heavy) && w.time > 300 && heavies < 1 + Math.floor(w.time / 800) && lines >= 2 && p.alloy > 500 && p.lumen > 150) pick = K.heavy;
       else if (w.unlocked(side, K.carrier) && w.time > 280 && carriers < 1 + Math.floor(w.time / 900) && p.alloy > 1300 && p.lumen > 280) pick = K.carrier;
       else if (p.lumen >= 100 && lines < lights * 0.8 + 1) pick = K.line;
+      // the best cruiser class the bot has researched and can comfortably pay for
+      if (pick === K.line) { if (line3 && w.unlocked(side, line3) && p.lumen > 380 && p.alloy > 700) pick = line3; else if (line2 && w.unlocked(side, line2) && p.lumen > 240 && p.alloy > 500) pick = line2; }
       if (K.support && w.unlocked(side, K.support) && count(K.support) < Math.floor(war.length / 5)) pick = K.support;
       if (!w.unlocked(side, pick)) pick = p.lumen >= 100 && w.unlocked(side, K.line) ? K.line : K.light;
       this.q(w, pick);

@@ -170,7 +170,7 @@ const JOBS = {
     steps: j => RT.fight ? [['Make the Martian ship break off', false]] : [['Hear the UESC cutter', RT.u], [`Hear the ${j.ship}`, RT.m], ['Scan the traffic buoy for the facts', RT.log], ['Fly between the ships and make your ruling', false, RT.left != null ? `${Math.max(0, Math.ceil(RT.left))}s` : '']],
     arrive(j) {
       Object.assign(RT, { u: false, m: false, log: false, fight: false, over: false, left: 120 }); FL.engaged = true; const D = DISPUTES[j.d], x = 1150, y = 300;
-      WHO.cutter = { name: 'Lt Alec Dunmore', title: 'UESC cutter Harrier', static: 'AUDIO ONLY' }; WHO.martian2 = { name: `Captain Ilse Brandvold`, title: `MFS ${j.ship}`, static: 'AUDIO ONLY', tone: 'eng' };
+      WHO.cutter = { name: 'Lt Alec Dunmore', title: 'UESC cutter Harrier', static: 'AUDIO ONLY' }; WHO.martian2 = { name: `Captain Ilse Brandvold`, title: `OMU ${j.ship}`, static: 'AUDIO ONLY', tone: 'eng' };
       const hear = (k, who, line) => e => { RT[k] = true; e.goal = false; talk(say(who, line)); this.mid(j); };
       goalEnt({ kind: 'ship', spr: 'c_escort', x: x - 90, y, a: 0, r: 14, label: 'HARRIER', use: { label: 'HAIL', r: 62, run: hear('u', 'cutter', D.uesc) } });
       RT.mars = goalEnt({ kind: 'ship', spr: 'm_cruiser', x: x + 90, y, a: Math.PI, r: 22, label: j.ship.toUpperCase(), use: { label: 'HAIL', r: 66, run: hear('m', 'martian2', D.mars) } });

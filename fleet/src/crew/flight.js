@@ -21,7 +21,10 @@ const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d 
 // the game plays the recorded effects and the music, so the player's own volume settings apply
 function sfx(n, v = 1) { if (inGame) parent.postMessage({ fa: 'crew-sfx', n, v }, '*'); else audio(/beam|bolt|torp/.test(n) ? 'zap' : 'blip'); }
 let tune = 'crew';
-function music(k) { if (k === tune) return; tune = k; if (inGame) parent.postMessage({ fa: 'crew-music', k }, '*'); }
+// 'crew' means calm: each place has its own background sound. The Captain's Chair music plays out flying her
+const ROOMTUNE = { bridge: 'crew_bridge', eng: 'crew_eng', lance: 'crew_lance', bar: 'crew_bar', half: 'crew_bar', club: 'crew_club', prom: 'crew_mall' };
+const calmTune = () => MODE !== 'crew' || FL.on ? 'crew' : ROOMTUNE[S.area] || (S.area === 'qtrs' && S.flags.record ? 'crew_classical' : '') || (AREAS[S.area].ship ? 'crew_ship' : 'crew_station');
+function music(k) { if (k === 'crew') k = calmTune(); if (k === tune) return; tune = k; if (inGame) parent.postMessage({ fa: 'crew-music', k }, '*'); }
 
 // ---------------------------------------------------------------- choice cards: a line, then two to five answers
 const ASK = { on: false, opts: [], sel: 0 };
@@ -75,7 +78,7 @@ const LOCS = {
 const PLACES = Object.keys(LOCS).filter(k => k !== 'lane');
 Object.assign(WHO, {
   traffic: { name: 'Olympus Traffic', title: 'Olympus Station', static: 'AUDIO ONLY' }, tycho: { name: 'Tycho Control', title: 'Luna', static: 'AUDIO ONLY', tone: 'civil' },
-  helios: { name: 'Tharsis Dockmaster', title: 'Mars Free States', static: 'AUDIO ONLY', tone: 'civil' }, ceres: { name: 'Ceres Waystation', title: 'The Belt', static: 'AUDIO ONLY', tone: 'civil' },
+  helios: { name: 'Tharsis Dockmaster', title: 'Ochrai-Martian Union', static: 'AUDIO ONLY', tone: 'civil' }, ceres: { name: 'Ceres Waystation', title: 'The Belt', static: 'AUDIO ONLY', tone: 'civil' },
   vesta: { name: 'Vesta Rock', title: 'Belt colony', static: 'AUDIO ONLY', tone: 'civil' }, europa: { name: 'Europa Ice Station', title: 'Jupiter', static: 'AUDIO ONLY', tone: 'civil' },
   kessler: { name: 'Kessler Deep', title: 'Saturn\'s rings', static: 'AUDIO ONLY', tone: 'civil' },
   pass: { name: 'Passing ship', title: 'Open channel', static: 'AUDIO ONLY', tone: 'civil' }, fang: { name: 'Black Fang', title: 'Open channel', static: 'NO IMAGE', tone: 'eng' },
@@ -182,7 +185,7 @@ function traffic(loc) {
 /** Take the conn: the flight view opens in place of the bridge. */
 function takeConn(from) {
   S.stand = { x: BR.seats[0].x, y: BR.seats[0].y - 14 };
-  FL.on = true; S.seated = 'chair'; S.x = BR.seats[0].x; S.y = BR.seats[0].y; S.face = 'n'; S.red = false; S.flags.sailed = 1;
+  FL.on = true; if (tune !== 'drums') music('crew'); S.seated = 'chair'; S.x = BR.seats[0].x; S.y = BR.seats[0].y; S.face = 'n'; S.red = false; S.flags.sailed = 1;
   $('fly').hidden = false; $('ship').hidden = false; $('keys').classList.add('fly'); $('keys').innerHTML = FLYKEYS; keys.clear(); shipPanel(true);
   if (!S.ship.to && FL.loc !== S.ship.loc) buildScene(S.ship.loc, from);
   if (S.ship.to) cruiseLabel();
@@ -423,9 +426,14 @@ function flightTick(dt) {
   if (P.x < 20 || P.x > AW - 20 || P.y < 20 || P.y > AH - 20) { P.x = clamp(P.x, 20, AW - 20); P.y = clamp(P.y, 20, AH - 20); P.auto = null; if (!FL.edge) { FL.edge = 6; toast('Edge of the area · M for the navigation map'); } }
   FL.edge = Math.max(0, (FL.edge || 0) - dt);
   // guns, energy, shields
-  const e = K(' ') && P.en > 2 ? aimFoe(150, 2.1) : null;
+  // one tap fires a full burst (0.4 s), so a quick press is never wasted; holding the key keeps firing
+  if (K(' ')) P.burst = 0.4; else P.burst = Math.max(0, (P.burst || 0) - dt);
+  const REACH = 185, e = P.burst > 0 && P.en > 2 ? aimFoe(REACH, 2.1) : null;
   if (e) { P.beam = e; P.en -= dt * 20; hurt(e, dt * (17 + S.up.beam * 4), 'us'); if ((P.bs = (P.bs || 0) - dt) <= 0) { P.bs = 0.42; sfx('beam_uesc', 0.55); } }
-  else if (K(' ') && foes().length && P.en > 2 && !FL.far) { FL.far = 3; toast('Get closer, or turn to face them'); }
+  else if (K(' ') && foes().length && !FL.far) {
+    FL.far = 3; const near = Math.min(...foes().map(f => Math.hypot(f.x - P.x, f.y - P.y)));
+    toast(P.en <= 2 ? 'Beams are recharging' : near > REACH ? 'Out of range: get closer' : 'They are behind you: turn to face them');
+  }
   FL.far = Math.max(0, (FL.far || 0) - dt);
   P.en = clamp(P.en + dt * (burn && thr > 0 ? -9 : 13), 0, 100); P.torp = Math.max(0, P.torp - dt); P.hitT += dt; P.bump -= dt;
   if (P.hitT > 3.5) s.sh = Math.min(maxSh(), s.sh + dt * 7);
@@ -500,7 +508,7 @@ function drawFlight(t) {
     const px = X(P), py = Y(P), sp = Math.hypot(P.vx, P.vy);
     if (sp > 8) for (let i = 1; i < sp / 9; i++) for (const o of [-8, 8]) { const bx = px - Math.cos(P.a) * (16 + i * 2) - Math.sin(P.a) * o, by = py - Math.sin(P.a) * (16 + i * 2) + Math.cos(P.a) * o; fg.fillStyle = `rgba(90,170,255,${0.55 - i * 0.03})`; fg.fillRect(Math.round(bx), Math.round(by), i < 4 ? 2 : 1, 1); }
     if (P.auto) { const o = P.auto.ent || P.auto; pline(px, py, X(o), Y(o), 'rgba(255,204,102,.6)', 6); }
-    if (P.beam) { const ex = X(P.beam) + (Math.random() * 4 - 2), ey = Y(P.beam) + (Math.random() * 4 - 2), [mx, my] = muzzle(P, 12); pline(mx - camx, my - camy, ex, ey, '#ffb060'); pline(mx - camx, my - camy + 1, ex, ey, '#ff6a3a'); fg.fillStyle = '#fff'; fg.fillRect(ex - 1 | 0, ey - 1 | 0, 3, 3); }
+    if (P.beam) { const ex = X(P.beam) + (Math.random() * 4 - 2), ey = Y(P.beam) + (Math.random() * 4 - 2), [mx, my] = muzzle(P, 12); for (const [o, c] of [[-1, '#2f8cff'], [2, '#2f8cff'], [0, '#ffffff'], [1, '#bfe6ff']]) pline(mx - camx, my - camy + o, ex, ey + o, c); fg.fillStyle = '#fff'; fg.fillRect(ex - 1 | 0, ey - 1 | 0, 3, 3); }
     if (s.berth) { const o = portEnt(); if (o) {   // the docking tube, with its lights
       const x0 = X(o) + 19, x1 = px - 15; for (const [dy, c] of [[-3, '#3a4a6a'], [-2, '#8a94ac'], [-1, '#6a7490'], [0, '#6a7490'], [1, '#5a647e'], [2, '#3a4a6a']]) { fg.fillStyle = c; fg.fillRect(x0, py + dy, Math.max(0, x1 - x0), 1); }
       for (let x = x0 + 2, i = 0; x < x1 - 1; x += 4, i++) { fg.fillStyle = (t * 2 + i | 0) % 3 ? '#7dff7a' : '#ffcc66'; fg.fillRect(x, py - 1, 1, 1); } } }
@@ -536,12 +544,37 @@ function pointers(X, Y) {
   }
 }
 const CST = Array.from({ length: 90 }, () => [Math.random() * FW, Math.random() * FH, 0.4 + Math.random() * 1.6]);
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');
+// The travel screen's shot, in seconds: from above, rolling to her side, side on, zooming in, then close alongside. It repeats for the whole trip.
+const SHOT = { roll: 1.7, side: 2.6, zoom: 4, close: 4.5, end: 7 }, CUT = 0.3;   // CUT: how long the rush of stars lasts either side of a change
+const ROLL = { w: 208, h: 96, n: 14 };   // the c_cruiser_roll strip: frame 0 from above, the last from the side
+function cruiseShot(el) {
+  if (CALM.matches) return { close: false, frame: 0, zoom: 0, rush: 0, into: 0 };
+  const c = el % SHOT.end, k = clamp((c - SHOT.roll) / (SHOT.side - SHOT.roll), 0, 1), near = Math.min(Math.abs(c - SHOT.close), SHOT.end - c, el < SHOT.end ? 9 : c);
+  return { close: c >= SHOT.close, frame: Math.round(k * (ROLL.n - 1)), zoom: clamp((c - SHOT.zoom) / (SHOT.close - SHOT.zoom), 0, 1), rush: Math.max(0, 1 - near / CUT), into: c - SHOT.close };
+}
 function drawCruise(t) {
-  const s = S.ship;
-  for (const [x0, y, z] of CST) { const x = FW - ((x0 + t * 420 * z) % (FW + 60)), l = 10 + z * 22; fg.fillStyle = z > 1.4 ? '#dcdce4' : z > 0.9 ? '#5ac8ff' : '#263a72'; fg.fillRect(x | 0, y | 0, l | 0, 1); }
-  const x = 150 + Math.sin(t * 0.7) * 5, y = FH / 2 + Math.sin(t * 1.1) * 4;
-  for (const o of [-8, 8]) for (let i = 0; i < 46; i++) { fg.fillStyle = `rgba(90,170,255,${0.8 - i * 0.017})`; fg.fillRect(x - 14 - i | 0, y + o | 0, 1, 1); }
-  drawShip('c_cruiser', x, y, 0);
+  const s = S.ship, { close, frame, zoom, rush, into } = cruiseShot(s.prog * (s.dur || 10)), quick = close ? 1.5 : 1;
+  for (const [x0, y, z] of CST) { const x = FW - ((x0 + t * 420 * z * quick) % (FW + 60)), l = (10 + z * 22) * quick; fg.fillStyle = z > 1.4 ? '#dcdce4' : z > 0.9 ? '#5ac8ff' : '#263a72'; fg.fillRect(x | 0, y | 0, l | 0, 1); }
+  if (close) {   // alongside her: the Keel profile at full size, sliding slowly forward through the shot
+    const x = Math.round(28 + into * 3 + Math.sin(t * 0.7) * 2), y = Math.round(-19 + Math.sin(t * 1.1) * 2);
+    for (const [ey, o] of [[97, 0], [107, 2], [117, 1], [127, 3]]) for (let i = 0; i < 60; i++) { const a = (0.85 - i * 0.015) * (0.8 + 0.2 * Math.sin(t * 22 + o * 2 + i * 0.3)); if (a <= 0) break; fg.fillStyle = `rgba(90,170,255,${a})`; fg.fillRect(x - i, y + ey + 3, 1, i < 24 ? 4 : 2); if (i < 14) { fg.fillStyle = `rgba(223,244,255,${a})`; fg.fillRect(x - i, y + ey + 4, 1, 2); } }
+    fg.drawImage(shipCanvas(-1, t, true), x, y);
+    ftext('UESC RESOLUTE', x + 28, y + 126, '#7a2414'); ftext('UESC RESOLUTE', x + 27, y + 125, '#c83a24');
+    for (let i = 0; i < 5; i++) { const w = 90 + i * 14, sx = FW - ((i * 173 + t * (1500 + i * 130)) % (FW + 900)); fg.fillStyle = 'rgba(220,235,255,.55)'; fg.fillRect(sx | 0, [30, 62, 101, 148, 176][i], w, 1); }   // dust between us and the hull
+  } else {
+    const im = strip('c_cruiser_roll'), z = 1 + zoom * zoom * 0.55, w = ROLL.w * z, h = ROLL.h * z, k = frame / (ROLL.n - 1);
+    const x = Math.round(FW / 2 + 6 + Math.sin(t * 0.7) * 4 - w / 2), y = Math.round(98 + Math.sin(t * 1.1) * 3 - h / 2);
+    for (let e = 0; e < 4; e++) {   // her four engines, which close up as she turns
+      const ey = Math.round(y + (45 - k * 3 + (e - 1.5) * (12 - k * 5.5)) * z);
+      for (let i = 0; i < 46; i++) { const a = (0.8 - i * 0.017) * (0.8 + 0.2 * Math.sin(t * 22 + e * 2 + i * 0.3)); fg.fillStyle = `rgba(90,170,255,${a})`; fg.fillRect(x + 4 * z - i | 0, ey, 1, i < 18 ? 3 : 1); if (i < 9) { fg.fillStyle = `rgba(223,244,255,${a})`; fg.fillRect(x + 4 * z - i | 0, ey + 1, 1, 1); } }
+    }
+    if (im) fg.drawImage(im, frame * ROLL.w, 0, ROLL.w, ROLL.h, x, y, Math.round(w), Math.round(h));
+  }
+  if (rush > 0) for (let y = 0; y < FH; y++) {   // the cut: stars rush past and cover the change
+    const k = (Math.imul(y + 7, 2654435761) >>> 0) / 4294967296; if (k > rush * 1.15) continue;
+    const w = FW * (0.35 + rush * 0.9), x = FW - ((k * 977 + t * 2600) % (FW + w)); fg.fillStyle = k < 0.08 ? '#dcdce4' : k < 0.22 ? '#5ac8ff' : k < 0.6 ? '#263a72' : '#0a1024'; fg.fillRect(rush > 0.8 ? 0 : x | 0, y, rush > 0.8 ? FW : w | 0, 1);
+  }
   const from = LOCS[s.loc].name, to = LOCS[s.to].name, bx = 62, bw = 260, by = 214;
   fg.fillStyle = 'rgba(0,0,0,.7)'; fg.fillRect(bx - 12, by - 20, bw + 24, 48);
   ftext('UNDER WAY', FW / 2 - textW('UNDER WAY') / 2, by - 14, '#ffcc66'); fg.fillStyle = '#263a72'; fg.fillRect(bx, by, bw, 3); fg.fillStyle = '#ffcc66'; fg.fillRect(bx, by, bw * s.prog | 0, 3); fg.fillStyle = '#7dff7a'; fg.fillRect(bx + bw * s.prog - 2 | 0, by - 2, 5, 7);

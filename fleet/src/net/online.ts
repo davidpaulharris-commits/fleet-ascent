@@ -5,11 +5,11 @@ import { SnapWriter, SnapReader, type Snap } from './sync';
 import type { Session, NetLink } from '../game/Session';
 import type { Command } from '../game/World';
 import { BotAI } from '../game/ai';
-import { SPECIES, PLAYER_COLOURS, type GameSetup, type SpeciesId, type Difficulty, type Side, type Vision } from '../game/data';
+import { SPECIES, PLAYER_COLOURS, VERSION, type GameSetup, type SpeciesId, type Difficulty, type Side, type Vision } from '../game/data';
 
 export type SeatKind = 'host' | 'friend' | 'bot' | 'open';
-export interface Seat { kind: SeatKind; pid?: string; name?: string; species: SpeciesId; colour: string; team: number; seen?: number }
-export interface LobbyState { code: string; map: string; difficulty: Difficulty; seats: Seat[]; vision?: Vision }
+export interface Seat { kind: SeatKind; pid?: string; name?: string; species: SpeciesId; colour: string; team: number; seen?: number; was?: string }   // was: a rematch seat held for this player
+export interface LobbyState { code: string; map: string; difficulty: Difficulty; seats: Seat[]; vision?: Vision; v?: string }   // v: the host's game version
 
 const SNAP_EVERY = 0.2;      // seconds between snapshots (5 a second keeps well inside Supabase's free message allowance)
 const TIMEOUT = 15;          // seconds without word from a player before a bot takes over their fleet
@@ -28,9 +28,9 @@ export class HostLobby {
   onChange: () => void = () => {};
   private timer: number;
   constructor(state: LobbyState) {
-    this.state = state;
+    this.state = state; state.v = VERSION;
     this.ch = channel(topic(state.code));
-    this.ch.on('hello', (m: { pid: string; name: string }) => this.hello(m));
+    this.ch.on('hello', (m: { pid: string; name: string; v?: string }) => this.hello(m));
     this.ch.on('pick', (m: { pid: string; species: SpeciesId; colour: string; name?: string }) => this.pick(m));
     this.ch.on('leave', (m: { pid: string }) => { const s = this.state.seats.find(x => x.pid === m.pid); if (s) { s.kind = 'open'; delete s.pid; delete s.name; this.changed(); } });
     this.ch.on('ping', (m: { pid: string }) => { const s = this.state.seats.find(x => x.pid === m.pid); if (s) s.seen = performance.now(); });
@@ -44,10 +44,13 @@ export class HostLobby {
   }
   private broadcast() { this.ch.send('lobby', this.state); }
   private changed() { this.broadcast(); this.onChange(); }
-  private hello(m: { pid: string; name: string }) {
+  private hello(m: { pid: string; name: string; v?: string }) {
+    // different versions have different ships and rules, so the battle would drift apart. v1.0.0 sends no version and only knows 'full'
+    if (m.v !== VERSION) { this.ch.send(m.v ? 'version' : 'full', { pid: m.pid, v: VERSION }); return; }
     let s = this.state.seats.find(x => x.pid === m.pid);
     if (!s) {
-      s = this.state.seats.find(x => x.kind === 'open');
+      const open = this.state.seats.filter(x => x.kind === 'open');
+      s = open.find(x => x.was === m.pid) ?? open.find(x => !x.was) ?? open[0];
       if (!s) { this.ch.send('full', { pid: m.pid }); return; }
       s.kind = 'friend'; s.pid = m.pid;
     }
@@ -76,6 +79,8 @@ export class HostLobby {
   close(notify = true) { clearInterval(this.timer); if (notify) this.ch.send('bye', {}); setTimeout(() => this.ch.close(), 300); }
 }
 
+const mismatch = (v?: string) => `The host is playing ${v ?? 'an older version'} and you have ${VERSION}. Both of you need the same version: refresh the page on both computers, then try again.`;
+
 export class ClientLobby {
   ch: Chan;
   code: string;
@@ -91,11 +96,13 @@ export class ClientLobby {
     this.code = code.toUpperCase(); this.name = name;
     this.ch = channel(topic(this.code));
     this.ch.on('lobby', (st: LobbyState) => {
+      if (st.v !== VERSION) { this.fail(mismatch(st.v)); return; }
       this.heard = true;
       this.state = st; this.seat = st.seats.findIndex(s => s.pid === myPid);
       this.onChange();
     });
     this.ch.on('full', (m: { pid: string }) => { if (m.pid === myPid) this.fail('That game is full.'); });
+    this.ch.on('version', (m: { pid: string; v?: string }) => { if (m.pid === myPid) this.fail(mismatch(m.v)); });
     this.ch.on('bye', () => this.fail('The host closed the game.'));
     this.ch.on('start', (m: { setup: GameSetup; pids: (string | null)[] }) => {
       const seat = m.pids.indexOf(myPid);
@@ -105,12 +112,13 @@ export class ClientLobby {
     });
     let tries = 0;
     this.timer = window.setInterval(() => {
-      if (this.seat < 0) this.ch.send('hello', { pid: myPid, name: this.name }); else this.ch.send('ping', { pid: myPid });
+      if (this.seat < 0) this.ch.send('hello', { pid: myPid, name: this.name, v: VERSION }); else this.ch.send('ping', { pid: myPid });
       if (!this.heard && ++tries > 6) this.fail(`No game found with code ${this.code}. Check the code, and that the host's lobby is still open.`);
     }, 2000);
-    this.ch.ready.then(() => this.ch.send('hello', { pid: myPid, name: this.name })).catch(() => this.fail('Could not reach the game server.'));
+    this.ch.ready.then(() => this.ch.send('hello', { pid: myPid, name: this.name, v: VERSION })).catch(() => this.fail('Could not reach the game server.'));
   }
-  private fail(why: string) { clearInterval(this.timer); this.ch.close(); this.onClosed(why); }
+  private failed = false;
+  private fail(why: string) { if (this.failed) return; this.failed = true; clearInterval(this.timer); this.ch.close(); this.onClosed(why); }
   pick(species: SpeciesId, colour: string) { this.ch.send('pick', { pid: myPid, species, colour, name: this.name }); }
   leave() { clearInterval(this.timer); this.ch.send('leave', { pid: myPid }); setTimeout(() => this.ch.close(), 300); }
 }
@@ -160,7 +168,10 @@ export class HostNet implements NetLink {
     w.logAll(`${w.players[seat].sp.short} commander ${why}. A bot has taken command of their fleet.`, 'alert');
     this.onPlayerLost(seat);
   }
-  leave() { this.ch.send('bye', {}); setTimeout(() => { this.ch.close(); for (const st of this.seats.values()) st.ch.close(); }, 300); }
+  /** The battle is over: tell the friends still here where the next lobby is. Said a few times, in case one gets lost. */
+  rematch(code: string) { this.moved = true; for (const t of [0, 700, 1600]) setTimeout(() => this.ch.send('rematch', { code }), t); }
+  private moved = false;
+  leave() { if (!this.moved) this.ch.send('bye', {}); setTimeout(() => { this.ch.close(); for (const st of this.seats.values()) st.ch.close(); }, this.moved ? 2200 : 300); }
 }
 
 export class ClientNet implements NetLink {
@@ -170,6 +181,7 @@ export class ClientNet implements NetLink {
   private ping = 0;
   private lastSnap = performance.now();
   onHostGone: (why: string) => void = () => {};
+  onRematch: (code: string) => void = () => {};
   private gone = false;
   constructor(private s: Session, private ch: Chan, code: string, private seat: Side) {
     const w = s.world;
@@ -179,6 +191,7 @@ export class ClientNet implements NetLink {
     this.reader = new SnapReader(w, seat);
     this.snapCh = channel(seatTopic(code, seat));
     this.snapCh.on('snap', (sn: Snap) => { this.lastSnap = performance.now(); this.reader.apply(sn); });
+    ch.on('rematch', (m: { code: string }) => { if (this.gone) return; this.gone = true; this.onRematch(m.code); });
     ch.on('bye', () => this.lost('The host ended the game.'));
   }
   sendCommand(cmd: Command) { this.ch.send('cmd', { pid: myPid, seat: this.seat, cmd }); }

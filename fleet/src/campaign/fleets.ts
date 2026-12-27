@@ -1,15 +1,15 @@
-// The Archives' Fleets section: every ship design by fleet, and a full page for each notable ship.
+// The Archives' Fleet codex: each fleet's strengths, every ship design, and a full page for each notable ship.
 // Events and pages marked with a mission id stay hidden until that mission is finished.
 import { ASSETS, META } from '../assets';
-import { DEFS } from '../game/data';
+import { DEFS, SPECIES, SPECIES_ORDER } from '../game/data';
 import type { Progress } from './galaxy';
 
 interface Notable { id: string; name: string; line: string; after?: string; page?: Page }
-interface Page { sub: string; pics: [string, string][]; facts: [string, string, string?][]; about: string[]; events: [string, string, string?][] }
-interface Design { key: string; name: string; type: string; text: string; ships?: Notable[]; after?: string }
+interface Page { sub: string; pics: [string, string, 'wide'?][]; facts: [string, string, string?][]; about: string[]; events: [string, string, string?][] }
+interface Design { key: string; name: string; type: string; text: string; ships?: Notable[]; after?: string; crew?: number }
 const RESOLUTE: Page = {
   sub: 'Lancer-class cruiser · Hull number UC-114',
-  pics: [['fl_res_side', 'From the side'], ['fl_res_top', 'From above'], ['fl_res_olympus', 'Leaving Olympus Station, 2240']],
+  pics: [['fl_res_keel', 'Starboard side, under way', 'wide'], ['fl_res_side', 'From the side'], ['fl_res_top', 'From above'], ['fl_res_olympus', 'Leaving Olympus Station, 2240']],
   facts: [['Built at', 'Olympus Station yards, Earth orbit'], ['Keel laid', '2237'], ['Launched', '2239'], ['First captain', 'Commander Ash Calder'], ['First Officer', 'Lt Cdr Tamsin Reyes'], ['Crew', '120, over five decks'], ['Main weapon', 'Stasis Lance'], ['Home port', 'Berth 1, Olympus Station']],
   about: ['The Resolute was ordered in the UESC\'s first years, when the new fleet needed ships that could guard a convoy one week and hold a line the next. Her split prow is the barrel of her Stasis Lance, which can freeze an enemy ship where it stands.',
     'She spent 2239 on trials with a yard crew. A year later she was given to the top cadet of the Academy, with a hundred and twenty crew and a name to live up to.'],
@@ -36,7 +36,7 @@ const OATH: Page = {
 const WILDFIRE: Page = {
   sub: 'Aurora-class prototype cruiser · The first ship with a Lumen core',
   pics: [['fl_wf_side', 'From the side'], ['fl_wf_top', 'From above'], ['fl_wf_jump', 'The first Lumen jump, Neptune, 2240']],
-  facts: [['Completed', '2240'], ['First flight', 'From Neptune orbit'], ['Commander on trial', 'Ash Calder'], ['Crew', '160'], ['Drive', 'Lumen drive'], ['Weapons', 'Beam banks and torpedoes'], ['Status', 'Boarded and shut down. Weapons log sealed', '2.04']],
+  facts: [['Completed', '2240'], ['First flight', 'From Neptune orbit'], ['Commander on trial', 'Ash Calder'], ['Crew', '100'], ['Drive', 'Lumen drive'], ['Weapons', 'Beam banks and torpedoes'], ['Status', 'Boarded and shut down. Weapons log sealed', '2.04']],
   about: ['The Wildfire was built round a single Lumen crystal. Her hull is split open to hold it, and drawn out ahead into one long needle.',
     'The Admiral promised that she would cross the solar system faster than any ship had ever travelled. Her crew say that the core sings.'],
   events: [['2240', 'Makes the first Lumen jump in history. The core pulls her off course to Erebus Hollow, beyond the charts, and she fights her way home.', '2.03'],
@@ -63,7 +63,7 @@ const VOW: Page = {
     ['2240', 'Shelters at Port Helios after the summit is betrayed, while Earth demands that Mars hand her over. Mars says no.', '4.05']],
 };
 const VALLES: Page = {
-  sub: 'Tharsis-class railcruiser · Mars Free States Navy',
+  sub: 'Tharsis-class railcruiser · Ochrai-Martian Union Navy',
   pics: [['fl_val_top', 'From above'], ['fl_val_side', 'From the side'], ['fl_val_phobos', 'Running the Phobos debris, 2240']],
   facts: [['Built at', 'Tharsis Dock, above Port Helios'], ['Began life as', 'An ore barge'], ['Commissioned', '2219'], ['Commander', 'Commodore Rhea Vantor'], ['Main weapon', 'Twin railguns, on a mine catapult\'s rails'], ['Named after', 'Valles Marineris, the Rift of the old Ochrai']],
   about: ['Free Mars had no shipyards in 2211, only miners and mining hulls. The Valles hauled Helite for UE-Space until her crew welded armour over the ore bays and ran a pair of Phobos launch rails down her spine.',
@@ -71,15 +71,17 @@ const VALLES: Page = {
   events: [['2240', 'Brings four food haulers out through the Phobos debris, past the UESC blockade, without firing a shot.', '4.01'],
     ['2240', 'Defends Port Helios from Kharr raiders, and spares the Ashen Vow.', '4.02'],
     ['2240', 'Seals the treaty zone round Helix Station.', '4.03'],
-    ['2240', 'Pulls the delegates out of the Helix summit, when the crewless Lancers open fire.', '4.04'],
+    ['2240', 'Pulls the delegates out of the Helix summit, when the crewless experimental ships open fire.', '4.04'],
     ['2240', 'Holds Port Helios against the UESC, and wins the time to get the truth out.', '4.05']],
 };
 export const FLEETS: { id: string; name: string; badge: string; col: string; note: string; ships: Design[] }[] = [
-  { id: 'uesc', name: 'UESC', badge: 'badge_uesc', col: '#9db6ff', note: 'United Earth Space Command. Armoured hulls, orange command stripes, and a ship for every job.', ships: [
+  { id: 'uesc', name: 'UESC', badge: 'badge_uesc', col: '#9db6ff', note: 'Armoured hulls, orange command stripes, and a ship for every job.', ships: [
     { key: 'c_cruiser', name: 'Lancer class', type: 'Cruiser', text: 'The line ship of the fleet. The long split prow is a Stasis Lance that can freeze a target for three seconds.',
       ships: [{ id: 'resolute', name: 'UESC Resolute', line: 'The pride of the fleet', page: RESOLUTE }, { id: 'valiant', name: 'UESC Valiant', line: 'Defender of Proteus', after: '2.05' }] },
     { key: 'c_aurora', name: 'Aurora class', type: 'Prototype cruiser', after: '2.03', text: 'The first ship powered by Lumen. Her armour opens round a bare crystal core that glows violet, and pulses.',
       ships: [{ id: 'wildfire', name: 'UESC Wildfire', line: 'The future of the fleet', page: WILDFIRE }] },
+    { key: 'c_trident', name: 'Trident class', type: 'Advanced cruiser', crew: 140, text: 'Three prongs, three engines and three beams, which she can fire all at once. Faster and tougher than a Lancer.' },
+    { key: 'c_halberd', name: 'Halberd class', type: 'Heavy cruiser', crew: 160, text: 'The heaviest cruiser Earth can build. A Stasis Lance runs the length of her spear, between two armoured blades.' },
     { key: 'c_carrier', name: 'Olympus class', type: 'Carrier', text: 'A mothership with six Wasp fighters. Recharges and rearms the ships around her.', ships: [{ id: 'sovereign', name: 'UESC Sovereign', line: 'Admiral Hale\'s flagship', after: '3.04', page: SOVEREIGN }] },
     { key: 'c_escort', name: 'Blade class', type: 'Interceptor', text: 'Small, fast and cheap. Blades screen the bigger ships and hunt fighters.', ships: [{ id: 'sabre', name: 'UESC Sabre and Arrow', line: 'The Resolute\'s wingmates' }] },
     { key: 'c_science', name: 'Veilcutter class', type: 'Scout', text: 'A glass laboratory between two sensor panels. Drops buoys that watch charted space.', ships: [{ id: 'lantern', name: 'UESC Lantern', line: 'Found the signal from Nyx', after: '1.03' }] },
@@ -92,10 +94,16 @@ export const FLEETS: { id: string; name: string; badge: string; col: string; not
     { key: 'k_dread', name: 'Vorkhan class', type: 'Dreadnought', text: 'The biggest warship anyone has met. Painfully slow, with a spinal cannon that wrecks everything near the impact.', ships: [{ id: 'oath', name: 'Ancestor\'s Oath', line: 'Flagship of the Thane', page: OATH }] },
     { key: 'k_carrier', name: 'Dreadwing', type: 'Carrier', text: 'A mothership that keeps her Talon fighters under the shell and rearms the ships beside her.' },
     { key: 'k_warbird', name: 'Vashti', type: 'Reaver', text: 'The Dominion\'s line ship. Blood Oath: the worse she is hurt, the harder she hits.', ships: [{ id: 'vow', name: 'Ashen Vow', line: 'Arkh Vessa\'s ship', after: '4.02', page: VOW }] },
+    { key: 'k_zhakar', name: 'Zhakar', type: 'Stalker', crew: 120, text: 'A narrow, fast hunter. Her two blade arms reach the enemy before the rest of her does.' },
+    { key: 'k_morvhan', name: 'Morvhan', type: 'Warhorn', crew: 170, text: 'A great shell with two horns curved round an open furnace. The Kharr send her in first.' },
     { key: 'k_raider', name: 'Ghor\'ak', type: 'Raider', text: 'Fast, and full of boarders. Strikes once the shields are down.' },
+    { key: 'k_colony', name: 'Settler', type: 'Colony ship', text: 'Carries settlers to a free planet.' },
+    { key: 'k_freighter', name: 'Hauler', type: 'Freighter', text: 'Mines and carries Alloy and Helite.' },
     { key: 'k_fighter', name: 'Talon', type: 'Fighter', text: 'Launched by Dreadwings, always in numbers.' }] },
-  { id: 'mars', name: 'Mars Free States', badge: 'badge_mars', col: '#ff7a4a', note: 'Mining hulls turned into a navy. Heavy armour, railguns, and nothing wasted.', ships: [
-    { key: 'm_cruiser', name: 'Tharsis class', type: 'Railcruiser', text: 'The line ship of Free Mars. Her crew can patch her hull in the middle of a fight.', ships: [{ id: 'valles', name: 'MFS Valles', line: 'Commodore Vantor\'s ship', after: '4.01', page: VALLES }] },
+  { id: 'mars', name: 'Ochrai-Martian Union', badge: 'badge_mars', col: '#ff7a4a', note: 'Mining hulls turned into a navy. Heavy armour, railguns, and nothing wasted.', ships: [
+    { key: 'm_cruiser', name: 'Tharsis class', type: 'Railcruiser', text: 'The line ship of the Union. Her crew can patch her hull in the middle of a fight.', ships: [{ id: 'valles', name: 'OMU Valles', line: 'Commodore Vantor\'s ship', after: '4.01', page: VALLES }] },
+    { key: 'm_arsia', name: 'Arsia class', type: 'Twin railcruiser', crew: 110, text: 'Two railguns side by side on a stripped-down hull. Free Mars builds her quickly.' },
+    { key: 'm_pavonis', name: 'Pavonis class', type: 'Heavy railcruiser', crew: 160, text: 'Slabs of asteroid plate bolted round one very long rail. Slow, and very hard to kill.' },
     { key: 'm_carrier', name: 'Hellas class', type: 'Carrier', text: 'An armoured mothership with Gnat fighters.' },
     { key: 'm_frigate', name: 'Ares', type: 'Siege frigate', text: 'One enormous railgun. Outranges everything, but slow to reload.' },
     { key: 'm_escort', name: 'Dart class', type: 'Gunboat', text: 'An armoured gunboat. Its slugs punch partly through shields.' },
@@ -105,20 +113,28 @@ export const FLEETS: { id: string; name: string; badge: string; col: string; not
     { key: 'm_fighter', name: 'Gnat', type: 'Fighter', text: 'Launched by Hellas carriers.' }] },
 ];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+/** What a fleet is good at and its starbase special, shown above its ships. Fleets nobody can command yet show why. */
+const fleetHead = (id: string, note: string, col: string) => {
+  const sp = SPECIES[id as keyof typeof SPECIES];
+  return `<div class="fsum" style="--pc:${col}"><img src="${ASSETS[sp.badge]}" alt=""><div><h2>${esc(sp.name)}</h2><p class="tg">${esc(sp.tagline)}</p><p>${esc(note)}</p></div>
+    <div class="fspec">${sp.playable ? `<b>Strengths</b><p>${sp.traits.map(esc).join('<br>')}</p><b>${esc(sp.superName)}</b><p>${esc(sp.superBlurb)}</p>` : `<b>Locked</b><p>${esc(sp.lockNote)}.</p>`}</div></div>`;
+};
 export function fleetsHtml(p: Progress, fleet: number, ship: string | null): string {
   const open = (id?: string) => !id || (p.stars[id] ?? 0) > 0;
-  const F = FLEETS[fleet];
+  const id = SPECIES_ORDER[fleet], F = FLEETS.find(f => f.id === id), sp = SPECIES[id];
+  const tabs = `<div class="asubtabs">${SPECIES_ORDER.map((k, i) => `<button class="pill ${i === fleet ? 'on' : 'ghost'}" data-fleet="${i}">${esc(SPECIES[k].short)}</button>`).join('')}</div>`;
+  if (!F) return `${tabs}${fleetHead(id, '', sp.colour)}<p class="anote">Their ships will be listed here once you can command them.</p>`;
   const n = ship ? F.ships.flatMap(d => d.ships ?? []).find(s => s.id === ship) : null;
   if (n?.page) {
     const g = n.page, hid = g.events.filter(e => !open(e[2])).length;
     return `<div class="fpage"><div class="fhead"><button class="pill" data-fship="">Back to the fleet</button><div><h2>${esc(n.name)}</h2><p>${esc(g.sub)}</p></div><img src="${ASSETS[F.badge]}" alt=""></div>
-      <div class="fpics">${g.pics.map(([k, c]) => `<figure><img src="${ASSETS[k]}" alt=""><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
+      <div class="fpics">${g.pics.map(([k, c, wide]) => `<figure class="${wide ?? ''}"><img src="${ASSETS[k]}" alt=""><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
       <div class="fcols"><div class="ffacts"><h3 class="ah">Ship record</h3>${g.facts.filter(e => open(e[2])).map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
       <div class="fhist"><h3 class="ah">History</h3>${g.about.map(t => `<p>${esc(t)}</p>`).join('')}<h3 class="ah">Notable events</h3>
       <div class="atime">${g.events.filter(e => open(e[2])).map(([y, t]) => `<div><b>${y}</b><span>${esc(t)}</span></div>`).join('')}</div>${hid ? `<p class="anote">${hid} more to come. Her record grows as you play the campaign.</p>` : ''}</div></div></div>`;
   }
   const pic = (k: string) => { const m = META.ships[k], z = Math.max(1, Math.min(4, Math.floor(150 / m.frame * 2) / 2)); return `<span class="fpic"><i style="width:${m.frame}px;height:${m.frame}px;background-image:url(${ASSETS[k]});transform:translate(-50%,-50%) scale(${z})"></i></span>`; };
-  return `<div class="asubtabs">${FLEETS.map((f, i) => `<button class="pill ${i === fleet ? 'on' : 'ghost'}" data-fleet="${i}">${esc(f.name)}</button>`).join('')}</div><p class="anote">${esc(F.note)}</p>
-    <div class="fgrid">${F.ships.map(d => !open(d.after) ? `<div class="fcard locked"><span class="fpic"><b>?</b></span><div><h3>Classified</h3><p class="tg">Locked</p><p>Keep playing the campaign to unlock this ship.</p></div></div>` : `<div class="fcard ${d.ships ? 'big' : ''}">${pic(d.key)}<div><h3>${esc(d.name)}</h3><p class="tg">${esc(d.type)} · crew ${DEFS[d.key].crew}</p><p>${esc(d.text)}</p>
+  return `${tabs}${fleetHead(id, F.note, F.col)}
+    <div class="fgrid">${F.ships.map(d => !open(d.after) ? `<div class="fcard locked"><span class="fpic"><b>?</b></span><div><h3>Classified</h3><p class="tg">Locked</p><p>Keep playing the campaign to unlock this ship.</p></div></div>` : `<div class="fcard ${d.ships ? 'big' : ''}">${pic(d.key)}<div><h3>${esc(d.name)}</h3><p class="tg">${esc(d.type)} · crew ${DEFS[d.key]?.crew ?? d.crew}</p><p>${esc(d.text)}</p>
       ${d.ships ? `<div class="fnote">${d.ships.filter(s => open(s.after)).map(s => `<button class="pill" data-fship="${s.id}" ${s.page ? '' : 'disabled'}><b>${esc(s.name)}</b><small>${esc(s.line)}</small></button>`).join('')}</div>` : ''}</div></div>`).join('')}</div>`;
 }

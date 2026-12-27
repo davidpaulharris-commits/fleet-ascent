@@ -112,6 +112,7 @@ body.cine .m-skip { display: block; }
 #campMap .gzoom .pill { min-width: 44px; font-size: 20px; padding: 4px 10px; }
 #campMap .ghead { position: absolute; left: 12px; top: 10px; right: 360px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
 #campMap .ghead > * { pointer-events: auto; }
+#campMap .ghead .sys { margin-left: auto; display: flex; gap: 8px; justify-content: flex-end; }   /* the map tabs sit at the right, beside the mission panel (Dave, 2026-12-27) */
 #campMap .gt { color: var(--peach); font-size: 28px; letter-spacing: 2px; background: rgba(0, 0, 0, 0.7); padding: 2px 10px; }
 #campMap .sys { display: flex; gap: 6px; }
 #campMap .sys .pill { font-size: 17px; min-height: 26px; }
@@ -328,6 +329,12 @@ body.reduce-motion #mAction { animation: none; box-shadow: 0 0 0 4px rgba(255, 1
 #archives .fnote .pill:disabled { opacity: .75; }
 #archives .fhead { display: flex; align-items: center; gap: 18px; } #archives .fhead > div { flex: 1; } #archives .fhead h2 { margin: 0; color: var(--gold); font-size: 34px; } #archives .fhead p { margin: 0; color: var(--blue); font-size: 19px; } #archives .fhead img { width: 54px; height: 54px; object-fit: contain; image-rendering: pixelated; }
 #archives .fpics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 0; } #archives .fpics figure { margin: 0; border: 2px solid #3a4960; background: #05070f; } #archives .fpics img { display: block; width: 100%; image-rendering: pixelated; } #archives .fpics figcaption { padding: 4px 8px; font-size: 16px; color: var(--dim); }
+#archives .fpics .wide { grid-column: 1 / -1; } #archives .fpics .wide img { aspect-ratio: 384 / 136; object-fit: cover; object-position: 50% 48%; }
 #archives .fcols { display: grid; grid-template-columns: 330px 1fr; gap: 24px; } #archives .ffacts > div { padding: 5px 0; border-bottom: 1px solid #1c2440; font-size: 18px; } #archives .ffacts b { display: block; color: var(--peach); font-weight: 400; font-size: 16px; }
 #archives .fhist p { margin: 0 0 8px; font-size: 19px; line-height: 1.15; } #archives .fcols .atime > div { grid-template-columns: 54px 1fr; }
 #archives .fcard.locked { opacity: .6; } #archives .fcard.locked .fpic b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 60px; color: #4a5478; }
+/* the Fleet codex: a fleet's summary above its ships */
+#archives .fsum { display: grid; grid-template-columns: 84px 1fr 330px; gap: 18px; align-items: center; background: #0b0f1c; border: 2px solid #3a4960; border-left: 6px solid var(--pc); padding: 12px 14px; margin: 0 0 12px; }
+#archives .fsum > img { width: 80px; height: 80px; object-fit: contain; image-rendering: pixelated; }
+#archives .fsum h2 { margin: 0; color: var(--pc); font-size: 28px; font-weight: 400; } #archives .fsum p { margin: 2px 0; font-size: 18px; line-height: 1.12; } #archives .fsum .tg { color: var(--tan); }
+#archives .fspec { border-left: 2px solid #1c2440; padding-left: 16px; } #archives .fspec b { color: var(--gold); font-weight: 400; font-size: 17px; }

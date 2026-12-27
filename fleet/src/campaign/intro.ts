@@ -87,11 +87,11 @@ TITLES[3] = {
 };
 TITLES[4] = {
   n: 4, word: 'F O U R', mission: '4.01', chapter: 'FREE MARS', episode: 'RUNNING RED',
-  place: 'MFS VALLES · HIGH ORBIT OF MARS · PORT HELIOS',
-  logLabel: 'COMMODORE\'S LOG', lead: 'portrait_vantor', badge: 'badge_mars', theme: 'cine_mars',
+  place: 'OMU VALLES · HIGH ORBIT OF MARS · PORT HELIOS',
+  logLabel: 'COMMODORE\'S LOG', lead: 'portrait_vantor', badge: 'badge_mars', theme: 'martian',
   accent: '#ff9e5e', gold: '#f0c868', frame: '#e8703a', bg: 'helios',
   log: [
-    'Commodore\'s log, MFS Valles. Solar date 2240.390.',
+    'Commodore\'s log, OMU Valles. Solar date 2240.390.',
     'Earth and the Kharr are at war, and Earth has drawn a blockade round the inner worlds. The Belt is going hungry.',
     'My people dug Earth\'s ore in chains for a hundred years. Mars will not choose a side in this war. We will choose who eats.',
   ],
@@ -105,8 +105,8 @@ TITLES[4] = {
     { port: 'portrait_lyra', role: 'AN OLD COMRADE', name: 'LYRA VOSS', line: 'She fought for Mars once. She remembers.' },
   ],
   ships: [
-    { key: 'm_cruiser', name: 'MFS VALLES', sub: 'THARSIS-CLASS RAILCRUISER · MARS FREE STATES NAVY', rows: ['Built at Tharsis Dock', 'Crewed by Ochrai and Mars-born', 'Railguns that punch through shields'], tag: 'The pride of Free Mars' },
-    { key: 'c_cruiser', name: 'UESC LANCER', sub: 'LANCER-CLASS CRUISER · LUMEN CORE', rows: ['A hundred and twenty crew', 'Or none at all'], tag: 'Something answers when they call' },
+    { key: 'm_cruiser', name: 'OMU VALLES', sub: 'THARSIS-CLASS RAILCRUISER · OCHRAI-MARTIAN UNION NAVY', rows: ['Built at Tharsis Dock', 'Crewed by Ochrai and Mars-born', 'Railguns that punch through shields'], tag: 'The pride of Free Mars' },
+    { key: 'c_aurora', name: 'UESC EXPERIMENTAL SHIP', sub: 'EXPERIMENTAL CRUISER · LUMEN CORE', rows: ['A hundred crew', 'Or none at all'], tag: 'Something answers when they call' },
   ],
 };
 const shotsFor = (T: Titles): Shot[] => [

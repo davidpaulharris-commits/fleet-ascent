@@ -5,9 +5,9 @@ import { MISSIONS, CHAPTERS, type MissionDef } from './missions';
 import { esc } from './ui';
 
 // ------------------------------------------------------------------ places
-export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string; moon?: string; mo?: [number, number]; beyond?: boolean; gate?: boolean; reveal?: string; yard?: boolean;
-  facts?: string[] }   // facts: what the pop-up says when you point at the place
-export interface StarSystem { flip?: boolean; id: string; name: string; charted: boolean; places: Place[]; sun?: number[][]; chapter?: number; note?: string }
+export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string; moon?: string; mo?: [number, number]; known?: string; gate?: boolean; reveal?: string; yard?: boolean;
+  facts?: string[] }   // facts: what the pop-up says when you point at the place; known: nameless on the chart until this mission is finished
+export interface StarSystem { flip?: boolean; id: string; name: string; charted: boolean; places: Place[]; sun?: number[][]; chapter?: number; opens?: string; dark?: boolean; note?: string }
 export const SYSTEMS: StarSystem[] = [
   { id: 'sol', name: 'Sol', charted: true, places: [
     { id: 'mercury', name: 'Mercury', orbit: 0.07, ang: -0.6, r: 3, col: '#b0a090', note: 'Forge worlds.',
@@ -16,7 +16,7 @@ export const SYSTEMS: StarSystem[] = [
       facts: ['Nobody lives on the ground. The cities float where the air is mild.', 'From below, the clouds rain acid. From above, they are said to be the best sunset in the system.'] },
     { id: 'earth', name: 'Earth', orbit: 0.16, ang: -0.25, r: 5, col: '#5a9ae8', note: 'Home of the UESC. Olympus Station.',
       facts: ['Seat of the Solar Council, and home of the UESC since 2231.', 'Olympus Station turns above it: shipyards, the Fleet Academy and Berth 1, where the Resolute docks.'] },
-    { id: 'mars', name: 'Mars', orbit: 0.215, ang: 0.42, r: 4, col: '#e0703a', note: 'The Mars Free States, home of the Ochrai and the Mars-born. Port Helios hangs over the equator.',
+    { id: 'mars', name: 'Mars', orbit: 0.215, ang: 0.42, r: 4, col: '#e0703a', note: 'The Ochrai-Martian Union, home of the Ochrai and the Mars-born. Port Helios hangs over the equator.',
       facts: ['Home of the Ochrai, who lived for some 300,000 years in the caves under Tharsis.', 'Humans first landed in 2038. The two peoples won their freedom together in 2211.', 'Many Mars-born families now have red eyes.'] },
     { id: 'helix', name: 'Helix Station', orbit: 0.255, ang: 0.62, r: 2, col: '#e0c890', note: 'A Belt Trade Alliance port in the inner Belt. Neutral ground.', reveal: '4.03',
       facts: ['A trading port in the inner Belt that belongs to no great power.', 'By custom, all guns are cold inside its marker lights.'] },
@@ -34,12 +34,8 @@ export const SYSTEMS: StarSystem[] = [
       facts: ['Pluto\'s great moon, and the place where Solace burned in 2230.', 'Wreckage still drifts here. Salvage is forbidden, and still goes on.'] },
     { id: 'proteus', name: 'Proteus', orbit: 0.73, ang: -0.18, r: 2, col: '#b8a898', moon: 'neptune', note: 'UESC mining colony on Neptune\'s moon.',
       facts: ['A UESC mining colony under glass domes, on a moon as dark as soot.', 'Around six hundred families call it home. Proteus Yard can build a warship.'] },
-    { id: 'kuiper', name: 'Hauling Lane', orbit: 0.86, ang: -0.4, r: 2, col: '#8a9ab0', note: 'The Lumen freight lane through the Kuiper Belt.', reveal: '3.02',
-      facts: ['The freight lane that carries Lumen in from Nyx Point.', 'Ice, dust and long silences. Convoys cross it in the dark.'] },
     { id: 'nyx', name: 'Nyx Point', orbit: 0.92, ang: -0.05, r: 4, col: '#c99cf2', note: 'The Kharr stones. The source of Lumen, and the gateway to Vharos.',
       facts: ['The only place where Lumen has ever been found.', 'The Kharr have guarded its shrine for longer than humans have had ships.', 'A gateway beside the stones leads to Vharos, about seven light years away.'] },
-    { id: 'erebus', name: 'Erebus Hollow', orbit: 1.0, ang: 0.2, r: 3, col: '#5fd4e0', beyond: true, note: 'Beyond the charts. The Solancy\'s stronghold.',
-      facts: ['It is on no official chart.', 'The Solancy came here after Charon. Their crewless Choir drones sing to each other in the dark.'] },
   ] },
   // the Kharr home system, about seven light years out: a red star, reached through the gateway at Nyx Point (Dave, 2026-12-12)
   { id: 'vharos', name: 'Vharos', flip: true, charted: false, chapter: 3, sun: [[255, 220, 190], [255, 150, 90], [235, 90, 50], [190, 50, 30], [110, 20, 20]],
@@ -63,13 +59,18 @@ export const SYSTEMS: StarSystem[] = [
     { id: 'gate', name: 'Nyx Gate', orbit: 0.93, ang: -0.04, r: 4, col: '#c99cf2', gate: true, note: 'The far side of Nyx Point. The road to Sol.',
       facts: ['The far side of Nyx Point, and the only known road to Sol.', 'The Kharr have kept a watch here for generations. Thane Korrath has held it for forty-one winters.'] },
   ] },
+  // off every official chart: no sun, only dust and drifting Lumen. Opens with 2.03 (Dave, 2026-12-27)
+  { id: 'uncharted', name: 'Uncharted', charted: false, opens: '2.03', dark: true, note: 'Places on no official chart.', places: [
+    { id: 'erebus', name: 'Erebus Hollow', orbit: 0.54, ang: -0.06, r: 42, col: '#5fd4e0', known: '2.03', note: 'Beyond the charts. The Solancy\'s stronghold.',
+      facts: ['A hollowed-out asteroid, on no official chart.', 'The Solancy came here after Charon, and built a cathedral at its heart.', 'Their crewless Choir drones sing to each other in the dark.'] },
+  ] },
 ];
 
 
 /** Where a mission shows on a star map. The Nyx Gate is the far side of Nyx Point, so what happens there is on both maps (Dave, 2026-12-26);
  *  so is 3.02, where the Kharr come out through it to take the convoy. */
 const siteOf = (sys: StarSystem, m: MissionDef): Place | undefined =>
-  sys.places.find(p => p.id === m.place) ?? (m.place === 'nyx' || m.id === '3.02' ? sys.places.find(p => p.gate) : undefined);
+  sys.places.find(p => p.id === m.place) ?? (m.place === 'nyx' ? sys.places.find(p => p.gate) : undefined);
 
 export const placeOf = (id: string): Place => { for (const s of SYSTEMS) { const p = s.places.find(x => x.id === id); if (p) return p; } return SYSTEMS[0].places[0]; };
 
@@ -87,9 +88,37 @@ const vnoise = (x: number, y: number, s: number) => {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 };
 const sprites = new Map<string, HTMLCanvasElement>();
+/** Erebus Hollow: a great asteroid broken open, with the Solancy's spire alight inside it. */
+function hollowSprite(p: Place): HTMLCanvasElement {
+  const R = Math.round(p.r * PX), W = R * 2 + 4, cv = document.createElement('canvas'); cv.width = cv.height = W;
+  const g = cv.getContext('2d')!, img = g.createImageData(W, W), d = img.data, c0 = W / 2;
+  const edge = (a: number, seed: number, sc: number) => vnoise(Math.cos(a) * sc + 9, Math.sin(a) * sc + 9, seed);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const nx = (x + 0.5 - c0) / R, ny = (y + 0.5 - c0) / R, a = Math.atan2(ny, nx), rr = Math.hypot(nx, ny * 1.12);
+    if (rr > 0.74 + edge(a, 31, 2.4) * 0.26) continue;
+    const hx = nx - 0.06, hy = ny - 0.02, h = Math.hypot(hx * 1.25, hy) / (0.3 + edge(a + 1, 32, 2) * 0.26);   // the hollow
+    let c: number[];
+    if (h < 1) { const v = Math.max(0, 1 - h) + ((x + y) % 2) * 0.05; c = mix([22, 14, 44], [120, 90, 200], Math.min(1, Math.floor(v * 6) / 5)); }
+    else {
+      const n = vnoise(nx * 5 + 4, ny * 5 + 4, 33) * 0.6 + vnoise(nx * 13, ny * 13 + 5, 34) * 0.4, l = -nx * 0.5 - ny * 0.5 + n * 0.9 + ((x + y) % 2) * 0.05;
+      c = [[24, 26, 40], [42, 44, 62], [66, 66, 84], [96, 94, 108]][Math.max(0, Math.min(3, Math.floor(l * 3.4)))];
+      if (h < 1.16) c = mix(c, [150, 120, 230], 0.55);   // the rim catches the light
+    }
+    const i = (y * W + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const cx = Math.round(c0 + R * 0.06), base = Math.round(c0 + R * 0.26);
+  for (const [dx, h, w] of [[-0.13, 0.26, 0.05], [0.13, 0.26, 0.05], [0, 0.52, 0.07]]) {   // three spires, the tallest in the middle
+    const x = cx + dx * R, hh = h * R, ww = w * R;
+    g.fillStyle = '#d8c890'; g.beginPath(); g.moveTo(x - ww, base); g.lineTo(x, base - hh); g.lineTo(x + ww, base); g.closePath(); g.fill();
+    g.fillStyle = '#8ff0f4'; g.fillRect(Math.round(x - ww * 0.3), Math.round(base - hh * 0.55), Math.max(1, Math.round(ww * 0.6)), Math.round(hh * 0.45));
+  }
+  sprites.set(p.id, cv); return cv;
+}
 function planetSprite(p: Place): HTMLCanvasElement {
   const have = sprites.get(p.id); if (have) return have;
   if (p.yard) return yardSprite(p);
+  if (p.id === 'erebus') return hollowSprite(p);
   const R = Math.max(3, Math.round(p.r * PX)), ringW = p.ring || p.id === 'neptune' ? Math.round(R * 2.1) : R + 1;
   const W = ringW * 2 + 2, H = R * 2 + 4;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -216,6 +245,13 @@ export function modesUnlocked(): boolean {
   try { if (localStorage.getItem('fa-unlock-all') === '1') return true; } catch { /* no storage */ }
   return false;
 }
+/** The other main menus are rewards: the Kharr one for reaching Chapter 3 (2.05 finished in any save), the Ochrai-Martian one for Chapter 4 (3.05). */
+export function menuThemesOpen(): ('uesc' | 'kharr' | 'mars')[] {
+  let all = false;
+  try { all = localStorage.getItem('fa-unlock-all') === '1'; } catch { /* no storage */ }
+  const done = (id: string) => { for (let n = 1; n <= SLOTS; n++) if ((readSlot(n)?.stars[id] ?? 0) > 0) return true; return all; };
+  return ['uesc', ...(done('2.05') ? ['kharr' as const] : []), ...(done('3.05') ? ['mars' as const] : [])];
+}
 export function clearSlot(n: number) { try { localStorage.removeItem(slotKey(n)); } catch { /* no storage */ } }
 /** A save slot's nickname (P4-4), e.g. a family member's name. Kept apart from the save, so Restart keeps it; Delete clears it. */
 export function slotName(n: number): string { try { return localStorage.getItem(`fa-slotname-${n}`) ?? ''; } catch { return ''; } }
@@ -263,7 +299,8 @@ export class GalaxyMap {
   private sys = 0;   // the star system on show
   /** A place with `reveal` appears once that mission is open in this save. */
   private revealed = (p: Place) => !p.reveal || MISSIONS.some(m => m.id === p.reveal && unlocked(this.prog, m));
-  private sysOpen = (i: number) => SYSTEMS[i].charted || (SYSTEMS[i].chapter !== undefined && MISSIONS.some(m => m.chapter === SYSTEMS[i].chapter && unlocked(this.prog, m)));
+  private sysOpen = (i: number) => SYSTEMS[i].charted || (SYSTEMS[i].chapter !== undefined && MISSIONS.some(m => m.chapter === SYSTEMS[i].chapter && unlocked(this.prog, m))) || MISSIONS.some(m => m.id === SYSTEMS[i].opens && unlocked(this.prog, m));
+  private known = (p: Place) => !p.known || (this.prog.stars[p.known] ?? 0) > 0;
 
   constructor() {
     const el = document.createElement('div');
@@ -321,12 +358,11 @@ export class GalaxyMap {
     (el.querySelector('#gmOut') as HTMLButtonElement).onclick = () => this.zoomAt(1 / 1.6);
     (el.querySelector('#gmFit') as HTMLButtonElement).onclick = () => { this.z = 1; this.cx = this.bw / 2; this.cy = this.bh / 2; };
   }
-  /** The star-system tabs: Sol, then Vharos once Chapter 3 is open (uncharted before), then the unknown beyond. */
+  /** The star-system tabs: Sol, then Vharos (Chapter 3) and Uncharted (2.03), both nameless until they open. */
   private renderTabs() {
     const head = this.el.querySelector('.ghead .gt')!, box = this.el.querySelector('.ghead .sys')!;
-    head.textContent = `GALAXY MAP · ${SYSTEMS[this.sys].name.toUpperCase()} SYSTEM · 2240`;
-    box.innerHTML = SYSTEMS.map((s, i) => { const o = this.sysOpen(i); return `<button class="pill ${i === this.sys ? 'on' : 'ghost'}" data-sys="${i}" ${o ? '' : 'disabled'} title="${o ? esc(s.note ?? '') : 'Uncharted'}">${o ? s.name.toUpperCase() : 'UNCHARTED'}</button>`; }).join('')
-      + `<button class="pill ghost" disabled>UNCHARTED</button>`;
+    head.textContent = `GALAXY MAP · ${SYSTEMS[this.sys].dark ? 'UNCHARTED SPACE' : SYSTEMS[this.sys].name.toUpperCase() + ' SYSTEM'} · 2240`;
+    box.innerHTML = SYSTEMS.map((s, i) => { const o = this.sysOpen(i); return `<button class="pill ${i === this.sys ? 'on' : 'ghost'}" data-sys="${i}" ${o ? '' : 'disabled'} title="${o ? esc(s.note ?? '') : 'Not yet discovered'}">${o ? s.name.toUpperCase() : '???'}</button>`; }).join('');
     box.querySelectorAll<HTMLButtonElement>('[data-sys]').forEach(b => b.onclick = () => this.showSystem(+b.dataset.sys!));
   }
   /** The planet, moon or station under the pointer. */
@@ -342,6 +378,7 @@ export class GalaxyMap {
     this.tip = p;
     const el = this.el.querySelector<HTMLElement>('.gtip')!; el.hidden = !p; if (!p) return;
     const unknown = p.id === 'nyx' && !MISSIONS.some(m => m.chapter === 2 && unlocked(this.prog, m));   // before Chapter 2, nobody can say what is out there
+    if (!this.known(p)) { el.innerHTML = '<h4>Unknown</h4><p>On no official chart. Nobody has come back to say what is here.</p>'; return; }
     el.innerHTML = `<h4>${esc(unknown ? 'Nyx Point ?' : p.name)}</h4>` + (unknown ? '<p>Far beyond Neptune. The UESC found Lumen here in 2236, and has said very little since.</p>'
       : `<p>${esc(p.note)}</p><ul>${(p.facts ?? []).map(f => `<li>${esc(f)}</li>`).join('')}</ul>`);
   }
@@ -393,7 +430,7 @@ export class GalaxyMap {
     const si = SYSTEMS.findIndex(s => s.places.includes(pl)); if (si >= 0 && si !== this.sys && this.sysOpen(si) && !siteOf(SYSTEMS[this.sys], m)) { this.sys = si; this.z = 1; this.cx = this.bw / 2; this.cy = this.bh / 2; this.renderTabs(); }
     const can = unlocked(p, m);
     const diff = m.chapter > 0 ? `<select id="gmDiff" title="Difficulty" aria-label="Difficulty">${(['cadet', 'captain', 'admiral'] as const).map(k => `<option value="${k}" ${(p.difficulty ?? 'captain') === k ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select>` : '';
-    this.el.querySelector('#gmCard')!.innerHTML = `<div class="card">${diff}<div class="loc">${missionLabel(m)}</div><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${esc(pl.name.toUpperCase())}${si > 0 ? ' · ' + esc(SYSTEMS[si].name.toUpperCase()) + ' SYSTEM' : ''} · ${esc(pl.note)}</div>
+    this.el.querySelector('#gmCard')!.innerHTML = `<div class="card">${diff}<div class="loc">${missionLabel(m)}</div><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${this.known(pl) ? esc(pl.name.toUpperCase()) + (si > 0 ? ' · ' + (SYSTEMS[si].dark ? 'UNCHARTED SPACE' : esc(SYSTEMS[si].name.toUpperCase()) + ' SYSTEM') : '') + ' · ' + esc(pl.note) : 'UNCHARTED SPACE · Destination unknown.'}</div>
       <p>${esc(m.blurb)}</p><p style="color:var(--dim);font-size:17px">Teaches: ${esc(m.teaches)}</p>
       <button class="pill peach big" id="gmGo" ${can ? '' : 'disabled'}>${can ? (p.stars[m.id] ? 'Play again' : 'Launch mission') : 'Finish the mission before'}</button>
       </div>`;
@@ -404,6 +441,28 @@ export class GalaxyMap {
     };
   }
   // view: z is the zoom (1 = whole system), (cx, cy) the world point at the centre of the screen
+  /** Uncharted space: slow clouds of violet and teal dust, with slivers of Lumen adrift in it. */
+  private dust?: HTMLCanvasElement; private shade?: HTMLCanvasElement;
+  private drawDark(g: CanvasRenderingContext2D, bw: number, bh: number) {
+    if (!this.dust) {
+      const W = 240, H = 135, cv = this.dust = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const c = cv.getContext('2d')!, img = c.createImageData(W, H), d = img.data;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const f = (o: number) => vnoise(x / 46 + o, y / 34 + o, 21) * 0.55 + vnoise(x / 19 + o, y / 15, 22) * 0.3 + vnoise(x / 8, y / 7 + o, 23) * 0.15;
+        const v = Math.max(0, f(3) - 0.42) * 2.4, t = Math.max(0, f(11) - 0.47) * 2.2, step = (q: number) => Math.floor(q * 7 + ((x + y) % 2) * 0.5) / 7, a = step(v), b = step(t), i = (y * W + x) * 4;
+        d[i] = 110 * a + 20 * b; d[i + 1] = 60 * a + 130 * b; d[i + 2] = 170 * a + 140 * b; d[i + 3] = Math.min(150, (a + b) * 210);
+      }
+      c.putImageData(img, 0, 0);
+    }
+    g.drawImage(this.dust, 0, 0, bw, bh);
+    for (let i = 0; i < 26; i++) {
+      const s = this.stars[i], x = ((s.x + this.t * 0.0012 * (0.4 + s.b)) % 1) * bw, y = s.y * bh + Math.sin(this.t * 0.4 + i) * 3, h = 2 + s.b * 4;
+      g.fillStyle = i % 3 ? '#a878e0' : '#7fe0ea'; g.globalAlpha = 0.45 + 0.35 * Math.sin(this.t * (0.6 + s.b) + i);
+      g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + h * 0.4, y); g.lineTo(x, y + h); g.lineTo(x - h * 0.4, y); g.closePath(); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  private names: { x: number; y: number; w: number }[] = [];   // where each name sits this frame
   private z = 1; private cx = -1; private cy = -1; private k = 1;
   private toWorld(e: { clientX: number; clientY: number }) {
     const r = this.cv.getBoundingClientRect();
@@ -442,8 +501,8 @@ export class GalaxyMap {
     world();
     // the sun, half off the left edge; Vharos is the other way round, so its gateway faces the one on the Sol map (Dave, v0.30)
     const SYS = SYSTEMS[this.sys], places = SYS.places;
-    const dir = SYS.flip ? -1 : 1, sx = SYS.flip ? bw * 1.02 : -bw * 0.02, sy = bh * 0.56, span = bw * 1.0;
-    {   // it breathes: a soft glow and the outer flames swell and fade, slowly, while the disc stays put
+    const dir = SYS.flip ? -1 : 1, sx = SYS.flip ? bw * 1.02 : -bw * 0.02, sy = bh * 0.56, span = bw * 1.0, vk = Math.min(1, 430 / bw);   // vk: on wide windows the orbits flatten, so nothing falls off the top or bottom
+    if (SYS.dark) this.drawDark(g, bw, bh); else {   // it breathes: a soft glow and the outer flames swell and fade, slowly, while the disc stays put
       const sr = Math.round(bh * (SYS.sun ? 0.065 : 0.08) / 2), sp = sunSprite(sr, SYS.sun), pu = 0.5 + 0.35 * Math.sin(this.t * 1.1) + 0.15 * Math.sin(this.t * 2.7 + 1);
       const put = (sc: number, a: number) => { g.globalAlpha = a; g.drawImage(sp, sx - sp.width * sc / 2, sy - sp.height * sc / 2, sp.width * sc, sp.height * sc); g.globalAlpha = 1; };
       const [cr, cg, cb] = SYS.sun ? SYS.sun[2] : [255, 170, 60], R = sr * (5 + pu * 1.6), glow = g.createRadialGradient(sx, sy, sr, sx, sy, R);
@@ -453,7 +512,7 @@ export class GalaxyMap {
     }
     const pos = (p: Place): { x: number; y: number } => {
       if (p.moon) { const h = places.find(q => q.id === p.moon)!, b = pos(h); return p.mo ? { x: b.x + p.mo[0] * dir, y: b.y + p.mo[1] } : { x: b.x + h.r + 5, y: b.y + h.r + 4 }; }
-      return { x: sx + dir * Math.cos(p.ang) * p.orbit * span, y: sy + Math.sin(p.ang) * p.orbit * span };
+      return { x: sx + dir * Math.cos(p.ang) * p.orbit * span, y: sy + Math.sin(p.ang) * p.orbit * span * vk };
     };
     const label = (txt: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign) => {
       screen(); g.font = `${size}px "Jersey 10", monospace`; g.textAlign = align; g.textBaseline = 'alphabetic';
@@ -463,28 +522,35 @@ export class GalaxyMap {
         if (left + tw < 0 || left > W) { world(); return; }   // its place is off the screen: no label stuck to the edge
         if (left < 4) x += 4 - left; else if (left + tw > W - 4) x -= left + tw - (W - 4);
       }
+      const lw = g.measureText(txt).width; this.names.push({ x: align === 'center' ? x - lw / 2 : align === 'right' ? x - lw : x, y, w: lw });
       g.fillStyle = 'rgba(2,3,10,0.85)'; g.fillText(txt, x + 0.6, y + 0.6);
       g.fillStyle = col; g.fillText(txt, x, y); world();
     };
     const drawPlanet = (p: Place, x: number, y: number) => { const sp = planetSprite(p); g.imageSmoothingEnabled = false; g.save(); g.translate(x, y); g.scale(dir, 1); g.drawImage(sp, -sp.width / PX / 2, -sp.height / PX / 2, sp.width / PX, sp.height / PX); g.restore(); };   // lit from the side its sun is on
     const fs = Math.round(13 + Math.min(5, (z - 1) * 1.5));   // labels grow a little as you zoom in
-    this.nodes = []; this.spots = [];
+    this.nodes = []; this.spots = []; this.names = [];
     const ch2 = MISSIONS.some(m => m.chapter === 2 && unlocked(this.prog, m));
     const vhar = this.sysOpen(1);
     for (const p of places) {
       if (!this.revealed(p)) continue;   // a story place stays off the chart until its mission is reached (P4-2)
       const R = p.orbit * span;
-      if (p.moon || p.beyond) {
+      if (p.moon) {
         const { x, y } = pos(p);
-        if (p.beyond) {   // far outside the system: a dashed line out from Nyx Point
-          const nx = pos(places.find(q => q.id === 'nyx')!);
-          g.fillStyle = '#2a5058'; for (let i = 0; i < 14; i++) { const k = i / 14; if (i % 2) g.fillRect(nx.x + (x - nx.x) * k, nx.y + (y - nx.y) * k, u, u); }
-        }
-        if (p.beyond && !ch2) continue;
         this.spots.push({ p, x, y });
         drawPlanet(p, x, y);
-        if (p.beyond) { const pu = 0.5 + 0.5 * Math.sin(this.t * 1.6); g.strokeStyle = `rgba(95,212,224,${0.25 + pu * 0.4})`; g.lineWidth = u; g.beginPath(); g.arc(x, y, p.r + (3 + pu * 2) * u, 0, Math.PI * 2); g.stroke(); }
-        if (p.beyond || z > 1.6) { const L = S(x, y + p.r); label(p.beyond ? 'EREBUS HOLLOW · BEYOND' : p.name.toUpperCase(), L.x, L.y + fs, fs - 2, p.beyond ? '#5fd4e0' : '#8890a8', p.beyond ? 'right' : 'center'); }
+        if (z > 1.6) { const L = S(x, y + p.r); label(p.name.toUpperCase(), L.x, L.y + fs, fs - 2, '#8890a8', 'center'); }
+        continue;
+      }
+      if (SYS.dark) {
+        const { x, y } = pos(p), pu = 0.5 + 0.5 * Math.sin(this.t * 1.6);
+        this.spots.push({ p, x, y });
+        if (this.known(p)) drawPlanet(p, x, y);
+        else {   // not been there yet: only a dark shape against the dust
+          if (!this.shade) { const sp = planetSprite(p), cv = this.shade = document.createElement('canvas'); cv.width = sp.width; cv.height = sp.height; const c = cv.getContext('2d')!; c.drawImage(sp, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#0b0d1c'; c.fillRect(0, 0, cv.width, cv.height); }
+          g.drawImage(this.shade, x - this.shade.width / PX / 2, y - this.shade.height / PX / 2, this.shade.width / PX, this.shade.height / PX);
+        }
+        g.strokeStyle = `rgba(95,212,224,${0.2 + pu * 0.35})`; g.lineWidth = u; g.beginPath(); g.arc(x, y, p.r + (6 + pu * 3) * u, 0, Math.PI * 2); g.stroke();
+        const L = S(x, y + p.r); label(this.known(p) ? p.name.toUpperCase() : '???', L.x, L.y + 12 + fs, fs, '#5fd4e0', 'center');
         continue;
       }
       // orbit line (dotted)
@@ -492,7 +558,7 @@ export class GalaxyMap {
       const n = Math.floor(R * 0.9 * Math.min(3, z));
       for (let i = 0; i < n; i++) {
         const a = -1.2 + i / n * 2.4; if (!p.belt && i % 3) continue;
-        const x = sx + dir * Math.cos(a) * (R + (p.belt ? ((i * 7) % 9) - 4 : 0)), y = sy + Math.sin(a) * (R + (p.belt ? ((i * 13) % 9) - 4 : 0));
+        const x = sx + dir * Math.cos(a) * (R + (p.belt ? ((i * 7) % 9) - 4 : 0)), y = sy + vk * Math.sin(a) * (R + (p.belt ? ((i * 13) % 9) - 4 : 0));
         g.fillRect(x, y, u, u);
       }
       const { x, y } = pos(p);
@@ -519,20 +585,27 @@ export class GalaxyMap {
       // Nyx Point carries two chapters: Chapter 2 stacks above it, Chapter 3 below
       const below = p.id === 'ceres' || p.id === 'jupiter' || ((p.id === 'nyx' || p.gate) && m.chapter >= 3);
       const bk = p.id + (below ? 'b' : 'a');
-      const { x, y } = pos(p), k2 = byPlace.get(bk) ?? 0; byPlace.set(bk, k2 + 1);
+      const { x, y } = pos(p); let k2 = byPlace.get(bk) ?? 0;
       const right = (p.orbit < (SYS.flip ? 0.65 : 0.85)) === !SYS.flip;   // the outer places sit near the edge of the map: put their missions on the side away from it
       const nx = right ? x + p.r * 0.6 + 14 * u : x - p.r * 0.6 - 14 * u;
       const lift = p.moon ? 58 * u : 0;   // a moon's missions sit well above, clear of the next place's stack
-      const ny = (below ? y + p.r + 22 * u + fs * 0.6 * u : y - p.r - 12 * u - lift) + (below ? 1 : -1) * k2 * (fs + 4) * u;
+      const rowY = (k: number) => (below ? y + p.r + 22 * u + fs * 0.6 * u : y - p.r - 12 * u - lift) + (below ? 1 : -1) * k * (fs + 4) * u;
+      // step along the stack until the name is clear of every name already on the map (and still on the screen)
+      const text = `${m.id} ${m.title.toUpperCase()}`; screen(); g.font = `${fs}px "Jersey 10", monospace`; const tw = g.measureText(text).width; world();
+      const clear = (k: number) => { const q = S(nx, rowY(k)), l = right ? q.x + 9 : q.x - 9 - tw, b = q.y + fs * 0.35; return !this.names.some(n => l < n.x + n.w + 4 && n.x < l + tw + 4 && Math.abs(b - n.y) < fs * 0.7); };
+      const first = k2; while (k2 < first + 6 && !clear(k2)) k2 += 0.25;
+      if (!clear(k2) || (z === 1 && (rowY(k2) < fs || rowY(k2) > bh - fs))) k2 = first;
+      byPlace.set(bk, k2 + 1);
+      const ny = rowY(k2);
       this.nodes.push({ m, x: nx, y: ny });
       const open = unlocked(pr, m), done = (pr.stars[m.id] ?? 0) > 0, on = m === this.sel;
-      g.strokeStyle = on ? '#ffcc66' : '#5a6488'; g.lineWidth = u; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+      g.strokeStyle = on ? '#ffcc66' : '#5a6488'; g.lineWidth = u; g.beginPath(); if (SYS.dark) g.moveTo(x + (nx - x) * 0.72, y + (ny - y) * 0.72); else g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
       const s = (on ? 6 + Math.sin(this.t * 6) : 5) * u;
       g.fillStyle = !open ? '#3a4960' : done ? '#7dff7a' : '#f0a840';
       g.beginPath(); g.moveTo(nx, ny - s); g.lineTo(nx + s, ny); g.lineTo(nx, ny + s); g.lineTo(nx - s, ny); g.closePath(); g.fill();
       if (on) { g.strokeStyle = '#ffcc66'; g.beginPath(); g.arc(nx, ny, (10 + (this.t * 8) % 6) * u, 0, Math.PI * 2); g.stroke(); }
       const N = S(nx, ny);
-      label(`${m.id} ${m.title.toUpperCase()}`, N.x + (right ? 9 : -9), N.y + fs * 0.35, fs, on ? '#ffcc66' : open ? '#f5e6d0' : '#6a6476', right ? 'left' : 'right');
+      label(text, N.x + (right ? 9 : -9), N.y + fs * 0.35, fs, on ? '#ffcc66' : open ? '#f5e6d0' : '#6a6476', right ? 'left' : 'right');
     }
     screen();
     this.placeTip();
@@ -553,7 +626,7 @@ const PANELS: Panel[] = [
   { ref: 'LUMEN', year: '2236', title: 'LIGHT FOR EVERY WORLD', pic: 'bg:hold',
     text: 'In 2236 UESC announced the discovery of Lumen at Nyx Point, far beyond Neptune: a crystal that stores more energy than a tanker of Helite, the fusion ore every world has burned since the Civil War. Lumen will power every world, from Mercury\'s forges to the Belt\'s smallest dome. Light for every world.' },
   { ref: 'THE POWERS OF THE SYSTEM', year: '2240', title: 'WHO IS WHO', pic: 'badges',
-    text: '<ul><li><b>UESC.</b> The shield of humanity. Patrols, rescue, science and defence.</li><li><b>Mars Free States.</b> Independent since 2211. Proud, prickly, armed with railguns. A trading partner, for now.</li><li><b>Belt Trade Alliance.</b> Free colonies among the asteroids, protected by UESC patrols.</li><li><b>Black Fang.</b> A smuggling syndicate in the Belt. Criminals. Report any contact.</li><li><b>The Kharr Dominion.</b> An alien warrior people, recently met near Nyx Point. Contact is restricted.</li></ul>' },
+    text: '<ul><li><b>UESC.</b> The shield of humanity. Patrols, rescue, science and defence.</li><li><b>Ochrai-Martian Union.</b> Independent since 2211. Proud, prickly, armed with railguns. A trading partner, for now.</li><li><b>Belt Trade Alliance.</b> Free colonies among the asteroids, protected by UESC patrols.</li><li><b>Black Fang.</b> A smuggling syndicate in the Belt. Criminals. Report any contact.</li><li><b>The Kharr Dominion.</b> An alien warrior people, recently met near Nyx Point. Contact is restricted.</li></ul>' },
   { ref: 'PERSONS OF NOTE', year: '2240', title: 'FILES', pic: 'cast',
     text: '<ul><li><b>Fleet Admiral Corwen Hale.</b> Commander of the UESC. Architect of the Lumen programme.</li><li><b>Commander Ash Calder.</b> Newly commissioned. Top of his class. Your posting.</li><li><b>Kade Renn.</b> Former test pilot. Wanted for theft and desertion. Do not engage.</li><li><b>Lyra Voss.</b> Activist. Wanted for questioning.</li><li><b>Talon Raithe.</b> Survivor of Callirrhoe. Under medical watch.</li></ul>' },
   { ref: 'YOUR ORDERS', year: '2240.112', title: 'COMMANDER CALDER', pic: 'img:c_cruiser_one',

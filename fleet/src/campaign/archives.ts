@@ -12,12 +12,12 @@ import { audio } from '../audio/audio';
 
 /** The Archives' Audio section: every piece of music in the game, grouped by who it belongs to. */
 const MUSIC: { group: string; col: string; tracks: [string, string, string][] }[] = [
-  { group: 'Main game', col: '#ffcc66', tracks: [['music/menu.webm', 'Fleet Ascent · Main Theme', 'The title screen and main menu'], ['music/history.webm', 'Wait for the Future', 'What came before (the history cinematic)'], ['music/ambient.webm', 'Are We Alone', 'Calm space, exploration and quiet missions'], ['music/bloom.webm', 'Celestial Bloom', 'Mission 2.03 and the skirmish playlist'], ['music/requiem.webm', 'The Requiem of Stars', 'Mission 1.01 and the skirmish playlist'], ['music/night.webm', 'Calm Space Night', 'The mission and skirmish playlists'], ['music/space_ambient.webm', 'Space Ambient', 'Calm missions, the mission and skirmish playlists, and the book reader'], ['music/space.webm', 'Space', 'Calm missions, the mission and skirmish playlists, and the book reader'], ['music/deep_space.webm', 'Deep Space', 'Calm missions, the mission and skirmish playlists, and the book reader'], ['music/crew.webm', 'Adventure', 'The Resolute: Captain\'s Chair and walking the ship on foot']] },
+  { group: 'Main game', col: '#ffcc66', tracks: [['music/menu.webm', 'Fleet Ascent · Main Theme', 'The title screen and main menu'], ['music/menu_kharr.webm', 'Rise from Ashes', 'The main menu in the Kharr theme'], ['music/history.webm', 'Wait for the Future', 'What came before (the history cinematic)'], ['music/ambient.webm', 'Are We Alone', 'Calm space, exploration and quiet missions'], ['music/bloom.webm', 'Celestial Bloom', 'Mission 2.03 and the skirmish playlist'], ['music/requiem.webm', 'The Requiem of Stars', 'Mission 1.01 and the skirmish playlist'], ['music/night.webm', 'Calm Space Night', 'The mission and skirmish playlists'], ['music/space_ambient.webm', 'Space Ambient', 'Calm missions, the mission and skirmish playlists, and the book reader'], ['music/space.webm', 'Space', 'Calm missions, the mission and skirmish playlists, and the book reader'], ['music/deep_space.webm', 'Deep Space', 'Calm missions, the mission and skirmish playlists, and the book reader'], ['music/star_child.webm', 'Star Child', 'Calm missions, the mission and skirmish playlists, and the book reader'], ['music/crew.webm', 'Adventure', 'The Resolute: Captain\'s Chair and walking the ship on foot']] },
   { group: 'Battle', col: '#ff9e5e', tracks: [['music/drums.webm', 'Battle Drums', 'Big battles'], ['music/battle1.webm', 'Battle I', 'Skirmish and campaign battles'], ['music/battle2.webm', 'Battle II', 'Skirmish and campaign battles'], ['music/battle3.webm', 'Battle III', 'Skirmish and campaign battles']] },
   { group: 'SNN · Solar News Network', col: '#c04a80', tracks: [['music/snn.webm', 'SNN News Theme', 'Every Cyrene Joo Joo Jamoon report']] },
-  { group: 'UESC', col: '#9db6ff', tracks: [['music/cine_uesc.webm', 'UESC Theme', 'UESC story scenes and the Archive briefing']] },
+  { group: 'UESC', col: '#9db6ff', tracks: [['music/crew_ship.webm', 'Spaceship Ambience', 'Walking around the Resolute (Captain\'s Chair)'], ['music/crew_bridge.webm', 'Weird Spaceship Ambience', 'The Resolute\'s bridge (Captain\'s Chair)'], ['music/crew_classical.webm', 'Classical Music', 'The record player in the captain\'s quarters (Captain\'s Chair)'], ['music/crew_eng.webm', 'Archi Soundscape Electric', 'Main Engineering (Captain\'s Chair)'], ['music/crew_lance.webm', 'Stasis Lance Hum', 'The Stasis Lance room (Captain\'s Chair)'], ['music/crew_bar.webm', 'Bar Ambience', 'The Long Watch and the Halfway House (Captain\'s Chair)'], ['music/crew_club.webm', 'Night Drifter', 'The Perihelion night club (Captain\'s Chair)'], ['music/crew_mall.webm', 'Mall Ambience', 'The Olympus Station promenade (Captain\'s Chair)'], ['music/crew_station.webm', 'Space Station Drone', 'Around Olympus Station (Captain\'s Chair)'], ['music/cine_uesc.webm', 'UESC Theme', 'UESC story scenes and the Archive briefing']] },
   { group: 'Kharr Dominion', col: '#e8c060', tracks: [['music/cine_kharr.webm', 'Kharr Theme', 'Kharr story scenes and Chapter 3 Opening Titles'], ['music/battle_kharr.webm', 'Kharr War Song', 'Battles fought as the Kharr']] },
-  { group: 'Mars Free States', col: '#ff7a4a', tracks: [['music/cine_mars.webm', 'Mars Free States Theme', 'Mars Free States story scenes (Chapter 4)']] },
+  { group: 'Ochrai-Martian Union', col: '#ff7a4a', tracks: [['music/cine_mars.webm', 'Ochrai-Martian Union Theme', 'Ochrai-Martian Union story scenes (Chapter 4)'], ['music/martian.webm', 'Martian', 'Chapter 4 opening titles']] },
   { group: 'Black Fang', col: '#c8c8c8', tracks: [['music/cine_fang.webm', 'Black Fang Theme', 'Black Fang story scenes (Chapter 5)']] },
   { group: 'The Solancy · Nyx Point', col: '#5fd4e0', tracks: [['music/nyx.webm', 'The Heart of Nyx', 'Nyx Point, the vault and the Solancy']] },
 ];
@@ -35,7 +35,7 @@ const TIMELINE: [string, string][] = [
   ['c. 2160', 'The Jupiter Civil War. UE-Space rises to hold the solar system together, keeping the shipping lanes open from the pirate bands.'],
   ['2200s', 'Project ECHO: deep under Ganymede, Dr Isolde Virell grows an AI Core from stolen ancient technology, meant to think for and control every ship in the fleet.'],
   ['2210', 'Kade Renn and Lyra Voss steal the AI Core in the Marauder\'s Blade and hand it to the Solar Council. UE-Space falls apart.'],
-  ['2210 – 2211', 'The ripple effects: Ochrai miners and the human underground rise together on Mars. Mars declares its freedom and the Mars Free States are founded; the Asteroid Belt colonies go their own way.'],
+  ['2210 – 2211', 'The ripple effects: Ochrai miners and the human underground rise together on Mars. Mars declares its freedom and the Ochrai-Martian Union is founded; the Asteroid Belt colonies go their own way.'],
   ['2210', 'Ghost shards wake in ships once fitted with the prototypes; Kora grows out of the core in Kade\'s ship. At Nyx Point the shards feed on the Heart and become Solace, with its crewless Armada.'],
   ['2210', 'At the death grounds of Jupiter, Kade transmits the Inferno Protocol. Solace\'s whole drone fleet flies into the Sun.'],
   ['2210 – 2230', 'Twenty quiet, almost peaceful years.'],
@@ -63,8 +63,8 @@ const CHARACTERS: { id: string; name: string; role: string; bio: string }[] = [
   { id: 'vessa', name: 'Arkh Vessa', role: 'First officer · Ancestor\'s Oath', bio: 'Thane Korrath\'s first officer, and the one captain in the Dominion who tells him when he is wrong. Lean, scarred and patient. Found the 2234 survey file in a captured Lumen freighter.' },
   { id: 'keeper', name: 'The Eldest Keeper', role: 'Keepers of the Heart', bio: 'The oldest of the Kharr priests who tend the Heart of Nyx. Her eyes went violet from a lifetime beside it. She says it sings, and that it can be hurt.' },
   { id: 'cantor', name: 'The Cantor', role: 'Voice of the Solancy', bio: 'Speaks for the Solancy through a cracked shard of Lumen where a face should be. Wants the Heart\'s light for "one who is sleeping".' },
-  { id: 'vantor', name: 'Rhea Vantor', role: 'Commodore · Mars Free States Navy · MFS Valles', bio: 'Ochrai, born Rhe\'Vanthor in the UE-Space labour mines under Tharsis, where her mother cut Helite in chains. Fought in the 2210 uprising beside Lyra Voss. Patient, dry and immovable. Mars doesn\'t shoot first, and neither does she.' },
-  { id: 'castellan', name: 'Ione Castellan', role: 'First Speaker of the Mars Free States', bio: 'Mars-born, descended from Elena Castellan, who led the first landing in 2038, with the red eyes many Mars-born families now have. A miners\' advocate turned statesman, who speaks for humans and Ochrai alike.' },
+  { id: 'vantor', name: 'Rhea Vantor', role: 'Commodore · Ochrai-Martian Union Navy · OMU Valles', bio: 'Ochrai, born Rhe\'Vanthor in the UE-Space labour mines under Tharsis, where her mother cut Helite in chains. Fought in the 2210 uprising beside Lyra Voss. Patient, dry and immovable. Mars doesn\'t shoot first, and neither does she.' },
+  { id: 'castellan', name: 'Ione Castellan', role: 'First Speaker of the Ochrai-Martian Union', bio: 'Mars-born, descended from Elena Castellan, who led the first landing in 2038, with the red eyes many Mars-born families now have. A miners\' advocate turned statesman, who speaks for humans and Ochrai alike.' },
   { id: 'xenk', name: 'Daro Xenk', role: 'Fixer · smuggler · Port Helios', bio: 'A fixture of the Martian underworld since before the uprising, and the man Kade Renn still owes. Knows every gap in the Phobos debris, and charges for each one.' },
   { id: 'solace', name: 'Solace', role: 'Rogue intelligence', bio: 'Born from the ECHO shards and fed by the Heart of Nyx. Driven into the sun in 2210, burned out on Charon in 2230. The archives say it is gone.' },
 ];
@@ -78,7 +78,7 @@ const ERAS: { year: string; title: string; note: string; ids: string[] }[] = [
 const POWERS: { badge: string; name: string; col: string; text: string }[] = [
   { badge: 'badge_uespace', name: 'UE-Space (dissolved)', col: '#ff5a44', text: 'The corporation that held the system together after the Jupiter Civil War. Its secret AI experiments gave birth to Solace. Broken up in 2210.' },
   { badge: 'badge_uesc', name: 'United Earth Space Command', col: '#9db6ff', text: 'Founded in 2231 from the ruins of UE-Space by the Solar Council. Patrols, rescue, science and defence: the shield of humanity, and the keeper of the Lumen programme.' },
-  { badge: 'badge_mars', name: 'Mars Free States', col: '#ff9e5e', text: 'Independent since 2211, and two peoples in one state: the Ochrai, red-scaled native Martians who lived some 300,000 years in the caves under Tharsis, and the Mars-born humans, descended from the first explorers of 2038 (after a few generations, many have red eyes). Proud, prickly and armed with railguns. The Ochrai remember the UE-Space Helite mines, and do not trust the UESC that grew from its ruins.' },
+  { badge: 'badge_mars', name: 'Ochrai-Martian Union', col: '#ff9e5e', text: 'Independent since 2211, and two peoples in one state: the Ochrai, red-scaled native Martians who lived some 300,000 years in the caves under Tharsis, and the Mars-born humans, descended from the first explorers of 2038 (after a few generations, many have red eyes). Proud, prickly and armed with railguns. The Ochrai remember the UE-Space Helite mines, and do not trust the UESC that grew from its ruins.' },
   { badge: 'icon_post', name: 'Belt Trade Alliance', col: '#e0c890', text: 'Free colonies scattered among the asteroids, with their own ports and their own rules.' },
   { badge: 'badge_fang', name: 'Black Fang', col: '#ff6a5e', text: 'Not one gang but a flag: loose bands of raiders, pirates, smugglers and worse, such as the Ceres Strays, the Greyhulls and the Red Teeth. They raid, steal and wreck whatever any great power builds. To the UESC, criminals. To the Belt, sometimes the only ones who answer a call.' },
   { badge: 'badge_kharr', name: 'The Kharr Dominion', col: '#c4a06a', text: 'An alien warrior people from Vharos, a red star about seven light years from Sol. Their home is Khar\'Tuun, with its two moons Ossa and Rhel. The gateway at Nyx Point joins Vharos to our system, and the Kharr have guarded the Heart of Nyx beside it for longer than humans have had ships. Honour-bound and very old.' },
@@ -94,7 +94,6 @@ export class Archives {
   onHistory: () => Promise<void> = async () => {};
   onBriefing: () => Promise<void> = async () => {};
   cinematics: (p: Progress) => CineEntry[] = () => [];
-  codex: () => string = () => '';
   books: () => string = () => '';
   onBook: (id: string) => void = () => {};
 
@@ -104,7 +103,7 @@ export class Archives {
     el.innerHTML = `<div class="panel wide arch">
       <div class="mmbar"><span class="l"></span><span class="t">ARCHIVES · THE HISTORY OF THE LUMEN WARS</span><span class="r"></span></div>
       <div class="alay">
-        <nav class="aside"><div class="ahead">SECTIONS</div>${[['history', 'History'], ['cine', 'Cinematics'], ['people', 'Characters'], ['powers', 'Races & powers'], ['fleets', 'Fleets'], ['codex', 'Fleet codex'], ['books', 'The novels'], ['audio', 'Audio']]
+        <nav class="aside"><div class="ahead">SECTIONS</div>${[['history', 'History'], ['cine', 'Cinematics'], ['people', 'Characters'], ['powers', 'Races & powers'], ['fleets', 'Fleet codex'], ['books', 'The novels'], ['audio', 'Audio']]
           .map(([k, l]) => `<button class="el" data-at="${k}">${l}</button>`).join('')}
           <span class="grow"></span><button class="el back" id="arBack">Back</button></nav>
         <div class="abody"></div>
@@ -152,8 +151,6 @@ export class Archives {
       body.innerHTML = fleetsHtml(p, this.fleet, this.ship);
       body.querySelectorAll<HTMLButtonElement>('[data-fleet]').forEach(b => b.onclick = () => { this.fleet = +b.dataset.fleet!; this.ship = null; audio.play('click'); this.render(); });
       body.querySelectorAll<HTMLButtonElement>('[data-fship]').forEach(b => b.onclick = () => { this.ship = b.dataset.fship || null; audio.play('click'); this.render(); });
-    } else if (this.tab === 'codex') {
-      body.innerHTML = `<p class="anote">Fleet Codex · the species you can command, their ships and their specials.</p><div class="codex">${this.codex()}</div>`;
     } else if (this.tab === 'audio') {
       body.innerHTML = `<p class="anote">The music of the Lumen Wars. Click a track to play it on repeat; click it again to stop.</p>` + MUSIC.map(g => `<h3 class="ah" style="color:${g.col}">${esc(g.group)}</h3>
         <div class="ajuke">${g.tracks.map(([f, n, note]) => `<button class="atrack ${playing === f ? 'on' : ''}" data-track="${f}" style="--c:${g.col}"><span class="pl">${playing === f ? '■' : '▶'}</span><span class="tn"><b>${esc(n)}</b><small>${esc(note)}</small></span>${playing === f ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : ''}</button>`).join('')}</div>`).join('');

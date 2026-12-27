@@ -235,7 +235,7 @@ const m301: MissionDef = {
 // ================================================================== 3.02 Grave Goods
 const JUMP = { x: 1520, y: 1430 }, LANE_IN = { x: 3150, y: 720 }, LANE_OUT = { x: 60, y: 760 };
 const m302: MissionDef = {
-  id: '3.02', chapter: 3, title: 'Grave Goods', map: 'c302', place: 'kuiper', music: 'drums',
+  id: '3.02', chapter: 3, title: 'Grave Goods', map: 'c302', place: 'nyx', music: 'drums',
   blurb: 'A UESC Lumen convoy runs the Kuiper lane to Earth. Ambush it, knock down the freighters\' shields, board three of them and fly them to the Kharr jump point. Find out what the humans are really carrying.',
   teaches: 'Ambush, boarding with raiders, and capturing ships',
   rules: '1 star: finish. 2 stars: all four freighters taken. 3 stars: that, and no Kharr ship lost.',
@@ -560,8 +560,8 @@ const m304: MissionDef = {
       [['hale', 'Kharr vessels at Nyx. This is Fleet Admiral Hale. Stand away from the vault. It is now under UESC protection.'], ['korrath', 'Protection. You wrote "quiet extraction", Admiral. In 2234. I have read it.'], ['hale', '...All ships, engage.']]);
     await d.until(() => uesc().length <= 1);
     await d.wait(25);
-    await wave([['u_drone', 100, 500], ['u_drone', 140, 540], ['u_drone', 100, 1300], ['u_drone', 140, 1260], ['c_cruiser', 80, 820, 'Lancer · no crew signature'], ['c_cruiser', 80, 980, 'Lancer · no crew signature']], 'SECOND WAVE · SHIPS WITHOUT SOULS',
-      [['vessa', 'Thane, those Lancers. No life signs. Their cores burn with Lumen.'], ['keeper', 'The Heart hears them. They are made from its children. It is screaming.'], ['korrath', 'Hale has made the shards into a fleet.']]);
+    await wave([['u_drone', 100, 500], ['u_drone', 140, 540], ['u_drone', 100, 1300], ['u_drone', 140, 1260], ['c_vigil', 80, 820, 'Experimental ship · no crew'], ['c_vigil', 80, 980, 'Experimental ship · no crew']], 'SECOND WAVE · SHIPS WITHOUT SOULS',
+      [['vessa', 'Thane, those two cruisers. I know no such ships. No life signs, and their cores burn with Lumen.'], ['keeper', 'The Heart hears them. They are made from its children. It is screaming.'], ['korrath', 'Hale has made the shards into a fleet.']]);
     await d.until(() => uesc().length <= 1);
     await d.wait(20);
     // the third wave: the Sovereign, her escort, and the Veilcutters that will cut the barrier
@@ -623,7 +623,7 @@ const m305: MissionDef = {
   id: '3.05', chapter: 3, title: 'War Cry', map: 'c202', place: 'nyx', music: 'drums',
   blurb: 'The Heart is gone and the Eldest Keeper with it. The Kharr answer. Burn the UESC Lumen platforms, then take down Deepwatch Station. Korrath has an old debt to Calder: let the Resolute go.',
   teaches: 'Kharr offence, War Cry, and mercy as a choice',
-  rules: '1 star: finish. 2 stars: the Resolute escapes, not destroyed. 3 stars: that, and the Ancestor\'s Oath keeps over half her hull.',
+  rules: '1 star: finish. 2 stars: let the Resolute go when she turns to run. 3 stars: that, and the Ancestor\'s Oath keeps over half her hull.',
   players: [
     { species: 'kharr', colour: KHARR, team: 0, human: true },
     { species: 'uesc', colour: UESC, team: 1, human: false, name: 'UESC' },
@@ -696,37 +696,57 @@ const m305: MissionDef = {
     d.complete('plats');
     // 2. Deepwatch, and Calder
     d.objective('deep', 'Destroy Deepwatch Station');
-    d.objective('spare', 'Let the Resolute escape (do not destroy her)', true);
+    d.objective('spare', 'When the Resolute runs, let her go', true);
     d.mark({ id: 'dw', kind: 'unit', x: dw.x, y: dw.y, r: 80, unit: dw.id, col: 0xe8636a, label: 'DEEPWATCH STATION' });
     const res = d.spawn('c_cruiser', 1, 300, 1150, 0, 'UESC Resolute', true); res.stance = 'aggressive'; res.order = { t: 'amove', x: 1200, y: 800 };
+    // the story needs her alive: tougher than a plain Lancer here, and she can be crippled but never destroyed
+    res.def = { ...res.def, hull: 480, shield: 560 }; res.hull = 480; res.shield = 560; res.immortal = true;
     rf([['c_escort', 260, 1050], ['c_escort', 260, 1250], ['c_cruiser', 200, 300, 'UESC Resolve']]);
     await d.beat('THE RESOLUTE', [
       ['calder', 'Thane Korrath. This is Calder. Whatever happened at the vault, I wasn\'t told. Stand down and we can talk.'],
       ['korrath', 'Commander. You were not told about 2234, either. Read your own convoy files.'],
       ['korrath', 'Run, Calder. Run home and ask your Admiral what he keeps in his flagship. This is the only mercy you will get from me.'],
     ], res, 0.8);
-    let gone = false;
-    d.every(() => {
-      if (gone || res.dead) return;
-      if (res.hull < res.def.hull * 0.5) {
-        gone = true; res.stance = 'holdfire'; res.order = { t: 'move', x: 40, y: 1300 };
-        d.chatter([['calder', 'All hands, we can\'t hold Deepwatch. Resolute is withdrawing!']]);
-        void d.wait(5).then(() => { if (!res.dead) { vanish(d, res); d.complete('spare'); } }).catch(() => {});
-      }
-    });
-    void d.wait(75).then(() => { if (!gone && !res.dead) { gone = true; res.order = { t: 'move', x: 40, y: 1300 }; res.stance = 'holdfire'; d.chatter([['hale', 'Calder, pull back. That is an order. Deepwatch is expendable.'], ['calder', '...Understood. Resolute withdrawing.']]); void d.wait(5).then(() => { if (!res.dead) { vanish(d, res); d.complete('spare'); } }); } }).catch(() => {});
-    d.every(() => { if (res.dead && !d.released.has(res.id)) d.failObj('spare'); });
+    // she turns to run while she still has most of her hull. From then on Kharr guns leave her alone by themselves,
+    // so only a direct order to attack her counts as refusing her the mercy the Thane promised
+    let running = false, hunted = false, away = false;
+    const withdraw = (lines: [string, string][]) => {
+      if (running || res.dead) return;
+      running = true; res.noTarget = true; res.stance = 'holdfire'; res.order = { t: 'move', x: 40, y: 1300 };
+      const hull0 = res.hull = Math.max(res.hull, res.def.hull * 0.4);
+      for (const u of w.units) if (u.side === 0 && u.order.t === 'attack' && u.order.id === res.id) u.order = { t: 'idle' };
+      d.mark({ id: 'res', kind: 'unit', x: res.x, y: res.y, r: 30, unit: res.id, col: 0x7dff7a, label: 'RESOLUTE · WITHDRAWING' });
+      d.chatter([...lines, ['vessa', 'She is running, Thane. Our guns are silent. Shall we let her go?']]);
+      d.prompt('The <b>Resolute</b> is running and your ships have stopped firing on her. <b>Leave her alone</b> to let her go, or right-click her to attack.');
+      const t0 = w.time;
+      d.every(() => {
+        if (away) return;
+        if (!hunted && res.hull < hull0 * 0.6) {
+          hunted = true; d.failObj('spare');
+          d.chatter([['calder', 'We\'re crippled! Reyes, everything we have left to the engines! Get us out of here!'], ['korrath', 'I gave him my word that he could run. You have made a liar of me.']]);
+        }
+        if (w.time - t0 > (hunted ? 20 : 14) || (hunted && res.hull <= 1) || res.x < 80) {
+          away = true; d.unmark('res'); d.prompt(null);
+          vanish(d, res);
+          if (!hunted) { d.complete('spare'); d.chatter([['korrath', 'Let him run. Someone on their side should live to tell the truth.']]); }
+        }
+      });
+    };
+    d.every(() => { if (!running && (res.hull < res.def.hull * 0.8)) withdraw([['calder', 'All hands, we can\'t hold Deepwatch. Resolute is withdrawing!']]); });
+    void d.wait(75).then(() => withdraw([['hale', 'Calder, pull back. That is an order. Deepwatch is expendable.'], ['calder', '...Understood. Resolute withdrawing.']])).catch(() => {});
     await d.until(() => dw.dead);
     d.complete('deep');
     d.unmark('dw');
+    withdraw([['calder', 'Deepwatch is gone. All hands, get us out of here!']]);
+    await d.until(() => away);
     scatter(d, w.units.filter(u => !u.dead && u.side === 1 && u.ship));
     await d.beat('DEEPWATCH BURNS', [
       ['vessa', 'Deepwatch is gone, Thane. The fields are ours again.'],
       ['korrath', 'Open every channel. Through the gate, to every human world. They will hear it from me, not from their news.'],
     ], DEEP, 0.8);
     await d.waitReal(0.5);
-    const spared = !res.dead || d.released.has(res.id);
-    d.win(1 + (spared ? 1 : 0) + (spared && oath.hull > oath.def.hull * 0.5 ? 1 : 0), spared ? 'Deepwatch is destroyed, and the Resolute was allowed to run.' : 'Deepwatch is destroyed. So is the Resolute.');
+    const spared = !hunted;
+    d.win(1 + (spared ? 1 : 0) + (spared && oath.hull > oath.def.hull * 0.5 ? 1 : 0), spared ? 'Deepwatch is destroyed, and the Resolute was allowed to run.' : 'Deepwatch is destroyed. The Resolute was hunted as she ran, and limped home a wreck.');
   },
 };
 

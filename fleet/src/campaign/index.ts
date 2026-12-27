@@ -56,7 +56,6 @@ export class Campaign {
     const watch = (f: () => Promise<void>) => async () => { stopJukebox(); this.hud.show(null); await f(); back(); };
     this.archives.onHistory = watch(seeHistory);
     this.archives.onBriefing = watch(playArchive);
-    this.archives.codex = () => this.hud.codexHtml();
     this.archives.books = () => booksHtml();
     this.archives.onBook = (id) => { void openBook(id as BookId); };
     this.archives.cinematics = (p) => campaignCinematics(p, {

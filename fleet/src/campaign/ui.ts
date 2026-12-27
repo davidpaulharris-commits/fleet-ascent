@@ -52,11 +52,11 @@ export const CAST: Record<string, Speaker> = {
   xo: { name: 'Lt Cdr Tamsin Reyes', title: 'First Officer · UESC Resolute', port: 'portrait_reyes', tone: 'uesc' },
   quill: { name: 'UESC Quill', title: 'ship\'s computer', tone: 'uesc', static: 'TELEMETRY' },
   broadcast: { name: 'SNN', title: 'Solar News Network · all channels', tone: 'civil', static: 'SNN LIVE' },
-  // chapter 4 (v0.23): the Mars Free States
-  vantor: { name: 'Commodore Rhea Vantor', title: 'MFS Valles', port: 'portrait_vantor', tone: 'mars' },
-  castellan: { name: 'First Speaker Castellan', title: 'Mars Free States', port: 'portrait_castellan', tone: 'mars' },
+  // chapter 4 (v0.23): the Ochrai-Martian Union
+  vantor: { name: 'Commodore Rhea Vantor', title: 'OMU Valles', port: 'portrait_vantor', tone: 'mars' },
+  castellan: { name: 'First Speaker Castellan', title: 'Ochrai-Martian Union', port: 'portrait_castellan', tone: 'mars' },
   xenk: { name: 'Daro Xenk', title: 'Port Helios', port: 'portrait_xenk', tone: 'civil' },
-  sensors: { name: 'Sensors', title: 'MFS Valles', tone: 'mars', static: 'INTERNAL' },
+  sensors: { name: 'Sensors', title: 'OMU Valles', tone: 'mars', static: 'INTERNAL' },
   picket: { name: 'UESC blockade', title: 'Mars picket line', tone: 'uesc', static: 'UESC' },
   colony: { name: 'Vesta Rock', title: 'Belt colony', tone: 'civil', static: 'AUDIO ONLY' },
   helix: { name: 'Helix Control', title: 'Helix Station', tone: 'civil', static: 'HELIX' },
@@ -663,14 +663,14 @@ function drawMars(g: CanvasRenderingContext2D, bg: 'assembly' | 'helios' | 'summ
     return;
   }
   if (bg === 'assembly') {
-    // the Assembly of the Mars Free States: a carved Ochrai rock chamber with human steel galleries, the red dome above
+    // the Assembly of the Ochrai-Martian Union: a carved Ochrai rock chamber with human steel galleries, the red dome above
     g.fillStyle = '#140806'; g.fillRect(0, 0, 320, 180);
     const dome = g.createRadialGradient(160, -40, 10, 160, -40, 220); dome.addColorStop(0, 'rgba(255,140,80,0.55)'); dome.addColorStop(1, 'rgba(60,10,0,0)');
     g.fillStyle = dome; g.fillRect(0, 0, 320, 120);
     for (let i = 0; i < 9; i++) { const a = Math.PI * (0.1 + i * 0.1); g.strokeStyle = 'rgba(255,170,110,0.25)'; g.beginPath(); g.moveTo(160, -20); g.lineTo(160 + Math.cos(a) * 260, -20 + Math.sin(a) * 140); g.stroke(); }
     for (let y = 60; y < 150; y += 6) for (let x = (y / 6) % 2 * 6; x < 320; x += 12) px(y % 12 ? '#2a120c' : '#32160e', x, y, 11, 5);   // carved rock
     for (const y of [70, 96, 122]) { px('#4a4a52', 0, y, 320, 3); px('#7a7a84', 0, y, 320, 1); for (let x = 6; x < 320; x += 14) px(Math.floor(t * 1.5 + x) % 5 ? '#e8a060' : '#ffe0a0', x, y - 4, 2, 3); }   // steel galleries, delegates' lamps
-    px('#5a2a18', 130, 128, 60, 30); px('#8a4a24', 130, 128, 60, 3); px('#d09a34', 157, 134, 6, 6);   // the lectern and the MFS seal
+    px('#5a2a18', 130, 128, 60, 30); px('#8a4a24', 130, 128, 60, 3); px('#d09a34', 157, 134, 6, 6);   // the lectern and the OMU seal
     g.fillStyle = '#0c0504'; g.fillRect(0, 158, 320, 22);
     return;
   }
@@ -799,7 +799,7 @@ export function showDebrief(d: DebriefInfo) {
     document.getElementById('app')!.appendChild(el);
   }
   el.innerHTML = `<div class="panel">
-    <div class="endh"><img src="${ASSETS.badge_uesc}" alt=""><div class="endt"><div class="title" style="color:${d.win ? 'var(--green)' : 'var(--red)'}">${d.win ? 'Mission complete' : 'Mission failed'}</div><div class="subtitle">${esc(d.title)}</div></div>
+    <div class="endh"><img src="${ASSETS[document.body.classList.contains('sp-kharr') ? 'badge_kharr' : document.body.classList.contains('sp-mars') ? 'badge_mars' : 'badge_uesc']}" alt=""><div class="endt"><div class="title" style="color:${d.win ? 'var(--green)' : 'var(--red)'}">${d.win ? 'Mission complete' : 'Mission failed'}</div><div class="subtitle">${esc(d.title)}</div></div>
     ${d.win ? `<div class="stars">${[0, 1, 2].map(i => `<i class="${i < d.stars ? 'on' : ''}" style="animation-delay:${0.3 + i * 0.35}s"></i>`).join('')}</div>` : ''}</div>
     <div class="why">${esc(d.reason)}</div>
     <ul class="dl${d.lines.length > 4 ? ' two' : ''}">${d.lines.map(l => `<li class="${l.state}">${l.state === 'done' ? '✓' : l.state === 'failed' ? '✗' : '·'} ${esc(l.text)}</li>`).join('')}</ul>

@@ -224,7 +224,7 @@ body.cond-red #view { box-shadow: inset 0 0 0 3px rgba(255, 59, 59, 0.55); }
 .sound input[type=range] { flex: 1; accent-color: var(--peach); min-height: 28px; }
 .sound .pill { font-size: 16px; min-height: 30px; }
 #gmenu .sound { flex-direction: column; align-items: stretch; gap: 6px; }
-.cred .mus { font-size: 17px; text-align: center; max-width: 560px; line-height: 1.3; }
+.cred .mus { font-size: 17px; text-align: center; max-width: 620px; overflow-wrap: anywhere; line-height: 1.3; }
 /* opening */
 .openc { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 40px; padding-bottom: 30px; }
 .biglogo { width: min(780px, 92vw); image-rendering: pixelated; }
@@ -414,6 +414,8 @@ body.reduce-motion .bcfoot .tk, body.reduce-motion .blink { animation: none; }
 .stabs .el { height: 46px; font-size: 24px; background: #27334a; color: var(--text); }
 .stabs .el.on { background: var(--gold); color: #000; }
 .spage { display: flex; gap: 50px; } .spage[hidden] { display: none; }
+.setpanel .cred { flex: 1; justify-content: flex-start; max-height: 354px; overflow-y: auto; padding-right: 12px; scrollbar-color: var(--gold) #27334a; scrollbar-width: thin; }   /* the credits outgrew the panel: they scroll */
+.setpanel .cred p { flex: none; }
 .spage[data-spage="display"], .spage[data-spage="gameplay"] { flex-direction: column; gap: 18px; }
 .vbars { display: flex; gap: 34px; align-items: flex-end; }
 .vbar { display: flex; flex-direction: column; align-items: center; gap: 6px; outline: none; }
