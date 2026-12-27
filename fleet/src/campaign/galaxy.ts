@@ -520,7 +520,7 @@ export class GalaxyMap {
       const below = p.id === 'ceres' || p.id === 'jupiter' || ((p.id === 'nyx' || p.gate) && m.chapter >= 3);
       const bk = p.id + (below ? 'b' : 'a');
       const { x, y } = pos(p), k2 = byPlace.get(bk) ?? 0; byPlace.set(bk, k2 + 1);
-      const right = (p.orbit < (SYS.flip ? 0.75 : 0.85)) === !SYS.flip;   // the outer places sit near the edge of the map: put their missions on the side away from it
+      const right = (p.orbit < (SYS.flip ? 0.65 : 0.85)) === !SYS.flip;   // the outer places sit near the edge of the map: put their missions on the side away from it
       const nx = right ? x + p.r * 0.6 + 14 * u : x - p.r * 0.6 - 14 * u;
       const lift = p.moon ? 58 * u : 0;   // a moon's missions sit well above, clear of the next place's stack
       const ny = (below ? y + p.r + 22 * u + fs * 0.6 * u : y - p.r - 12 * u - lift) + (below ? 1 : -1) * k2 * (fs + 4) * u;
