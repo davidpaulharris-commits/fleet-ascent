@@ -1,6 +1,6 @@
-# Fleet Ascent: The Lumen Wars (v0.31.7 beta)
+# Fleet Ascent: The Lumen Wars (v1.0.0)
 
-A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Bridge Console" art style.
+A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Gunmetal" style: steel panels, brass trim, square corners.
 Built with **Phaser 3.90 + TypeScript + Vite**.
 
 © 2027 Harvak Systems · Created by David Novak
@@ -16,7 +16,7 @@ npm run build:single # one self-contained file: dist-single/index.html
 
 Netlify: base directory `fleet`, build command `npm run build`, publish directory `fleet/dist`.
 
-## What's in the beta
+## What's in the game
 
 **Campaign: Chapter 1, Shining Fleet (new in v0.10)**
 - v0.10.1: UESC is the United Earth Space Command everywhere; the Starcycle clock (menus and skirmish) now runs from the story year, 2240
@@ -151,6 +151,14 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
 - v0.27.12: Crew Mode: bridge crew (and Reyes) get up now and then, one or two at a time, to stand by a colleague or a spare panel; EXIT button at the bottom of the side bar; start, pause and end cards are solid boxes with bigger text.
 - v0.27.13: Main menu: the middle panel starts hidden. CAMPAIGN opens it (BEGIN MISSION, GALAXY MAP, SAVE SLOTS); CREW MODE opens its own panel (what it is, where you left off, CONTINUE or START AFRESH). Crew Mode saves remember the place name.
 - v0.27.14: Main menu arrows: Campaign, Crew Mode and Multiplayer all use the same size arrow (Multiplayer turns down when open).
+- v1.0.0: **Operation Resolute, the release version** (Dave, 2026-12-27). The game is no longer labelled beta.
+  - Ships: every UESC and Kharr ship redrawn. The Resolute is a Lancer-class cruiser (was Vigil class) with a long split prow round her Stasis Lance; the rest of the UESC fleet has the stocky, armoured Ironclad look; the Kharr are bronze Scarabs with green lights; the UESC Wildfire is new too. Logo crest, icons, titles, story scenes, history film and main menu all show the new ships. Art scripts: tools/resolute_art/ (tools/gen_assets.py still holds the old designs, so don't run it over these ships).
+  - Look: the Gunmetal skin everywhere (src/gunmetal.css, loaded after style.css and campaign.css; colours in `:root` of style.css; Captain's Chair has its own copy in crew.html).
+  - Words: Relay and Relay Room, Commander Reyes, Battle stations / On guard / All clear, Kharr reaver, Solar date, Set course.
+  - Archives: a Fleets section (src/campaign/fleets.ts) with every ship design for the UESC, Kharr and Mars, and full pages for the Resolute, Ancestor's Oath, Wildfire, Sovereign, Ashen Vow and MFS Valles. Facts unlock with the missions that reveal them; the Wildfire reads "Classified" until 2.03.
+  - Captain's Chair: new bridge with windows along the prow, a Stasis Lance room on Deck 3 with a test charge, and a deck view drawn from the ship's new side profile. Crew is 120, and the shuttles are the Petrel and the Wren. tools/crewtest.cjs still plays every job.
+  - Galaxy map: Nyx Gate missions also show on the Vharos side; hover over or click a world for a short pop-up (`facts` in galaxy.ts); Agica is now Agica Shipyards; both suns glow and pulse.
+  - Main menu order: Campaign, Multiplayer, The Resolute.
 - v0.31.7: Crew Mode is now called **The Resolute: Captain's Chair** (Dave's name, 2026-12-25), on the main menu, the How to play page, the Archives and in the mode itself. The code and older notes still say crew mode; saves carry on as they are.
 - v0.31.6: Crew Mode: docking at Olympus, after a job or not, leaves the captain in the captain's chair, not at the back of the bridge (Dave, 2026-12-25).
 - v0.31.5: Crew Mode: everything aboard now follows where the ship is (Dave, 2026-12-25): the captain's log, the crew's lines, the notices and displays, the windows (`PANES` in `flight.js`: the world outside, or star streaks under way), the welcome card and the main menu. `whereNow()` gives the words.

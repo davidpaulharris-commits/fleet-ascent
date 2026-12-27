@@ -7,6 +7,7 @@ import { MISSIONS, CHAPTERS } from './missions';
 import { loadProgress, type Progress } from './galaxy';
 import { HISTORY_LENGTH } from './history';
 import { TITLES } from './intro';
+import { fleetsHtml } from './fleets';
 import { audio } from '../audio/audio';
 
 /** The Archives' Audio section: every piece of music in the game, grouped by who it belongs to. */
@@ -48,7 +49,7 @@ const TIMELINE: [string, string][] = [
 ];
 
 const CHARACTERS: { id: string; name: string; role: string; bio: string }[] = [
-  { id: 'calder', name: 'Ash Calder', role: 'Commander · UESC · captain of the Resolute', bio: 'Top of his class at the fleet academy and newly given his first command, the Vigil-class cruiser Resolute. Believes in the fleet, and in the people it protects.' },
+  { id: 'calder', name: 'Ash Calder', role: 'Commander · UESC · captain of the Resolute', bio: 'Top of his class at the fleet academy and newly given his first command, the Lancer-class cruiser Resolute. Believes in the fleet, and in the people it protects.' },
   { id: 'hale', name: 'Corwen Hale', role: 'Fleet Admiral · commander of the UESC', bio: 'Has led United Earth Space Command since its founding in 2231. Architect of the Lumen programme, the face of the fleet on every channel, and a man who always has the next move ready.' },
   { id: 'korrath', name: 'Thane Korrath', role: 'Thane of the Kharr Dominion', bio: 'Warrior-king of an alien people first met near Nyx Point. The UESC files on him are short, and marked restricted.' },
   { id: 'kade', name: 'Kade Renn', role: 'Pilot · smuggler · Black Fang contractor', bio: 'Former UE-Space test pilot turned space pirate. Stole the AI Core in 2210 in the stealth interceptor Marauder\'s Blade, and transmitted the Inferno Protocol at the Jovian Grave. Now flies the Still Flying. Wanted by the UESC.' },
@@ -87,6 +88,7 @@ const POWERS: { badge: string; name: string; col: string; text: string }[] = [
 export class Archives {
   el: HTMLElement;
   private tab = 'history';
+  private fleet = 0; private ship: string | null = null;
   private era = ERAS.length - 1;   // Characters: the era on show
   onBack: () => void = () => {};
   onHistory: () => Promise<void> = async () => {};
@@ -102,7 +104,7 @@ export class Archives {
     el.innerHTML = `<div class="panel wide arch">
       <div class="mmbar"><span class="l"></span><span class="t">ARCHIVES · THE HISTORY OF THE LUMEN WARS</span><span class="r"></span></div>
       <div class="alay">
-        <nav class="aside"><div class="ahead">SECTIONS</div>${[['history', 'History'], ['cine', 'Cinematics'], ['people', 'Characters'], ['powers', 'Races & powers'], ['codex', 'Fleet codex'], ['books', 'The novels'], ['audio', 'Audio']]
+        <nav class="aside"><div class="ahead">SECTIONS</div>${[['history', 'History'], ['cine', 'Cinematics'], ['people', 'Characters'], ['powers', 'Races & powers'], ['fleets', 'Fleets'], ['codex', 'Fleet codex'], ['books', 'The novels'], ['audio', 'Audio']]
           .map(([k, l]) => `<button class="el" data-at="${k}">${l}</button>`).join('')}
           <span class="grow"></span><button class="el back" id="arBack">Back</button></nav>
         <div class="abody"></div>
@@ -146,6 +148,10 @@ export class Archives {
     } else if (this.tab === 'powers') {
       body.innerHTML = `<div class="apeople apowers">${POWERS.map(f => `<div class="acard pw"><img src="${ASSETS[f.badge]}" alt="">
         <div><h3 style="color:${f.col}">${esc(f.name)}</h3><p>${esc(f.text)}</p></div></div>`).join('')}</div>`;
+    } else if (this.tab === 'fleets') {
+      body.innerHTML = fleetsHtml(p, this.fleet, this.ship);
+      body.querySelectorAll<HTMLButtonElement>('[data-fleet]').forEach(b => b.onclick = () => { this.fleet = +b.dataset.fleet!; this.ship = null; audio.play('click'); this.render(); });
+      body.querySelectorAll<HTMLButtonElement>('[data-fship]').forEach(b => b.onclick = () => { this.ship = b.dataset.fship || null; audio.play('click'); this.render(); });
     } else if (this.tab === 'codex') {
       body.innerHTML = `<p class="anote">Fleet Codex · the species you can command, their ships and their specials.</p><div class="codex">${this.codex()}</div>`;
     } else if (this.tab === 'audio') {

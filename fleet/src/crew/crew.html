@@ -7,7 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--peach:#ff9e5e;--tan:#f5c77e;--blue:#9db6ff;--green:#7dff7a;--gold:#ffcc66;--text:#f5e6d0;--dim:#9db6ff}
+:root{color-scheme:dark;--peach:#e0a63c;--tan:#d8c79a;--blue:#8fb4d8;--green:#6fd67a;--gold:#f0c050;--text:#ece6d4;--dim:#93a5bd;
+ --plate:linear-gradient(#3a4960,#27334a 45%,#1d2739);--brass:linear-gradient(#ffd976,#e0a63c 55%,#a86f1c);--well:#0b111c;
+ --rivets:radial-gradient(circle at 7px 7px,#8fa3bf 0 1.5px,#0c111b 1.6px 2.6px,transparent 2.7px);
+ --bevel:inset 0 2px 0 #62789a,inset 0 -3px 0 #0f1522;--rim:0 0 0 3px #070a11,0 0 0 5px #a87a2a}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--text);font:20px/1 'Jersey 10',system-ui,sans-serif;overflow:hidden;user-select:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -16,15 +19,15 @@ canvas{display:block;image-rendering:pixelated;outline:none}
 .hud{position:absolute;pointer-events:none;font-size:calc(var(--u)*30)}
 #view{position:absolute;left:0;top:0;width:80%;height:100%}
 #side{position:absolute;right:0;top:0;width:20%;height:100%;box-sizing:border-box;background:#070a14;border-left:calc(var(--u)*5) solid var(--blue);display:flex;flex-direction:column;gap:calc(var(--u)*18);padding:calc(var(--u)*18) calc(var(--u)*18) calc(var(--u)*16);font-size:calc(var(--u)*30)}
-#loc{background:#000;border:calc(var(--u)*4) solid var(--gold);border-left-width:calc(var(--u)*14);border-radius:calc(var(--u)*10) calc(var(--u)*26) calc(var(--u)*26) calc(var(--u)*10);padding:calc(var(--u)*8) calc(var(--u)*14) calc(var(--u)*10)}
+#loc{background:#000;border:calc(var(--u)*4) solid var(--gold);padding:calc(var(--u)*8) calc(var(--u)*14) calc(var(--u)*10)}
 #locs{color:var(--gold);font-size:calc(var(--u)*26);letter-spacing:1px}
 #locw{color:#fff;font-size:calc(var(--u)*46);line-height:1}
 #locr{color:var(--tan);font-size:calc(var(--u)*28);line-height:1.05;margin-top:calc(var(--u)*4)}
 #obj{flex:1;min-height:0;overflow:auto}
 #keys{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*6) calc(var(--u)*12);font-size:calc(var(--u)*25);color:var(--blue)}
 #keys div{display:contents}
-#exitBtn{align-self:flex-end;margin-top:calc(var(--u)*10);font:inherit;font-size:calc(var(--u)*26);color:#000;background:var(--gold);border:0;border-radius:calc(var(--u)*14);padding:calc(var(--u)*4) calc(var(--u)*22);cursor:pointer}#exitBtn:hover{filter:brightness(1.15)}
-#keys b{font-weight:normal;color:#000;background:var(--gold);border-radius:calc(var(--u)*5);padding:0 calc(var(--u)*8);text-align:center}
+#exitBtn{align-self:flex-end;margin-top:calc(var(--u)*10);font:inherit;font-size:calc(var(--u)*26);color:#000;background:var(--gold);border:0;padding:calc(var(--u)*4) calc(var(--u)*22);cursor:pointer}#exitBtn:hover{filter:brightness(1.15)}
+#keys b{font-weight:normal;color:#000;background:var(--gold);padding:0 calc(var(--u)*8);text-align:center}
 #tag{color:var(--dim);font-size:calc(var(--u)*22);text-align:center;border-top:calc(var(--u)*2) solid #1c2440;padding-top:calc(var(--u)*8)}
 #obj .h{display:flex;justify-content:space-between;color:var(--blue);font-size:calc(var(--u)*27);margin-bottom:calc(var(--u)*6)}
 #obj .h b{color:var(--gold);font-weight:normal}
@@ -32,20 +35,20 @@ canvas{display:block;image-rendering:pixelated;outline:none}
 #obj li{position:relative;padding-left:calc(var(--u)*28);color:var(--blue);line-height:1.05}
 #obj li::before{content:'';position:absolute;left:0;top:calc(var(--u)*7);width:calc(var(--u)*12);height:calc(var(--u)*12);border:calc(var(--u)*3) solid var(--gold)}
 #obj li.cur{color:#fff}#obj li.cur::before{background:var(--gold)}
-#obj li.opt{color:#7f8fc0}#obj li.opt::before{border-color:#7f8fc0;border-radius:50%}
+#obj li.opt{color:#7f8fc0}#obj li.opt::before{border-color:#7f8fc0;}
 #obj li.done{color:var(--green);text-decoration:line-through;text-decoration-thickness:2px}#obj li.done::before{background:var(--green);border-color:var(--green)}
 #obj li .c{color:var(--gold);margin-left:4px}
-#obj li .k{display:inline-block;font-size:calc(var(--u)*21);color:#000;background:var(--gold);border-radius:4px;padding:0 calc(var(--u)*6);margin-right:calc(var(--u)*8);vertical-align:calc(var(--u)*3);line-height:1.25}
-#talk{right:calc(var(--u)*399);bottom:calc(var(--u)*15);width:calc(var(--u)*1100);min-height:calc(var(--u)*186);display:none;gap:calc(var(--u)*22);align-items:flex-start;background:rgba(0,0,0,.93);border:calc(var(--u)*5) solid var(--blue);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*18) calc(var(--u)*30) calc(var(--u)*14) calc(var(--u)*20);pointer-events:auto;cursor:pointer}
+#obj li .k{display:inline-block;font-size:calc(var(--u)*21);color:#000;background:var(--gold);padding:0 calc(var(--u)*6);margin-right:calc(var(--u)*8);vertical-align:calc(var(--u)*3);line-height:1.25}
+#talk{right:calc(var(--u)*399);bottom:calc(var(--u)*15);width:calc(var(--u)*1100);min-height:calc(var(--u)*186);display:none;gap:calc(var(--u)*22);align-items:flex-start;background:rgba(0,0,0,.93);border:calc(var(--u)*5) solid var(--blue);padding:calc(var(--u)*18) calc(var(--u)*30) calc(var(--u)*14) calc(var(--u)*20);pointer-events:auto;cursor:pointer}
 #talk.show{display:flex}
 #talk.civil{border-color:var(--tan)}#talk.eng{border-color:var(--peach)}
-#port{flex:none;width:calc(var(--u)*144);height:calc(var(--u)*144);border:calc(var(--u)*3) solid var(--blue);border-radius:calc(var(--u)*14);background:#05070c no-repeat 0 0/400% 100%;image-rendering:pixelated;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:calc(var(--u)*23);text-align:center}
+#port{flex:none;width:calc(var(--u)*144);height:calc(var(--u)*144);border:calc(var(--u)*3) solid var(--blue);background:#05070c no-repeat 0 0/400% 100%;image-rendering:pixelated;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:calc(var(--u)*23);text-align:center}
 #port.static{background-image:repeating-linear-gradient(0deg,#111 0 4px,#1c1f26 4px 8px)}
 #who{color:var(--gold);font-size:calc(var(--u)*30);letter-spacing:1px;margin-bottom:calc(var(--u)*8)}
 #who span{color:var(--dim);font-size:calc(var(--u)*25);margin-left:calc(var(--u)*14);letter-spacing:0}
 #txt{font-size:calc(var(--u)*36);line-height:1.1;min-height:calc(var(--u)*80)}
 #more{color:var(--dim);font-size:calc(var(--u)*23);text-align:right;margin-top:calc(var(--u)*6)}
-#toast{left:40%;top:calc(var(--u)*170);transform:translateX(-50%);background:#000;border:calc(var(--u)*3) solid var(--gold);border-radius:calc(var(--u)*24);padding:calc(var(--u)*6) calc(var(--u)*22);color:var(--gold);display:none;font-size:calc(var(--u)*30)}
+#toast{left:40%;top:calc(var(--u)*170);transform:translateX(-50%);background:#000;border:calc(var(--u)*3) solid var(--gold);padding:calc(var(--u)*6) calc(var(--u)*22);color:var(--gold);display:none;font-size:calc(var(--u)*30)}
 #toast.show{display:block}
 #start,#end,#pause{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*24);background:rgba(0,0,0,.72);text-align:center;cursor:pointer}
 #pause{background:rgba(0,0,0,.8);cursor:default}
@@ -56,52 +59,78 @@ button:disabled{background:#3a4258;color:#7f8fc0;cursor:default}
 #lift{position:absolute;inset:0;display:none;background:#000}
 #lift.show{display:block}
 #liftcv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}
-#liftk{position:absolute;left:calc(var(--u)*1330);top:calc(var(--u)*50);width:calc(var(--u)*570);background:rgba(0,0,0,.9);border:calc(var(--u)*5) solid var(--gold);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*16) calc(var(--u)*24);display:flex;flex-direction:column;gap:calc(var(--u)*12)}
+#liftk{position:absolute;left:calc(var(--u)*1330);top:calc(var(--u)*50);width:calc(var(--u)*570);background:rgba(0,0,0,.9);border:calc(var(--u)*5) solid var(--gold);padding:calc(var(--u)*16) calc(var(--u)*24);display:flex;flex-direction:column;gap:calc(var(--u)*12)}
 #liftk .h{color:var(--gold);font-size:calc(var(--u)*27)}
 #liftd{color:#fff;font-size:calc(var(--u)*36);line-height:1.05}
 #liftr{list-style:none;margin:0;padding:0;color:var(--blue);font-size:calc(var(--u)*29);min-height:calc(var(--u)*290)}
 #liftr li{padding-left:calc(var(--u)*24);position:relative;line-height:1.15}#liftr li::before{content:'';position:absolute;left:0;top:calc(var(--u)*11);width:calc(var(--u)*10);height:calc(var(--u)*10);background:var(--gold)}
 #liftk .row button{flex:1}
 #liftk .f{color:var(--dim);font-size:calc(var(--u)*23)}
-#key{left:40%;top:50%;transform:translate(-50%,-50%);width:calc(var(--u)*880);background:rgba(0,0,0,.93);border:calc(var(--u)*5) solid var(--gold);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*16) calc(var(--u)*26);display:none;pointer-events:auto}
+#key{left:40%;top:50%;transform:translate(-50%,-50%);width:calc(var(--u)*880);background:rgba(0,0,0,.93);border:calc(var(--u)*5) solid var(--gold);padding:calc(var(--u)*16) calc(var(--u)*26);display:none;pointer-events:auto}
 #key.show{display:block}
 #key .h{color:var(--gold);font-size:calc(var(--u)*30);display:flex;justify-content:space-between;margin-bottom:calc(var(--u)*10)}#key .h span{color:var(--dim);font-size:calc(var(--u)*24)}
 #keyl{list-style:none;margin:0 0 calc(var(--u)*12);padding:0;display:flex;flex-direction:column;gap:calc(var(--u)*10)}
 #keyl li{display:flex;align-items:center;gap:calc(var(--u)*14)}
 #keyl img{width:calc(var(--u)*48);height:calc(var(--u)*68);image-rendering:pixelated}
 #keyl b{display:block;color:var(--gold);font-weight:normal;font-size:calc(var(--u)*31)}#keyl span{color:var(--blue);font-size:calc(var(--u)*26)}
-#start .card,#end .card,#pause .card{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*24);background:#070a14;border:calc(var(--u)*5) solid var(--gold);border-radius:calc(var(--u)*30);padding:calc(var(--u)*40) calc(var(--u)*56);max-width:calc(var(--u)*1180);box-shadow:0 0 0 calc(var(--u)*4) #000}
+#start .card,#end .card,#pause .card{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*24);background:#070a14;border:calc(var(--u)*5) solid var(--gold);padding:calc(var(--u)*40) calc(var(--u)*56);max-width:calc(var(--u)*1180);box-shadow:0 0 0 calc(var(--u)*4) #000}
 #start h1,#end h1{margin:0;color:var(--gold);font-weight:normal;font-size:calc(var(--u)*84);line-height:1.05}
 #start h1 small{display:block;font-size:.55em;color:var(--blue);line-height:1.2}
 #start p,#end p{margin:0;color:var(--text);font-size:calc(var(--u)*40);max-width:calc(var(--u)*1100);line-height:1.15}
 #start .s,#end .s{color:var(--blue);font-size:calc(var(--u)*32)}
-button{font:inherit;font-size:calc(var(--u)*32);color:#000;background:var(--gold);border:0;border-radius:calc(var(--u)*12);padding:calc(var(--u)*10) calc(var(--u)*30);cursor:pointer}
+button{font:inherit;font-size:calc(var(--u)*32);color:#000;background:var(--gold);border:0;padding:calc(var(--u)*10) calc(var(--u)*30);cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #fly{position:absolute;left:0;top:0;width:80%;height:100%;cursor:crosshair;touch-action:none}
-.port{flex:none;width:calc(var(--u)*144);height:calc(var(--u)*144);border:calc(var(--u)*3) solid var(--blue);border-radius:calc(var(--u)*14);background:#05070c no-repeat 0 0/400% 100%;image-rendering:pixelated;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:calc(var(--u)*23);text-align:center}
+.port{flex:none;width:calc(var(--u)*144);height:calc(var(--u)*144);border:calc(var(--u)*3) solid var(--blue);background:#05070c no-repeat 0 0/400% 100%;image-rendering:pixelated;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:calc(var(--u)*23);text-align:center}
 .port.static{background-image:repeating-linear-gradient(0deg,#111 0 4px,#1c1f26 4px 8px);background-size:auto}
-#comm{left:calc(var(--u)*20);top:calc(var(--u)*18);max-width:calc(var(--u)*1000);display:none;gap:calc(var(--u)*16);align-items:center;background:rgba(0,0,0,.86);border:calc(var(--u)*3) solid var(--blue);border-left-width:calc(var(--u)*10);border-radius:calc(var(--u)*10) calc(var(--u)*26) calc(var(--u)*26) calc(var(--u)*10);padding:calc(var(--u)*10) calc(var(--u)*22) calc(var(--u)*10) calc(var(--u)*12)}
+#comm{left:calc(var(--u)*20);top:calc(var(--u)*18);max-width:calc(var(--u)*1000);display:none;gap:calc(var(--u)*16);align-items:center;background:rgba(0,0,0,.86);border:calc(var(--u)*3) solid var(--blue);padding:calc(var(--u)*10) calc(var(--u)*22) calc(var(--u)*10) calc(var(--u)*12)}
 #comm.show{display:flex}#comm .port{width:calc(var(--u)*88);height:calc(var(--u)*88);font-size:calc(var(--u)*20)}
 #commwho{color:var(--gold);font-size:calc(var(--u)*25)}#commtxt{font-size:calc(var(--u)*33);line-height:1.08;margin-top:calc(var(--u)*4)}
-#ask{right:calc(var(--u)*399);bottom:calc(var(--u)*15);width:calc(var(--u)*1100);display:none;gap:calc(var(--u)*22);align-items:flex-start;background:rgba(0,0,0,.95);border:calc(var(--u)*5) solid var(--gold);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*40) calc(var(--u)*40) calc(var(--u)*14);padding:calc(var(--u)*18) calc(var(--u)*30) calc(var(--u)*18) calc(var(--u)*20);pointer-events:auto}
+#ask{right:calc(var(--u)*399);bottom:calc(var(--u)*15);width:calc(var(--u)*1100);display:none;gap:calc(var(--u)*22);align-items:flex-start;background:rgba(0,0,0,.95);border:calc(var(--u)*5) solid var(--gold);padding:calc(var(--u)*18) calc(var(--u)*30) calc(var(--u)*18) calc(var(--u)*20);pointer-events:auto}
 #ask.show{display:flex}#askwho{color:var(--gold);font-size:calc(var(--u)*30);letter-spacing:1px;margin-bottom:calc(var(--u)*8)}#askwho span{color:var(--dim);font-size:calc(var(--u)*25);margin-left:calc(var(--u)*14);letter-spacing:0}
 #asktxt{font-size:calc(var(--u)*36);line-height:1.1}#askopts{display:flex;flex-direction:column;gap:calc(var(--u)*8);margin-top:calc(var(--u)*16)}
-#askopts button{display:flex;align-items:center;gap:calc(var(--u)*14);text-align:left;font-size:calc(var(--u)*32);line-height:1.05;color:var(--blue);background:#0c1226;border:calc(var(--u)*3) solid #263a72;border-radius:calc(var(--u)*10);padding:calc(var(--u)*7) calc(var(--u)*14)}
-#askopts button.on{color:#fff;border-color:var(--gold);background:#2a2210}#askopts b{font-weight:normal;color:#000;background:var(--gold);border-radius:calc(var(--u)*6);padding:0 calc(var(--u)*11)}
+#askopts button{display:flex;align-items:center;gap:calc(var(--u)*14);text-align:left;font-size:calc(var(--u)*32);line-height:1.05;color:var(--blue);background:#0c1226;border:calc(var(--u)*3) solid #263a72;padding:calc(var(--u)*7) calc(var(--u)*14)}
+#askopts button.on{color:#fff;border-color:var(--gold);background:#2a2210}#askopts b{font-weight:normal;color:#000;background:var(--gold);padding:0 calc(var(--u)*11)}
 #nav{position:absolute;inset:0;display:none;background:#000}#nav.show{display:block}#navcv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}
-#navk,#navm{position:absolute;background:rgba(0,0,0,.92);border:calc(var(--u)*5) solid var(--gold);border-left-width:calc(var(--u)*16);border-radius:calc(var(--u)*14) calc(var(--u)*34) calc(var(--u)*34) calc(var(--u)*14);padding:calc(var(--u)*14) calc(var(--u)*20)}
+#navk,#navm{position:absolute;background:rgba(0,0,0,.92);border:calc(var(--u)*5) solid var(--gold);padding:calc(var(--u)*14) calc(var(--u)*20)}
 #navk{left:calc(var(--u)*16);top:calc(var(--u)*16);width:calc(var(--u)*620)}#navk .h{color:var(--gold);font-size:calc(var(--u)*28);margin-bottom:calc(var(--u)*8)}
-#navl{list-style:none;margin:0;padding:0}#navl li{display:flex;align-items:center;gap:calc(var(--u)*12);font-size:calc(var(--u)*31);padding:calc(var(--u)*4) calc(var(--u)*8);border:calc(var(--u)*2) solid transparent;border-radius:calc(var(--u)*8);cursor:pointer;white-space:nowrap}
-#navl li.on{border-color:var(--gold);background:#2a2210}#navl b{font-weight:normal;color:#000;background:var(--gold);border-radius:calc(var(--u)*6);padding:0 calc(var(--u)*9);font-size:calc(var(--u)*27)}#navl i{font-style:normal;color:#7f8fc0;font-size:calc(var(--u)*24)}
-#navl em{margin-left:auto;font-style:normal;font-size:calc(var(--u)*22);color:var(--blue);border:calc(var(--u)*2) solid var(--blue);border-radius:calc(var(--u)*7);padding:0 calc(var(--u)*9)}#navl em.job{color:#ff5a50;border-color:#ff5a50}
+#navl{list-style:none;margin:0;padding:0}#navl li{display:flex;align-items:center;gap:calc(var(--u)*12);font-size:calc(var(--u)*31);padding:calc(var(--u)*4) calc(var(--u)*8);border:calc(var(--u)*2) solid transparent;cursor:pointer;white-space:nowrap}
+#navl li.on{border-color:var(--gold);background:#2a2210}#navl b{font-weight:normal;color:#000;background:var(--gold);padding:0 calc(var(--u)*9);font-size:calc(var(--u)*27)}#navl i{font-style:normal;color:#7f8fc0;font-size:calc(var(--u)*24)}
+#navl em{margin-left:auto;font-style:normal;font-size:calc(var(--u)*22);color:var(--blue);border:calc(var(--u)*2) solid var(--blue);padding:0 calc(var(--u)*9)}#navl em.job{color:#ff5a50;border-color:#ff5a50}
 #navm{right:calc(var(--u)*430);bottom:calc(var(--u)*16);width:calc(var(--u)*860);border-color:var(--blue)}#navm .n{color:var(--gold);font-size:calc(var(--u)*28)}#navm .n span{color:var(--dim);margin-left:calc(var(--u)*12);font-size:calc(var(--u)*24)}
 #navs{font-size:calc(var(--u)*34);line-height:1.1;margin:calc(var(--u)*8) 0 calc(var(--u)*14)}#navm .row{justify-content:flex-start}#navm .f{color:var(--dim);font-size:calc(var(--u)*23);margin-top:calc(var(--u)*10)}
-#ship{display:flex;flex-direction:column;gap:calc(var(--u)*10)}#radar{width:100%;height:auto;image-rendering:pixelated;border:calc(var(--u)*3) solid #263a72;border-radius:calc(var(--u)*8)}
+#ship{display:flex;flex-direction:column;gap:calc(var(--u)*10)}#radar{width:100%;height:auto;image-rendering:pixelated;border:calc(var(--u)*3) solid #263a72;}
 .bars{display:flex;flex-direction:column;gap:calc(var(--u)*5)}.bars div{display:flex;align-items:center;gap:calc(var(--u)*10)}.bars i{font-style:normal;color:var(--blue);font-size:calc(var(--u)*25);width:calc(var(--u)*88)}.bars u{flex:1;height:calc(var(--u)*16);background:#141a30;text-decoration:none;display:block}.bars s{display:block;height:100%;width:100%}.bars.low .hu s{background:#ff5a50!important}
 .hl{display:flex;align-items:center;gap:calc(var(--u)*8);color:var(--gold);font-size:calc(var(--u)*25)}.hl span{flex:1}.hl button{font-size:calc(var(--u)*23);padding:calc(var(--u)*3) calc(var(--u)*11);background:#263a72;color:#fff}
 #keys.fly{grid-template-columns:auto 1fr auto 1fr;font-size:calc(var(--u)*22);gap:calc(var(--u)*5) calc(var(--u)*7)}
 #obj li.ttl{padding-left:0;color:var(--gold);font-size:calc(var(--u)*31)}#obj li.ttl::before{display:none}
 [hidden]{display:none!important}
+/* ---------- Gunmetal: riveted steel, brass edging, dark wells for reading */
+button{background:var(--plate);color:var(--text);box-shadow:var(--bevel),0 0 0 2px #070a11;text-shadow:0 1px 0 #0a0e17}
+button:hover{filter:brightness(1.2)}
+button.ghost{border:0;background:var(--plate);color:var(--blue)}
+#start button:not(.ghost),#end button:not(.ghost),#pause button:not(.ghost),#liftgo:not(:disabled),#navgo:not(:disabled),#exitBtn{background:var(--brass);color:#1a1204;text-shadow:none;box-shadow:inset 0 2px 0 #fff0bd,inset 0 -3px 0 #6e430c,0 0 0 2px #070a11}
+button:disabled{background:#1d2739;color:#6b7c94;box-shadow:0 0 0 2px #070a11}
+#side{border:0;background:var(--rivets) 0 0/calc(100% - 14px) calc(100% - 14px),var(--plate);box-shadow:inset 3px 0 0 #a87a2a,inset 6px 0 0 #0c111b,inset 8px 0 0 #4c5f7d;padding-left:calc(var(--u)*28)}
+#loc{border:0;background:var(--well);box-shadow:0 0 0 2px #4c5f7d,inset 0 calc(var(--u)*5) 0 #a87a2a;padding-top:calc(var(--u)*16)}
+#obj{background:var(--well);box-shadow:0 0 0 2px #4c5f7d;padding:calc(var(--u)*10) calc(var(--u)*12)}
+#keys{background:var(--well);box-shadow:0 0 0 2px #4c5f7d;padding:calc(var(--u)*8) calc(var(--u)*10)}#tag{border-top-color:#4c5f7d}
+#keys b,#navl b,#askopts b,#obj li .k{background:var(--brass);color:#1a1204}
+#talk,#ask,#comm,#key,#navk,#navm,#start .card,#end .card,#pause .card{border:0;background:rgba(11,17,28,.96);box-shadow:inset 0 0 0 2px #1b2638,0 0 0 calc(var(--u)*6) #27334a,0 0 0 calc(var(--u)*8) #a87a2a,0 0 0 calc(var(--u)*11) #070a11}
+#talk.civil{box-shadow:inset 0 0 0 2px #1b2638,0 0 0 calc(var(--u)*6) #27334a,0 0 0 calc(var(--u)*8) #d8c79a,0 0 0 calc(var(--u)*11) #070a11}#talk.eng{box-shadow:inset 0 0 0 2px #1b2638,0 0 0 calc(var(--u)*6) #27334a,0 0 0 calc(var(--u)*8) #dc7a2c,0 0 0 calc(var(--u)*11) #070a11}
+#port,.port{border:0;box-shadow:0 0 0 2px #0c111b,0 0 0 4px #6f86a6}
+#toast{border:0;background:var(--plate);box-shadow:var(--bevel),var(--rim);color:#ffe08a}
+#askopts button{border:0;background:var(--plate);color:var(--text)}#askopts button.on{background:var(--brass);color:#1a1204;text-shadow:none}
+#navl li{border:0}#navl li.on{background:#27334a;box-shadow:inset 0 0 0 2px #a87a2a}#navl em{border-color:#4c5f7d}
+#radar{border:0;box-shadow:0 0 0 2px #0c111b,0 0 0 4px #6f86a6}.bars u{background:#0a0f18;box-shadow:0 0 0 1px #4c5f7d}.hl button{background:var(--plate)}
+#liftk{border:0;background:var(--rivets) 0 0/calc(100% - 14px) calc(100% - 14px),var(--plate);box-shadow:var(--bevel),var(--rim)}
+#liftk .h{background:linear-gradient(#e6b24a,#a87a2a);color:#1a1204;padding:.25em .5em .1em;letter-spacing:2px;margin:0 .3em}
+#liftr{background:#0b111c;box-shadow:0 0 0 2px #4c5f7d;padding:.5em;color:#cfe0f0}
+#lift:not(.stn) #liftk{left:calc(var(--u)*36);top:calc(var(--u)*30);width:calc(var(--u)*1848);height:calc(var(--u)*352);display:grid;grid-template-columns:1fr calc(var(--u)*250) calc(var(--u)*250);grid-template-rows:auto auto 1fr auto;gap:calc(var(--u)*12) calc(var(--u)*20);padding:calc(var(--u)*16) calc(var(--u)*26)}
+#lift:not(.stn) .h{grid-column:1/-1;margin:0}#lift:not(.stn) #liftd{grid-column:1;grid-row:2;align-self:center}
+#lift:not(.stn) #liftr{grid-column:1;grid-row:3/5;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:0 calc(var(--u)*20);align-content:center}
+#lift:not(.stn) .row{grid-column:2/4;grid-row:2;gap:calc(var(--u)*20)}#lift:not(.stn) #liftgo{grid-column:2/4;grid-row:3}#lift:not(.stn) .f{display:none}#lift:not(.stn) #liftx{grid-column:2/4;grid-row:4}
+#lift:not(.stn) button{padding-top:.3em;padding-bottom:.1em}
 </style>
 </head>
 <body>
@@ -118,7 +147,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <canvas id="fly" width="384" height="270" hidden></canvas>
   <div class="hud" id="comm"><div class="port" id="commport"></div><div><div id="commwho"></div><div id="commtxt"></div></div></div>
   <div class="hud" id="ask"><div class="port" id="askport"></div><div style="flex:1"><div id="askwho"></div><div id="asktxt"></div><div id="askopts"></div></div></div>
-  <div id="nav"><canvas id="navcv" width="320" height="180"></canvas><div id="navk"><div class="h">HELM · PLOT A COURSE</div><ul id="navl"></ul></div><div id="navm"><div class="n">LT MARA OKONJO<span>Helm</span></div><div id="navs"></div><div class="row"><button id="navgo">ENGAGE</button><button id="navx" class="ghost">Close map</button></div><div class="f">W and S, 1 to 7, or click a world · E to engage · M to close</div></div></div>
+  <div id="nav"><canvas id="navcv" width="320" height="180"></canvas><div id="navk"><div class="h">HELM · PLOT A COURSE</div><ul id="navl"></ul></div><div id="navm"><div class="n">LT MARA OKONJO<span>Helm</span></div><div id="navs"></div><div class="row"><button id="navgo">SET COURSE</button><button id="navx" class="ghost">Close map</button></div><div class="f">W and S, 1 to 7, or click a world · E to set course · M to close</div></div></div>
   <div class="hud" id="toast"></div>
   <div class="hud" id="talk"><div id="port"></div><div style="flex:1"><div id="who"></div><div id="txt"></div><div id="more">E or click to continue</div></div></div>
   <div id="start"><div class="card"><h1>The Resolute<small>Captain's Chair</small></h1><p>Shore leave. The Resolute is docked at Olympus Station, Berth 1. Walk your ship, go ashore through the Deck 2 airlock, and report to the Fleet Admiral. Then the Resolute is yours to fly.</p><button id="go">Click to start</button><p class="s">WASD or arrow keys to move, E or Space to talk and use, U for who's who, Esc or the Exit button for the menu</p></div></div>
@@ -226,134 +255,191 @@ function sprite(lk, face, frame, seated) {
 }
 const shadow = (() => { const c = document.createElement('canvas'); c.width = 12; c.height = 3; const x = c.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.45)'; for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0 && Math.abs(i - 5.5) < 5.5 - (j === 1 ? 0 : 2)) x.fillRect(i, j, 1, 1); return c; })();
 
-// ---------------------------------------------------------------- the bridge: a compact round command deck
-const BR = (() => {   // the bridge: a horseshoe of stations round a raised chair, open towards a curved screen
-  const W = 340, H = 186, CX = 170, CY = 94, HC = 70, FACE = 32;
-  const b = new PB(W, H);
-  const r = rnd(7);
-  const screen = new Uint8Array(W * H);
-  const fx0 = 24, fx1 = 315, fy1 = 176;
-  const top = x => Math.round(58 - 18 * Math.max(0, 1 - ((x - CX) / 150) ** 2));   // the front wall bows forward: a curved screen
-  const isFloor = (x, y) => x >= fx0 && x <= fx1 && y >= top(x) && y <= fy1 && !(y > fy1 - 18 && (x < fx0 + 18 - (fy1 - y) || x > fx1 - 18 + (fy1 - y)));
+// ---------------------------------------------------------------- the Lancer's own steel: the bridge and the Stasis Lance room
+// Riveted plate, orange piping and real windows that look out along the split prow. (The other decks use the navy kit below.)
+const ST = { f0: '#2b3242', f1: '#2f3748', seam: '#1d2330', hi: '#3d475c', wall: '#48526a', wallD: '#363f54', wallL: '#69758f', hull: '#8d95ac', lite: '#b9c0d0', or: '#dc8c3c', orL: '#ffc378', cy: '#5ac8ff', am: '#ffcc66', gl: '#0b1220' };
+const inPoly = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [d, e] = p[j]; if ((b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
+/** A steel room. o: floor (polygon), top(x) = foot of the front wall, wx = wall ends, panes = [x0, x1] of each window, spread = how fast the prongs widen. */
+function steelRoom(o) {
+  const W = 340, H = 186, CX = 170, wh = 34, { floor, top, wx } = o;
+  const b = new PB(W, H), r = rnd(o.seed), glow = [], glass = new Uint8Array(W * H);
+  b.d.fill(pack('#05070d'));
+  const isF = (x, y) => inPoly(floor, x + .5, y + .5) && y >= top(x);
+  const isWall = (x, y) => y < top(x) && y >= top(x) - wh && x >= wx[0] && x <= wx[1];
+  const poly = (p, c, solid) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (inPoly(p, x + .5, y + .5)) { const q = typeof c === 'function' ? c(x, y) : c; if (q) b.px(x, y, q); if (solid) b.solid[y * W + x] = 1; } };
+  // floor plates with rivets, and the front wall
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x;
-    if (isFloor(x, y)) {
-      let c = (x + y) % 2 ? '#0c1428' : '#0e1830';
-      if ((x - fx0) % 16 === 0 || (y - 8) % 16 === 0) c = '#142040';
-      if ((((x - fx0) >> 4) + ((y - 8) >> 4)) % 2 && (x + y) % 2) c = '#0a1022';
-      b.px(x, y, c); b.solid[i] = 0;
-    } else if (x >= fx0 && x <= fx1 && y < top(x) && y >= top(x) - FACE) {   // the curved front wall
-      const k = top(x) - y;
-      b.px(x, y, '#142040');
-      if ((x - CX + 400) % 24 < 2) b.px(x, y, '#1c2a50');
-      if (k === FACE) b.px(x, y, '#263a72');
-      if (k === 1) b.px(x, y, OUT);
-      if (Math.abs(x - CX) < 112 && k > 4 && k < FACE - 3) screen[i] = 1;
-    } else {
-      b.px(x, y, '#0a1022');
-      const nb = isFloor(x + 1, y) || isFloor(x - 1, y) || isFloor(x, y - 1) || isFloor(x, y + 1);
-      if (nb) b.px(x, y, '#263a72');
+    if (isF(x, y)) {
+      const px = (x - CX + 400) % 20, py = (y + 6) % 20, k = ((x - CX + 400) / 20 | 0) + ((y + 6) / 20 | 0);
+      let c = (x + y) % 2 && k % 2 ? ST.f0 : ST.f1;
+      if (!px || !py) c = ST.seam; else if (px === 1 || py === 1) c = '#343d50';
+      if ((px === 3 || px === 18) && (py === 3 || py === 18)) c = ST.hi;
+      if (y - top(x) < 4) c = (x + y) % 2 ? '#1a2030' : ST.seam;   // the shadow under the wall
+      b.px(x, y, c); b.solid[y * W + x] = 0;
+    } else if (isWall(x, y)) {
+      const k = top(x) - y; let c = (x - CX + 400) % 40 < 1 ? ST.wallD : ST.wall;
+      if (k > wh - 3) c = ST.wallL; if (k === wh) c = ST.lite; if (k === 1) c = OUT; if (k === 2 || k === 3) c = ST.wallD;
+      if (k === 5 && (x - CX + 400) % 10 === 5) c = ST.wallL;
+      b.px(x, y, c);
     }
   }
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {   // gold frame round the screen
-    const i = y * W + x; if (screen[i]) continue;
-    if (screen[i - 1] || screen[i + 1] || screen[i - W] || screen[i + W]) b.px(x, y, '#e0b048');
+  // hull-thick walls round the rest
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (!isF(x, y) && !isWall(x, y)) {
+    let d = 9; for (let e = 1; e < 8 && d > 8; e++) if (isF(x + e, y) || isF(x - e, y) || isF(x, y - e) || isF(x + e, y - e) || isF(x - e, y - e)) d = e;
+    if (d < 8) b.px(x, y, d === 1 ? OUT : d === 2 ? ST.lite : d < 5 ? ST.wallL : d < 7 ? ST.wall : ST.wallD);
   }
-  // light bars on the wall either side of the screen
-  for (const x of [36, 44, 296, 304]) for (let k = 0; k < 8; k++) { const y = top(x) - 30 + k * 3; b.rect(x, y, x + 1, y + 1, k % 3 === 1 ? '#ffc85a' : '#5aaaff'); }
-  // the horseshoe desk, in segments so people sort in front of and behind it properly
-  const stations = [];
-  const segL = a => 100 + Math.floor(a / 10);
-  const sortY = {};
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const d = Math.hypot((x - CX) / 1.25, y - HC), a = Math.atan2(y - HC, x - CX) * 180 / Math.PI;
-    if (d > 78 && d < 92 && a > 8 && a < 172 && !(a > 82 && a < 98)) {
-      let c = '#263a72';
-      if (d < 79.5 || d > 90.5) c = OUT;
-      else if (d < 84) c = (Math.round(a) % 12) ? '#10285a' : '#040810';
-      else if (d > 88) c = '#18244e';
-      const L = segL(a); b.px(x, y, c, L); b.solid[y * W + x] = 1;
-      sortY[L] = Math.max(sortY[L] || 0, y);
+  // the windows: both prongs and the lance are painted on; the sky between them is left to drawScreen
+  const hullAt = (x, y, v) => {   // v: 0 at the top of the glass, 1 at the bottom
+    if (v <= .34) return null;
+    const n = (v - .34) / .66, s = 6 + n * o.spread, w = 3 + n * o.spread * .62, a = Math.abs(x - CX);
+    if (a > s && a < s + w) { const e = a - s; return e < 1.2 ? '#eef1f7' : e > w - 1.3 ? ST.wallD : n > .45 && e > w * .35 && e < w * .6 ? ST.or : (x + y) % 2 ? ST.hull : ST.lite; }
+    if (a <= s) return a < 1.4 + n * 3 ? '#e8f8ff' : a < 3 + n * 7 ? '#5aaaff' : (x + y) % 2 ? '#16243c' : '#0e1626';
+    return null;
+  };
+  for (const [x0, x1] of o.panes) for (let x = x0; x <= x1; x++) {
+    const t = top(x), y0 = t - wh + 7, y1 = t - 8;
+    for (let y = y0 - 2; y <= y1 + 2; y++) {
+      if (x < x0 + 2 || x > x1 - 2 || y < y0 || y > y1) b.px(x, y, x === x0 || y === y0 - 2 ? ST.lite : x === x1 || y === y1 + 2 ? OUT : ST.wallL);
+      else { const c = hullAt(x, y, (y - y0) / (y1 - y0)); b.px(x, y, c || '#04060f'); if (!c) glass[y * W + x] = 1; }
     }
   }
-  const pt = (a, rr) => [CX + Math.cos(a * Math.PI / 180) * rr * 1.25, HC + Math.sin(a * Math.PI / 180) * rr];
-  function station(a, label, crew) {
-    const band = { ENGINEERING: '#ff9e5e', 'LIFE SUPPORT': '#ff9e5e', WEAPONS: '#ff5a50', SURVEY: '#5ac8ff' }[label] || '#5ac8ff';
-    for (let k = -6; k <= 6; k++) {
-      const [x, y] = pt(a + k * 0.9, 83), L = segL(a + k * 0.9);
-      if (k % 3) b.px(x, y - 1, r() < .4 ? '#d8f0ff' : '#5ac8ff', L);
-      const [x2, y2] = pt(a + k * 0.9, 90.8); b.px(x2, y2, band, L);
-    }
-    const [sx, sy] = pt(a, 70);
-    const face = a > 35 && a < 145 ? 's' : (a < 90 ? 'e' : 'w');
-    const [lx, ly] = pt(a, 86);
-    stations.push({ label, a, x: Math.round(sx), y: Math.round(sy) + 5, face, crew, lights: [Math.round(lx) - 3, Math.round(ly) + 2, 7] });
-  }
-  station(22, 'ENGINEERING', 'rook'); station(46, 'SENSORS', 'sen'); station(68, 'SURVEY', null);
-  station(112, 'LIFE SUPPORT', null); station(134, 'COMMS', 'lund'); station(158, 'WEAPONS', 'kim');
-  // master systems: a long display on the back wall, left of the entry
-  b.box(60, fy1 - 10, 104, fy1 - 2, '#263a72', 12); b.rect(62, fy1 - 8, 102, fy1 - 4, '#10285a', 12); b.rect(63, fy1 - 7, 90, fy1 - 7, '#5ac8ff', 12); b.rect(63, fy1 - 5, 80, fy1 - 5, '#ffcc66', 12);
-  b.walk(59, fy1 - 11, 105, fy1, 1);
-  stations.push({ label: 'MASTER SYSTEMS', a: 999, x: 82, y: fy1 - 12, face: 's', crew: null, lights: [62, fy1 - 3, 40] });
-  // helm and navigation pods, facing the screen
-  const helm = [], P = top(CX) + 8;
-  for (const x of [CX - 44, CX + 44]) {
-    b.box(x - 15, P, x + 14, P + 11, '#263a72'); b.rect(x - 13, P + 2, x + 12, P + 6, '#040810'); b.rect(x - 12, P + 3, x + 11, P + 5, '#10285a');
-    b.rect(x - 11, P + 4, x - 11 + 10 + (x > CX ? 6 : 0), P + 4, '#5ac8ff'); b.rect(x - 14, P + 1, x + 13, P + 1, '#5ac8ff'); b.rect(x - 14, P + 8, x + 13, P + 10, '#18244e');
-    b.walk(x - 16, P - 1, x + 15, P + 12, 1); helm.push([x, P + 25]);
-  }
-  // the raised command platform, gold-edged
-  for (let y = CY - 14; y < CY + 30; y++) for (let x = CX - 34; x < CX + 34; x++) { const d = Math.hypot((x - CX) / 34, (y - CY - 8) / 21); if (d < 1) b.px(x, y, d > .93 ? '#e0b048' : ((x + y) % 2 ? '#18244e' : '#142040')); }
-  // two chairs side by side, captain and first officer, each turned slightly in towards the screen.
-  // Seen from behind: the seat on the deck, and the tall back rising over whoever sits in it.
-  const seats = [];
-  for (const [ox, deg, L] of [[-12, 14, 20], [12, -14, 21]]) {
-    const sx = CX + ox, sy = CY + 2, th = deg * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
-    const P2 = (u, v) => [sx + u * cs + v * sn, sy + u * sn - v * cs];   // u across, v towards the screen
-    const fill = (pred, col, Lr) => { for (let y = sy - 12; y <= sy + 12; y++) for (let x = sx - 12; x <= sx + 12; x++) { const dx = x - sx, dy = y - sy, u = dx * cs + dy * sn, v = dx * sn - dy * cs; const c = pred(u, v, x, y); if (c) b.px(x, y, c === true ? col : c, Lr); } };
-    // the pedestal and the seat
-    fill((u, v) => Math.abs(u) <= 7 && v >= -5 && v <= 5 && (Math.abs(u) > 6 || v < -4 || v > 4) ? OUT : false, OUT, 0);
-    fill((u, v, x, y) => Math.abs(u) <= 6 && v >= -4 && v <= 4 ? ((x + y) % 2 ? '#263a72' : '#2c3e70') : false, '', 0);
-    // armrests, raised a little
-    for (const su of [-1, 1]) for (let v = -4; v <= 3; v++) { const [x, y] = P2(su * 7, v); b.rect(Math.round(x) - 1, Math.round(y) - 3, Math.round(x), Math.round(y), '#3a5498', L); b.px(Math.round(x) - 1, Math.round(y) - 4, OUT, L); b.px(Math.round(x), Math.round(y) - 4, OUT, L); }
-    { const [x, y] = P2(7, 2); b.px(Math.round(x), Math.round(y) - 3, '#7dff7a', L); }
-    // the back: a slab standing on the rear edge of the seat
-    let maxY = 0;
-    for (let k = -14; k <= 14; k++) {
-      const u = k / 2, [bx, by] = P2(u, -5), x = Math.round(bx), y0 = Math.round(by);
-      const edge = Math.abs(k) >= 13;
-      for (let h = 0; h <= 11; h++) {
-        let c = h >= 10 ? '#5674b8' : '#3a5498';
-        if (h === 6 && !edge) c = '#e0b048';
-        if (h === 11 || edge || h === 0) c = OUT;
-        b.px(x, y0 - h, c, L);
-      }
-      maxY = Math.max(maxY, y0);
-    }
-    b.walk(sx - 7, sy - 4, sx + 7, sy + 6, 1);
-    seats.push({ x: sx, y: sy + 3, L, sort: maxY });
-  }
-  // lifts in the side walls
-  const lifts = [];
-  for (const [x0, side] of [[6, 'left'], [316, 'right']]) {
-    const y = CY + 30;
-    b.box(x0, y - 12, x0 + 17, y + 12, '#18244e'); b.rect(x0 + 2, y - 10, x0 + 15, y + 10, '#0c1430');
-    const lx = side === 'left' ? x0 + 15 : x0 + 2; b.rect(lx, y - 10, lx, y + 10, '#7dff7a');
-    b.walk(x0 + 2, y - 8, x0 + 17, y + 8, 0);
-    lifts.push({ id: side, x: side === 'left' ? 30 : 309, y: y + 4, arrive: { x: side === 'left' ? 36 : 303, y: y + 6, face: side === 'left' ? 'e' : 'w' } });
-  }
-  b.text('DECK 1', CX - textW('DECK 1') / 2, fy1 - 10, '#18244e');
-  const bg = b.canvas();
-  const over = b.overlays(Object.assign({ 20: seats[0].sort, 21: seats[1].sort, 12: 999 }, sortY));
+  const A = {
+    b, r, poly, glow,
+    lamp: (x, y, c = ST.am) => { b.rect(x, y, x + 5, y + 1, c); glow.push([x + 3, y + 2, 16, c]); },
+    // a desk seen from above, its crew on the south side
+    desk: (x0, y0, x1, y1, band) => {
+      b.rect(x0 + 1, y1 + 1, x1 + 1, y1 + 3, '#171c28'); b.box(x0, y0, x1, y1, ST.wall); b.rect(x0 + 1, y0 + 1, x1 - 1, y0 + 1, ST.wallL);
+      b.rect(x0 + 2, y1 - 2, x1 - 2, y1 - 1, ST.wallD); b.rect(x0 + 2, y0 + 3, x1 - 2, y1 - 4, ST.gl);
+      for (let x = x0 + 4; x < x1 - 3; x++) if (r() < .75) b.px(x, y0 + 4 + (r() * (y1 - y0 - 8) | 0), r() < .7 ? ST.cy : band);
+      b.rect(x0 + 3, y0 + 2, x1 - 3, y0 + 2, band); for (let x = x0 + 4; x < x1 - 3; x += 3) b.px(x, y1 - 2, [ST.orL, '#7dff7a', ST.cy][x % 3]);
+      b.walk(x0 - 1, y0, x1 + 1, y1 + 1, 1); glow.push([(x0 + x1) / 2, (y0 + y1) / 2, 20, ST.cy]);
+    },
+    lift: (side, x, y) => {
+      b.box(x - 6, y - 14, x + 6, y + 14, ST.wall); b.rect(x - 4, y - 12, x + 4, y + 12, '#141a26'); b.rect(x, y - 12, x, y + 12, ST.wallD);
+      b.rect(x - side * 5, y - 12, x - side * 5, y + 12, '#7dff7a'); for (let k = -14; k < 14; k++) b.px(x + side * 6, y + k, k % 4 < 2 ? ST.am : OUT);
+      b.walk(x - 6, y - 10, x + 6, y + 10, 0); glow.push([x - side * 8, y, 16, '#7dff7a']);
+    },
+    // a wall display of the whole ship's systems
+    master: (x0, x1, y) => {
+      b.box(x0, y, x1, y + 11, ST.wall); b.rect(x0 + 2, y + 2, x1 - 2, y + 8, ST.gl);
+      for (let x = x0 + 4; x < x1 - 4; x += 2) { const h = 1 + (r() * 5 | 0); b.rect(x, y + 8 - h, x, y + 7, r() < .7 ? ST.cy : ST.orL); }
+      b.rect(x0 + 1, y + 10, x1 - 1, y + 10, ST.or); b.walk(x0 - 1, y - 1, x1 + 1, y + 12, 1); glow.push([(x0 + x1) / 2, y + 4, 26, ST.cy]);
+    },
+  };
+  const extra = o.build(A) || {};
+  const bg = b.canvas(), g2 = bg.getContext('2d'); g2.globalCompositeOperation = 'lighter';
+  for (const [x, y, R, col] of glow) { const q = g2.createRadialGradient(x, y, 1, x, y, R), [cr, cg, cb] = hex(col); q.addColorStop(0, `rgba(${cr},${cg},${cb},.2)`); q.addColorStop(1, 'rgba(0,0,0,0)'); g2.fillStyle = q; g2.fillRect(x - R, y - R, 2 * R, 2 * R); }
+  // the sky is drawn as one flat strip, then dropped column by column to follow the wall
   const sm = document.createElement('canvas'); sm.width = W; sm.height = H;
-  { const id = new ImageData(W, H); const u = new Uint32Array(id.data.buffer); for (let i = 0; i < u.length; i++) if (screen[i]) u[i] = 0xffffffff; sm.getContext('2d').putImageData(id, 0, 0); }
-  let sx0 = W, sy0 = H, sx1 = 0, sy1 = 0;
-  for (let i = 0; i < screen.length; i++) if (screen[i]) { const x = i % W, y = i / W | 0; sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy0 = Math.min(sy0, y); sy1 = Math.max(sy1, y); }
-  return { W, H, CX, CY, b, bg, over, stations, lifts, helm, seats, helmY: P + 4, sm, sbox: [sx0, sy0, sx1, sy1] };
-})();
+  { const id = new ImageData(W, H), u = new Uint32Array(id.data.buffer); for (let i = 0; i < u.length; i++) if (glass[i]) u[i] = 0xffffffff; sm.getContext('2d').putImageData(id, 0, 0); }
+  const gx0 = o.panes[0][0], gx1 = o.panes[o.panes.length - 1][1], gh = wh - 14, tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; const tg = tmp.getContext('2d');
+  const bend = ctx => {
+    tg.clearRect(0, 0, W, H);
+    for (let x = gx0; x <= gx1; x++) tg.drawImage(ctx.canvas, x, 0, 1, gh, x, top(x) - wh + 7, 1, gh);
+    tg.globalCompositeOperation = 'destination-in'; tg.drawImage(sm, 0, 0); tg.globalCompositeOperation = 'source-over';
+    ctx.globalCompositeOperation = 'copy'; ctx.drawImage(tmp, 0, 0); ctx.globalCompositeOperation = 'source-over';
+  };
+  return { W, H, CX, b, bg, over: b.overlays(extra.sortY), bend, sbox: [gx0, 0, gx1, gh - 1], ...extra };
+}
+
+const BR = steelRoom({   // the bridge: two long desks run forward like the prongs, with the lance's power line glowing between them
+  floor: [[24, 0], [316, 0], [316, 150], [290, 178], [50, 178], [24, 150]], wx: [24, 315], seed: 11, spread: 34,
+  top: x => Math.round(38 + Math.max(0, Math.abs(x - 170) - 16) * .24),   // the glass angles back from the bow
+  panes: [[32, 66], [70, 104], [108, 148], [152, 187], [191, 231], [235, 269], [273, 307]],
+  build(A) {
+    const { b, glow } = A, CX = 170;
+    // the lance's power line, under glass in the deck
+    b.rect(CX - 8, 38, CX + 7, 122, OUT); b.rect(CX - 7, 38, CX + 6, 122, ST.wall); b.rect(CX - 5, 38, CX + 4, 122, '#0e1626');
+    for (let y = 38; y <= 122; y++) {
+      for (let x = -2; x < 2; x++) b.px(CX + x, y, y % 24 < 8 ? '#f0faff' : x === -2 || x === 1 ? '#3a7ac8' : '#6ab8f0');
+      if (y % 12 === 0) b.rect(CX - 7, y, CX + 6, y + 1, ST.wallL);
+      if (y % 14 === 0) glow.push([CX, y, 24, '#5aaaff']);
+    }
+    const stations = [];
+    for (const s of [-1, 1]) {
+      const X = x => CX + s * x, P = p => p.map(([x, y]) => [X(x), y]), desk = P([[42, 60], [50, 60], [60, 152], [38, 152]]);
+      A.poly(desk.map(([x, y]) => [x + 1, y + 3]), '#171c28'); A.poly(desk, OUT, true);
+      A.poly(P([[43, 61], [49, 61], [58.6, 150.6], [39.4, 150.6]]), (x, y) => Math.abs(x - CX) > 48 + (y - 61) * .105 ? ST.lite : ST.wall);
+      for (const [y, c] of [[74, ST.cy], [104, ST.cy], [134, ST.or]]) {
+        b.rect(Math.min(X(43), X(52)), y - 9, Math.max(X(43), X(52)), y + 9, ST.gl);
+        for (let i = 0; i < 26; i++) b.px(X(44 + (A.r() * 8 | 0)), y - 8 + (A.r() * 17 | 0), A.r() < .7 ? ST.cy : c === ST.or ? ST.orL : '#7dff7a');
+        glow.push([X(50), y, 20, c]);
+      }
+      for (let y = 64; y < 150; y += 2) b.px(X(41 - ((y - 61) * .022 | 0)), y, ST.or);
+      (s < 0 ? [['SENSORS', 'sen', 80], ['SURVEY', null, 110], ['ENGINEERING', 'rook', 140]] : [['WEAPONS', 'kim', 80], ['COMMS', 'lund', 110], ['LIFE SUPPORT', null, 140]]).forEach(([label, crew, y], k) => {
+        const x = X(61 + ((y - 74) * .13 | 0));
+        if (!crew) { b.rect(x - 7, y - 6, x + 6, y + 2, OUT); b.rect(x - 6, y - 5, x + 5, y + 1, '#525d76'); b.rect(x - 6, y - 5, x + 5, y - 5, '#737f9a'); }
+        stations.push({ label, crew, a: k * 40 + (s > 0 ? 20 : 0), x, y: y + 2, face: s < 0 ? 'e' : 'w', lights: [s < 0 ? CX - 51 : CX + 44, y - 13, 7] });
+      });
+    }
+    A.desk(CX - 37, 58, CX - 13, 69, ST.cy); A.desk(CX + 12, 58, CX + 36, 69, ST.cy);
+    // the command platform, orange-edged, and the two chairs
+    A.poly([[CX - 30, 118], [CX + 30, 118], [CX + 36, 126], [CX + 36, 150], [CX + 28, 158], [CX - 28, 158], [CX - 36, 150], [CX - 36, 126]], ST.or);
+    A.poly([[CX - 29, 119.5], [CX + 29, 119.5], [CX + 34.5, 126.5], [CX + 34.5, 149.5], [CX + 27.5, 156.5], [CX - 27.5, 156.5], [CX - 34.5, 149.5], [CX - 34.5, 126.5]], (x, y) => (x + y) % 2 ? '#3a4458' : '#404b61');
+    const seats = [];
+    [[-14, 20], [14, 21]].forEach(([ox, L]) => {
+      const x = CX + ox, y = 138, R = (a, b2, w, h, c, l = 0) => b.rect(x + a, y + b2, x + a + w - 1, y + b2 + h - 1, c, l);
+      R(-11, -8, 22, 14, OUT); R(-10, -7, 20, 12, ST.wallD); R(-7, -6, 14, 9, '#2b3242');
+      for (const s of [-11, 7]) { R(s, -10, 4, 13, OUT, L); R(s + 1, -9, 2, 11, ST.hull, L); R(s + 1, -9, 2, 1, '#7dff7a', L); }
+      R(-8, -3, 16, 12, OUT, L); R(-7, -2, 14, 10, ST.wall, L); R(-7, -2, 14, 1, ST.lite, L); R(-5, 1, 10, 4, '#2b3242', L); R(-7, 6, 14, 1, ST.or, L);
+      b.walk(x - 10, y - 5, x + 10, y + 8, 1); seats.push({ x, y, L });
+    });
+    A.lift(-1, 18, 124); A.lift(1, 322, 124); A.master(92, 140, 166); A.master(200, 248, 166); for (const x of [34, 300]) A.lamp(x, 84);
+    stations.push({ label: 'MASTER SYSTEMS', a: 999, x: 116, y: 163, face: 's', crew: null, lights: [96, 176, 40] });
+    const lifts = [['left', 30, 36, 'e'], ['right', 309, 303, 'w']].map(([id, x, ax, face]) => ({ id, x, y: 128, arrive: { x: ax, y: 130, face } }));
+    return { stations, lifts, seats, helm: [[CX - 25, 86], [CX + 24, 86]], helmY: 67, sortY: { 20: 139, 21: 139 } };
+  },
+});
+
+const LANCE = steelRoom({   // Deck 3, right forward: where the Stasis Lance is charged and fired
+  floor: [[24, 0], [316, 0], [316, 160], [300, 178], [40, 178], [24, 160]], wx: [24, 315], seed: 21, spread: 58, top: () => 44, panes: [[112, 227]],
+  build(A) {
+    const { b, glow } = A, CX = 170;
+    // the barrel runs from the charging core, through four rings, out between the prongs
+    b.rect(CX - 15, 44, CX + 14, 128, OUT); b.rect(CX - 14, 44, CX + 13, 128, '#0e1626');
+    for (let y = 44; y <= 128; y++) {
+      for (let x = -9; x < 9; x++) { const a = Math.abs(x + .5); b.px(CX + x, y, a < 2.5 ? '#f4fbff' : a < 5 ? '#9ad4ff' : a < 7 ? ((y + x) % 2 ? '#5aaaff' : '#3a7ac8') : (y % 4 < 2 ? '#24508a' : '#0e1626')); }
+      b.px(CX - 14, y, ST.wallL); b.px(CX + 13, y, ST.wallD); if (y % 9 === 0) glow.push([CX, y, 46, '#5aaaff']);
+    }
+    for (const y of [52, 68, 84, 100]) {
+      const w = 24; b.rect(CX - w - 1, y - 1, CX + w, y + 8, OUT); b.rect(CX - w, y, CX + w - 1, y + 7, ST.wall); b.rect(CX - w, y, CX + w - 1, y, ST.lite); b.rect(CX - w, y + 6, CX + w - 1, y + 7, ST.wallD);
+      for (const s of [-1, 1]) for (const q of [w - 4, w - 9]) b.rect(Math.min(CX + s * q - 1, CX + s * q), y + 3, Math.max(CX + s * q - 1, CX + s * q), y + 4, ST.am);
+      b.rect(CX - 8, y + 2, CX + 7, y + 5, '#9ad4ff'); b.rect(CX - 4, y + 2, CX + 3, y + 5, '#f0faff');
+    }
+    b.walk(CX - 26, 44, CX + 25, 128, 1);
+    // the core: a round chamber held by a ring of clamps
+    for (let y = -27; y <= 27; y++) for (let x = -34; x <= 34; x++) {
+      const d = Math.hypot(x / 34, y / 27); if (d > 1) continue; const a = Math.atan2(y, x);
+      b.px(CX + x, 134 + y, d > .96 ? OUT : d > .9 ? ST.lite : d > .72 ? ((a * 180 / Math.PI + 360) % 30 < 5 ? ST.wallD : ST.wall) : d > .68 ? ST.or : d > .62 ? OUT : d < .2 ? '#ffffff' : d < .36 ? '#d4efff' : d < .48 ? ((x + y) % 2 ? '#9ad4ff' : '#6ab8f0') : Math.sin(d * 40 + a * 3) > 0 ? '#3a7ac8' : '#24508a');
+      b.solid[(134 + y) * 340 + CX + x] = 1;
+    }
+    for (let i = 0; i < 3; i++) glow.push([CX, 134, 70, '#5aaaff']);
+    // hazard lines on the deck
+    for (let y = 50; y < 104; y++) for (const s of [-1, 1]) for (let q = 31; q < 34; q++) b.px(CX + s * q, y, (y + q) % 8 < 4 ? ST.am : '#14161e');
+    for (let y = 100; y < 168; y++) for (let x = CX - 50; x <= CX + 50; x++) { const d = Math.hypot((x - CX) / 44, (y - 134) / 33); if (d > .95 && d < 1.03 && y > 106) b.px(x, y, (Math.atan2((y - 134) * 1.33, x - CX) * 57.3 + 360) % 9 < 4.5 ? ST.am : '#14161e'); }
+    // power banks down both walls, and the cables that feed the core
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const x = CX + s * 126, y = 58 + k * 24;
+      b.rect(x - 13, y + 18, x + 15, y + 20, '#171c28'); b.box(x - 14, y, x + 14, y + 18, ST.wall); b.rect(x - 13, y + 1, x + 13, y + 1, ST.lite);
+      for (let q = -10; q <= 8; q += 6) { b.rect(x + q, y + 4, x + q + 3, y + 14, OUT); b.rect(x + q + 1, y + 5 + (k * 2 + q + 12) % 5, x + q + 2, y + 13, q % 4 ? ST.cy : '#9ad4ff'); }
+      b.rect(x - 13, y + 16, x + 13, y + 16, ST.or); b.walk(x - 15, y, x + 15, y + 19, 1); glow.push([x, y + 9, 24, ST.cy]);
+      const x0 = x - s * 15, x1 = CX + s * (62 + k * 7), dot = q => q % 6 < 2 ? '#9ad4ff' : '#3a5f98';
+      for (let q = x0; s < 0 ? q <= x1 : q >= x1; q -= s) { b.rect(q, y + 9, q, y + 11, OUT); b.px(q, y + 10, dot(q)); }
+      for (let v = y + 10; v <= 128 + k * 5; v++) { b.rect(x1 - 1, v, x1 + 1, v, OUT); b.px(x1, v, dot(v)); }
+      for (let q = x1; s < 0 ? q <= CX - 32 : q >= CX + 32; q -= s) { b.rect(q, 127 + k * 5, q, 129 + k * 5, OUT); b.px(q, 128 + k * 5, dot(q)); }
+    }
+    // the firing desks, behind armour glass
+    for (const s of [-1, 1]) { const x = CX + s * 84; A.desk(x - 20, 140, x + 20, 152, s < 0 ? ST.cy : '#ff5a50'); b.rect(x - 21, 136, x + 21, 137, '#9ad4ff'); b.rect(x - 21, 138, x + 21, 138, ST.wallL); b.walk(x - 21, 136, x + 21, 139, 1); }
+    b.text('STASIS LANCE', 38, 28, '#ffcc66', 0, '#1d2330'); b.text('DANGER', 252, 28, '#ff7a4a', 0, '#1d2330'); for (let x = 236; x < 308; x++) for (let y = 38; y < 41; y++) b.px(x, y, (x + y) % 8 < 4 ? ST.am : '#14161e');
+    // the way out, back to the crew deck
+    b.rect(CX - 8, 178, CX + 7, 185, ST.wall); b.rect(CX - 7, 178, CX + 6, 178, '#7dff7a'); b.walk(CX - 6, 177, CX + 5, 184, 0);
+    return { door: { x: CX, y: 177 }, core: [CX, 134], sortY: {} };
+  },
+});
 
 // starfield for the viewscreen (stars drift: the ship is under way)
 const STARS = (() => { const r = rnd(99), a = []; for (let i = 0; i < 70; i++) a.push({ x: r() * 120, y: r() * 30, z: 0.3 + r() * 1.4 }); return a; })();
+// the sky outside the bridge windows
 const scr = document.createElement('canvas'); scr.width = BR.W; scr.height = BR.H; const sg = scr.getContext('2d');
 function drawScreen(t) {   // docked: Earth below, the station's docking ring overhead
   if (awayScreen(t)) return;
@@ -361,7 +447,7 @@ function drawScreen(t) {   // docked: Earth below, the station's docking ring ov
   sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, BR.W, BR.H);
   sg.fillStyle = '#02030a'; sg.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
   for (const s of STARS) { const x = x0 + ((s.x + t * 0.15 * s.z) % (x1 - x0)); sg.fillStyle = s.z > 1.2 ? '#e1e8f5' : s.z > .7 ? '#96d2ff' : '#585a60'; sg.fillRect(x | 0, (y0 + s.y * (y1 - y0) / 30) | 0, s.z > 1.4 ? 2 : 1, 1); }
-  const cx = (x0 + x1) / 2 + Math.sin(t * 0.05) * 6, cy = y1 + 150, R = 162;
+  const cx = (x0 + x1) / 2 + Math.sin(t * 0.05) * 6, cy = y1 + 152, R = 162;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const d = Math.hypot(x - cx, y - cy); if (d > R + 2) continue;
     const k = R - d, n = Math.sin(y * 0.6 + Math.sin(x * 0.06 + t * 0.02) * 3) + 0.7 * Math.sin(x * 0.1 + y * 0.05 + t * 0.03);
@@ -370,7 +456,7 @@ function drawScreen(t) {   // docked: Earth below, the station's docking ring ov
   }
   sg.fillStyle = '#4a5068'; sg.fillRect(x0, y0 + 2, x1 - x0, 2); sg.fillStyle = '#6a7090'; sg.fillRect(x0, y0 + 2, x1 - x0, 1);
   for (let x = x0 + 10; x < x1; x += 34) { sg.fillStyle = '#33384c'; sg.fillRect(x, y0 + 4, 2, 4); sg.fillStyle = '#ffcc66'; if (((t * 2 + x) | 0) % 5 === 0) sg.fillRect(x, y0 + 4, 1, 1); }
-  sg.globalCompositeOperation = 'destination-in'; sg.drawImage(BR.sm, 0, 0);
+  BR.bend(sg);
 }
 
 // ---------------------------------------------------------------- Resolute design language: one kit for every room
@@ -513,7 +599,7 @@ const CO = (() => {   // Deck 2: heavy hull frames, windows here and there, two 
   // painted deck markings
   b.text('D2', 152, 96, '#1c2438'); b.text('D2', 496, 96, '#1c2438');
   b.text('SHUTTLE BAY', 158 - textW('SHUTTLE BAY') / 2, 372, '#1c2438');
-  b.text('TRANSIT', 158 - textW('TRANSIT') / 2, 130, '#1c2438');
+  b.text('RELAY', 158 - textW('RELAY') / 2, 130, '#1c2438');
   b.text('LOUNGE', 502 - textW('LOUNGE') / 2, 130, '#1c2438');
   // the deck directory and the notice board, on the main corridor wall
   b.box(70, 49, 89, 66, '#18244e'); b.rect(72, 51, 87, 64, '#040810');
@@ -536,7 +622,7 @@ const CO = (() => {   // Deck 2: heavy hull frames, windows here and there, two 
   b.walk(22, 117, 33, 124, 1);
   const doors = {
     lift: door(b, 110, 70, FACE, 'LIFT', 'lift'), qtrs: door(b, 50, 70, FACE, 'CAPTAIN', 'command'), ward: door(b, 250, 70, FACE, 'WARDROOM', 'crew', true), eng: door(b, 590, 70, FACE, 'ENGINEERING', 'eng'), air: door(b, 530, 70, FACE, 'AIRLOCK', 'command'),
-    transit: door(b, 260, 300, FACE, 'TRANSIT', 'sec'), sick: door(b, 410, 300, FACE, 'SICKBAY', 'med'),
+    transit: door(b, 260, 300, FACE, 'RELAY', 'sec'), sick: door(b, 410, 300, FACE, 'SICKBAY', 'med'),
   };
   const bay = sdoor(b, 158, 400, DEPT.ops);
   return { W, H, b, bg: b.canvas(), over: b.overlays({ 30: 64, 31: 283, 32: 289, 33: 124 }), doors, bay, hatch, FACE };
@@ -572,12 +658,12 @@ const EN = (() => {   // Main Engineering: the Helite reactor
   return { W, H, b, bg: b.canvas(), over: b.overlays({ 50: RY + 10 }), door: dr, RX, RY };
 })();
 
-const TR = (() => {   // the Transit Room: four crossing pads on a raised dais
+const TR = (() => {   // the Relay Room: four crossing pads on a raised dais
   const W = 240, H = 150, x0 = 24, y0 = 44, x1 = 216, y1 = 128;
   const b = room(W, H, { x0, y0, x1, y1, face: 24, floor: ['#141a2a', '#0a0e18', '#1c2438'], wall: ['#1c2a50', '#0c1428', '#263a72'] });
   // the emitter array on the wall above the pads
   for (let i = 0; i < 4; i++) { const px = 75 + i * 30; b.box(px - 8, y0 - 20, px + 7, y0 - 6, '#263a72'); b.rect(px - 6, y0 - 18, px + 5, y0 - 8, '#10285a'); b.rect(px - 4, y0 - 14, px + 3, y0 - 12, '#96d2ff'); }
-  b.text('TRANSIT', 120 - textW('TRANSIT') / 2, y0 - 30, '#ff5a50');
+  b.text('RELAY', 120 - textW('RELAY') / 2, y0 - 30, '#ff5a50');
   // dais
   b.box(50, y0 + 2, 190, y0 + 30, '#18244e'); b.rect(51, y0 + 27, 189, y0 + 29, '#0c1430'); b.rect(51, y0 + 3, 189, y0 + 3, '#3a5498');
   const pads = [];
@@ -641,7 +727,7 @@ const SB = (() => {   // Shuttle bay: a tall hangar, a field across the bay door
     b.text(name, cx - textW(name) / 2, cy + 26, '#3a3428');
     b.walk(cx - 14, cy - 18, cx + 13, cy + 19, 1);
   };
-  shuttle(95, 133, 'MAJEL', 80); shuttle(265, 133, 'EUGENE', 81);
+  shuttle(95, 133, 'PETREL', 80); shuttle(265, 133, 'WREN', 81);
   // crates and a fuel cart
   for (const [cx, cy] of [[300, 72], [314, 72], [300, 84]]) { b.box(cx - 6, cy - 5, cx + 6, cy + 5, '#6e4628', 82); b.rect(cx - 5, cy - 4, cx + 5, cy - 3, '#8a5a34', 82); b.walk(cx - 7, cy - 4, cx + 7, cy + 6, 1); }
   const dr = sdoor(b, 180, y1, DEPT.ops);
@@ -659,7 +745,7 @@ const WHO = {
   moreau: { name: 'Dr Felix Moreau', title: 'Ship\'s surgeon', tone: 'civil' }, ito: { name: 'Crewman Kai Ito', title: 'Sickbay', tone: 'civil' },
   ellis: { name: 'Crewman Jo Ellis', title: 'Deck 2' },
   vance: { name: 'Crewman Lee Vance', title: 'Off duty' }, nair: { name: 'PO Asha Nair', title: 'Off duty' }, quill: { name: 'Crewman Ben Quill', title: 'Off duty' },
-  brandt: { name: 'CPO Lena Brandt', title: 'Transit Room' },
+  brandt: { name: 'CPO Lena Brandt', title: 'Relay Room' },
   lewin: { name: 'Sgt Ama Lewin', title: 'Security detail' }, diaz: { name: 'Cpl Rafa Diaz', title: 'Security detail' }, marsh: { name: 'Pvt Owen Marsh', title: 'Security detail' },
   rios: { name: 'Lt Ana Rios', title: 'Flight deck officer' }, deck: { name: 'Crewman Tom Hale-Price', title: 'Flight deck' },
   sys: { name: 'Ship\'s computer', title: 'UESC Resolute', static: 'TELEMETRY' }, note: { name: 'Calder', title: 'thinking', port: 'portrait_calder' },
@@ -721,7 +807,7 @@ const TOUR = { qtrs: 1, eng: 1, sick: 1, bay: 1 };
 const STOUR = {};
 const nSeen = set => Object.keys(S.seen).filter(k => set[k]).length;
 const OBJ = [
-  { id: 'xo', text: 'Talk to your Number One' },
+  { id: 'xo', text: 'Talk to Commander Reyes' },
   { id: 'ashore', text: 'Go ashore: Deck 2 airlock to Berth 1' },
   { id: 'hale', text: 'Report to the Fleet Admiral: station lift, level A1' },
   { id: 'crew', text: 'Meet the bridge crew', n: 6, opt: true, c: () => Object.keys(S.met).length },
@@ -761,7 +847,7 @@ const AREAS = {
     uses: [
       ...BR.stations.filter(s => !s.crew).map(s => ({ x: s.x, y: s.y - 2, label: 'USE', run: () => ({
         'LIFE SUPPORT': say('sys', 'LIFE SUPPORT. All decks nominal. Air: fine. Water: fine. Coffee: low.'),
-        'MASTER SYSTEMS': say('sys', 'UESC RESOLUTE. Vigil-class cruiser. Crew 212. Five decks. Two shuttles. One captain, on shore leave.'),
+        'MASTER SYSTEMS': say('sys', 'UESC RESOLUTE. Lancer-class cruiser. Crew 120. Five decks. Two shuttles. One captain, on shore leave.'),
         SURVEY: say('sys', 'OLYMPUS STATION. Berth 1. Docking clamps: engaged. Shore power: connected. Traffic: heavy.'),
       })[s.label] })),
       { x: BR.seats[0].x, y: BR.seats[0].y + 12, label: 'SIT', run: sitChair },
@@ -788,7 +874,7 @@ const AREAS = {
       { x: CO.doors.eng.x, y: CO.doors.eng.y + 4, label: 'OPEN', run: () => travel('eng', EN.door.x, EN.door.y - 6, 'n') },
       { x: CO.doors.air.x, y: CO.doors.air.y + 4, label: 'ASHORE', run: () => travel('berth', BERTH.lock.x, BERTH.lock.y + 8, 's') },
       { x: CO.bay.x, y: CO.bay.y - 2, label: 'OPEN', run: () => travel('bay', SB.door.x, SB.door.y - 6, 'n') },
-      { x: 80, y: 74, label: 'LOOK', run: () => say('note', 'Deck 2 directory. Captain, wardroom, airlock and engineering on the main corridor.', 'Transit Room and sickbay on the lower corridor. Shuttle bay at the end of the port passage.') },
+      { x: 80, y: 74, label: 'LOOK', run: () => say('note', 'Deck 2 directory. Captain, wardroom, airlock and engineering on the main corridor.', 'Relay Room and sickbay on the lower corridor. Shuttle bay at the end of the port passage.') },
       { x: 300, y: 74, label: 'READ', run: () => say('note', 'Notices. SHORE LEAVE: back aboard by 0600, sober enough to salute.', 'Lost: one sock, grey. Kim is banned from the Thursday game. Again.') },
       { x: 394, y: 52, label: 'LOOK', run: () => say('note', 'Earth, huge and blue, fills the window. Olympus Station\'s docking ring curves away overhead.') },
       { x: CO.hatch.x, y: CO.hatch.y + 4, label: 'LOOK', run: () => say('note', 'Crawlway 2-F. Service access to the starboard power trunk. Someone has chalked: MIND YOUR HEAD.') },
@@ -799,7 +885,7 @@ const AREAS = {
   qtrs: {
     label: 'UESC RESOLUTE · DECK 2 · CAPTAIN\'S QUARTERS', ...QT, npcs: [],
     uses: [
-      { x: 47, y: 58, label: 'USE', run: () => say('note', 'Personal log. In dock at Olympus. Two hundred and twelve people on shore leave.', 'Pray for Olympus.') },
+      { x: 47, y: 58, label: 'USE', run: () => say('note', 'Personal log. In dock at Olympus. A hundred and twenty people on shore leave.', 'Pray for Olympus.') },
       { x: 57, y: 58, label: 'LOOK', run: () => say('note', 'The Academy graduating class. Reyes is in the front row, grinning like she won.', 'She very nearly did.') },
       { x: 152, y: 86, label: 'LOOK', run: () => say('note', 'Regulation bunk. Regulation pillow. Tonight, maybe, actual sleep.') },
       { x: QT.door.x, y: QT.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.doors.qtrs.x, CO.doors.qtrs.y + 8, 's') },
@@ -808,13 +894,13 @@ const AREAS = {
   eng: {
     label: 'UESC RESOLUTE · DECK 2 · MAIN ENGINEERING', ...EN,
     npcs: [
-      { id: 'chief', x: EN.RX + 30, y: EN.RY + 8, face: 'w', talk: () => say('chief', 'Twin Helite cores, Captain. Nineteen years old and never missed a beat.', 'While we\'re in dock I\'m having every shield emitter out. Don\'t tell the Admiral.') },
+      { id: 'chief', x: EN.RX + 30, y: EN.RY + 8, face: 'w', talk: () => say('chief', 'Twin Helite cores, Captain. A year old, and never missed a beat.', 'While we\'re in dock I\'m having every shield emitter out. Don\'t tell the Admiral.') },
       { id: 'tech', x: 60, y: 62, face: 'n', seated: true, talk: () => say('tech', 'Coolant\'s nominal, sir. I\'m just watching numbers not change. Best job on the ship.') },
     ],
     uses: [{ x: EN.door.x, y: EN.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.doors.eng.x, CO.doors.eng.y + 8, 's') }],
   },
   transit: {
-    label: 'UESC RESOLUTE · DECK 2 · TRANSIT ROOM', ...TR,
+    label: 'UESC RESOLUTE · DECK 2 · RELAY ROOM', ...TR,
     npcs: [
       { id: 'brandt', x: 152, y: TR.y0 + 56, face: 'w', talk: () => say('brandt', 'Pads are cold while we\'re in dock, sir. Station rules.', 'I\'m polishing them instead. Very shiny. Nobody will ever know.') },
     ],
@@ -831,11 +917,11 @@ const AREAS = {
   bay: {
     label: 'UESC RESOLUTE · DECK 2 · SHUTTLE BAY', ...SB,
     npcs: [
-      { id: 'rios', x: 180, y: 120, face: 's', talk: () => say('rios', 'Flight deck, sir. Majel and Eugene are tucked up while we\'re in dock.', 'If you fancy a run down to Earth, I know a very good beach.') },
-      { id: 'deck', x: 250, y: 190, face: 'e', path: [[120, 190], [250, 190]], talk: () => say('deck', 'Mind the yellow lines, sir. The Eugene\'s pilot parks like she\'s angry at the floor.') },
+      { id: 'rios', x: 180, y: 120, face: 's', talk: () => say('rios', 'Flight deck, sir. Petrel and Wren are tucked up while we\'re in dock.', 'If you fancy a run down to Earth, I know a very good beach.') },
+      { id: 'deck', x: 250, y: 190, face: 'e', path: [[120, 190], [250, 190]], talk: () => say('deck', 'Mind the yellow lines, sir. The Wren\'s pilot parks like she\'s angry at the floor.') },
     ],
     uses: [
-      { x: 95, y: 156, label: 'LOOK', run: () => say('note', 'Shuttle Majel. Six seats, one toilet, no view. Every captain\'s first ride.') },
+      { x: 95, y: 156, label: 'LOOK', run: () => say('note', 'Shuttle Petrel. Six seats, one toilet, no view. Every captain\'s first ride.') },
       { x: SB.door.x, y: SB.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.bay.x, CO.bay.y - 8, 'n') },
     ],
   },
@@ -929,7 +1015,7 @@ addEventListener('keydown', e => {
   keys.add(k);
   if (k === 'e' || k === ' ' || k === 'enter') interact();
   if (k === 'u' && started) $('key').classList.toggle('show');
-  if (k === 'r' && started && AREAS[S.area].ship) { S.red = !S.red; toast(S.red ? 'RED ALERT' : 'Stand down'); if (S.red) audio('alert'); }
+  if (k === 'r' && started && AREAS[S.area].ship) { S.red = !S.red; toast(S.red ? 'BATTLE STATIONS' : 'Stand down'); if (S.red) audio('alert'); }
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
@@ -954,7 +1040,7 @@ function reyesTalk() {
 function near() {
   const A = AREAS[S.area]; let best = null, bd = 1e9;
   const cand = A.npcs.filter(n => !n.gone);
-  if (REY.area === S.area && !REY.gone && !REY.follow) cand.push(Object.assign(REY, { id: 'reyes' }));
+  if (REY.area === S.area && !REY.gone && !REY.follow) cand.push(Object.assign(REY, { id: 'reyes', r: 30 }));
   for (const n of cand) { const d = Math.hypot(n.x - S.x, (n.y - S.y) * 1.3); if (d < (n.r || 20) && d < bd) { bd = d; best = { kind: 'npc', n, x: n.x, y: n.y - 18, label: 'TALK' }; } }
   for (const u of A.uses) { if (u.off) continue; const d = Math.hypot(u.x - S.x, (u.y - S.y) * 1.3); if (d < (u.r || 16) && d < bd) { bd = d; best = { kind: 'use', u, x: u.x, y: u.y - 22, label: u.label }; } }
   return best;
@@ -1101,16 +1187,16 @@ function draw(t) {
 
 // ---------------------------------------------------------------- bridge life
 // Now and then one of the bridge crew (two at most at once, and Reyes too in Crew Mode) gets up,
-// walks round the inside of the horseshoe, stands by a colleague or a spare panel for a while,
+// walks round the desks, stands by a colleague or a spare panel for a while,
 // then goes back to their seat.
 const LIFE = { t: 6, out: [] };
-const lpt = (a, r) => [170 + Math.cos(a * Math.PI / 180) * r * 1.25, 70 + Math.sin(a * Math.PI / 180) * r];
-const lang = (x, y) => { let a = Math.atan2(y - 70, (x - 170) / 1.25) * 180 / Math.PI; if (a < -90) a += 360; return Math.max(4, Math.min(176, a)); };
+const inner = x => Math.abs(x - 170) < 38;   // between the two long desks
+const lane = x => 170 + (x < 170 ? -1 : 1) * (inner(x) ? 33 : 80);   // the clear strip of deck nearest to x
 function lifeRoute(x0, y0, x1, y1) {
-  const a0 = lang(x0, y0), a1 = lang(x1, y1), pts = [], n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 8));
-  for (let i = 0; i <= n; i++) pts.push(lpt(a0 + (a1 - a0) * i / n, 60));
-  pts.push([x1, y1]);
-  return pts;
+  const a = lane(x0), b = lane(x1);
+  if (a === b) return [[a, y0], [a, y1], [x1, y1]];
+  const y = inner(x0) && inner(x1) ? 108 : 160;   // cross in front of the platform, or round the back of the desks
+  return [[a, y0], [a, y], [b, y], [b, y1], [x1, y1]];
 }
 const faceTo = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : (dy > 0 ? 's' : 'n');
 function lifeActors() {
@@ -1123,9 +1209,8 @@ function lifePick(o, all) {
   // somewhere to go: beside another seated crew member, or a spare panel
   const opts = [];
   for (const m of all) if (m !== o && m !== REY && m.seated && !LIFE.out.includes(m)) {
-    const side = Math.random() < 0.5 ? -1 : 1;
-    if (m.home && m.home.y < 80 && Math.abs(m.home.x - 170) > 30) opts.push([m.home.x + side * 13, m.home.y + 3, m]);   // helm and navigation
-    else { const a = lang(m.home.x, m.home.y) + side * 10; const [x, y] = lpt(Math.max(8, Math.min(172, a)), 66); opts.push([x, y, m]); }
+    if (inner(m.home.x)) opts.push([m.home.x + (m.home.x < 170 ? 12 : -12), m.home.y + 3, m]);   // helm and navigation
+    else opts.push([m.home.x + (m.home.x < 170 ? -4 : 4), m.home.y + (Math.random() < 0.5 ? -13 : 14), m]);
   }
   for (const s of BR.stations) if (!s.crew && s.a < 900) opts.push([s.x, s.y, s]);
   const [x, y, who] = opts[Math.random() * opts.length | 0];
@@ -1259,7 +1344,7 @@ function deckBits(h, n, lines) {
 
 // ---------------------------------------------------------------- Deck 3: the crew deck
 const D3 = (() => {
-  const h = hall(600, 240, [[16, 70, 580, 110], [16, 70, 90, 126], [200, 111, 236, 196]]);
+  const h = hall(650, 240, [[16, 70, 630, 110], [16, 70, 90, 126], [200, 111, 236, 196]]);
   const b = h.b;
   deckBits(h, 3, ['#ff9e5e', '#e0b048', '#9db6ff', '#7dff7a', '#5ac8ff']);
   h.win(178, 262, 70, 31, 42); h.win(430, 496, 70, 37, 33);
@@ -1269,7 +1354,7 @@ const D3 = (() => {
   b.text('WASHROOMS', 218 - textW('WASHROOMS') / 2, 150, '#1c2438');
   const doors = {
     lift: door(b, 50, 70, 26, 'LIFT', 'lift'), mess: door(b, 150, 70, 26, 'CANTEEN', 'crew'), bar: door(b, 290, 70, 26, 'THE LONG WATCH', 'crew'),
-    archive: door(b, 400, 70, 26, 'ARCHIVE', 'command'), hydro: door(b, 530, 70, 26, 'HYDROPONICS', 'med'),
+    archive: door(b, 400, 70, 26, 'ARCHIVE', 'command'), lance: door(b, 606, 70, 26, 'LANCE', 'sec'), hydro: door(b, 530, 70, 26, 'HYDROPONICS', 'med'),
   };
   const wash = sdoor(b, 218, 196, DEPT.crew);
   return { W: h.W, H: h.H, b, bg: b.canvas(), over: b.overlays({ 90: 124 }), doors, wash };
@@ -1527,6 +1612,7 @@ Object.assign(LOOKS, {
   pell: look('#dcdce4', '#f4f4f8', '#d9a07f', '#b8775c', ...COMMAND), fenn: look('#4a2e1a', '#6e4628', '#b47857', '#93593f', '#2e7a3a', '#1e5a2a', '#4aa852', '#e0c070'),
   pike: look('#14100c', '#241a12', '#f0c4a2', '#d9a07f', ...SEC), dunn: look('#e0c070', '#f4e0a0', '#f0c4a2', '#d9a07f', ...ENG),
   qm: look('#6e4628', '#8a5a34', '#6e4130', '#4a2a1e', ...SEC), holt: look('#2c1a10', '#4a2e1a', '#b47857', '#93593f', ...SEC),
+  tarrant: look('#a02424', '#c04040', '#f0c4a2', '#d9a07f', ...SEC), bexley: look('#14100c', '#241a12', '#6e4130', '#4a2a1e', ...ENG),
   gunner: look('#14100c', '#241a12', '#e0b090', '#c08a6a', ...SEC), varga: look('#4a4a52', '#7c7c86', '#e0b090', '#c08a6a', ...MED, '#4a4a52', '#2a2a32'),
   asst: look('#14100c', '#2c2018', '#93593f', '#6e4130', '#5ac8ff', '#3a98c8', '#96d2ff', '#dcdce4'),
 });
@@ -1536,6 +1622,7 @@ Object.assign(WHO, {
   pell: { name: 'Lt Cdr Simon Pell', title: 'Ship\'s historian' }, fenn: { name: 'Crewman Rosa Fenn', title: 'Hydroponics', tone: 'civil' },
   pike: { name: 'Sgt Max Pike', title: 'Brig' }, dunn: { name: 'Crewman Rory Dunn', title: 'Guest of the brig' },
   qm: { name: 'CPO Gail Morrow', title: 'Quartermaster' }, holt: { name: 'CPO Dana Holt', title: 'Range master' },
+  tarrant: { name: 'CPO Iona Tarrant', title: 'Lance master' }, bexley: { name: 'Crewman Sol Bexley', title: 'Stasis Lance room' },
   gunner: { name: 'PO Ken Sato', title: 'Torpedo room' }, varga: { name: 'Dr Lin Varga', title: 'Chief science officer', tone: 'civil' }, asst: { name: 'Ensign Noor Haddad', title: 'Science' },
   range: { name: 'Range computer', title: 'Firing range', static: 'RANGE' },
 });
@@ -1552,8 +1639,8 @@ const HIST = [
 // ---------------------------------------------------------------- the lift: a side view of the ship (or the station), a lift door, up and down
 const DECKS = [
   { n: 1, code: '1', name: 'Bridge', area: 'bridge', at: () => [BR.lifts[0].arrive.x, BR.lifts[0].arrive.y, BR.lifts[0].arrive.face], rooms: ['Bridge: helm, navigation, six stations', 'Command chairs', 'Master systems'] },
-  { n: 2, code: '2', name: 'Command and operations', area: 'corridor', at: () => [CO.doors.lift.x, CO.doors.lift.y + 8, 's'], rooms: ['Captain\'s quarters', 'Wardroom', 'Main Engineering', 'Airlock to Berth 1', 'Transit Room', 'Sickbay', 'Shuttle bay', 'Observation alcove, crew lounge'] },
-  { n: 3, code: '3', name: 'Crew deck', area: 'd3', at: () => [D3.doors.lift.x, D3.doors.lift.y + 8, 's'], rooms: ['Canteen', 'The Long Watch (bar)', 'Archive', 'Hydroponics', 'Washrooms'] },
+  { n: 2, code: '2', name: 'Command and operations', area: 'corridor', at: () => [CO.doors.lift.x, CO.doors.lift.y + 8, 's'], rooms: ['Captain\'s quarters', 'Wardroom', 'Main Engineering', 'Airlock to Berth 1', 'Relay Room', 'Sickbay', 'Shuttle bay', 'Observation alcove, crew lounge'] },
+  { n: 3, code: '3', name: 'Crew deck', area: 'd3', at: () => [D3.doors.lift.x, D3.doors.lift.y + 8, 's'], rooms: ['Stasis Lance room', 'Canteen', 'The Long Watch (bar)', 'Archive', 'Hydroponics', 'Washrooms'] },
   { n: 4, code: '4', name: 'Tactical', area: 'd4', at: () => [D4.doors.lift.x, D4.doors.lift.y + 8, 's'], rooms: ['Brig', 'Armoury', 'Firing range', 'Torpedo room'] },
   { n: 5, code: '5', name: 'Science', area: 'd5', at: () => [D5.doors.lift.x, D5.doors.lift.y + 8, 's'], rooms: ['Science lab', 'Sim suite', 'Observatory', 'Lab 2 (sealed)'] },
 ];
@@ -1569,7 +1656,7 @@ const lstars = (() => { const r = rnd(77), a = []; for (let i = 0; i < 90; i++) 
 function openLift(kind = 'ship') {
   const L = LIFTS[kind]; S.menu = true; keys.clear();
   LIFT.kind = kind; LIFT.cur = Math.max(0, L.list.findIndex(d => d.n === L.of[S.area])); LIFT.sel = LIFT.cur; LIFT.car = LIFT.cur;
-  $('lifth').textContent = L.title; $('lift').classList.add('show'); audio('blip'); liftInfo();
+  $('lifth').textContent = L.title; $('lift').classList.toggle('stn', kind !== 'ship'); $('lift').classList.add('show'); audio('blip'); liftInfo();
   return null;
 }
 function closeLift() { S.menu = false; $('lift').classList.remove('show'); cv.focus(); }
@@ -1605,8 +1692,8 @@ lcv.addEventListener('click', e => {   // click a deck on the side view
 // the side view of the Resolute, close up, framed like Dave's reference: the saucer runs off to the right with its
 // dome at the top, the nacelle sits in front at the upper left with its glowing cap, the neck slopes down and the
 // big lower hull fills the bottom of the screen. The lift shaft runs down through all three. The chosen deck lights up gold.
-const SHIPDECKS = [[22, 40], [41, 63], [64, 86], [87, 105], [106, 128]];
-const SHIPCAR = SHIPDECKS.map(([a, b]) => [140, (a + b) >> 1]);
+const SHIPDECKS = [[78, 89], [90, 105], [106, 121], [122, 138], [139, 176]];
+const SHIPCAR = [[107, 84], [107, 98], [107, 114], [107, 131], [107, 151]];
 const SHIPV = (() => {
   const W = 320, H = 180, T = new Uint8Array(W * H), K = 0.433;   // 1 saucer, 2 lower hull, 3 neck, 8 nacelle, 9 nacelle housing
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -1629,73 +1716,91 @@ const SHIPV = (() => {
   return { W, H, T, K };
 })();
 const shipCache = {};
+// The Resolute from the side: the Keel profile (mock-up 12, option D) at 8 pixels to the unit. Stern left, both prongs full length.
+const LN = (() => {
+  const W = 320, H = 180, inP = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [d, e] = p[j]; if ((b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
+  const S = [   // 1 hull and near prong, 2 bridge, 3 engines, 4 far prong, 5 lance bay, 6 keel fin
+    [4, [[13, 3], [24, 3.4], [39, 4.7], [39, 5.5], [24, 5.6], [13, 5.6]]], [5, [[13, 5.2], [27, 5.4], [27, 6.8], [13, 6.8]]],
+    [3, [[1, 3.4], [4, 3.4], [4, 8.4], [1, 8.4]]], [6, [[6, 9.4], [16, 9.4], [12, 13.2], [8.4, 13.2]]], [2, [[6, 2.4], [7, 1], [11, 1], [14, 2.6]]],
+    [1, [[3, 2.6], [8, 2], [17, 2.6], [20, 4.4], [19, 9.2], [14, 10.8], [6, 10.4], [3, 8.6]]], [1, [[13, 6.4], [24, 6.5], [39.5, 7.4], [39.5, 8.6], [30, 9.6], [13, 10]]],
+  ].map(([m, p]) => [m, p.map(([x, y]) => [x * 8 + 2, y * 8 + 70])]);
+  const T = new Uint8Array(W * H); for (const [m, p] of S) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (inP(p, x + .5, y + .5)) T[y * W + x] = m;
+  return { W, H, T };
+})();
+const BY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function shipCanvas(sel, t) {
-  const ph = ((t * 6) | 0) % 12, key = sel + ':' + ph;
-  if (shipCache[key]) return shipCache[key];
-  const { W, H, T, K } = SHIPV, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const id = new ImageData(W, H), u = new Uint32Array(id.data.buffer);
-  const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : T[y * W + x];
-  const [d0, d1] = SHIPDECKS[sel] || [-1, -1];
-  const hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
+  const ph = ((t * 6) | 0) % 24, key = sel + ':' + ph; if (shipCache[key]) return shipCache[key];
+  const { W, H, T } = LN, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const id = new ImageData(W, H), u = new Uint32Array(id.data.buffer), at = (x, y) => x < 0 || y < 0 || y >= H || x >= W ? 0 : T[y * W + x];
+  const h2 = (x, y) => { let n = (x * 374761393 + y * 668265263) >>> 0; n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const cold = ['#2c3244', '#474e64', '#69718a', '#8d95ac', '#b2b9ca', '#d3d8e3', '#eef1f7'], warm = ['#4a3410', '#7a5a20', '#a8823a', '#c8a458', '#e2c684', '#f4e0ac', '#fff8e0'];
+  const [d0, d1] = SHIPDECKS[sel] || [-9, -9];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const v = T[y * W + x], rx = x / K, ry = (y - 22) / K;
-    if (!v) { if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) u[y * W + x] = pack(OUT); continue; }
-    let up = 0, dn = 0; while (up < 5 && at(x, y - up - 1) === v) up++; while (dn < 5 && at(x, y + dn + 1) === v) dn++;
-    const on = (v === 1 || v === 2 || v === 3) && y >= d0 && y <= d1;
-    const P = on ? ['#fff6d8', '#f6e0a4', '#e2c684', '#c0a058', '#a88a44'] : ['#f8fafd', '#e2e6ee', '#cdd2dc', '#aab0be', '#868d9e'];
-    let col = up < 1 ? P[0] : dn < 1 ? P[4] : dn < 3 ? P[3] : P[1];
-    if (v === 1) {
-      if (ry < 60) col = up < 1 ? P[0] : P[1]; else col = dn < 1 ? P[4] : P[2];             // upper and lower saucer
-      if (ry >= 58 && ry < 62) col = P[0]; if (ry >= 62 && ry < 64) col = P[3];              // the rim
-      if (ry <= 16 && rx > 470 && up >= 1) col = P[2];                                         // dome
-      if (up >= 2 && dn >= 2 && [34, 46, 74, 86].some(r => Math.abs(ry - r) < 1.2) && x % 4 < 2 && hash(x >> 2, y) % 7) col = on ? '#ff9e2e' : '#4a5a7a';
-      if (Math.abs(ry - 52) < 1.5 && rx > 380 && rx < 560 && x % 2) col = '#c83a24';            // red marker line
-    }
-    if (v === 3) {
-      col = up < 1 ? P[2] : dn < 1 ? P[4] : (on ? P[3] : '#9aa1b2');
-      if (x % 7 === 0 && up > 1) col = on ? P[4] : '#868d9e';
-    }
-    if (v === 2) {
-      const bot = x < 30 ? 152 : 152 - Math.pow((x - 30) / 120, 1.5) * 30, belly = bot - 9 + Math.max(0, x - 120) * 0.25;
-      if (y > belly) col = dn < 1 ? P[4] : (col === P[0] ? P[2] : P[3]);
-      else if (col === P[1] && x % 8 === 0) col = P[2];
-      if (Math.abs(y - belly) < 0.6) col = P[4];
-      if (y === 89) col = P[0];                                                                     // the bright line along the back
-      if (x > 140 && !at(x + 1, y)) col = P[3];                                                    // the prow's edge
-      // dense window rows, broken here and there like the reference
-      const row = Math.round((ry - 160) / 13);
-      if (row >= 0 && y < belly - 2 && !(y >= 110 && y <= 113) && Math.abs(ry - 160 - row * 13) < 1.3 && up >= 2 && x % 4 < 2 && hash(x >> 2, row) % 9 > 1) col = on ? '#ff9e2e' : '#4a5a7a';
-      if (y >= 111 && y <= 112 && x > 40 && x < 130) col = x > 122 ? '#e8b040' : '#c83a24';   // the pennant stripe
-      if (y >= 92 && y < 102 && x > 26 && x < 34 && x % 3 < 2) col = '#e8b040';      // a couple of lit panels
-    }
-    if (v === 9) col = up < 1 ? '#cdd2dc' : dn < 1 ? '#585e70' : (x % 5 === 0 ? '#868d9e' : '#aab0be');
-    if (v === 8) {
-      const ny = (ry - 80) / 34, e = Math.abs(ny);
-      if (rx >= 160) {   // the glowing cap
-        const g2 = (rx - 160) / (Math.sqrt(Math.max(0, 1 - ny * ny)) * 58 + 0.01);
-        col = e > 0.92 || g2 > 0.97 ? '#7a1a14' : g2 > 0.7 ? (ny < -0.2 ? '#fff0c0' : '#ffb060') : g2 > 0.4 ? '#ffb060' : g2 > 0.15 ? '#ff7040' : '#c83a24';
-        if (((x + y + ph) % 12) === 0 && g2 > 0.3) col = '#fff0c0';
-      } else if (rx >= 150) col = e < 0.7 ? '#585e70' : '#868d9e';                              // the collar
-      else if (rx >= 104 && rx < 140 && e < 0.8) col = (x % 3 === 0) ? '#a87a24' : '#e8b040';    // gold rings
-      else if (rx < 92 && e < 0.55) col = ((Math.round(ry) % 5) < 2) ? (((x * 2 - ph * 3 + 600) % 24) < 12 ? '#6ab8f0' : '#9ad4ff') : '#3a5498';   // the grille
-      else col = up < 1 ? '#f8fafd' : dn < 1 ? '#868d9e' : dn < 3 ? '#aab0be' : '#e2e6ee';
-    }
-    u[y * W + x] = pack(col);
+    const v = T[y * W + x]; if (!v) { if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) u[y * W + x] = pack(OUT); continue; }
+    let up = 0, dn = 0; while (up < 6 && at(x, y - up - 1) === v) up++; while (dn < 6 && at(x, y + dn + 1) === v) dn++;
+    const on = v !== 3 && v !== 5 && y >= d0 && y <= d1, P = on ? warm : cold, by = BY4[(y & 3) * 4 + (x & 3)] / 16 - .47; let l;
+    if (v === 1 || v === 6) {
+      l = v === 6 ? 3 - (y - 146) * .03 : y < 100 ? 5.2 : y < 122 ? 4.7 : y < 139 ? 4.1 : 3.4;
+      const row = Math.floor((y - 88) / 17), off = (row & 1) * 13, sx = (x + off) % 30, sy = (y - 88 + 170) % 17; l += (h2(Math.floor((x + off) / 30), row) - .5) * .8;
+      if (sx === 0 || sy === 0) l -= 1; else if (sx === 1 || sy === 1) l += .35;
+      if (h2(x * 7, y * 3) > .988) l -= .9;
+      if (up < 1) l = v === 6 ? 2 : 6; else if (dn < 1) l = 1; else if (dn < 3) l = 2;
+      if (v === 1 && x < 166 && (y === 122 || y === 139)) l = 6; if (v === 1 && x < 166 && (y === 123 || y === 140)) l = 2;
+    } else if (v === 2) { l = up < 1 || at(x - 1, y) !== 2 ? 6 : 4.7; }
+    else if (v === 3) { l = y % 6 < 1 ? .2 : y % 6 < 2 ? 2 : 1.1; }
+    else if (v === 4) { l = up < 1 ? 4.4 : 2.9; if (x % 24 === 0) l -= 1; if (dn < 2) l = 1; if (y === 101 + (x >> 6)) l += .8; }
+    else l = .3;
+    u[y * W + x] = pack(P[Math.max(0, Math.min(6, Math.round(l + by * .55)))]);
   }
-  c.getContext('2d').putImageData(id, 0, 0);
+  g.putImageData(id, 0, 0);
+  const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, on = y => y >= d0 && y <= d1;
+  const span = (x, m) => { let a = 0, b = 0; for (let y = 0; y < H; y++) if (T[y * W + x] === m) { a = a || y; b = y; } return [a, b]; };
+  // engines: four bells and their plumes
+  for (const [y, i] of [[97, 0], [107, 1], [117, 2], [127, 3]]) {
+    const k = (ph + i * 5) % 6 < 3; R(4, y, 7, 10, '#08080e'); R(5, y + 1, 6, 8, '#474e64'); R(5, y + 1, 1, 8, '#8d95ac');
+    R(0, y + 2, 5, 6, k ? '#6ab8f0' : '#4a94dc'); R(0, y + 4, 5, 2, '#dff4ff'); R(3, y + 2, 2, 6, '#9ad4ff'); R(14, y + 2, 12, 1, '#69718a'); R(14, y + 7, 12, 1, '#363c50'); R(19, y + 4, 2, 2, i === (ph >> 1) % 4 ? '#ffcc66' : '#a8602a');
+  }
+  const win = (y, x0, x1, step, w) => { for (let x = x0, i = 0; x < x1; x += step, i++) { const r = h2(i * 3 + 1, y); if (r < .1 || [[-1, -1], [w, -1], [-1, 3], [w, 3]].some(([a, b]) => ![1, 2, 4, 6].includes(at(x + a, y + b)))) continue;
+    R(x, y, w, 2, r <= .34 ? '#1c2030' : on(y) ? '#ff9e2e' : r > .8 ? '#9ad4ff' : '#ffe08a'); if (r > .62 && !on(y)) R(x, y, 1, 1, '#fff8dc'); R(x, y + 2, w, 1, on(y) ? '#fff8e0' : '#eef1f7'); } };
+  win(93, 32, 146, 5, 3); win(99, 30, 154, 5, 3); win(113, 30, 156, 4, 2); win(118, 30, 156, 4, 2); win(134, 30, 104, 5, 3);
+  win(144, 136, 158, 5, 3); win(144, 54, 104, 5, 3); win(151, 52, 122, 5, 3); win(157, 60, 118, 5, 3); win(163, 68, 114, 4, 2); win(169, 72, 106, 4, 2); win(141, 188, 262, 5, 3); win(104, 172, 262, 6, 3);
+  // the bridge: a low blister with wraparound glass, whip aerials, a sensor block
+  R(60, 81, 40, 5, '#08080e'); for (let x = 61; x < 98; x += 5) { R(x, 82, 4, 3, on(82) ? '#ff9e2e' : '#6ab8f0'); R(x, 82, 4, 1, on(82) ? '#ffe08a' : '#cdeeff'); }
+  R(64, 69, 1, 9, '#b2b9ca'); R(62, 72, 5, 1, '#8d95ac'); R(64, 68, 1, 1, ph % 12 < 3 ? '#ff5a5a' : '#6a1c20'); R(69, 72, 1, 6, '#69718a'); R(77, 75, 9, 3, '#474e64'); R(78, 75, 7, 1, '#d3d8e3'); R(90, 74, 1, 4, '#69718a'); R(90, 73, 1, 1, ph % 12 > 8 ? '#7dff7a' : '#1e5a2a');
+  // low gun turrets, fore and aft of the bridge
+  for (const [x, y] of [[29, 83], [124, 84]]) { R(x - 1, y - 1, 14, 7, '#08080e'); R(x, y, 12, 5, '#8d95ac'); R(x, y, 12, 1, '#eef1f7'); R(x + 11, y + 1, 11, 1, '#b2b9ca'); R(x + 11, y + 3, 11, 1, '#69718a'); R(x + 3, y + 2, 2, 1, '#ff7040'); }
+  // orange stripes
+  for (const [x, w] of [[30, 74], [134, 14], [151, 4]]) { R(x, 107, w, 3, '#dc8c3c'); R(x, 107, w, 1, '#ffc378'); }
+  for (let x = 190; x < 284; x++) if ((x - 190) % 48 > 3) { const y = 129 + ((x - 190) * .035 | 0); R(x, y, 1, 1, '#ffc378'); R(x, y + 1, 1, 2, '#dc8c3c'); }
+  // clamps on both prongs, and the coils that feed the lance
+  for (const x of [200, 236, 272]) for (const m of [4, 1]) { const [a, b] = span(x, m); R(x, a, 4, b - a + 1, m === 1 ? '#8d95ac' : '#69718a'); R(x, a, 1, b - a + 1, m === 1 ? '#eef1f7' : '#8d95ac'); R(x + 3, a, 1, b - a + 1, '#363c50'); }
+  for (let x = 168; x < 218; x += 8) { const k = (x / 8 + ph | 0) % 6 < 2; R(x, 114, 4, 9, '#2c3244'); R(x + 1, 115, 2, 7, k ? '#9ad4ff' : '#3a5f98'); }
+  for (let x = 164; x < 316; x++) { const k = (x - ph * 4 + 960) % 32; R(x, 118, 1, 2, k < 8 ? '#f4fbff' : '#4a94dc'); if (k < 10 && x % 2) { R(x, 117, 1, 1, '#4a94dc'); R(x, 120, 1, 1, '#4a94dc'); } }
+  // radiator bank
+  R(135, 125, 26, 13, '#08080e'); for (let x = 137; x < 159; x += 4) { const k = (x - 1) / 4 + ph; R(x, 127, 2, 9, k % 7 < 2 ? '#4a94dc' : '#2c4a7a'); R(x, 127, 1, 9, k % 7 < 2 ? '#9ad4ff' : '#3a5f98'); }
+  // the shuttle bay, open to space, with a shuttle and its deck crew
+  const SB = 89;
+  R(54, SB, 50, 17, '#08080e'); R(56, SB + 2, 46, 13, '#ffcf70'); R(56, SB + 2, 46, 4, '#c88a38'); R(56, SB + 12, 46, 3, '#7a5a34'); for (let x = 60; x < 102; x += 9) R(x, SB + 2, 1, 10, '#8a6028'); for (let x = 58; x < 100; x += 8) R(x, SB + 3, 3, 1, '#fff8dc');
+  R(63, SB + 8, 18, 6, '#2c3244'); R(64, SB + 7, 14, 6, '#d3d8e3'); R(78, SB + 9, 4, 4, '#d3d8e3'); R(78, SB + 9, 3, 2, '#6ab8f0'); R(64, SB + 11, 14, 1, '#dc8c3c'); R(88, SB + 9, 2, 5, '#2a3450'); R(88, SB + 8, 2, 1, '#e8b890'); R(94, SB + 9, 2, 5, '#8a3020'); R(94, SB + 8, 2, 1, '#a87850');
+  for (let x = 54; x < 104; x++) for (const y of [SB - 1, SB + 17]) R(x, y, 1, 1, ((x >> 1) % 4) < 2 ? '#ffcc66' : '#1c1a14');
+  // airlock, torpedo tubes, vents, lamps
+  R(167, 128, 12, 12, '#363c50'); R(168, 129, 10, 10, '#8d95ac'); R(170, 131, 6, 6, '#474e64'); R(172, 132, 2, 3, '#ffe08a'); R(171, 125, 3, 2, ph % 12 < 6 ? '#7dff7a' : '#1e5a2a');
+  for (const x of [282, 291, 300]) { R(x, 136, 7, 4, '#08080e'); R(x + 1, 137, 4, 2, '#a83a24'); R(x + 1, 137, 4, 1, '#ff7a4a'); }
+  for (let x = 32; x < 46; x += 3) R(x, 143, 2, 3, '#363c50'); for (let x = 36; x < 146; x += 9) R(x, 90, 1, 1, '#69718a');
+  R(316, 131, 2, 3, ph % 12 < 4 ? '#ff5a5a' : '#8a2a2a'); R(312, 109, 2, 2, ph % 12 > 7 ? '#ff5a5a' : '#8a2a2a');
+  for (let x = 74; x < 98; x += 6) R(x, 175, 2, 1, ((x / 6 | 0) + (ph >> 2)) % 4 === 0 ? '#ffffff' : '#c87830'); R(84, 176, 1, 3, '#69718a'); R(84, 179, 1, 1, ph % 12 < 3 ? '#ff5a5a' : '#6a1c20');
+  for (let x = 176; x < 262; x += 16) { const b = span(x, 1)[1]; R(x, b, 2, 1, ((x / 16 | 0) + (ph >> 2)) % 6 === 0 ? '#ffffff' : '#c87830'); }
   return (shipCache[key] = c);
 }
 function drawShipSide(t) {
   const bands = [];
   lg.drawImage(shipCanvas(LIFT.sel, t), 0, 0);
-  ltext('UESC RESOLUTE', 44, 103, '#c83a24');
-  lg.fillStyle = 'rgba(90,200,255,.7)'; for (let y = 26; y < 128; y += 2) lg.fillRect(140, y, 1, 1);
+  ltext('UESC RESOLUTE', 28, 126, '#7a2414'); ltext('UESC RESOLUTE', 27, 125, '#c83a24');
+  lg.fillStyle = 'rgba(10,20,40,.75)'; lg.fillRect(106, 82, 3, 82); lg.fillStyle = 'rgba(90,200,255,.8)'; for (let y = 82; y < 164; y += 2) lg.fillRect(107, y, 1, 1);
   SHIPDECKS.forEach(([y0, y1], k) => {
-    const my = (y0 + y1) >> 1, on = k === LIFT.sel;
-    lg.fillStyle = on ? '#ffcc66' : OUT; lg.fillRect(145, my - 6, 19, 12);
-    lg.fillStyle = on ? '#ffcc66' : '#2a3450'; lg.fillRect(146, my - 5, 17, 10);
-    ltext('D' + (k + 1), 148, my - 3, on ? '#000' : '#9db6ff');
-    bands.push([0, y0, 220, y1]);
+    const my = SHIPCAR[k][1], on = k === LIFT.sel; lg.fillStyle = OUT; lg.fillRect(110, my - 6, 21, 13);
+    lg.fillStyle = on ? '#ffcc66' : '#27334a'; lg.fillRect(111, my - 5, 19, 11); lg.fillStyle = on ? '#fff0bd' : '#62789a'; lg.fillRect(111, my - 5, 19, 1);
+    ltext('D' + (k + 1), 115, my - 3, on ? '#1a1204' : '#ece6d4'); bands.push([0, y0, 320, y1]);
   });
   return bands;
 }
@@ -1856,7 +1961,7 @@ Object.assign(AREAS, {
       { x: 80, y: 74, label: 'LOOK', run: () => say('note', 'Deck 3, the crew deck. Canteen, the Long Watch, the archive, hydroponics. Washrooms down the passage.') },
       { x: 346, y: 74, label: 'READ', run: () => say('note', 'Quiz night, Thursday, the Long Watch. Theme: the Jovian moons. Sickbay team banned from bringing the medical database.') },
       { x: D3.doors.mess.x, y: 74, label: 'OPEN', run: enter('mess', MESS) }, { x: D3.doors.bar.x, y: 74, label: 'OPEN', run: enter('bar', BAR) },
-      { x: D3.doors.archive.x, y: 74, label: 'OPEN', run: enter('archive', ARC) }, { x: D3.doors.hydro.x, y: 74, label: 'OPEN', run: enter('hydro', HYD) },
+      { x: D3.doors.archive.x, y: 74, label: 'OPEN', run: enter('archive', ARC) }, { x: D3.doors.hydro.x, y: 74, label: 'OPEN', run: enter('hydro', HYD) }, { x: D3.doors.lance.x, y: 74, label: 'OPEN', run: enter('lance', LANCE) },
       { x: D3.wash.x, y: D3.wash.y - 2, label: 'OPEN', run: () => say('note', 'The washrooms. A sign says OCCUPIED. A voice from inside says: Give me a minute, sir!') },
     ],
   },
@@ -1917,6 +2022,19 @@ Object.assign(AREAS, {
     label: 'UESC RESOLUTE · DECK 3 · HYDROPONICS', ...HYD,
     npcs: [{ id: 'fenn', x: 138, y: HYD.y0 + 50, face: 's', talk: () => say('fenn', 'Tomatoes on the top row, peppers in the middle, and the end row\'s strawberries. Don\'t tell the cook.', 'Every leaf in here scrubs the air you breathe, sir. Be nice to them.') }],
     uses: [{ x: 80, y: HYD.y0 + 22, label: 'LOOK', run: () => say('note', 'A strawberry, perfect and red. You leave it. Fenn is watching.') }, roomExit(HYD, 'd3', D3.doors.hydro)],
+  },
+  lance: {
+    label: 'UESC RESOLUTE · DECK 3 · STASIS LANCE ROOM', ...LANCE,
+    npcs: [
+      { id: 'tarrant', x: 254, y: 170, face: 'n', seated: true, talk: () => say('tarrant', 'The Stasis Lance, Captain. Up on the bridge you press one button. Down here it takes three of us and a lot of swearing.', 'Three seconds. That\'s how long she holds a ship still. You\'d be amazed what you can do with three seconds.') },
+      { id: 'bexley', x: 112, y: 92, face: 'e', talk: () => say('bexley', 'Stay behind the yellow line, sir. The beam doesn\'t hurt, but you\'d miss lunch. And possibly Tuesday.') },
+    ],
+    uses: [
+      { x: 86, y: 164, label: 'USE', run: () => { if (LANCEFX.t > 0) return null; LANCEFX.t = 0.001; audio('alert'); toast('STASIS LANCE · TEST CHARGE'); return null; } },
+      { x: 60, y: 136, label: 'LOOK', run: () => say('note', 'Power bank one of six. They fill slowly from the Helite cores, then give it all back in a single breath.') },
+      { x: 130, y: 118, label: 'LOOK', run: () => say('note', 'The barrel runs forward through four rings and out between the prongs. Each ring squeezes the beam a little tighter.', 'Somebody has scratched a tally on the last ring. Eleven marks.') },
+      roomExit(LANCE, 'd3', D3.doors.lance),
+    ],
   },
   brig: {
     label: 'UESC RESOLUTE · DECK 4 · BRIG', ...BRIG,
@@ -2279,7 +2397,7 @@ Object.assign(AREAS, {
   adm: {
     label: 'OLYMPUS STATION · LEVEL A1 · OFFICE OF THE FLEET ADMIRAL', ...ADM,
     npcs: [
-      { id: 'hale', x: 125, y: ADM.y0 + 20, face: 's', r: 28, talk: () => S.done.hale ? say('hale', 'The Academy\'s upstairs, Commander. Go and frighten the cadets. It\'s good for them.') : chat(['hale', 'Commander Calder. Come in. Sit, if you like. Nobody ever does.'], ['hale', 'I like to meet my captains in person. A report tells me what a man did. A face tells me what he\'ll do next.'], ['calder', 'And what does mine say, sir?'], ['hale', 'That you\'re honest. A fine quality in a captain. Mind it doesn\'t become a habit.'], ['hale', 'Enjoy your leave. When I need the Resolute, your Number One will call you to the bridge. Be quick when she does.']), after: () => { if (!S.done.hale) { S.done.hale = true; renderObj(); setTimeout(finish, 300); } } },
+      { id: 'hale', x: 125, y: ADM.y0 + 20, face: 's', r: 28, talk: () => S.done.hale ? say('hale', 'The Academy\'s upstairs, Commander. Go and frighten the cadets. It\'s good for them.') : chat(['hale', 'Commander Calder. Come in. Sit, if you like. Nobody ever does.'], ['hale', 'I like to meet my captains in person. A report tells me what a man did. A face tells me what he\'ll do next.'], ['calder', 'And what does mine say, sir?'], ['hale', 'That you\'re honest. A fine quality in a captain. Mind it doesn\'t become a habit.'], ['hale', 'Enjoy your leave. When I need the Resolute, your First Officer will call you to the bridge. Be quick when she does.']), after: () => { if (!S.done.hale) { S.done.hale = true; renderObj(); setTimeout(finish, 300); } } },
       { id: 'pryor', x: 196, y: ADM.y0 + 12, face: 'w', talk: () => say('pryor', S.done.hale ? 'He likes you, sir. I can tell. He didn\'t check his watch once.' : 'The Admiral will see you now, Commander. Straight through. Don\'t touch the model.') },
     ],
     uses: [liftUse(ADM), { x: 50, y: ADM.y0 + 60, label: 'LOOK', run: () => say('note', 'A model of UESC Sovereign, the Admiral\'s old flagship. Every rivet painted by hand.', 'A small brass plate: C. HALE, CAPTAIN.') }, { x: 125, y: ADM.y0 + 2, label: 'LOOK', run: () => say('note', 'The whole of Earth, framed like a painting. You get the feeling he chose the office for the view.') }],
@@ -2290,7 +2408,7 @@ Object.assign(AREAS, {
       { id: 'okafor', x: 130, y: ACAD.y0 + 62, face: 's', r: 24, talk: () => say('okafor', 'Commander Calder. One of mine, come home. Look at you, all grown up and in charge of a cruiser.', 'If you\'re here to show off, the cadets are in pods two and three. Go easy. Or don\'t.') },
       { id: 'cdt1', x: ACAD.pods[1], y: ACAD.y0 + 28, face: 'n', seated: true, talk: () => say('cdt1', 'Sorry, sir, can\'t talk, I\'m losing a battle. Oh. I\'ve lost it.') },
       { id: 'cdt2', x: ACAD.pods[2], y: ACAD.y0 + 28, face: 'n', seated: true, talk: () => say('cdt2', 'Is it true you did the Command Simulator in one go, sir? Cadet Reyes says you cheated.') },
-      { id: 'cdt0', x: 250, y: ACAD.y0 + 70, face: 'w', path: [[70, ACAD.y0 + 70], [290, ACAD.y0 + 70]], talk: () => say('cdt0', 'Sir! First-year cadet, sir! I\'m going to fly a Vigil one day, sir! Like yours!') },
+      { id: 'cdt0', x: 250, y: ACAD.y0 + 70, face: 'w', path: [[70, ACAD.y0 + 70], [290, ACAD.y0 + 70]], talk: () => say('cdt0', 'Sir! First-year cadet, sir! I\'m going to fly a Lancer one day, sir! Like yours!') },
     ],
     uses: [liftUse(ACAD), { x: 90, y: ACAD.y0 + 46, label: 'LOOK', run: () => say('note', 'Pod one. Empty. A sticker on the seat says: RESERVED FOR CADETS WHO STOP CRASHING.') }],
   },
@@ -2344,7 +2462,19 @@ Object.assign(doorsOf, { d3: () => Object.values(D3.doors), d4: () => Object.val
 Object.assign(TOUR, { mess: 1, bar: 1, archive: 1, hydro: 1, brig: 1, arm: 1, range: 1, torp: 1, sci: 1, sim: 1 });
 
 // per-room effects, drawn under the people
+// a test charge in the Lance room: the core fills, the rings light one after another, and a pulse runs out between the prongs
+const LANCEFX = { t: 0, last: 0 };
 const FX = {
+  lance: t => {
+    const dt = Math.min(0.05, Math.max(0, t - LANCEFX.last)); LANCEFX.last = t;
+    const [cx, cy] = LANCE.core, idle = 0.5 + 0.5 * Math.sin(t * 2.4);
+    if (LANCEFX.t > 0 && (LANCEFX.t += dt) > 4.2) LANCEFX.t = 0;
+    const k = LANCEFX.t, charge = k ? Math.min(1, k / 2.4) * (k > 3 ? Math.max(0, 1 - (k - 3) / 1.2) : 1) : 0;
+    g.fillStyle = `rgba(160,220,255,${0.10 + idle * 0.10 + charge * 0.55})`; g.beginPath(); g.ellipse(cx, cy, 14 + charge * 7, 11 + charge * 6, 0, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 7; i++) { const y = 128 - ((t * (26 + charge * 90) + i * 12) % 84); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(cx - 2, y | 0, 4, 2); }
+    [100, 84, 68, 52].forEach((y, i) => { if (k > 0.5 + i * 0.5 && k < 3.4) { g.fillStyle = '#fff3c8'; for (const s of [-1, 1]) for (const q of [20, 15]) g.fillRect(cx + (s < 0 ? -q : q - 1), y + 3, 2, 2); g.fillStyle = 'rgba(255,204,102,.25)'; g.fillRect(cx - 24, y, 48, 8); } });
+    if (k > 2.6 && k < 3.3) { g.fillStyle = `rgba(235,248,255,${0.9 - (k - 2.6) * 1.1})`; g.globalCompositeOperation = 'lighter'; g.fillRect(cx - 7, 18, 14, 112); g.globalCompositeOperation = 'source-over'; }
+  },
   archive: t => {
     const { OX, OY } = ARC;
     g.fillStyle = '#ffcc66'; g.fillRect(OX - 1, OY - 2, 3, 3);
@@ -2384,15 +2514,15 @@ if (MODE === 'b101') {
     ellis: { id: 'ellis', x: 200, y: 94, face: 'e', path: [[196, 94], [560, 94]], talk: () => say('ellis', 'Morning, Captain! Sorry, sir. Evening. It\'s hard to tell out here.') },
     vance: { id: 'vance', x: 372, y: 66, face: 'n', talk: () => say('vance', 'Just watching the Hearthlight\'s running lights, sir. Two hundred settlers on that thing.', 'Good to see her moving again.') },
     nair: { id: 'nair', x: 531, y: 282, face: 'e', seated: true, talk: () => REY.follow ? chat(['nair', 'Commander! Is it true you\'re going over yourself?'], ['reyes', 'Somebody has to make sure Marsh doesn\'t steal anything.']) : say('nair', 'Off shift, sir. Pretend you didn\'t see the cards.') },
-    chief: { id: 'chief', x: EN.RX + 30, y: EN.RY + 8, face: 'w', talk: () => REY.follow ? chat(['chief', 'Captain. Commander. If you\'re crossing to that gunboat, don\'t touch her reactor. Raiders wire them backwards.'], ['reyes', 'Noted, Chief. Hands in pockets.']) : say('chief', 'Twin Helite cores, Captain. Nineteen years old and never missed a beat.', 'Treat her kindly and she\'ll always get you home. Bring her back full of holes and I will be cross.') },
+    chief: { id: 'chief', x: EN.RX + 30, y: EN.RY + 8, face: 'w', talk: () => REY.follow ? chat(['chief', 'Captain. Commander. If you\'re crossing to that gunboat, don\'t touch her reactor. Raiders wire them backwards.'], ['reyes', 'Noted, Chief. Hands in pockets.']) : say('chief', 'Twin Helite cores, Captain. A year old, and never missed a beat.', 'Treat her kindly and she\'ll always get you home. Bring her back full of holes and I will be cross.') },
     brandt: { id: 'brandt', x: 152, y: TR.y0 + 56, face: 'w', talk: brandtTalk },
     lewin: { id: 'lewin', x: TR.pads[0][0], y: TR.pads[0][1], face: 's', talk: () => say('lewin', 'Boarding party ready, sir. We\'ll bring the Commander back in one piece.') },
     diaz: { id: 'diaz', x: TR.pads[1][0], y: TR.pads[1][1], face: 's', talk: () => say('diaz', 'Never crossed to a pirate ship before, sir. Bit excited, honestly.') },
     marsh: { id: 'marsh', x: TR.pads[3][0], y: TR.pads[3][1], face: 's', talk: () => say('marsh', 'Is it true they keep rats on these gunboats, sir? For luck?') },
     moreau: { id: 'moreau', x: 150, y: SK.y0 + 46, face: 'w', talk: () => REY.follow ? chat(['moreau', 'Commander Reyes. If you come back from that gunboat with anything growing on you, I want to see it first.'], ['reyes', 'You say the nicest things, Doctor.']) : say('moreau', 'Your medical is overdue, Captain. Don\'t make me come up to the bridge for you.', 'I will, you know. I\'ve done it to better captains than you.') },
     ito: { id: 'ito', x: SK.beds[1], y: SK.y0 + 38, face: 's', talk: () => say('ito', 'Console spark in the last fight, sir. Doc says I\'ll live. Bad news for the poker game.') },
-    rios: { id: 'rios', x: 180, y: 120, face: 's', talk: () => say('rios', 'Flight deck, sir. Majel and Eugene are fuelled and warm.', 'If the transit goes wrong, I can have a shuttle on the Magpie in six minutes. Five if nobody asks me to fill in a form.') },
-    deck: { id: 'deck', x: 250, y: 190, face: 'e', path: [[120, 190], [250, 190]], talk: () => say('deck', 'Mind the yellow lines, sir. The Eugene\'s pilot parks like she\'s angry at the floor.') },
+    rios: { id: 'rios', x: 180, y: 120, face: 's', talk: () => say('rios', 'Flight deck, sir. Petrel and Wren are fuelled and warm.', 'If the relay goes wrong, I can have a shuttle on the Magpie in six minutes. Five if nobody asks me to fill in a form.') },
+    deck: { id: 'deck', x: 250, y: 190, face: 'e', path: [[120, 190], [250, 190]], talk: () => say('deck', 'Mind the yellow lines, sir. The Wren\'s pilot parks like she\'s angry at the floor.') },
     ross: { id: 'ross', x: 186, y: MESS.y0 + 78, face: 'n', seated: true, talk: () => say('ross', 'Is it true we\'re towing that gunboat home, sir? Chief\'ll want to strip her for parts.') },
     okoro: { id: 'okoro', x: 94, y: BAR.y0 + 30, face: 'n', seated: true, talk: () => say('okoro', 'The Hearthlight\'s crew are buying drinks for the whole ship when we dock, sir. I\'ve started a list.') },
     pike: { id: 'pike', x: 192, y: BRIG.y0 + 50, face: 's', talk: () => say('pike', 'Brig\'s quiet, sir. Just the one guest.', 'If the Magpie\'s crew turn up, I\'ve got two cells warm.') },
@@ -2410,11 +2540,11 @@ if (MODE === 'b101') {
     rook: say('rook', 'Forward shield took a few hits. Nothing the Chief can\'t fix. She\'s down in Main Engineering if you want the long version.'),
   };
   for (const n of AREAS.bridge.npcs) if (STN[n.id]) n.talk = () => STN[n.id];
-  for (const u of AREAS.bridge.uses) if (u.label === 'USE') { const f = u.run; u.run = () => { const r = f(); const t = r && r[0] && r[0][1] || ''; if (/OLYMPUS STATION/.test(t)) return say('sys', 'CONTACT: gunboat MAGPIE. Adrift. No transponder. Reactor offline. Life signs: unreadable.'); if (/shore leave/.test(t)) return say('sys', 'UESC RESOLUTE. Vigil-class cruiser. Crew 212. Five decks. Two shuttles. One very new captain.'); return r; }; }
-  for (const u of AREAS.corridor.uses) if (u.label === 'ASHORE') { u.label = 'LOOK'; u.walk = null; u.run = () => say('note', 'The airlock, sealed. Outside is open space off Ceres. The Transit Room is the way across.'); }
+  for (const u of AREAS.bridge.uses) if (u.label === 'USE') { const f = u.run; u.run = () => { const r = f(); const t = r && r[0] && r[0][1] || ''; if (/OLYMPUS STATION/.test(t)) return say('sys', 'CONTACT: gunboat MAGPIE. Adrift. No transponder. Reactor offline. Life signs: unreadable.'); if (/shore leave/.test(t)) return say('sys', 'UESC RESOLUTE. Lancer-class cruiser. Crew 120. Five decks. Two shuttles. One very new captain.'); return r; }; }
+  for (const u of AREAS.corridor.uses) if (u.label === 'ASHORE') { u.label = 'LOOK'; u.walk = null; u.run = () => say('note', 'The airlock, sealed. Outside is open space off Ceres. The Relay Room is the way across.'); }
   // the walk
   OBJ.length = 0;
-  OBJ.push({ id: 'xo', text: 'Talk to your Number One' }, { id: 'walk', text: 'Walk Reyes down to the Transit Room (Deck 2)' }, { id: 'beam', text: 'Send the boarding party across' }, { id: 'chair', text: 'Back to the bridge: take the chair' }, { id: 'crew', text: 'Meet the bridge crew', n: 6, opt: true, c: () => Object.keys(S.met).length });
+  OBJ.push({ id: 'xo', text: 'Talk to Commander Reyes' }, { id: 'walk', text: 'Walk Reyes down to the Relay Room (Deck 2)' }, { id: 'beam', text: 'Send the boarding party across' }, { id: 'chair', text: 'Back to the bridge: take the chair' }, { id: 'crew', text: 'Meet the bridge crew', n: 6, opt: true, c: () => Object.keys(S.met).length });
   renderObj = function () {
     if (Object.keys(S.met).length >= 6) S.done.crew = true;
     const cur = OBJ.find(o => !o.opt && !S.done[o.id]);
@@ -2425,9 +2555,9 @@ if (MODE === 'b101') {
   WHO.reyesc = { name: 'Lt Cdr Tamsin Reyes', title: 'Boarding party · aboard the Magpie', port: 'portrait_reyes' };
   const WALKTALK = {
     corridor: chat(['reyes', 'Permission to speak freely, sir?'], ['calder', 'Always.'], ['reyes', 'That raider ran its engines into the red chasing a colony ship. Nobody does that for loot.'], ['calder', 'Then what for?'], ['reyes', 'Desperation. Or somebody told them those settlers owed them something.'], ['calder', 'Let\'s go and find out which.']),
-    bay: chat(['reyes', 'We could take the Majel across, sir. Slower, but I\'d keep my feet dry.'], ['calder', 'Her airlock\'s fused. Transit\'s the only way in.'], ['reyes', 'Transit it is, then. I hate transit.']),
-    eng: chat(['reyes', 'Sightseeing, sir?'], ['calder', 'A captain should know his ship.'], ['reyes', 'Very wise, sir. The Transit Room is down the port passage, on the lower corridor.']),
-    qtrs: chat(['reyes', 'I\'ll, ah, wait here, sir.'], ['calder', 'It\'s just a room, Number One.'], ['reyes', 'It\'s the captain\'s room. Regulations are very clear about the captain\'s room.']),
+    bay: chat(['reyes', 'We could take the Petrel across, sir. Slower, but I\'d keep my feet dry.'], ['calder', 'Her airlock\'s fused. The relay\'s the only way in.'], ['reyes', 'The relay it is, then. I hate the relay.']),
+    eng: chat(['reyes', 'Sightseeing, sir?'], ['calder', 'A captain should know his ship.'], ['reyes', 'Very wise, sir. The Relay Room is down the port passage, on the lower corridor.']),
+    qtrs: chat(['reyes', 'I\'ll, ah, wait here, sir.'], ['calder', 'It\'s just a room, Commander.'], ['reyes', 'It\'s the captain\'s room. Regulations are very clear about the captain\'s room.']),
   };
   const arrive0 = arrive;
   arrive = function () {
@@ -2438,9 +2568,9 @@ if (MODE === 'b101') {
   reyesTalk = function () {
     if (!S.done.xo) {
       S.done.xo = true;
-      return { lines: chat(['reyes', 'Captain. The Hearthlight\'s safe, and the Blades are holding station on her.'], ['reyes', 'That gunboat to the south, the Magpie, she\'s gone dark. No transponder, no answer, no life signs we can read.'], ['reyes', 'Request permission to lead the boarding party myself, sir. Walk me down to the Transit Room? It\'s on Deck 2.'], ['calder', 'Granted. After you, Number One.'], ['reyes', 'With respect, sir, after you. It\'s my first week too. I don\'t know the way either.']), done: () => { REY.seated = false; REY.y += 12; REY.face = 's'; REY.follow = true; renderObj(); toast('Reyes is following you'); } };
+      return { lines: chat(['reyes', 'Captain. The Hearthlight\'s safe, and the Blades are holding station on her.'], ['reyes', 'That gunboat to the south, the Magpie, she\'s gone dark. No transponder, no answer, no life signs we can read.'], ['reyes', 'Request permission to lead the boarding party myself, sir. Walk me down to the Relay Room? It\'s on Deck 2.'], ['calder', 'Granted. After you, Commander.'], ['reyes', 'With respect, sir, after you. It\'s my first week too. I don\'t know the way either.']), done: () => { REY.seated = false; REY.y += 12; REY.face = 's'; REY.follow = true; renderObj(); toast('Reyes is following you'); } };
     }
-    if (REY.follow) return { lines: S.area === 'transit' ? say('reyes', 'Chief Brandt\'s ready when you are, sir.') : say('reyes', ({ bridge: 'Left lift, sir. Deck 2.', corridor: 'Transit Room\'s on the lower corridor, sir. Down one of the passages.' })[S.area] || 'After you, sir. The Transit Room is on Deck 2.') };
+    if (REY.follow) return { lines: S.area === 'transit' ? say('reyes', 'Chief Brandt\'s ready when you are, sir.') : say('reyes', ({ bridge: 'Left lift, sir. Deck 2.', corridor: 'Relay Room\'s on the lower corridor, sir. Down one of the passages.' })[S.area] || 'After you, sir. The Relay Room is on Deck 2.') };
     return { lines: say('reyes', 'The chair will keep, sir.') };
   };
   const brandt = AREAS.transit.npcs.find(n => n.id === 'brandt');
@@ -2453,7 +2583,7 @@ if (MODE === 'b101') {
     S.cut = true; S.done.walk = true; REY.follow = false; renderObj();
     talk(chat(['brandt', 'Four to cross, sir. I\'ve got a lock on the Magpie\'s cargo deck. It\'s the only part of her with air.'], ['reyes', 'Party, on the pads.']), () => {
       REY.x = TR.pads[2][0]; REY.y = TR.pads[2][1]; REY.face = 's';
-      talk(chat(['reyes', 'If I\'m not back in an hour, sir, the chair\'s all yours.'], ['calder', 'It\'s already mine, Number One.'], ['reyes', 'So it is. Chief, energise.'], ['brandt', 'Crossing.']), () => { S.beamT = 0.0001; audio('beam'); });
+      talk(chat(['reyes', 'If I\'m not back in an hour, sir, the chair\'s all yours.'], ['calder', 'It\'s already mine, Commander.'], ['reyes', 'So it is. Chief, send them.'], ['brandt', 'Crossing.']), () => { S.beamT = 0.0001; audio('beam'); });
     });
   }
   afterBeam = function () {
@@ -2467,14 +2597,14 @@ if (MODE === 'b101') {
     if (!S.done.xo) return say('note', 'Reyes looks like she wants a word first.');
     if (!S.done.beam) return say('note', 'Not yet. The boarding party comes first.');
     sitAt(BR.seats[0].x, BR.seats[0].y, 'n', 'chair');
-    talk(chat(['okonjo', 'Captain on the bridge.'], ['calder', 'Helm, hold us off the Magpie\'s bow. Let\'s see what Number One finds.']), () => { S.done.chair = true; renderObj(); setTimeout(walkDone, 700); });
+    talk(chat(['okonjo', 'Captain on the bridge.'], ['calder', 'Helm, hold us off the Magpie\'s bow. Let\'s see what Commander Reyes finds.']), () => { S.done.chair = true; renderObj(); setTimeout(walkDone, 700); });
     return null;
   };
   function walkDone() { if (inGame) parent.postMessage({ fa: 'crew-exit', walk: 'b101', done: true }, '*'); else { $('endp').textContent = 'Reyes and the boarding party are aboard the Magpie. In 1.01 the game cuts back to the ship view here.'; $('end').hidden = false; } }
   quit = function () { if (inGame) parent.postMessage({ fa: 'crew-exit', walk: 'b101', done: true, skipped: true }, '*'); else location.reload(); };
   $('quit').textContent = 'Skip to the battle';
   $('start').querySelector('h1').textContent = 'UESC Resolute';
-  $('start').querySelector('p').textContent = 'Mission 1.01, between the battles. The Hearthlight is safe and the raider Magpie is adrift. Walk your Number One down to the Transit Room, see the boarding party across, then take the chair.';
+  $('start').querySelector('p').textContent = 'Mission 1.01, between the battles. The Hearthlight is safe and the raider Magpie is adrift. Walk Commander Reyes down to the Relay Room, see the boarding party across, then take the chair.';
   $('start').querySelector('p.s').textContent = 'WASD or arrow keys to move, E to talk, use and sit, Esc to pause or skip';
   $('tag').textContent = 'MISSION 1.01 · FIRST COMMAND';
   $('pause').querySelector('p.s').textContent = 'Skipping sends the boarding party across and goes straight back to the battle.';
@@ -2515,14 +2645,14 @@ function freeSpot() {
     if (ok) Object.defineProperty(u, 'off', { get: () => !ok() });
     AREAS[k].uses.push(u);
   }
-  for (const u of AREAS.bridge.uses) if (u.label === 'SIT') u.y = BR.seats[0].y - 13;   // the command chairs face the screen: sit from the front (v0.27.4)
+  for (const u of AREAS.bridge.uses) if (u.label === 'SIT') { u.y = BR.seats[0].y - 13; if (u.x === BR.seats[0].x) u.r = 36; }   // the command chairs face the screen: sit from the front (v0.27.4); the captain's chair can also be reached from behind (v1.0.0)
 }
 /*__FLIGHT__*/
 showLoc();
 if (S.done.xo) $('go').textContent = 'Carry on';
 if (CREW && S.done.hale) $('start').querySelector('p').textContent = `Welcome back, Captain. The Resolute is ${whereNow()}.${S.job ? ` Current job: ${S.job.title}.` : ''} ${S.ship.docked ? 'Take the captain\'s chair to cast off, or go ashore through the Deck 2 airlock.' : 'Take the captain\'s chair to fly her, or stretch your legs around the ship.'}`;
 renderObj(); requestAnimationFrame(frame);
-window.__crew = { torpedo, shipFrame, talk, advance, isTalking: () => !!talkQ, flightUse, buildScene, P, FL, RT, JOBS, LOCS, ASK, NAV, foes, makeJob, accept, offer, engage, takeConn, dockAt, choose, castOff, busy, S, REY, AREAS, travel, interact, keys, openLift, LIFT, liftGo, liftMove };
+window.__crew = { torpedo, shipFrame, talk, advance, isTalking: () => !!talkQ, flightUse, buildScene, P, FL, RT, JOBS, LOCS, ASK, NAV, foes, makeJob, accept, offer, engage, takeConn, dockAt, choose, castOff, busy, S, REY, AREAS, travel, interact, keys, openLift, LIFE, LANCE, LANCEFX, BR, D3, near, blocked, LIFT, liftGo, liftMove };
 }
 </script>
 </body>

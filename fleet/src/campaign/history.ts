@@ -53,7 +53,7 @@ export function playHistory(): Promise<void> {
     const cv = root.querySelector('canvas') as HTMLCanvasElement, g = cv.getContext('2d')!;
     const lo = document.createElement('canvas'), q = lo.getContext('2d')!;   // the pixel-art layer
     const A: Record<string, HTMLImageElement> = {};
-    for (const k of ['menu_jupiter', 'menu_nebula', 'bg_orbit', 'c_carrier', 'c_cruiser', 'c_escort', 'c_science', 'c_freighter', 'c_starbase', 'k_raider', 'n_post',
+    for (const k of ['menu_jupiter', 'menu_nebula', 'bg_orbit', 'c_carrier', 'c_cruiser', 'c_minelayer', 'c_escort', 'c_science', 'c_freighter', 'c_starbase', 'k_raider', 'n_post',
       'logo_uespace', 'badge_uesc', 'badge_mars', 'badge_fang', 'badge_solancy', 'badge_solace', 'icon_post', 'logo_insignia', 'planet_c103_0', 'planet_jovian_1', 'planet_c102_1', 'boom',
       'portrait_virell', 'portrait_kade', 'portrait_lyra', 'portrait_kora', 'portrait_solace', 'portrait_talon']) A[k] = img(k);
     let W = 480, K = 1;
@@ -132,7 +132,7 @@ export function playHistory(): Promise<void> {
       while (rows.length > 7 && size > 10) { size--; rows = wrapLines(full, maxW, size); }
       const lh = size + 2, bh = Math.max(58, rows.length * lh + 14), by = H - bh - 8;
       g.fillStyle = 'rgba(0,0,0,0.8)'; g.fillRect(bx, by, W - 20, bh);
-      g.strokeStyle = '#c99cf2'; g.lineWidth = 1.5; g.strokeRect(bx, by, W - 20, bh);
+      g.strokeStyle = '#a87a2a'; g.lineWidth = 1.5; g.strokeRect(bx, by, W - 20, bh);
       if (port && ok(port)) {
         const talking = n < full.length, fr = talking ? [2, 3, 0, 3, 2][Math.floor(t * 9) % 5] : (t % 3.1 < 0.12 ? 1 : 0);
         g.imageSmoothingEnabled = false; g.fillStyle = '#05070c'; g.fillRect(bx + 6, by + 5, 48, 48);
@@ -145,7 +145,7 @@ export function playHistory(): Promise<void> {
     const heading = (sh: Shot) => {
       const a = Math.min(1, t / 1.2) * Math.min(1, (sh.dur - t) / 0.8);
       if (sh.year) text(sh.year, 14, 22, 12, '#ffcc66', 'left', a);
-      if (sh.title) text(sh.title, 14, sh.year ? 40 : 24, 18, '#c99cf2', 'left', a);
+      if (sh.title) text(sh.title, 14, sh.year ? 40 : 24, 18, '#e0a63c', 'left', a);
     };
 
     // ---------------------------------------------------------------- the shots
@@ -180,7 +180,7 @@ export function playHistory(): Promise<void> {
         ship('c_escort', 0, bx, by, 1.6);
         for (let i = 0; i < 3; i++) {
           const ex = bx - 120 - i * 40 + Math.sin(t + i) * 6, ey = by + (i - 1) * 40;
-          ship('c_cruiser', 0, ex, ey, 0.9);
+          ship('c_minelayer', 0, ex, ey, 0.9);
           if ((t * 2 + i) % 1.6 < 0.2) beam(ex + 14, ey, bx - 20 + rnd(i + Math.floor(t)) * 30, by + (rnd(i * 3 + Math.floor(t * 2)) - 0.5) * 40, '#9db6ff');
         }
       } else if (n === 'fracture') {
@@ -211,7 +211,7 @@ export function playHistory(): Promise<void> {
         sky(0.8);
         for (let i = 0; i < 7; i++) {
           const x = W * (0.12 + i * 0.13), y = H * (0.3 + rnd(i) * 0.3) + Math.sin(t * 0.7 + i) * 4;
-          ship(i % 3 === 0 ? 'c_cruiser' : 'c_freighter', 4 + i, x, y, 1, 0.75);
+          ship(i % 3 === 0 ? 'c_minelayer' : 'c_freighter', 4 + i, x, y, 1, 0.75);
           if ((t * 1.3 + i * 0.7) % 3 < 1.2) { glow(x, y, 16, 'rgba(111,240,255,0.9)', 0.6); q.fillStyle = '#6ff0ff'; q.fillRect(Math.round(x - 1), Math.round(y - 1), 2, 2); }
         }
         if (t > sh.dur / 2) { const a = Math.min(1, (t - sh.dur / 2) / 1.5); glow(W / 2, H * 0.4, 90, 'rgba(111,240,255,0.6)', a * 0.5); }

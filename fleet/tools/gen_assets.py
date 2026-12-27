@@ -1,3 +1,5 @@
+# NOTE (v1.0.0): the UESC and Kharr ships in here are the old, pre-Operation Resolute designs.
+# The current ones were drawn by tools/resolute_art/. Running this over them would bring the old ships back.
 """Generates every pixel-art asset for Fleet Ascent (Bridge Console palette).
 
 Ships are built from geometric parts and re-rendered at each of 16 headings,

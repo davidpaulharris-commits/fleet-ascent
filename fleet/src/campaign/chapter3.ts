@@ -84,7 +84,7 @@ const RIGS = [{ x: 1590, y: 640 }, { x: 1820, y: 630 }, { x: 1580, y: 870 }, { x
 const m301: MissionDef = {
   id: '3.01', chapter: 3, title: 'The Keeper\'s Watch', map: 'c201', place: 'nyx', music: 'ambient',
   blurb: 'Through the gateway to Nyx Point. Guard three Keeper pilgrim ships to the shrine stones, then tear out the UESC mining rigs inside the ring and send the human picket home beaten but alive.',
-  teaches: 'Commanding the Kharr: dreadnought, warbirds and raiders. Choosing when to start a fight',
+  teaches: 'Commanding the Kharr: dreadnought, reavers and raiders. Choosing when to start a fight',
   rules: '1 star: finish. 2 stars: all three pilgrim ships survive. 3 stars: that, and the Ancestor\'s Oath keeps over half her hull.',
   players: [
     { species: 'kharr', colour: KHARR, team: 0, human: true },
@@ -245,7 +245,7 @@ const m302: MissionDef = {
   ],
   brief: {
     bg: 'council', loc: 'KHAR\'TUUN · THE THANE\'S HALL', left: 'korrath', right: 'vessa', lines: [
-      { who: 'vessa', text: 'A convoy leaves Nyx tomorrow. Four Lumen freighters, sunward, on the Kuiper lane. Blades and a Vigil riding escort.' },
+      { who: 'vessa', text: 'A convoy leaves Nyx tomorrow. Four Lumen freighters, sunward, on the Kuiper lane. Blades and a Lancer riding escort.' },
       { who: 'korrath', text: 'Every crystal in those holds was cut from our stones. We take them back.' },
       { who: 'vessa', text: 'Knock their shields down and the raiders can put boarders aboard. Then fly them south to our jump point.' },
       { who: 'korrath', text: 'Crews unharmed, Vessa. We are not what they call us.' },
@@ -319,7 +319,7 @@ const m302: MissionDef = {
               read = true;
               d.beatLater('THE HOLDS · ' + u.name.toUpperCase(), [
                 ['vessa', 'The freighter is ours. The crew is locked in the galley, angry and unhurt. Thane, their computer is full of files.'],
-                ['archive', 'UESC SURVEY FILE · NYX POINT · STARCYCLE 2234. Site sacred to the native species. Ancestral mind-crystal intact, active, of extraordinary energy density.'],
+                ['archive', 'UESC SURVEY FILE · NYX POINT · SOLAR DATE 2234. Site sacred to the native species. Ancestral mind-crystal intact, active, of extraordinary energy density.'],
                 ['archive', 'Recommend quiet extraction before formal contact. Signed: Captain C. Hale, UESC Meridian.'],
                 ['korrath', '2234. Six years before they ever said "hello". They knew what the Heart was, before they ever took my hand.'],
                 ['vessa', 'Hale. The Admiral.'],
@@ -500,7 +500,7 @@ const m304: MissionDef = {
       { who: 'keeper', text: 'Thane. A human fleet is gathering on the far side of the fields. Their flagship is the Sovereign. The Admiral himself.' },
       { who: 'korrath', text: 'Hale. Six years he has waited for this.' },
       { who: 'keeper', text: 'And with him, ships that do not breathe. Their hearts are Lumen. The Heart can hear them, and it weeps.' },
-      { who: 'vessa', text: 'The fortress yards are ready, Thane. Raiders and warbirds, as many as we have alloy for.' },
+      { who: 'vessa', text: 'The fortress yards are ready, Thane. Raiders and reavers, as many as we have alloy for.' },
       { who: 'korrath', text: 'Build. Hold. No human crosses that barrier while I breathe.' },
     ],
   },
@@ -549,7 +549,7 @@ const m304: MissionDef = {
     await d.wait(0.5);
     d.objective('hold', 'Hold the vault against Hale\'s fleet');
     d.objective('fort', 'The fortress survives', true);
-    d.prompt('The <b>Fortress of the Watch</b> builds ships: click <b>Build</b> (or press <kbd>N</kbd>) and queue <b>raiders</b> and <b>warbirds</b>. Your haulers are already mining. The humans come from the <b>west</b>.', '.tile[data-key="k_warbird"]');
+    d.prompt('The <b>Fortress of the Watch</b> builds ships: click <b>Build</b> (or press <kbd>N</kbd>) and queue <b>raiders</b> and <b>reavers</b>. Your haulers are already mining. The humans come from the <b>west</b>.', '.tile[data-key="k_warbird"]');
     void d.wait(18).then(() => d.prompt('<b>War Cry</b> (<kbd>T</kbd>): every Kharr gun burns hotter for a few seconds. Save it for the big push.')).then(() => d.wait(12)).then(() => d.prompt(null)).catch(() => {});
     const wave = async (list: [string, number, number, string?][], cap: string, line: [string, string][]) => {
       for (const [k, x, y, n] of list) { const u = d.spawn(k, 1, x, y, 0, n, true); u.stance = 'aggressive'; u.order = { t: 'amove', x: VAULT.x - VBAR - 40, y: VAULT.y + (y - 900) * 0.4 }; }
@@ -560,8 +560,8 @@ const m304: MissionDef = {
       [['hale', 'Kharr vessels at Nyx. This is Fleet Admiral Hale. Stand away from the vault. It is now under UESC protection.'], ['korrath', 'Protection. You wrote "quiet extraction", Admiral. In 2234. I have read it.'], ['hale', '...All ships, engage.']]);
     await d.until(() => uesc().length <= 1);
     await d.wait(25);
-    await wave([['u_drone', 100, 500], ['u_drone', 140, 540], ['u_drone', 100, 1300], ['u_drone', 140, 1260], ['c_cruiser', 80, 820, 'Vigil · no crew signature'], ['c_cruiser', 80, 980, 'Vigil · no crew signature']], 'SECOND WAVE · SHIPS WITHOUT SOULS',
-      [['vessa', 'Thane, those Vigils. No life signs. Their cores burn with Lumen.'], ['keeper', 'The Heart hears them. They are made from its children. It is screaming.'], ['korrath', 'Hale has made the shards into a fleet.']]);
+    await wave([['u_drone', 100, 500], ['u_drone', 140, 540], ['u_drone', 100, 1300], ['u_drone', 140, 1260], ['c_cruiser', 80, 820, 'Lancer · no crew signature'], ['c_cruiser', 80, 980, 'Lancer · no crew signature']], 'SECOND WAVE · SHIPS WITHOUT SOULS',
+      [['vessa', 'Thane, those Lancers. No life signs. Their cores burn with Lumen.'], ['keeper', 'The Heart hears them. They are made from its children. It is screaming.'], ['korrath', 'Hale has made the shards into a fleet.']]);
     await d.until(() => uesc().length <= 1);
     await d.wait(20);
     // the third wave: the Sovereign, her escort, and the Veilcutters that will cut the barrier
@@ -685,7 +685,7 @@ const m305: MissionDef = {
     ], { x: 1880, y: 800 }, 0.6);
     d.objective('plats', 'Destroy the 3 Lumen platforms'); d.count('plats', '0/3');
     for (const q of plats) d.mark({ id: 'pl' + q.id, kind: 'unit', x: q.x, y: q.y, r: 30, unit: q.id, col: 0xe8636a, label: 'LUMEN PLATFORM' });
-    d.prompt('This is the Kharr at war. Use <b>War Cry</b> (<kbd>T</kbd>) when your fleet is in the thick of it, and build more raiders and warbirds at the <b>Forward Fortress</b>.');
+    d.prompt('This is the Kharr at war. Use <b>War Cry</b> (<kbd>T</kbd>) when your fleet is in the thick of it, and build more raiders and reavers at the <b>Forward Fortress</b>.');
     void d.wait(16).then(() => d.prompt(null)).catch(() => {});
     d.every(() => { for (const q of plats) if (q.dead) d.unmark('pl' + q.id); d.count('plats', `${plats.filter(q => q.dead).length}/3`); });
     await d.until(() => plats.some(q => q.dead));

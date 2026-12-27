@@ -87,7 +87,7 @@ export class Unit {
     this.energy = def.energy ?? 0; this.torps = def.torps ?? 0; this.buoys = def.buoys ?? 0; this.mines = def.mines ?? 0; this.turrets = def.turrets ?? 0;
   }
   get alive() { return !this.dead; }
-  /** No crew left: a derelict that drifts, can't fight, and can be rescued or captured by beaming crew aboard. */
+  /** No crew left: a derelict that drifts, can't fight, and can be rescued or captured by relaying crew aboard. */
   get disabled() { return this.crew <= 0.5 && this.def.role !== 'station' && !this.def.crewless; }
   get ship() { return this.def.role === 'warship' || this.def.role === 'support'; }
 }
@@ -172,7 +172,7 @@ export class World {
   /** Campaign: limit the build menu / research list (null = everything). */
   buildLimit: string[] | null = null;
   researchLimit: string[] | null = null;
-  /** Starcycle shown on the clock: epoch + seconds * rate (campaign missions run on the real calendar, 2240...). */
+  /** Solar date shown on the clock: epoch + seconds * rate (campaign missions run on the real calendar, 2240...). */
   epoch = 2240.2; epochRate = 0.00002;
   paused = false;
   difficulty: Difficulty;
@@ -761,9 +761,9 @@ export class World {
     if (c === vw.condition) return;
     const was = vw.condition;
     vw.condition = c;
-    if (c === 'red') this.tell(V, `Red alert! We are engaging the enemy ${vw.engagedPos ? this.placeName(vw.engagedPos.x, vw.engagedPos.y) : ''}.`, 'alert', vw.engagedPos ?? undefined);
-    else if (c === 'yellow') this.tell(V, was === 'red' ? 'Engagement over. Holding at yellow alert.' : `Yellow alert: ${vw.yellowText}.`, was === 'red' ? 'info' : 'alert', vw.yellowPos ?? undefined);
-    else this.tell(V, 'Condition green. Sensors show no immediate threat.', 'good');
+    if (c === 'red') this.tell(V, `Battle stations! We are engaging the enemy ${vw.engagedPos ? this.placeName(vw.engagedPos.x, vw.engagedPos.y) : ''}.`, 'alert', vw.engagedPos ?? undefined);
+    else if (c === 'yellow') this.tell(V, was === 'red' ? 'Engagement over. Holding on guard.' : `On guard: ${vw.yellowText}.`, was === 'red' ? 'info' : 'alert', vw.yellowPos ?? undefined);
+    else this.tell(V, 'All clear. Sensors show no immediate threat.', 'good');
     this.onCondition?.(c, V);
   }
 
@@ -777,7 +777,7 @@ export class World {
   noSuper = false;
   /** Campaign (4.04): sides whose ships carry friendly recognition codes, so mines neither drift to them nor go off. */
   mineIgnore = new Set<Side>();
-  /** Ships a crew may beam across to although they aren't ours (the Academy's training ships). */
+  /** Ships a crew may relay across to although they aren't ours (the Academy's training ships). */
   beamTo = new Set<number>();
   /** Sensor upgrade levels researched (0 to 4), and the range they give. */
   sensorLevel(side: Side) { const r = this.players[side]?.research; let n = 0; if (r) for (let i = 1; i <= 4; i++) if (r.has(`scan${i}`)) n = i; return n; }
@@ -1139,13 +1139,13 @@ export class World {
     if (!holdFire) this.autoSpecials(u, target);
   }
 
-  /** A ship with no crew drifts on its last heading and can do nothing until crew is beamed aboard. */
+  /** A ship with no crew drifts on its last heading and can do nothing until crew is relayed aboard. */
   private derelictThink(u: Unit, dt: number) {
     if (!u.wasDerelict) {
       u.wasDerelict = true; u.order = { t: 'idle' }; u.target = -1; u.cargo = null;
       this.fx.floaters.push({ x: u.x, y: u.y - u.def.radius - 8, t: this.time, text: 'DERELICT', color: '#c0c0c0' });
-      this.tell(u.side, `${u.name} has lost all crew and is adrift ${this.placeName(u.x, u.y)}. Beam crew across from another ship to save it.`, 'bad', u);
-      for (const V of this.humans) if (this.hostile(V, u.side) && this.visibleTo(V, u)) this.tell(V, `The ${this.adj(u.side)} ${u.def.name} ${u.name} is a drifting derelict. Beam a crew aboard to capture it.`, 'good', u);
+      this.tell(u.side, `${u.name} has lost all crew and is adrift ${this.placeName(u.x, u.y)}. Relay crew across from another ship to save it.`, 'bad', u);
+      for (const V of this.humans) if (this.hostile(V, u.side) && this.visibleTo(V, u)) this.tell(V, `The ${this.adj(u.side)} ${u.def.name} ${u.name} is a drifting derelict. Relay a crew aboard to capture it.`, 'good', u);
     }
     u.moving = false; u.target = -1;
     const sp = 5;
@@ -1154,7 +1154,7 @@ export class World {
     u.y = Math.max(4, Math.min(WORLD.h - 4, u.y + Math.sin(u.angle) * sp * dt));
   }
 
-  /** Beam crew to a friendly ship, rescue one of our derelicts, or board an enemy derelict once its shields are down. */
+  /** Relay crew to a friendly ship, rescue one of our derelicts, or board an enemy derelict once its shields are down. */
   private transferThink(u: Unit, dt: number) {
     const o = u.order as { t: 'transfer'; id: number };
     const t = this.get(o.id);
@@ -1168,19 +1168,19 @@ export class World {
     u.moving = false; this.face(u, t.x, t.y, dt);
     if (u.transferCd > 0) return;
     if (!own && t.shield > this.maxShield(t) * 0.1) {
-      this.tell(u.side, `${t.name}'s shields are still up. Knock them down before beaming a crew across.`, 'note');
+      this.tell(u.side, `${t.name}'s shields are still up. Knock them down before relaying a crew across.`, 'note');
       done(); return;
     }
     const amt = Math.min(S.crew, Math.floor(u.crew - S.keep), own ? Math.ceil(t.def.crew - t.crew) : S.crew);
     if (amt <= 0) { this.tell(u.side, `${u.name} can't spare any more crew.`, 'note'); done(); return; }
     u.crew -= amt; u.transferCd = S.cd;
     this.fx.transfers.push({ from: u.id, to: t.id, t: this.time, side: u.side });
-    this.sfx(own ? 'transfer' : 'board', t.x, t.y, u.side);   // the transporter, whether crew go to a friend or board a derelict
+    this.sfx(own ? 'transfer' : 'board', t.x, t.y, u.side);   // the relay, whether crew go to a friend or board a derelict
     if (own) {
       const was = t.disabled;
       t.crew = Math.min(t.def.crew, t.crew + amt);
       this.fx.floaters.push({ x: t.x, y: t.y - t.def.radius - 8, t: this.time, text: `+${amt} CREW`, color: '#9dffb0' });
-      if (was) this.tell(u.side, `${u.name} beamed ${amt} crew aboard ${t.name}. She's back under power.`, 'good', t);
+      if (was) this.tell(u.side, `${u.name} relayed ${amt} crew aboard ${t.name}. She's back under power.`, 'good', t);
     } else {
       const from = t.side;
       t.side = u.side; t.crew = amt; t.order = { t: 'idle' }; t.anchorX = t.x; t.anchorY = t.y; t.wasDerelict = false; t.stance = 'defensive';
@@ -1574,7 +1574,7 @@ export class World {
     if (av && (t.def.role === 'station' || t.def.fighters) && this.time - av.lastAlert > 20) {
       av.lastAlert = this.time;
       this.sfx('underattack', t.x, t.y, t.side);
-      this.tell(t.side, t.def.role === 'station' ? `Red alert: ${t.name} under attack!` : `${t.name} is under fire!`, 'alert', t);
+      this.tell(t.side, t.def.role === 'station' ? `Battle stations: ${t.name} under attack!` : `${t.name} is under fire!`, 'alert', t);
     }
     const crit = t.def.hull * 0.2;
     if (hullWas >= crit && t.hull < crit && t.hull > 0 && (t.ship || t.def.role === 'station'))

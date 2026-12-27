@@ -173,7 +173,7 @@ const m401: MissionDef = {
 const DOCK = { x: 700, y: 1150 }, LANE_NE = [{ x: 950, y: 1000 }, { x: 1700, y: 700 }, { x: 2500, y: 350 }, { x: 2980, y: 120 }];
 const m402: MissionDef = {
   id: '4.02', chapter: 4, title: 'Neutral Ground', map: 'c402', place: 'mars', music: 'drums',
-  blurb: 'Mars still hauls Lumen for UESC under contract. Kharr raiders are hitting the haulers on the north-east lane. Hold Port Helios, get the haulers out, and when the raiders\' warbird comes, beat it without killing it.',
+  blurb: 'Mars still hauls Lumen for UESC under contract. Kharr raiders are hitting the haulers on the north-east lane. Hold Port Helios, get the haulers out, and when the raiders\' reaver comes, beat it without killing it.',
   teaches: 'The Mars base: Tharsis Dock, railcruisers, building and the Rail Barrage',
   rules: '1 star: finish. 2 stars: no hauler lost. 3 stars: that, and no warship lost.',
   players: [
@@ -249,7 +249,7 @@ const m402: MissionDef = {
     launch(0); await d.wait(20); launch(1);
     await d.wait(15);
     await raid([['k_raider', 2700, 250], ['k_raider', 2780, 330], ['k_raider', 2620, 180]], 'KHARR RAIDERS · NORTH-EAST',
-      [['sensors', 'Kharr raiders dropping out of warp on the lane. Three of them, Commodore.'], ['vantor', 'Guard the haulers. Darts forward, Valles behind them with the rails.']]);
+      [['sensors', 'Kharr raiders jumping in on the lane. Three of them, Commodore.'], ['vantor', 'Guard the haulers. Darts forward, Valles behind them with the rails.']]);
     await d.until(() => kharr().length === 0);
     launch(2);
     await d.wait(18);
@@ -262,7 +262,7 @@ const m402: MissionDef = {
     const vow = d.spawn('k_warbird', 1, 2750, 200, Math.PI * 0.75, 'Ashen Vow', true); vow.immortal = true; vow.stance = 'aggressive';
     chase(d, vow, () => nearest(vow, alive(hauls)) ?? nearest(vow, warships(d)));
     await raid([['k_raider', 2650, 140], ['k_raider', 2850, 300]], 'THE ASHEN VOW',
-      [['kwar', 'Mars ships! Give us the crystal and go home. This is not your quarrel.'], ['sensors', 'A Vashti warbird leading them. Transponder reads Ashen Vow. Arkh Vessa\'s ship.'], ['vantor', 'Thane Korrath\'s own first officer. I want her alive. Beat that ship down, but do not destroy it.']]);
+      [['kwar', 'Mars ships! Give us the crystal and go home. This is not your quarrel.'], ['sensors', 'A Vashti reaver leading them. Transponder reads Ashen Vow. Arkh Vessa\'s ship.'], ['vantor', 'Thane Korrath\'s own first officer. I want her alive. Beat that ship down, but do not destroy it.']]);
     d.objective('vow', 'Beat the Ashen Vow below a quarter hull. Do not destroy it');
     d.mark({ id: 'vow', kind: 'unit', x: vow.x, y: vow.y, r: 30, unit: vow.id, col: 0xe8c060, label: 'ASHEN VOW' });
     await d.until(() => vow.hull < vow.def.hull * 0.25);
@@ -386,7 +386,7 @@ const m403: MissionDef = {
     // 3. the advance ships
     await d.until(() => jumped);
     await d.wait(3);
-    const adv: [string, number, number, string][] = [['c_cruiser', 300, 900, 'UESC Vigil Constant'], ['k_warbird', 2500, 400, 'Kharr herald Teth'], ['m_colony', 2400, 1500, 'Belt pilot ship Lantern Six']];
+    const adv: [string, number, number, string][] = [['c_cruiser', 300, 900, 'UESC Lancer Constant'], ['k_warbird', 2500, 400, 'Kharr herald Teth'], ['m_colony', 2400, 1500, 'Belt pilot ship Lantern Six']];
     const ships = adv.map(([k, x, y, n]) => { const u = d.spawn(k, 4, x, y, 0, n, true); u.stance = 'holdfire'; u.order = { t: 'move', x: HELIX.x + (x - HELIX.x) * 0.45, y: HELIX.y + (y - HELIX.y) * 0.45 }; return u; });
     await d.beat('THE ADVANCE SHIPS', [
       ['helix', 'Three advance ships inbound, one from each delegation. Standard practice: they check the station before the big ships come.'],
@@ -395,7 +395,7 @@ const m403: MissionDef = {
     d.objective('scan', 'Scan the three advance ships'); d.count('scan', '0/3');
     const scans = ships.map((u, i) => scanner(d, 'adv' + i, () => w.get(u.id), 4, 'SCAN', 0x7dff7a));
     const reads: [string, string][][] = [
-      [['sensors', 'UESC Vigil Constant. Weapons cold, shields up. Crew... zero, Commodore. No life signs at all.'], ['vantor', 'Run it again.'], ['sensors', 'Zero. Ship\'s core is a Lumen lattice. It is flying itself.'], ['lyra', 'A warship with nobody aboard, at a peace summit. I don\'t like that, Rhea.']],
+      [['sensors', 'UESC Lancer Constant. Weapons cold, shields up. Crew... zero, Commodore. No life signs at all.'], ['vantor', 'Run it again.'], ['sensors', 'Zero. Ship\'s core is a Lumen lattice. It is flying itself.'], ['lyra', 'A warship with nobody aboard, at a peace summit. I don\'t like that, Rhea.']],
       [['sensors', 'Kharr herald Teth. Forty crew, weapons locked down, Thane\'s colours. Clean.']],
       [['sensors', 'Belt pilot ship Lantern Six. Six crew, no weapons. Clean.']],
     ];
@@ -408,20 +408,20 @@ const m403: MissionDef = {
     d.complete('scan');
     await d.waitReal(1);
     await d.beat('HELIX STATION', [
-      ['vantor', 'Log the Vigil\'s scan. Seal it, and copy it to Port Helios.'],
+      ['vantor', 'Log the Lancer\'s scan. Seal it, and copy it to Port Helios.'],
       ['lyra', 'You think Hale is up to something?'],
       ['vantor', 'I think the Ochrai learned long ago to keep the receipts when Earth comes calling.'],
     ], HELIX, 0.7);
     const noLoss = !mine().some(u => u.dead && !d.released.has(u.id) && u.ship);
     await d.waitReal(0.4);
-    d.win(1 + (d.isDone('choir') ? 1 : 0) + (d.isDone('choir') && noLoss ? 1 : 0), 'Helix is clear, the treaty zone is sealed, and the Vigil\'s empty decks are on record.');
+    d.win(1 + (d.isDone('choir') ? 1 : 0) + (d.isDone('choir') && noLoss ? 1 : 0), 'Helix is clear, the treaty zone is sealed, and the Lancer\'s empty decks are on record.');
   },
 };
 
 // ================================================================== 4.04 The Helix Summit
 const m404: MissionDef = {
   id: '4.04', chapter: 4, title: 'The Helix Summit', map: 'c403', place: 'helix', music: 'drums',
-  blurb: 'The delegations are coming to Helix: Ambassador Osei with the Resolute and her Vigils, Arkh Vessa, and the Belt. Bring them in safe. Then keep them alive.',
+  blurb: 'The delegations are coming to Helix: Ambassador Osei with the Resolute and her Lancers, Arkh Vessa, and the Belt. Bring them in safe. Then keep them alive.',
   teaches: 'Escort under fire, and a battle that changes sides',
   rules: '1 star: finish. 2 stars: the Belt shuttle reaches the Valles too. 3 stars: that, and the Valles keeps over half her hull.',
   players: [
@@ -435,7 +435,7 @@ const m404: MissionDef = {
   brief: {
     bg: 'helios', loc: 'MFS VALLES · HELIX STATION', left: 'vantor', right: 'castellan', lines: [
       { who: 'castellan', text: 'Today is the day, Rhea. Earth, the Kharr and the Belt at one table. Mars as the host. I never thought I\'d see it.' },
-      { who: 'vantor', text: 'Osei is bringing the Resolute and four Vigils. The same kind of Vigil we scanned. Empty.' },
+      { who: 'vantor', text: 'Osei is bringing the Resolute and four Lancers. The same kind of Lancer we scanned. Empty.' },
       { who: 'castellan', text: 'I read your log. Hale will call it "automation". Keep it in your pocket. Today we smile.' },
       { who: 'vantor', text: 'Today we smile. And my mines stay armed.' },
     ],
@@ -467,7 +467,7 @@ const m404: MissionDef = {
     // 1. the delegations arrive
     const concord = d.spawn('c_concord', 3, 120, 900, 0, 'UESC Concord', true);
     const res = d.spawn('c_cruiser', 3, 160, 780, 0, 'UESC Resolute', true);
-    const vig = [[60, 700], [60, 1100], [180, 1020], [200, 640]].map(([x, y], i) => d.spawn('c_cruiser', 3, x, y, 0, `UESC Vigil ${['Constant', 'Patient', 'Steady', 'Faithful'][i]}`, true));
+    const vig = [[60, 700], [60, 1100], [180, 1020], [200, 640]].map(([x, y], i) => d.spawn('c_cruiser', 3, x, y, 0, `UESC Lancer ${['Constant', 'Patient', 'Steady', 'Faithful'][i]}`, true));
     const tend = [[40, 820], [40, 980]].map(([x, y], i) => d.spawn('c_freighter', 3, x, y, 0, `Lumen tender ${i + 1}`, true));
     const vow = d.spawn('k_warbird', 4, 2650, 250, Math.PI * 0.8, 'Ashen Vow', true);
     const belt = d.spawn('m_colony', 2, 1600, 1750, -Math.PI / 2, 'Belt shuttle Tal\'s Promise', true);
@@ -506,12 +506,12 @@ const m404: MissionDef = {
       { who: 'vessa', text: 'Then understand this, Ambassador. In 2234 a human captain named Hale wrote that the Heart should be "quietly extracted". I have the file.' },
       { who: 'osei', text: '...If that is true, then I will take it to the Solar Council myself. You have my word.' },
       { who: 'belt', text: 'And Lumen for the Belt colonies, sold fairly. That\'s all we have ever asked.' },
-      { who: 'sensors', text: 'Commodore. The Vigils outside. Their weapons are powering up. Nobody gave an order.', cue: true, sfx: 'stasis' },
+      { who: 'sensors', text: 'Commodore. The Lancers outside. Their weapons are powering up. Nobody gave an order.', cue: true, sfx: 'stasis' },
       { who: 'osei', text: 'What? Commodore, what is happening?' },
       { who: 'vantor', text: 'Everybody to the shuttles. NOW.' },
     ] });
     d.cinema(false); w.paused = false; audio.music('drums');
-    // 3. the Vigils go dark
+    // 3. the Lancers go dark
     const dark: Unit[] = [];
     for (const u of [...vig, ...tend]) {
       if (u.dead) continue;
@@ -522,10 +522,10 @@ const m404: MissionDef = {
     const dk = () => dark.filter(u => !u.dead);
     for (const u of dark) d.mark({ id: 'dk' + u.id, kind: 'unit', x: u.x, y: u.y, r: 26, unit: u.id, col: 0xc8a0ff, label: 'NO CREW' });
     w.fx.booms.push({ x: concord.x, y: concord.y, size: 1, t: w.time });
-    await d.beat('THE VIGILS', [
+    await d.beat('THE LANCERS', [
       ['dark', 'PROTOCOL ASHFALL. ELIMINATE HOSTILE DELEGATES. ELIMINATE WITNESSES.'],
-      ['calder', 'Vigils, stand down! This is Commander Calder, stand DOWN! ...They\'re not answering. There\'s nobody to answer.'],
-      ['sensors', 'The mines aren\'t triggering, Commodore! The Vigils squawk UESC recognition codes. The field reads them as friendly.'],
+      ['calder', 'Lancers, stand down! This is Commander Calder, stand DOWN! ...They\'re not answering. There\'s nobody to answer.'],
+      ['sensors', 'The mines aren\'t triggering, Commodore! The Lancers squawk UESC recognition codes. The field reads them as friendly.'],
       ['osei', 'Concord, get us clear, get us—'],
     ], concord, 0.85);
     // Osei's ship is lost: nothing anyone can do
@@ -536,12 +536,12 @@ const m404: MissionDef = {
     await d.beat('THE CONCORD', [
       ['calder', 'The Concord... she\'s gone. Ambassador Osei is gone.'],
       ['vessa', 'Your own ships, human! Your own ships killed her!'],
-      ['vantor', 'Get the delegates out. Vessa\'s shuttle and the Belt\'s, to the Valles. Every Mars gun on those Vigils!'],
+      ['vantor', 'Get the delegates out. Vessa\'s shuttle and the Belt\'s, to the Valles. Every Mars gun on those Lancers!'],
       ['calder', 'Resolute is with you, Commodore. Those were my escorts. I want to know who was flying them.'],
     ], HELIX, 0.6);
     d.objective('vessa', 'Get Arkh Vessa\'s shuttle to the Valles');
     d.objective('belt', 'Get the Belt shuttle to the Valles', true);
-    d.objective('dark', 'Destroy the dark Vigils and tenders'); d.count('dark', `0/${dark.length}`);
+    d.objective('dark', 'Destroy the dark Lancers and tenders'); d.count('dark', `0/${dark.length}`);
     const vs = d.spawn('k_colony', 4, HELIX.x + 40, HELIX.y - 40, 0, 'Vessa\'s shuttle'); vs.stance = 'holdfire';
     const bs = d.spawn('m_colony', 2, HELIX.x + 40, HELIX.y + 40, 0, 'Speaker Tal\'s shuttle'); bs.stance = 'holdfire';
     leave(d, belt);
@@ -694,7 +694,7 @@ const m405: MissionDef = {
         chase(d, l, () => nearest(l, foes().filter(f => dist(f, courier.dead ? l : courier) < 600)) ?? nearest(l, foes()));
         for (const [x, y] of [[2950, 1150], [2900, 1300], [2950, 1450]]) { const u = d.spawn('c_dark', 2, x, y, Math.PI, undefined, true); u.stance = 'aggressive'; chase(d, u, () => courier.dead || d.released.has(courier.id) ? nearest(u, warships(d)) : courier); }
         d.beatLater('THE LARKSPUR', [
-          ['sensors', 'Three dark Vigils coming round the south. They\'re going for the courier!'],
+          ['sensors', 'Three dark Lancers coming round the south. They\'re going for the courier!'],
           ['lyra', 'Not today they aren\'t. Larkspur on station, Rhea. I\'ll take the courier the rest of the way.'],
           ['vantor', 'Lyra! You said you only haul freight now.'],
           ['lyra', 'I lied. Tell Xenk if he finds Kade, to tell him Lyra says hello. And ask if he\'s seen my boy.'],

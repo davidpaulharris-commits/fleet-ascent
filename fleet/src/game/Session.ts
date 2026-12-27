@@ -206,7 +206,7 @@ export class Session {
     this.send({ c: 'auto', ids: us.map(u => u.id), on });
   }
   repair() { this.send({ c: 'repair', ids: this.ids() }); }
-  /** Selected ship(s) whose crew can be beamed across (any ship with spare crew). */
+  /** Selected ship(s) whose crew can be relayed across (any ship with spare crew). */
   canTransfer() { return this.ownSelected().some(u => u.ship && !u.disabled && u.crew > 30); }
   stationSelected() { return this.ownSelected().find(u => u.def.role === 'station'); }
 }

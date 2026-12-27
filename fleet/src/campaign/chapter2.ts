@@ -231,7 +231,7 @@ const m202: MissionDef = {
       { who: 'hale', text: 'The Kharr said no. The Solar Council says the Lumen is too important to walk away from. So we stay, on our side of their barrier.' },
       { who: 'hale', text: 'Remember the Wayfarer\'s nav log? There is an old UE-Space deepwatch station at the western edge of the fields. Reopen it.' },
       { who: 'calder', text: 'A station nobody has crewed in thirty years. What\'s guarding it?' },
-      { who: 'hale', text: 'Its own guns, probably. Knock its shields down and beam a crew across. Then mine, Commander. Six hundred Lumen.' },
+      { who: 'hale', text: 'Its own guns, probably. Knock its shields down and relay a crew across. Then mine, Commander. Six hundred Lumen.' },
     ],
   },
   setup(d) {
@@ -282,19 +282,19 @@ const m202: MissionDef = {
     await d.wait(0.5);
     await d.beat('DEEPWATCH STATION', [
       ['deepwatch', 'Automated warning. This is a UE-Space restricted facility. Unauthorised vessels will be fired upon.'],
-      ['calder', 'Thirty years asleep and still on guard. Shields down, then we beam a crew across.'],
+      ['calder', 'Thirty years asleep and still on guard. Shields down, then we relay a crew across.'],
     ], { x: st.x, y: st.y }, 0.8);
     // 1. board the station
     d.objective('board', 'Capture Deepwatch Station');
     d.mark({ id: 'st', kind: 'ring', x: st.x, y: st.y, r: 120, col: 0xe8636a, label: 'KNOCK SHIELDS BELOW 25%' });
-    d.prompt(`Attack the station to knock its <b>shields</b> below a quarter (it can't be destroyed yet). Then keep a ship <b>beside it</b> while the crew beam across.`);
+    d.prompt(`Attack the station to knock its <b>shields</b> below a quarter (it can't be destroyed yet). Then keep a ship <b>beside it</b> while the crew relay across.`);
     let prog = 0, woke = false;
     d.every(dt => {
       if (st.side !== 1) return;
       const low = st.shield < st.def.shield * 0.25;
       const near = w.units.some(u => !u.dead && u.side === 0 && u.ship && dist(u, st) < 140);
       const m = d.getMark('st');
-      if (low && near) { prog = Math.min(1, prog + dt / 9); if (m) { m.label = 'BEAMING CREW ACROSS'; m.col = 0x7dff7a; m.kind = 'scan'; m.prog = prog; } }
+      if (low && near) { prog = Math.min(1, prog + dt / 9); if (m) { m.label = 'RELAYING CREW ACROSS'; m.col = 0x7dff7a; m.kind = 'scan'; m.prog = prog; } }
       else { prog = Math.max(0, prog - dt / 30); if (m) { m.label = low ? 'MOVE A SHIP CLOSER' : 'KNOCK SHIELDS BELOW 25%'; m.col = low ? 0xffcc66 : 0xe8636a; m.kind = prog > 0 ? 'scan' : 'ring'; m.prog = prog; } }
       if (prog > 0.05 && !woke) {
         woke = true;
@@ -429,14 +429,14 @@ const m203: MissionDef = {
     { species: 'solace', colour: SOLANCY, team: 1, human: false, name: 'Solancy' },
   ],
   pre: [
-    { bg: 'shuttle', loc: 'NEPTUNE ORBIT · TRANSPORT ACROSS', left: 'calder', right: 'hale', music: 'nyx', lines: [
+    { bg: 'shuttle', loc: 'NEPTUNE ORBIT · RELAY CROSSING', left: 'calder', right: 'hale', music: 'nyx', lines: [
       { who: '', text: 'Neptune Orbit - The UESC Resolute arrives in orbit to greet the newly built experimental star ship - the UESC Wildfire.' },
       { who: 'hale', text: 'She carries the first Lumen drive ever built, Commander. If the engineers are right, she will cross the solar system faster than any ship has ever travelled. Faster than anyone thought possible.' },
       { who: 'calder', text: 'And if they\'re wrong?' },
-      { who: 'hale', text: 'Then history will remember that you were brave. You are cleared to transport across.' },
-      { who: 'calder', text: 'Number One, the Resolute is yours until I\'m back.' },
+      { who: 'hale', text: 'Then history will remember that you were brave. You are cleared to relay across.' },
+      { who: 'calder', text: 'Commander Reyes, the Resolute is yours until I\'m back.' },
       { who: 'xo', text: 'Aye, Commander. She\'ll be right here. Try not to break history.', cue: true, sfx: 'transfer' },
-      { who: '', text: 'Calder dissolves into a column of green light on the Resolute\'s transporter pad, and forms again aboard the Wildfire.' },
+      { who: '', text: 'Calder steps onto the Resolute\'s relay pad. Green light closes round him, and opens again aboard the Wildfire.' },
       { who: 'calder', text: 'Commander Ash Calder, UESC. I\'m here to take command of this experimental first flight of the Wildfire.' },
       { who: 'helm', text: 'Welcome aboard, Commander. She\'s all yours.' },
     ] },
@@ -445,8 +445,8 @@ const m203: MissionDef = {
     bg: 'neptune', loc: 'UESC WILDFIRE · NEPTUNE ORBIT · SHAKEDOWN TRIAL', left: 'calder', right: 'hale', music: 'nyx', lines: [
       { who: 'hale', text: 'The Wildfire. Aurora-class, the first ship in history with a Lumen core. Commander Calder is aboard to oversee her first shakedown trial.' },
       { who: 'calder', text: 'She\'s a beautiful ship, Admiral. All systems green. The Lumen Core is at full charge.' },
-      { who: 'hale', text: 'History is watching, Commander. Engage the Lumen drive.' },
-      { who: 'calder', text: 'Engage.' },
+      { who: 'hale', text: 'History is watching, Commander. Start the Lumen drive.' },
+      { who: 'calder', text: 'Take us in.' },
       { who: 'steng', text: 'Commander! Something is not right… The Lumen Core… it… is… singing? Power spikes, it\'s unstable. It\'s pulling us somewhere. I\'m not in control!' },
       { who: '', text: 'The crystal sings. The screen floods with violet. And the Wildfire is gone.' },
     ],
@@ -580,7 +580,7 @@ const m203: MissionDef = {
     if (half) d.complete('hull'); else d.failObj('hull');
     // 5. jump home
     w.paused = true;
-    d.cinema(true, 'LUMEN DRIVE · ENGAGE');
+    d.cinema(true, 'LUMEN DRIVE · START');
     await d.camera(st.x, st.y, 1, 1.5);
     await d.say('steng', 'Commander, Lumen Core at full charge! It\'s singing again, but it\'s our song this time. Go!');
     await d.say('cantor', 'The crystal remembers its way home. So will we.');
@@ -748,7 +748,7 @@ const m204: MissionDef = {
     d.objective('disable', 'Disable the Wildfire: freeze her with the Stasis Lance, shields down, then board her');
     let prog = 0;
     d.mark({ id: 'sf', kind: 'ring', x: 0, y: 0, r: 34, unit: sf.id, col: 0xc99cf2, label: 'WILDFIRE · DISABLE, DON\'T DESTROY' });
-    d.prompt(`Freeze the Wildfire with the Resolute's <b>Stasis Lance</b> (press <kbd>L</kbd>, then click her). Knock her shields down and keep a ship <b>close</b> while the boarding teams beam across. Don't destroy her.`);
+    d.prompt(`Freeze the Wildfire with the Resolute's <b>Stasis Lance</b> (press <kbd>L</kbd>, then click her). Knock her shields down and keep a ship <b>close</b> while the boarding teams relay across. Don't destroy her.`);
     void d.wait(18).then(() => d.prompt(null)).catch(() => {});
     d.every(dt => {
       if (sf.side !== 2 || sf.dead) return;
@@ -804,7 +804,7 @@ const m204: MissionDef = {
     // 7. the logs
     d.cinema(true, 'UESC WILDFIRE · WEAPONS LOG');
     await d.camera(sf.x, sf.y, 1.2, 2);
-    await d.say('log', '14:02:07. Target lock: Kharr warbird. Firing order: LUMEN CORE. Crew input: NONE.');
+    await d.say('log', '14:02:07. Target lock: Kharr reaver. Firing order: LUMEN CORE. Crew input: NONE.');
     await d.say('calder', 'No crew input. Then who gave the order?');
     await d.say('log', 'LOG SEALED: FLEET ADMIRAL\'S AUTHORITY.', 3);
     await d.say('hale', 'The Kharr fired on a UESC ship, Commander. That is what the record will say.');
@@ -891,7 +891,7 @@ const m205: MissionDef = {
     d.objective('silos', 'Lose no more than two Lumen silos', true);
     d.objective('carrier', 'Destroy the Kharr carrier', true);
     d.timer = { end: w.time + 120, label: 'First wave in' };
-    d.prompt('Two minutes. Proteus Yard builds <b>Blades</b> and <b>Vigil cruisers</b>; research <b>Shield harmonics</b> and <b>Weapon focusing</b>. Warden minelayers can sow mines and laser buoys round the silos.', '.tile[data-key="c_cruiser"]');
+    d.prompt('Two minutes. Proteus Yard builds <b>Blades</b> and <b>Lancer cruisers</b>; research <b>Shield harmonics</b> and <b>Weapon focusing</b>. Warden minelayers can sow mines and laser buoys round the silos.', '.tile[data-key="c_cruiser"]');
     void d.wait(20).then(() => d.prompt(null)).catch(() => {});
     await d.until(() => !d.timer || w.time >= d.timer.end);
     d.timer = null;
@@ -909,7 +909,7 @@ const m205: MissionDef = {
     await d.wait(25);
     // wave 2
     const w2 = spawnWave([['k_warbird', 2400, 500], ['k_raider', 2450, 420], ['k_warbird', 2400, 1250], ['k_raider', 2450, 1350], ['k_raider', 2500, 900]]);
-    d.radio('calder', 'Second wave! Warbirds this time!');
+    d.radio('calder', 'Second wave! Reavers this time!');
     d.prompt('Research <b>Shield harmonics</b> if you haven\'t: every ship gets a quarter more shields.', '[data-tab="research"]');
     void d.wait(12).then(() => d.prompt(null)).catch(() => {});
     await waveDone(w2);

@@ -29,22 +29,22 @@ export const TITLES: Record<number, Titles> = {
     n: 1, word: 'O N E', mission: '1.01', chapter: 'SHINING FLEET', episode: 'FIRST COMMAND',
     place: 'UESC RESOLUTE · DEPARTING OLYMPUS STATION',
     log: [
-      'Commander\'s log, Starcycle 2240.112.',
+      'Commander\'s log, Solar date 2240.112.',
       'Thirty years after the Solace crisis, the lanes between the worlds are busy again. Helite fuels every one of them. Lumen is the promise.',
-      'Today I take command of the UESC Resolute. A Vigil-class cruiser, a hundred and twenty crew, and a name to live up to.',
+      'Today I take command of the UESC Resolute. A Lancer-class cruiser, a hundred and twenty crew, and a name to live up to.',
     ],
     fleet: [['c_cruiser', 2], ['c_escort', 1.4], ['c_escort', 1.4]], hero: 'hero_resolute',
     cast: [
       { port: 'portrait_calder', role: 'COMMANDER', name: 'ASH CALDER', line: 'Captain of the Resolute. Top of his class.', starring: true },
       { port: 'portrait_hale', role: 'FLEET ADMIRAL', name: 'CORWEN HALE', line: 'Commander of the UESC. Architect of Lumen.' },
     ],
-    ships: [{ key: 'c_cruiser', name: 'UESC RESOLUTE', sub: 'VIGIL-CLASS CRUISER · HULL NUMBER UC-114', rows: [], tag: 'The pride of the fleet' }],
+    ships: [{ key: 'c_cruiser', name: 'UESC RESOLUTE', sub: 'LANCER-CLASS CRUISER · HULL NUMBER UC-114', rows: [], tag: 'The pride of the fleet' }],
   },
   2: {
     n: 2, word: 'T W O', mission: '2.01', chapter: 'FIRST CONTACT', episode: 'ENVOY',
     place: 'UESC RESOLUTE · OUTBOUND FOR NYX POINT',
     log: [
-      'Commander\'s log, Starcycle 2240.201.',
+      'Commander\'s log, Solar date 2240.201.',
       'Beyond Neptune, past the last beacon, someone has been waiting for us. They call themselves the Kharr.',
       'The Council wants a handshake. The Admiral wants the Lumen. I want to bring everyone home.',
     ],
@@ -57,7 +57,7 @@ export const TITLES: Record<number, Titles> = {
       { port: 'portrait_cyrene', role: 'SNN REPORTER', name: 'CYRENE JOO JOO JAMOON', line: 'Solar News Network. Always first on the scene.' },
     ],
     ships: [
-      { key: 'c_cruiser', name: 'UESC RESOLUTE', sub: 'VIGIL-CLASS CRUISER · HULL NUMBER UC-114', rows: [], tag: 'The pride of the fleet' },
+      { key: 'c_cruiser', name: 'UESC RESOLUTE', sub: 'LANCER-CLASS CRUISER · HULL NUMBER UC-114', rows: [], tag: 'The pride of the fleet' },
       { key: 'c_aurora', name: 'UESC WILDFIRE', sub: 'AURORA-CLASS PROTOTYPE · LUMEN DRIVE', rows: ['The first ship with a Lumen core', 'Faster than any ship has ever flown', 'Her core sings'], tag: 'The future of the fleet' },
     ],
   },
@@ -91,7 +91,7 @@ TITLES[4] = {
   logLabel: 'COMMODORE\'S LOG', lead: 'portrait_vantor', badge: 'badge_mars', theme: 'cine_mars',
   accent: '#ff9e5e', gold: '#f0c868', frame: '#e8703a', bg: 'helios',
   log: [
-    'Commodore\'s log, MFS Valles. Starcycle 2240.390.',
+    'Commodore\'s log, MFS Valles. Solar date 2240.390.',
     'Earth and the Kharr are at war, and Earth has drawn a blockade round the inner worlds. The Belt is going hungry.',
     'My people dug Earth\'s ore in chains for a hundred years. Mars will not choose a side in this war. We will choose who eats.',
   ],
@@ -106,7 +106,7 @@ TITLES[4] = {
   ],
   ships: [
     { key: 'm_cruiser', name: 'MFS VALLES', sub: 'THARSIS-CLASS RAILCRUISER · MARS FREE STATES NAVY', rows: ['Built at Tharsis Dock', 'Crewed by Ochrai and Mars-born', 'Railguns that punch through shields'], tag: 'The pride of Free Mars' },
-    { key: 'c_cruiser', name: 'UESC VIGIL', sub: 'VIGIL-CLASS CRUISER · LUMEN CORE', rows: ['A hundred and twenty crew', 'Or none at all'], tag: 'Something answers when they call' },
+    { key: 'c_cruiser', name: 'UESC LANCER', sub: 'LANCER-CLASS CRUISER · LUMEN CORE', rows: ['A hundred and twenty crew', 'Or none at all'], tag: 'Something answers when they call' },
   ],
 };
 const shotsFor = (T: Titles): Shot[] => [

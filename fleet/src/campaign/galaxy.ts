@@ -5,41 +5,71 @@ import { MISSIONS, CHAPTERS, type MissionDef } from './missions';
 import { esc } from './ui';
 
 // ------------------------------------------------------------------ places
-export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string; moon?: string; mo?: [number, number]; beyond?: boolean; gate?: boolean; reveal?: string; yard?: boolean }
+export interface Place { id: string; name: string; orbit: number; ang: number; r: number; col: string; ring?: boolean; belt?: boolean; note: string; moon?: string; mo?: [number, number]; beyond?: boolean; gate?: boolean; reveal?: string; yard?: boolean;
+  facts?: string[] }   // facts: what the pop-up says when you point at the place
 export interface StarSystem { flip?: boolean; id: string; name: string; charted: boolean; places: Place[]; sun?: number[][]; chapter?: number; note?: string }
 export const SYSTEMS: StarSystem[] = [
   { id: 'sol', name: 'Sol', charted: true, places: [
-    { id: 'mercury', name: 'Mercury', orbit: 0.07, ang: -0.6, r: 3, col: '#b0a090', note: 'Forge worlds.' },
-    { id: 'venus', name: 'Venus', orbit: 0.11, ang: 0.5, r: 4, col: '#e8c890', note: 'Cloud cities.' },
-    { id: 'earth', name: 'Earth', orbit: 0.16, ang: -0.25, r: 5, col: '#5a9ae8', note: 'Home of the UESC. Olympus Station.' },
-    { id: 'mars', name: 'Mars', orbit: 0.215, ang: 0.42, r: 4, col: '#e0703a', note: 'The Mars Free States, home of the Ochrai and the Mars-born. Port Helios hangs over the equator.' },
-    { id: 'helix', name: 'Helix Station', orbit: 0.255, ang: 0.62, r: 2, col: '#e0c890', note: 'A Belt Trade Alliance port in the inner Belt. Neutral ground.', reveal: '4.03' },
-    { id: 'ceres', name: 'Ceres', orbit: 0.285, ang: -0.12, r: 3, col: '#c8b898', belt: true, note: 'The Belt. Free colonies and the colony run.' },
-    { id: 'jupiter', name: 'Jupiter', orbit: 0.40, ang: 0.28, r: 11, col: '#d8a870', note: 'The great moons. Callirrhoe.' },
-    { id: 'saturn', name: 'Saturn', orbit: 0.52, ang: -0.3, r: 9, col: '#e8d098', ring: true, note: 'The rings. Helite mining.' },
-    { id: 'uranus', name: 'Uranus', orbit: 0.63, ang: 0.22, r: 6, col: '#9ae0e8', note: '' },
-    { id: 'neptune', name: 'Neptune', orbit: 0.73, ang: -0.18, r: 6, col: '#5a78e8', note: '' },
-    { id: 'charon', name: 'Charon', orbit: 0.81, ang: 0.36, r: 3, col: '#a09890', note: 'Where Solace burned in 2230.' },
-    { id: 'proteus', name: 'Proteus', orbit: 0.73, ang: -0.18, r: 2, col: '#b8a898', moon: 'neptune', note: 'UESC mining colony on Neptune\'s moon.' },
-    { id: 'kuiper', name: 'Hauling Lane', orbit: 0.86, ang: -0.4, r: 2, col: '#8a9ab0', note: 'The Lumen freight lane through the Kuiper Belt.', reveal: '3.02' },
-    { id: 'nyx', name: 'Nyx Point', orbit: 0.92, ang: -0.05, r: 4, col: '#c99cf2', note: 'The Kharr stones. The source of Lumen, and the gateway to Vharos.' },
-    { id: 'erebus', name: 'Erebus Hollow', orbit: 1.0, ang: 0.2, r: 3, col: '#5fd4e0', beyond: true, note: 'Beyond the charts. The Solancy\'s stronghold.' },
+    { id: 'mercury', name: 'Mercury', orbit: 0.07, ang: -0.6, r: 3, col: '#b0a090', note: 'Forge worlds.',
+      facts: ['Forge worlds: sunlight here is so fierce that the smelters need no fuel.', 'The towns ride on rails, keeping just ahead of the dawn.', 'Most of the UESC\'s armour plate starts out here.'] },
+    { id: 'venus', name: 'Venus', orbit: 0.11, ang: 0.5, r: 4, col: '#e8c890', note: 'Cloud cities.',
+      facts: ['Nobody lives on the ground. The cities float where the air is mild.', 'From below, the clouds rain acid. From above, they are said to be the best sunset in the system.'] },
+    { id: 'earth', name: 'Earth', orbit: 0.16, ang: -0.25, r: 5, col: '#5a9ae8', note: 'Home of the UESC. Olympus Station.',
+      facts: ['Seat of the Solar Council, and home of the UESC since 2231.', 'Olympus Station turns above it: shipyards, the Fleet Academy and Berth 1, where the Resolute docks.'] },
+    { id: 'mars', name: 'Mars', orbit: 0.215, ang: 0.42, r: 4, col: '#e0703a', note: 'The Mars Free States, home of the Ochrai and the Mars-born. Port Helios hangs over the equator.',
+      facts: ['Home of the Ochrai, who lived for some 300,000 years in the caves under Tharsis.', 'Humans first landed in 2038. The two peoples won their freedom together in 2211.', 'Many Mars-born families now have red eyes.'] },
+    { id: 'helix', name: 'Helix Station', orbit: 0.255, ang: 0.62, r: 2, col: '#e0c890', note: 'A Belt Trade Alliance port in the inner Belt. Neutral ground.', reveal: '4.03',
+      facts: ['A trading port in the inner Belt that belongs to no great power.', 'By custom, all guns are cold inside its marker lights.'] },
+    { id: 'ceres', name: 'Ceres', orbit: 0.285, ang: -0.12, r: 3, col: '#c8b898', belt: true, note: 'The Belt. Free colonies and the colony run.',
+      facts: ['The biggest world in the Belt, and the last stop for colony ships heading out.', 'Ceres Waystation will mend anybody\'s ship and ask no questions.', 'Raiders flying the Black Fang flag work the lanes nearby.'] },
+    { id: 'jupiter', name: 'Jupiter', orbit: 0.40, ang: 0.28, r: 11, col: '#d8a870', note: 'The great moons. Callirrhoe.',
+      facts: ['Heart of the Jupiter Civil War, which let UE-Space take charge of the system.', 'The quarantined Callirrhoe site lies among its outer moons. The official record of 2230 is very short.', 'Pilots still call one stretch of orbit the Jovian Grave.'] },
+    { id: 'saturn', name: 'Saturn', orbit: 0.52, ang: -0.3, r: 9, col: '#e8d098', ring: true, note: 'The rings. Helite mining.',
+      facts: ['Helite is mined from the ice of the rings. It has fuelled every world since the Civil War.', 'Kessler Deep, one of the oldest posts, sits inside a storm that never quite stops.'] },
+    { id: 'uranus', name: 'Uranus', orbit: 0.63, ang: 0.22, r: 6, col: '#9ae0e8', note: '',
+      facts: ['It rolls round the sun on its side, so each pole has a night that lasts decades.', 'A few gas skimmers, one refuelling buoy, and nobody for a very long way.'] },
+    { id: 'neptune', name: 'Neptune', orbit: 0.73, ang: -0.18, r: 6, col: '#5a78e8', note: '',
+      facts: ['The edge of the patrolled system. Beyond it, help is days away.', 'UESC tests new engines here, far from busy lanes and curious eyes.'] },
+    { id: 'charon', name: 'Charon', orbit: 0.81, ang: 0.36, r: 3, col: '#a09890', note: 'Where Solace burned in 2230.',
+      facts: ['Pluto\'s great moon, and the place where Solace burned in 2230.', 'Wreckage still drifts here. Salvage is forbidden, and still goes on.'] },
+    { id: 'proteus', name: 'Proteus', orbit: 0.73, ang: -0.18, r: 2, col: '#b8a898', moon: 'neptune', note: 'UESC mining colony on Neptune\'s moon.',
+      facts: ['A UESC mining colony under glass domes, on a moon as dark as soot.', 'Around six hundred families call it home. Proteus Yard can build a warship.'] },
+    { id: 'kuiper', name: 'Hauling Lane', orbit: 0.86, ang: -0.4, r: 2, col: '#8a9ab0', note: 'The Lumen freight lane through the Kuiper Belt.', reveal: '3.02',
+      facts: ['The freight lane that carries Lumen in from Nyx Point.', 'Ice, dust and long silences. Convoys cross it in the dark.'] },
+    { id: 'nyx', name: 'Nyx Point', orbit: 0.92, ang: -0.05, r: 4, col: '#c99cf2', note: 'The Kharr stones. The source of Lumen, and the gateway to Vharos.',
+      facts: ['The only place where Lumen has ever been found.', 'The Kharr have guarded its shrine for longer than humans have had ships.', 'A gateway beside the stones leads to Vharos, about seven light years away.'] },
+    { id: 'erebus', name: 'Erebus Hollow', orbit: 1.0, ang: 0.2, r: 3, col: '#5fd4e0', beyond: true, note: 'Beyond the charts. The Solancy\'s stronghold.',
+      facts: ['It is on no official chart.', 'The Solancy came here after Charon. Their crewless Choir drones sing to each other in the dark.'] },
   ] },
   // the Kharr home system, about seven light years out: a red star, reached through the gateway at Nyx Point (Dave, 2026-12-12)
   { id: 'vharos', name: 'Vharos', flip: true, charted: false, chapter: 3, sun: [[255, 220, 190], [255, 150, 90], [235, 90, 50], [190, 50, 30], [110, 20, 20]],
     note: 'A red star about seven light years from Sol. Home of the Kharr Dominion.', places: [
-    { id: 'ember', name: 'Ember Belt', orbit: 0.2, ang: 0.35, r: 3, col: '#c87a4a', belt: true, note: 'Molten rock and ore. The Kharr forges.' },
-    { id: 'khartuun', name: "Khar'Tuun", orbit: 0.34, ang: -0.22, r: 7, col: '#c2563a', note: 'Kharr homeworld. Red stone, ember seas, the Thane\'s halls.' },
-    { id: 'ossa', name: 'Ossa', orbit: 0.34, ang: -0.22, r: 2, col: '#d8d0c0', moon: 'khartuun', mo: [12, -9], note: 'The bone-white moon. Kharr shipyards.' },
-    { id: 'rhel', name: 'Rhel', orbit: 0.34, ang: -0.22, r: 2, col: '#7a6a8a', moon: 'khartuun', mo: [-11, 11], note: 'The dark moon. The Keepers\' first shrine.' },
-    { id: 'agica', name: 'Agica', orbit: 0.45, ang: 0.04, r: 9, col: '#a87848', yard: true, note: 'The great shipyard of the Kharr, built ring upon ring until it was the size of a small planet.' },
-    { id: 'gethra', name: 'Gethra', orbit: 0.54, ang: 0.3, r: 10, col: '#b0784a', ring: true, note: 'Gas giant. Kharr fuel skimmers.' },
-    { id: 'vosk', name: 'Vosk', orbit: 0.7, ang: -0.3, r: 5, col: '#a8d0e0', note: 'Ice world. Exile and penance.' },
-    { id: 'drift', name: 'Shard Drift', orbit: 0.8, ang: 0.18, r: 2, col: '#b48ad8', note: 'Lumen shards blown through the gateway. Ion storms.' },
-    { id: 'gate', name: 'Nyx Gate', orbit: 0.93, ang: -0.04, r: 4, col: '#c99cf2', gate: true, note: 'The far side of Nyx Point. The road to Sol.' },
+    { id: 'ember', name: 'Ember Belt', orbit: 0.2, ang: 0.35, r: 3, col: '#c87a4a', belt: true, note: 'Molten rock and ore. The Kharr forges.',
+      facts: ['Molten rock, held apart by the pull of the red star.', 'Kharr smiths take their metal here while it still glows. They say cold ore has forgotten what it is for.'] },
+    { id: 'khartuun', name: "Khar'Tuun", orbit: 0.34, ang: -0.22, r: 7, col: '#c2563a', note: 'Kharr homeworld. Red stone, ember seas, the Thane\'s halls.',
+      facts: ['Homeworld of the Kharr: red stone, ember seas, and nights lit from below.', 'The Thane\'s halls are cut into a cliff. Each new Thane adds one step to the stair, and no more.', 'A Kharr child learns the names of the ancestors before learning to count.'] },
+    { id: 'ossa', name: 'Ossa', orbit: 0.34, ang: -0.22, r: 2, col: '#d8d0c0', moon: 'khartuun', mo: [12, -9], note: 'The bone-white moon. Kharr shipyards.',
+      facts: ['The bone-white moon, where every Dominion warship begins.', 'The Ancestor\'s Oath was forged here. Each plate of her shell carries a family name.'] },
+    { id: 'rhel', name: 'Rhel', orbit: 0.34, ang: -0.22, r: 2, col: '#7a6a8a', moon: 'khartuun', mo: [-11, 11], note: 'The dark moon. The Keepers\' first shrine.',
+      facts: ['The dark moon. It gives back so little light that ships find it by the stars it hides.', 'The Keepers of the Heart built their first shrine here, and still send their novices to it.'] },
+    { id: 'agica', name: 'Agica Shipyards', orbit: 0.45, ang: 0.04, r: 9, col: '#a87848', yard: true, note: 'The great shipyard of the Kharr, built ring upon ring until it was the size of a small planet.',
+      facts: ['A shipyard built ring upon ring, until it was the size of a small planet.', 'No one alive remembers it being started. The Kharr say it will be finished when the Dominion is.', 'Hulls forged on Ossa are towed here to be fitted out.'] },
+    { id: 'gethra', name: 'Gethra', orbit: 0.54, ang: 0.3, r: 10, col: '#b0784a', ring: true, note: 'Gas giant. Kharr fuel skimmers.',
+      facts: ['A gas giant whose storms are named after defeated enemies.', 'Kharr skimmers dive for fuel in its upper clouds. Young pilots do it for a dare.'] },
+    { id: 'vosk', name: 'Vosk', orbit: 0.7, ang: -0.3, r: 5, col: '#a8d0e0', note: 'Ice world. Exile and penance.',
+      facts: ['Kharr who break an oath are sent here to live without a name.', 'A penance can be ended by one honourable deed. Few leave, and those who do are never asked about it.'] },
+    { id: 'drift', name: 'Shard Drift', orbit: 0.68, ang: 0.2, r: 2, col: '#b48ad8', note: 'Lumen shards blown through the gateway. Ion storms.',
+      facts: ['Slivers of Lumen, blown through the gateway over thousands of years.', 'Ion storms cross it without warning and blind a ship\'s sensors.', 'Smugglers love it. It does not love them back.'] },
+    { id: 'gate', name: 'Nyx Gate', orbit: 0.93, ang: -0.04, r: 4, col: '#c99cf2', gate: true, note: 'The far side of Nyx Point. The road to Sol.',
+      facts: ['The far side of Nyx Point, and the only known road to Sol.', 'The Kharr have kept a watch here for generations. Thane Korrath has held it for forty-one winters.'] },
   ] },
 ];
 
+
+/** Where a mission shows on a star map. The Nyx Gate is the far side of Nyx Point, so what happens there is on both maps (Dave, 2026-12-26);
+ *  so is 3.02, where the Kharr come out through it to take the convoy. */
+const siteOf = (sys: StarSystem, m: MissionDef): Place | undefined =>
+  sys.places.find(p => p.id === m.place) ?? (m.place === 'nyx' || m.id === '3.02' ? sys.places.find(p => p.gate) : undefined);
 
 export const placeOf = (id: string): Place => { for (const s of SYSTEMS) { const p = s.places.find(x => x.id === id); if (p) return p; } return SYSTEMS[0].places[0]; };
 
@@ -121,7 +151,7 @@ function planetSprite(p: Place): HTMLCanvasElement {
   sprites.set(p.id, cv);
   return cv;
 }
-/** Agica: not a planet but a shipyard as big as one. A forge core, two girder rings on spokes, and hulls on the slips. */
+/** Agica Shipyards: not a planet but a shipyard as big as one. A forge core, two girder rings on spokes, and hulls on the slips. */
 function yardSprite(p: Place): HTMLCanvasElement {
   const R = Math.round(p.r * PX), S = R * 2 + 5, c = S / 2, cv = document.createElement('canvas'); cv.width = S; cv.height = S;
   const g = cv.getContext('2d')!, IRON = ['#1c120e', '#43291c', '#7a5030', '#b98a54', '#ecd09a'];
@@ -227,6 +257,8 @@ export class GalaxyMap {
   onBack: () => void = () => {};
   onArchive: () => void = () => {};
   onIntro: (chapter: number) => void = () => {};
+  private spots: { p: Place; x: number; y: number }[] = [];   // the places drawn this frame, for the pop-up
+  private tip: Place | null = null; private pinned = false;
   private openChs = new Set<number>();
   private sys = 0;   // the star system on show
   /** A place with `reveal` appears once that mission is open in this save. */
@@ -239,6 +271,7 @@ export class GalaxyMap {
     el.innerHTML = `<div class="gm"><canvas></canvas>
       <div class="gzoom"><button class="pill ghost" id="gmIn" title="Zoom in">+</button><button class="pill ghost" id="gmOut" title="Zoom out">−</button><button class="pill ghost" id="gmFit" title="Whole system">Fit</button></div>
       <div class="ghead"><span class="gt">GALAXY MAP · SOL SYSTEM · 2240</span><span class="sys"></span></div>
+      <div class="gtip" hidden></div>
       <div class="side"><div id="gmCard"></div><div id="gmChapters"></div>
       <div class="foot"><button class="pill tan big" id="gmBack">Main menu</button></div></div></div>`;
     document.getElementById('app')!.appendChild(el);
@@ -253,7 +286,7 @@ export class GalaxyMap {
     let moved = 0, pinch = 0;
     this.cv.onpointerdown = (e) => { this.cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } };
     this.cv.onpointermove = (e) => {
-      const p = pts.get(e.pointerId); if (!p) return;
+      const p = pts.get(e.pointerId); if (!p) { if (!this.pinned) this.setTip(this.placeAt(e)); return; }
       const r = this.cv.getBoundingClientRect(), sc = this.bw / r.width;
       if (pts.size === 1) {
         const dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy);
@@ -271,8 +304,12 @@ export class GalaxyMap {
       if (!had || moved > 6 || pts.size) return;
       const w = this.toWorld(e);
       const hit = this.nodes.find(n => Math.hypot(n.x - w.x, n.y - w.y) < 14 / this.z);
-      if (hit) { this.select(hit.m); audio.play('click'); }
+      if (hit) { this.setTip(null); this.select(hit.m); audio.play('click'); return; }
+      const at = this.placeAt(e), same = this.pinned && at === this.tip;   // a click keeps the pop-up open; a second click, or one on empty space, closes it
+      this.setTip(same ? null : at, !same);
+      if (at) audio.play('click');
     };
+    this.cv.onpointerleave = () => { if (!this.pinned) this.setTip(null); };
     this.cv.onpointerup = up; this.cv.onpointercancel = (e) => { pts.delete(e.pointerId); pinch = 0; };
     this.cv.onwheel = (e) => { e.preventDefault(); const w = this.toWorld(e); this.zoomAt(Math.exp(-e.deltaY * 0.0015), w.lx, w.ly); };
     this.cv.ondblclick = (e) => { const w = this.toWorld(e); this.zoomAt(2, w.lx, w.ly); };
@@ -292,8 +329,33 @@ export class GalaxyMap {
       + `<button class="pill ghost" disabled>UNCHARTED</button>`;
     box.querySelectorAll<HTMLButtonElement>('[data-sys]').forEach(b => b.onclick = () => this.showSystem(+b.dataset.sys!));
   }
+  /** The planet, moon or station under the pointer. */
+  private placeAt(e: { clientX: number; clientY: number }): Place | null {
+    const w = this.toWorld(e); let best: Place | null = null, bd = Infinity;
+    for (const s of this.spots) { const d = Math.hypot(s.x - w.x, s.y - w.y); if (d < Math.max(s.p.r + 3 / this.z, 9 / this.z) && d < bd) { best = s.p; bd = d; } }
+    return best;
+  }
+  private setTip(p: Place | null, pin = false) {
+    this.pinned = !!p && pin;
+    this.cv.style.cursor = p ? 'pointer' : '';
+    if (p === this.tip) return;
+    this.tip = p;
+    const el = this.el.querySelector<HTMLElement>('.gtip')!; el.hidden = !p; if (!p) return;
+    const unknown = p.id === 'nyx' && !MISSIONS.some(m => m.chapter === 2 && unlocked(this.prog, m));   // before Chapter 2, nobody can say what is out there
+    el.innerHTML = `<h4>${esc(unknown ? 'Nyx Point ?' : p.name)}</h4>` + (unknown ? '<p>Far beyond Neptune. The UESC found Lumen here in 2236, and has said very little since.</p>'
+      : `<p>${esc(p.note)}</p><ul>${(p.facts ?? []).map(f => `<li>${esc(f)}</li>`).join('')}</ul>`);
+  }
+  /** Keep the pop-up beside its planet, inside the map. */
+  private placeTip() {
+    const s = this.tip && this.spots.find(q => q.p === this.tip); if (!s) { if (this.tip) this.setTip(null); return; }
+    const el = this.el.querySelector<HTMLElement>('.gtip')!, r = this.cv.getBoundingClientRect(), k = r.width / this.bw;
+    const x = ((s.x - this.cx) * this.z + this.bw / 2) * k, y = ((s.y - this.cy) * this.z + this.bh / 2) * k, gap = s.p.r * this.z * k + 14;
+    const left = x + gap + el.offsetWidth < r.width - 8 ? x + gap : x - gap - el.offsetWidth;
+    el.style.left = `${Math.max(8, left)}px`; el.style.top = `${Math.max(56, Math.min(r.height - el.offsetHeight - 60, y - el.offsetHeight / 2))}px`;
+  }
   showSystem(i: number) {
     if (i === this.sys || !this.sysOpen(i)) return;
+    this.setTip(null);
     this.sys = i; this.z = 1; this.cx = this.bw / 2; this.cy = this.bh / 2; this.renderTabs(); audio.play('click');
   }
   open() {
@@ -328,7 +390,7 @@ export class GalaxyMap {
       audio.play('click'); this.select(this.sel ?? m);
     });
     const pl = placeOf(m.place);
-    const si = SYSTEMS.findIndex(s => s.places.includes(pl)); if (si >= 0 && si !== this.sys && this.sysOpen(si)) { this.sys = si; this.z = 1; this.cx = this.bw / 2; this.cy = this.bh / 2; this.renderTabs(); }
+    const si = SYSTEMS.findIndex(s => s.places.includes(pl)); if (si >= 0 && si !== this.sys && this.sysOpen(si) && !siteOf(SYSTEMS[this.sys], m)) { this.sys = si; this.z = 1; this.cx = this.bw / 2; this.cy = this.bh / 2; this.renderTabs(); }
     const can = unlocked(p, m);
     const diff = m.chapter > 0 ? `<select id="gmDiff" title="Difficulty" aria-label="Difficulty">${(['cadet', 'captain', 'admiral'] as const).map(k => `<option value="${k}" ${(p.difficulty ?? 'captain') === k ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select>` : '';
     this.el.querySelector('#gmCard')!.innerHTML = `<div class="card">${diff}<div class="loc">${missionLabel(m)}</div><h3>${m.id} ${esc(m.title)}</h3><div class="loc">${esc(pl.name.toUpperCase())}${si > 0 ? ' · ' + esc(SYSTEMS[si].name.toUpperCase()) + ' SYSTEM' : ''} · ${esc(pl.note)}</div>
@@ -381,7 +443,14 @@ export class GalaxyMap {
     // the sun, half off the left edge; Vharos is the other way round, so its gateway faces the one on the Sol map (Dave, v0.30)
     const SYS = SYSTEMS[this.sys], places = SYS.places;
     const dir = SYS.flip ? -1 : 1, sx = SYS.flip ? bw * 1.02 : -bw * 0.02, sy = bh * 0.56, span = bw * 1.0;
-    { const sr = Math.round(bh * (SYS.sun ? 0.065 : 0.08) / 2), sp = sunSprite(sr, SYS.sun), sc = 2; g.drawImage(sp, sx - sp.width * sc / 2, sy - sp.height * sc / 2, sp.width * sc, sp.height * sc); }
+    {   // it breathes: a soft glow and the outer flames swell and fade, slowly, while the disc stays put
+      const sr = Math.round(bh * (SYS.sun ? 0.065 : 0.08) / 2), sp = sunSprite(sr, SYS.sun), pu = 0.5 + 0.35 * Math.sin(this.t * 1.1) + 0.15 * Math.sin(this.t * 2.7 + 1);
+      const put = (sc: number, a: number) => { g.globalAlpha = a; g.drawImage(sp, sx - sp.width * sc / 2, sy - sp.height * sc / 2, sp.width * sc, sp.height * sc); g.globalAlpha = 1; };
+      const [cr, cg, cb] = SYS.sun ? SYS.sun[2] : [255, 170, 60], R = sr * (5 + pu * 1.6), glow = g.createRadialGradient(sx, sy, sr, sx, sy, R);
+      glow.addColorStop(0, `rgba(${cr},${cg},${cb},${0.2 + pu * 0.28})`); glow.addColorStop(0.45, `rgba(${cr},${cg},${cb},${0.04 + pu * 0.08})`); glow.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      g.fillStyle = glow; g.fillRect(sx - R, sy - R, R * 2, R * 2);
+      put(2.05 + pu * 0.25, 0.12 + pu * 0.3); put(2, 1);
+    }
     const pos = (p: Place): { x: number; y: number } => {
       if (p.moon) { const h = places.find(q => q.id === p.moon)!, b = pos(h); return p.mo ? { x: b.x + p.mo[0] * dir, y: b.y + p.mo[1] } : { x: b.x + h.r + 5, y: b.y + h.r + 4 }; }
       return { x: sx + dir * Math.cos(p.ang) * p.orbit * span, y: sy + Math.sin(p.ang) * p.orbit * span };
@@ -399,7 +468,7 @@ export class GalaxyMap {
     };
     const drawPlanet = (p: Place, x: number, y: number) => { const sp = planetSprite(p); g.imageSmoothingEnabled = false; g.save(); g.translate(x, y); g.scale(dir, 1); g.drawImage(sp, -sp.width / PX / 2, -sp.height / PX / 2, sp.width / PX, sp.height / PX); g.restore(); };   // lit from the side its sun is on
     const fs = Math.round(13 + Math.min(5, (z - 1) * 1.5));   // labels grow a little as you zoom in
-    this.nodes = [];
+    this.nodes = []; this.spots = [];
     const ch2 = MISSIONS.some(m => m.chapter === 2 && unlocked(this.prog, m));
     const vhar = this.sysOpen(1);
     for (const p of places) {
@@ -412,6 +481,7 @@ export class GalaxyMap {
           g.fillStyle = '#2a5058'; for (let i = 0; i < 14; i++) { const k = i / 14; if (i % 2) g.fillRect(nx.x + (x - nx.x) * k, nx.y + (y - nx.y) * k, u, u); }
         }
         if (p.beyond && !ch2) continue;
+        this.spots.push({ p, x, y });
         drawPlanet(p, x, y);
         if (p.beyond) { const pu = 0.5 + 0.5 * Math.sin(this.t * 1.6); g.strokeStyle = `rgba(95,212,224,${0.25 + pu * 0.4})`; g.lineWidth = u; g.beginPath(); g.arc(x, y, p.r + (3 + pu * 2) * u, 0, Math.PI * 2); g.stroke(); }
         if (p.beyond || z > 1.6) { const L = S(x, y + p.r); label(p.beyond ? 'EREBUS HOLLOW · BEYOND' : p.name.toUpperCase(), L.x, L.y + fs, fs - 2, p.beyond ? '#5fd4e0' : '#8890a8', p.beyond ? 'right' : 'center'); }
@@ -426,6 +496,7 @@ export class GalaxyMap {
         g.fillRect(x, y, u, u);
       }
       const { x, y } = pos(p);
+      this.spots.push({ p, x, y });
       drawPlanet(p, x, y);
       if (p.id === 'nyx' && vhar) {   // the gateway: a dashed violet road off the right edge, to Vharos
         g.fillStyle = '#6a4a8a'; for (let i = 0; i < 12; i++) if (i % 2 === 0) g.fillRect(x + p.r + 4 * u + i * 3 * u, y - i * 1.6 * u, 2 * u, u);
@@ -443,10 +514,10 @@ export class GalaxyMap {
     const pr = this.prog;
     const byPlace = new Map<string, number>();
     for (const m of MISSIONS) {
-      const p = places.find(x => x.id === m.place); if (!p) continue;
+      const p = siteOf(SYS, m); if (!p) continue;
       if (!unlocked(pr, m)) continue;   // only missions played or playable now; the future stays hidden (P4-1)
       // Nyx Point carries two chapters: Chapter 2 stacks above it, Chapter 3 below
-      const below = p.id === 'ceres' || p.id === 'jupiter' || (p.id === 'nyx' && m.chapter >= 3);
+      const below = p.id === 'ceres' || p.id === 'jupiter' || ((p.id === 'nyx' || p.gate) && m.chapter >= 3);
       const bk = p.id + (below ? 'b' : 'a');
       const { x, y } = pos(p), k2 = byPlace.get(bk) ?? 0; byPlace.set(bk, k2 + 1);
       const right = (p.orbit < (SYS.flip ? 0.75 : 0.85)) === !SYS.flip;   // the outer places sit near the edge of the map: put their missions on the side away from it
@@ -457,13 +528,14 @@ export class GalaxyMap {
       const open = unlocked(pr, m), done = (pr.stars[m.id] ?? 0) > 0, on = m === this.sel;
       g.strokeStyle = on ? '#ffcc66' : '#5a6488'; g.lineWidth = u; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
       const s = (on ? 6 + Math.sin(this.t * 6) : 5) * u;
-      g.fillStyle = !open ? '#3a3242' : done ? '#7dff7a' : '#ff9e5e';
+      g.fillStyle = !open ? '#3a4960' : done ? '#7dff7a' : '#f0a840';
       g.beginPath(); g.moveTo(nx, ny - s); g.lineTo(nx + s, ny); g.lineTo(nx, ny + s); g.lineTo(nx - s, ny); g.closePath(); g.fill();
       if (on) { g.strokeStyle = '#ffcc66'; g.beginPath(); g.arc(nx, ny, (10 + (this.t * 8) % 6) * u, 0, Math.PI * 2); g.stroke(); }
       const N = S(nx, ny);
       label(`${m.id} ${m.title.toUpperCase()}`, N.x + (right ? 9 : -9), N.y + fs * 0.35, fs, on ? '#ffcc66' : open ? '#f5e6d0' : '#6a6476', right ? 'left' : 'right');
     }
     screen();
+    this.placeTip();
   }
 }
 

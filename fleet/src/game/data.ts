@@ -96,7 +96,7 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 22, shield: 0, crew: 2, speed: 115, turn: 6, radius: 4, sensor: 120, weapons: [W('bolt', 3, 0.7, 55, 2)], energy: 24, eRegen: 0, blurb: 'Launched by carriers. Rearms at its carrier.' },
   c_escort: { key: 'c_escort', species: 'uesc', name: 'Blade-class interceptor', short: 'Interceptor', role: 'warship', sprite: 'c_escort', icon: 'icon_escort', cost: { alloy: 260, lumen: 0, crew: 40 }, cmd: 1, build: 12,
     hull: 135, shield: 95, crew: 40, speed: 78, turn: 3.2, radius: 9, sensor: 210, weapons: [W('beam', 7, 1.0, 115, 3)], energy: 90, eRegen: 1.4, blurb: 'Fast, cheap screen. Good against fighters.' },
-  c_cruiser: { key: 'c_cruiser', species: 'uesc', name: 'Vigil-class cruiser', short: 'Cruiser', role: 'warship', sprite: 'c_cruiser', icon: 'icon_cruiser', cost: { alloy: 600, lumen: 110, crew: 120 }, cmd: 3, build: 24,
+  c_cruiser: { key: 'c_cruiser', species: 'uesc', name: 'Lancer-class cruiser', short: 'Cruiser', role: 'warship', sprite: 'c_cruiser', icon: 'icon_cruiser', cost: { alloy: 600, lumen: 110, crew: 120 }, cmd: 3, build: 24,
     hull: 380, shield: 270, crew: 120, speed: 46, turn: 1.8, radius: 14, sensor: 230, weapons: [W('beam', 15, 1.4, 145, 6), W('torp', 42, 5.0, 200)], energy: 160, eRegen: 1.8, torps: 6, special: 'stasis',
     blurb: 'Line ship. Stasis Lance freezes a target for 3s (fires on its own unless switched off).' },
   c_carrier: { key: 'c_carrier', species: 'uesc', name: 'Olympus-class carrier', short: 'Carrier', role: 'warship', sprite: 'c_carrier', icon: 'icon_carrier', cost: { alloy: 1400, lumen: 300, crew: 280 }, cmd: 6, build: 45,
@@ -135,7 +135,7 @@ export const DEFS: Record<string, UnitDef> = {
   k_raider: { key: 'k_raider', species: 'kharr', name: "Ghor'ak raider", short: 'Raider', role: 'warship', sprite: 'k_raider', icon: 'icon_raider', cost: { alloy: 240, lumen: 0, crew: 40 }, cmd: 1, build: 11,
     hull: 135, shield: 90, crew: 40, speed: 84, turn: 3.6, radius: 9, sensor: 210, weapons: [W('bolt', 7, 0.95, 105, 3)], energy: 90, eRegen: 1.4, special: 'boarding',
     blurb: 'Fast raider. Boarding parties hit crew once shields fall.' },
-  k_warbird: { key: 'k_warbird', species: 'kharr', name: 'Vashti warbird', short: 'Warbird', role: 'warship', sprite: 'k_warbird', icon: 'icon_warbird', cost: { alloy: 640, lumen: 110, crew: 120 }, cmd: 3, build: 25,
+  k_warbird: { key: 'k_warbird', species: 'kharr', name: 'Vashti reaver', short: 'Reaver', role: 'warship', sprite: 'k_warbird', icon: 'icon_warbird', cost: { alloy: 640, lumen: 110, crew: 120 }, cmd: 3, build: 25,
     hull: 400, shield: 220, crew: 120, speed: 48, turn: 1.8, radius: 16, sensor: 230, weapons: [W('bolt', 16, 1.5, 140, 6.5), W('torp', 45, 5.2, 190)], energy: 160, eRegen: 1.8, torps: 6, special: 'bloodoath',
     blurb: 'Blood Oath: hits harder as its hull drops.' },
   k_dread: { key: 'k_dread', species: 'kharr', name: 'Vorkhan-class dreadnought', short: 'Dreadnought', role: 'warship', sprite: 'k_dread', icon: 'icon_kdread', cost: { alloy: 1600, lumen: 380, crew: 320 }, cmd: 7, build: 55,
@@ -204,9 +204,9 @@ export const DEFS: Record<string, UnitDef> = {
   m_courier: { key: 'm_courier', species: 'mars', name: 'Fast courier', short: 'Courier', role: 'support', sprite: 'm_escort', icon: 'icon_mescort', cost: FREE, cmd: 0, build: 0,
     hull: 420, shield: 160, crew: 12, speed: 70, turn: 3, radius: 9, sensor: 220, weapons: [], tint: '#f0e0c0',
     blurb: 'Daro Xenk\'s courier: stripped-out gunboat, oversized engines, a hold full of things nobody is meant to know about.' },
-  c_dark: { key: 'c_dark', species: 'uesc', name: 'Vigil-class cruiser (dark)', short: 'Dark Vigil', role: 'warship', sprite: 'c_cruiser', icon: 'icon_cruiser', cost: FREE, cmd: 0, build: 0,
+  c_dark: { key: 'c_dark', species: 'uesc', name: 'Lancer-class cruiser (dark)', short: 'Dark Lancer', role: 'warship', sprite: 'c_cruiser', icon: 'icon_cruiser', cost: FREE, cmd: 0, build: 0,
     hull: 380, shield: 270, crew: 1, speed: 48, turn: 1.8, radius: 14, sensor: 240, weapons: [W('beam', 15, 1.3, 150, 5), W('torp', 42, 5.0, 200)], energy: 200, eRegen: 2.4, torps: 6, crewless: true, tint: '#c8a0ff',
-    blurb: 'A Lumen-cored Vigil with no crew aboard. Its lights burn violet and it answers no hail.' },
+    blurb: 'A Lumen-cored Lancer with no crew aboard. Its lights burn violet and it answers no hail.' },
   c_darkfr: { key: 'c_darkfr', species: 'uesc', name: 'Lumen tender (dark)', short: 'Dark tender', role: 'warship', sprite: 'c_freighter', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
     hull: 260, shield: 140, crew: 1, speed: 52, turn: 2.4, radius: 9, sensor: 200, weapons: [W('beam', 8, 1.1, 125, 3)], energy: 120, eRegen: 2, crewless: true, tint: '#c8a0ff',
     blurb: 'A Lumen tender with no crew aboard, running dark.' },
@@ -455,4 +455,4 @@ export interface SetupPlayer { species: SpeciesId; colour: string; team: number;
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export type Vision = 'full' | 'fog' | 'open';
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
-export const VERSION = 'v0.31.7 beta';
+export const VERSION = 'v1.0.0';

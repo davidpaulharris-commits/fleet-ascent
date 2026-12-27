@@ -200,7 +200,7 @@ export class Hud {
     $('#mmSlots').onclick = () => this.show('saveSlots');
   }
   private renderSlots() {
-    const el = $('#slotList'), cols = ['#ffcc66', '#9db6ff', '#c99cf2'];
+    const el = $('#slotList'), cols = ['#e0a63c', '#6f86a6', '#9a8352'];
     el.innerHTML = [1, 2, 3].map(n => {
       const c = this.campInfo(n), conf = this.confirmSlot === n;
       const nick = c?.nick ?? '';
@@ -634,7 +634,7 @@ export class Hud {
     $('#endBadge').setAttribute('src', ASSETS[p.sp.badge]);
     $('#endSub').innerHTML = win ? `The ${foeNames} ${foes.length > 1 ? 'are' : 'is'} broken. ${esc(w.map.name)} belongs to the ${esc(p.sp.name)}.` : `${esc(p.sp.station)} is lost. The ${foeNames} hold${foes.length > 1 ? '' : 's'} ${esc(w.map.name)}.`;
     const mins = Math.floor(w.time / 60), secs = Math.floor(w.time % 60);
-    $('#endStats').innerHTML = `<div><span>Battle time</span> ${mins}m ${secs.toString().padStart(2, '0')}s</div><div><span>Starcycle</span> ${w.starcycle()}</div>
+    $('#endStats').innerHTML = `<div><span>Battle time</span> ${mins}m ${secs.toString().padStart(2, '0')}s</div><div><span>Solar date</span> ${w.starcycle()}</div>
       <div><span>Ships built</span> ${p.stats.built}</div><div><span>Ships lost</span> ${p.stats.lost}</div>
       <div><span>Enemies destroyed</span> ${p.stats.destroyed}</div><div><span>Resources mined</span> ${fmt(p.stats.mined)}</div>
       <div><span>Planets held</span> ${w.planets.filter(x => x.owner === this.me).length}</div><div><span>Difficulty</span> ${DIFFICULTY[w.difficulty].label}</div>`;
@@ -902,7 +902,7 @@ export class Hud {
     const w = s.world, p = w.players[this.me];
     if (!document.body.classList.contains('cond-' + w.condition)) {
       document.body.classList.remove('cond-green', 'cond-yellow', 'cond-red'); document.body.classList.add('cond-' + w.condition);
-      $('#cond span').textContent = { green: 'Condition green', yellow: 'Yellow alert', red: 'Red alert' }[w.condition];
+      $('#cond span').textContent = { green: 'All clear', yellow: 'On guard', red: 'Battle stations' }[w.condition];
     }
     this.renderLog();
     const rsig = `${p.research.size}|${p.rq?.key ?? ''}`;
@@ -914,7 +914,7 @@ export class Hud {
     setRes('rCrew', fmt(p.crew), p.crew < 40);
     const used = w.cmdUsed(this.me), cap = w.cmdCap(this.me);
     setRes('rCmd', `${used}/${cap}`, used >= cap);
-    $('#clock').innerHTML = `Starcycle <b>${w.starcycle()}</b>`;
+    $('#clock').innerHTML = `Solar date <b>${w.starcycle()}</b>`;
     $('#spdPause').classList.toggle('on', w.paused);
     $$('[data-spd]').forEach(b => b.classList.toggle('on', !w.paused && +b.dataset.spd! === s.speed));
     // pause box
@@ -927,7 +927,7 @@ export class Hud {
       : s.mode === 'super' ? `${sp.superName}: choose the target area`
       : s.mode === 'stasis' ? 'Stasis Lance: choose an enemy ship'
       : s.mode === 'amove' ? 'Attack-move: choose a destination'
-      : s.mode === 'transfer' ? 'Beam crew: click one of our ships, or a derelict to board it'
+      : s.mode === 'transfer' ? 'Relay crew: click one of our ships, or a derelict to board it'
       : s.mode === 'rally' ? 'Rally point: right-click the map (or an enemy to attack-move there)' : '';
     bn.style.display = msg ? 'block' : 'none'; bn.textContent = msg + (msg ? '  ·  Esc cancels' : '');
     // tiles
@@ -1004,7 +1004,7 @@ export class Hud {
       const owner = u.side === NEUTRAL ? null : w.players[u.side];
       const acts: string[] = [];
       let note = '';
-      if (own && u.disabled) note = 'Adrift with no crew. Select another ship, then right-click this one to beam crew across.';
+      if (own && u.disabled) note = 'Adrift with no crew. Select another ship, then right-click this one to relay crew across.';
       else if (own && u.ship) {
         if (u.def.special === 'stasis') acts.push(act('stasis', 'Stasis', 'blue', 'spBtn', 'Stasis Lance (L)'), act('auto', 'Auto', 'ghost', 'autoBtn', 'Fires on its own when switched on'));
         if (u.def.special === 'repair') acts.push(act('repair', 'Repairs', 'tan', 'spBtn', 'Emergency Repairs: patch the hull'), act('auto', 'Auto', 'ghost', 'autoBtn', 'Fires on its own when switched on'));
@@ -1013,7 +1013,7 @@ export class Hud {
         if (u.def.mines || u.def.turrets) acts.push(act('recover', 'Recover', 'ghost', 'recBtn', 'Take the nearest of your mines or laser buoys back aboard, to lay it again (G)'));
         if (u.def.buoys) acts.push(act('buoy', 'Buoy', 'blue', 'buoyBtn', 'Drop a sensor buoy (B)'));
         if (u.def.cargo) acts.push(`<button class="pill tan" data-mine="alloy">Alloy</button><button class="pill gold" data-mine="lumen">${RES.name}</button>`);
-        acts.push(act('transfer', 'Beam crew', 'lilac', 'trBtn', `Beam ${SPECIALS.transfer.crew} crew to one of our ships, or board a derelict (C)`));
+        acts.push(act('transfer', 'Relay crew', 'lilac', 'trBtn', `Relay ${SPECIALS.transfer.crew} crew to one of our ships, or board a derelict (C)`));
         if (u.def.role === 'warship') acts.push(u.stance === 'holdfire' ? act('hold', 'Hold fire', 'ghost on', 'holdBtn', 'Hold fire is ON: click (or F) to go back to Defend and fire at enemies in range') : act('hold', 'Hold fire', 'ghost', 'holdBtn', 'Weapons hold: never shoot, even when fired on, unless you order an attack (F)'));
         if (u.def.role === 'warship' && (u.def.energy || u.def.torps)) acts.push(act('rearm', 'Rearm', 'tan', '', 'Go to the nearest station or carrier to recharge and rearm (R)'));
         if (u.def.colonist) note = 'Right-click a neutral planet to settle it.';
@@ -1059,7 +1059,7 @@ export class Hud {
       if (us.some(u => u.def.special === 'stasis' || u.def.special === 'repair')) acts.push(act('auto', 'Auto', 'ghost', 'autoBtn'));
       if (us.some(u => u.def.buoys)) acts.push(act('buoy', 'Buoy', 'blue'));
       if (us.some(u => u.def.mines)) acts.push(act('mine', 'Mines', 'peach'), act('turret', 'Laser buoys', 'blue'));
-      acts.push(act('transfer', 'Beam crew', 'lilac'));
+      acts.push(act('transfer', 'Relay crew', 'lilac'));
       // formation: one button showing the current shape; it opens a picker above the bar
       const fsel = us.filter(u => u.ship && u.side === this.me);
       const fm: Formation | null = fsel.length && fsel.every(u => u.formation === fsel[0].formation) ? fsel[0].formation : null;
@@ -1125,7 +1125,7 @@ export class Hud {
       const mb = k('mineBtn') as HTMLButtonElement | null; if (mb) { mb.textContent = `Mine (${u.mines})`; mb.disabled = u.mines <= 0; }
       const tb = k('turBtn') as HTMLButtonElement | null; if (tb) { tb.textContent = `Laser buoy (${u.turrets})`; tb.disabled = u.turrets <= 0; }
       const tr = k('trBtn') as HTMLButtonElement | null;
-      if (tr) { tr.disabled = u.transferCd > 0 || u.crew < SPECIALS.transfer.keep + 5; tr.textContent = u.transferCd > 0 ? `Beam crew ${Math.ceil(u.transferCd)}s` : 'Beam crew'; tr.classList.toggle('on', s.mode === 'transfer'); }
+      if (tr) { tr.disabled = u.transferCd > 0 || u.crew < SPECIALS.transfer.keep + 5; tr.textContent = u.transferCd > 0 ? `Relay crew ${Math.ceil(u.transferCd)}s` : 'Relay crew'; tr.classList.toggle('on', s.mode === 'transfer'); }
       const cls = k('cls');
       if (cls) {
         let st = u.def.name;
@@ -1201,7 +1201,7 @@ function orderText(u: Unit) {
     case 'colonize': return 'colonising';
     case 'mine': return u.cargo ? 'returning cargo' : 'mining';
     case 'seize': return 'seizing station';
-    case 'transfer': return 'beaming crew';
+    case 'transfer': return 'relaying crew';
     case 'patrol': return `patrolling (${u.order.shape === 'eight' ? 'figure 8' : u.order.shape})`;
   }
 }
@@ -1218,7 +1218,7 @@ const TICKERBAR = `<div class="bcfoot"><span class="cap"></span><span class="tkr
 const KEYS: [string, string][] = [
   ['Left click', 'Select a ship · drag a box to select several'], ['Right click', 'Move · attack · seize · settle · mine'], ['Right drag', 'Scroll the map (or the arrow keys)'],
   ['Wheel / + −', 'Zoom'], ['Space', 'Pause'], [', .', 'Slower · faster'], ['A', 'Attack-move'], ['S', 'Stop'], ['Q', 'Select all warships'], ['F', 'Hold fire / weapons free'], ['V', 'Formation (several ships)'],
-  ['L', 'Stasis Lance'], ['T', 'Superweapon'], ['C', 'Beam crew'], ['R', 'Rearm'], ['B', 'Sensor buoy'], ['M', 'Mine'], ['K', 'Laser buoy'], ['H', 'Home (camera to base)'],
+  ['L', 'Stasis Lance'], ['T', 'Superweapon'], ['C', 'Relay crew'], ['R', 'Rearm'], ['B', 'Sensor buoy'], ['M', 'Mine'], ['K', 'Laser buoy'], ['H', 'Home (camera to base)'],
   ['Shift+1–5', 'Save a control group'], ['1–5', 'Call up a group (twice: jump to it)'], ['J / Esc', 'Game menu and captain\'s log'],
 ];
 
@@ -1250,7 +1250,7 @@ const HELP: { name: string; title: string; col: string; lead: string; tips: [str
   { name: 'COMBAT', title: 'Combat', col: '#e8636a', lead: 'Shields, then hull, then crew.', tips: [
     ['Shields', 'Soak damage first. Martian railguns punch partly through. Blue ion storms knock shields out'],
     ['Crew', 'Low crew means slower guns. A ship with no crew is a derelict and drifts'],
-    ['Beam crew (C)', 'Send 20 crew to one of our ships, rescue our derelicts, or board an enemy derelict once its shields are down'],
+    ['Relay crew (C)', 'Send 20 crew to one of our ships, rescue our derelicts, or board an enemy derelict once its shields are down'],
     ['Formations (V)', 'With several ships selected, pick Triangle, Circle or Line on the bottom bar. Circle plus an attack order surrounds the target'],
     ['Rearm (R)', 'Beams use energy and torpedoes run out. Rearm at your starbase, a held station or a carrier'],
     ['Starbases', 'Recover slowly and launch laser buoys when attacked. A determined siege still wins'],
@@ -1274,7 +1274,7 @@ const HELP: { name: string; title: string; col: string; lead: string; tips: [str
     ['Helite and refits', 'Jobs pay Helite. Rhian Vega at Berth 1 spends it on better shields, hull, beams and torpedoes. Any port mends the ship for free'],
     ['Who\'s who', 'U shows the uniform key: ship crew, station crew, Fleet Command, cadets, station staff and civilians'],
     ['Objectives', 'The side bar shows where you are and what to do next. Esc pauses or goes back to the menu. Progress saves'],
-    ['In the campaign', 'Some missions stop the battle for an on-foot part, like the walk to the Transit Room in 1.01. Esc there lets you skip it'],
+    ['In the campaign', 'Some missions stop the battle for an on-foot part, like the walk to the Relay Room in 1.01. Esc there lets you skip it'],
   ] },
   { name: 'ONLINE', title: 'Playing online', col: '#9db6ff', lead: 'Main menu, Multiplayer, then Online. Play with friends, bots or both.', tips: [
     ['Hosting', 'One player hosts and picks the map. Empty seats can be friends or bots'],
@@ -1300,7 +1300,7 @@ const TEMPLATE = `
 <header id="top">
   <button class="cap" id="capBtn" title="Menu and captain's log (J)" aria-label="Open the menu and captain's log"><img src="${ASSETS.insignia_small}" alt=""></button>
   <img class="fbadge" id="myBadge" src="${ASSETS.badge_uesc}" alt="">
-  <div class="cond" id="cond" role="status" aria-live="polite"><i></i><span>Condition green</span></div>
+  <div class="cond" id="cond" role="status" aria-live="polite"><i></i><span>All clear</span></div>
   <div class="res" id="rAlloy" title="Alloy: hulls and stations"><i style="background:#f5c77e"></i><span class="lab">Alloy</span><span class="val">0</span></div>
   <div class="res" id="rLumen" title="Helite: big ships and research"><i style="background:var(--res2, #e8b84a)"></i><span class="lab">Helite</span><span class="val">0</span></div>
   <div class="res" id="rCrew" title="Crew: needed to man new ships"><i style="background:#c99cf2"></i><span class="lab">Crew</span><span class="val">0</span></div>
@@ -1384,16 +1384,16 @@ const TEMPLATE = `
     <img class="bclogo" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
     <nav class="bcnav">
       <div class="bchdr"><span></span><span>MAIN MENU</span></div>
-      <button class="el" style="background:#ffcc66" id="mmCampaign"><span>CAMPAIGN</span><i>▶</i></button>
-      <button class="el" style="background:#9db6ff" id="mmMulti" aria-expanded="false"><span>MULTIPLAYER</span><i class="caret">▶</i></button>
+      <button class="el" id="mmCampaign"><span>CAMPAIGN</span><i>▶</i></button>
+      <button class="el" id="mmMulti" aria-expanded="false"><span>MULTIPLAYER</span><i class="caret">▶</i></button>
       <div class="mpsub" id="mmMultiSub">
-        <button class="el sub" style="background:#9db6ff" id="mmSkirmish"><span>SKIRMISH</span></button>
-        <button class="el sub" style="background:#c99cf2" id="mmOnline"><span>ONLINE</span></button>
+        <button class="el sub" id="mmSkirmish"><span>SKIRMISH</span></button>
+        <button class="el sub" id="mmOnline"><span>ONLINE</span></button>
       </div>
-      <button class="el" style="background:#7dff7a" id="mmCrew"><span class="two">THE RESOLUTE<small>CAPTAIN'S CHAIR</small></span><i>▶</i></button>
-      <button class="el" style="background:#c99cf2" id="mmCodex"><span>ARCHIVES</span></button>
-      <button class="el" style="background:#9db6ff" id="mmHelp"><span>HOW TO PLAY</span></button>
-      <button class="el" style="background:#f5c77e" id="mmSettings"><span>SETTINGS</span></button>
+      <button class="el" id="mmCrew"><span class="two">THE RESOLUTE<small>CAPTAIN'S CHAIR</small></span><i>▶</i></button>
+      <button class="el" id="mmCodex"><span>ARCHIVES</span></button>
+      <button class="el" id="mmHelp"><span>HOW TO PLAY</span></button>
+      <button class="el" id="mmSettings"><span>SETTINGS</span></button>
     </nav>
     <section class="bcpanel" id="mmCamp"></section>
   </div>
@@ -1427,7 +1427,7 @@ const TEMPLATE = `
         <div class="toggles">
           <label class="tg"><input type="checkbox" data-snd-mute><span class="sw"></span>Mute all sound</label>
           <label class="tg"><input type="checkbox" data-pref="duckComms"><span class="sw"></span>Quieter music under comms</label>
-          <label class="tg"><input type="checkbox" data-pref="klaxon"><span class="sw"></span>Red alert klaxon</label>
+          <label class="tg"><input type="checkbox" data-pref="klaxon"><span class="sw"></span>Battle stations klaxon</label>
         </div>
       </div>
       <div class="spage" data-spage="display" hidden>

@@ -21,6 +21,7 @@ const storyMusic = (m: MissionDef): MusicKind => ({ kharr: 'cine_kharr', mars: '
 /** Who the player is in each chapter, for the campaign panel. */
 const LEADS: Record<string, string> = { Kharr: 'Thane Korrath', Mars: 'Commodore Rhea Vantor' };
 import './campaign.css';
+import '../gunmetal.css';
 
 // "What came before" watched (or started) on this device: the main menu stops suggesting it to new players
 const SEEN = 'fa-history-seen';

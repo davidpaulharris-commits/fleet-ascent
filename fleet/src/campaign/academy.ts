@@ -27,7 +27,7 @@ const ACADEMY = { x: 840, y: 760 };
 /** Cadet Reyes's Gate A to Gate B record (F4): set just under the 16 s par. */
 const REYES_RECORD = 14.8;
 
-/** Calder beams across from one ship to another: the player now commands `to`; `from` parks and leaves the player's fleet. */
+/** Calder relays across from one ship to another: the player now commands `to`; `from` parks and leaves the player's fleet. */
 async function boardShip(d: Director, from: Unit, to: Unit) {
   const w = d.w;
   d.prompt(null);
@@ -36,7 +36,7 @@ async function boardShip(d: Director, from: Unit, to: Unit) {
   d.released.add(from.id);
   to.side = 0; to.order = { t: 'idle' }; to.anchorX = to.x; to.anchorY = to.y;
   d.s.select([to.id]);
-  await d.say('cadet', 'Calder beamed across, ready for orders.');
+  await d.say('cadet', 'Calder relayed across, ready for orders.');
 }
 /** A short cutscene: the orders, a look at where to go, then back to the ship (AP-12). */
 async function showWay(d: Director, caption: string, ship: Unit, stops: { x: number; y: number; line: [string, string] }[]) {
@@ -45,7 +45,7 @@ async function showWay(d: Director, caption: string, ship: Unit, stops: { x: num
   await d.camera(ship.x, ship.y, 1, 1.2);
   d.cinema(false);
 }
-/** Wait until `from` has beamed crew across to `to` (the player pressed C, then clicked her). */
+/** Wait until `from` has relayed crew across to `to` (the player pressed C, then clicked her). */
 const beamed = (d: Director, from: Unit, to: Unit) => d.until(() => d.w.fx.transfers.some(t => t.from === from.id && t.to === to.id));
 /** Is the More panel open on the ship card? (Power and Patrol live there.) */
 const moreOpen = () => !!document.querySelector('[data-pow]');
@@ -286,8 +286,8 @@ const a1: MissionDef = {
 const SAT = { x: 2150, y: 1060 };
 const a2: MissionDef = {
   id: 'A.2', chapter: 0, title: 'Specialist Rotation', map: 'a01', place: 'earth', music: 'ambient', ship: 'UESC Kestrel',
-  blurb: 'A captain can fly anything. Beam across to the minelayer Bastion and mine a satellite, then take the science ship Quill out past the Moon.',
-  teaches: 'Beaming across between ships, mines and laser buoys, sensor buoys as probes, and scanning a planet',
+  blurb: 'A captain can fly anything. Relay across to the minelayer Bastion and mine a satellite, then take the science ship Quill out past the Moon.',
+  teaches: 'Relaying across between ships, mines and laser buoys, sensor buoys as probes, and scanning a planet',
   rules: '1 star: finish. 2 stars: no drone reaches the satellite. 3 stars: that, and the Quill home within 4 minutes of boarding her.',
   players: a1.players,
   brief: {
@@ -297,7 +297,7 @@ const a2: MissionDef = {
       { who: 'okafor', text: 'And today, Reyes, you get the drone controls. Your job is to get past Calder\'s minefield.' },
       { who: 'reyes', text: 'Nothing personal, Calder.' },
       { who: 'cadet', text: 'Both at once?' },
-      { who: 'okafor', text: 'One after the other. You beam across when I tell you. Go.' },
+      { who: 'okafor', text: 'One after the other. You relay across when I tell you. Go.' },
     ],
   },
   setup(d) {
@@ -322,12 +322,12 @@ const a2: MissionDef = {
     const kest = w.get(d.flags.kestrel as number)!, bast = w.get(d.flags.bastion as number)!, quill = w.get(d.flags.quill as number)!, sat = w.get(d.flags.sat as number)!;
     d.hero(kest, 'The Kestrel'); d.hero(bast, 'The UESC Bastion'); d.hero(quill, 'The UESC Quill');
     await d.wait(0.4);
-    // 1. beam across to the minelayer
-    await d.say('okafor', 'The minelayer Bastion is on a skeleton crew, and you\'re the rest of it. Beam across.');
-    d.objective('board1', 'Beam across to the minelayer UESC Bastion');
+    // 1. relay across to the minelayer
+    await d.say('okafor', 'The minelayer Bastion is on a skeleton crew, and you\'re the rest of it. Relay across.');
+    d.objective('board1', 'Relay across to the minelayer UESC Bastion');
     d.mark({ id: 'b', kind: 'unit', x: 0, y: 0, r: 0, unit: bast.id, col: 0x7dff7a });
     d.s.select([kest.id]);
-    d.prompt('Select the <b>Kestrel</b>, press <kbd>C</kbd> (or <b>Beam crew</b> on the ship card), then click the <b>Bastion</b>. Your crew beam across with you.', '[data-k="trBtn"]');
+    d.prompt('Select the <b>Kestrel</b>, press <kbd>C</kbd> (or <b>Relay crew</b> on the ship card), then click the <b>Bastion</b>. Your crew relay across with you.', '[data-k="trBtn"]');
     await beamed(d, kest, bast);
     d.unmark('b');
     await boardShip(d, kest, bast);
@@ -364,8 +364,8 @@ const a2: MissionDef = {
     await d.until(() => gone(d, ds.map(u => u.id)));
     if (touched) d.failObj('sat'); else { d.complete('sat'); d.radio('reyes', 'Not one. Not one drone. I want a rematch.'); }
     await d.say('okafor', 'Mines hit anything that isn\'t ours, and a Warden restocks at any starbase. Now get yourself over to the Quill.');
-    // 4. beam across to the science ship
-    d.objective('board2', 'Beam across to the science ship UESC Quill');
+    // 4. relay across to the science ship
+    d.objective('board2', 'Relay across to the science ship UESC Quill');
     d.mark({ id: 'q', kind: 'unit', x: 0, y: 0, r: 0, unit: quill.id, col: 0x7dff7a });
     d.s.select([bast.id]);
     d.prompt('Select the <b>Bastion</b>, press <kbd>C</kbd>, then click the <b>Quill</b>.', '[data-k="trBtn"]');
@@ -557,7 +557,7 @@ const a3: MissionDef = {
       { who: 'hale', text: 'The fleet is the shield of humanity. Every colony, every lane, every family on every world. Remember it, whatever comes.' },
       { who: 'hale', text: 'Cadet Ash Calder. Top of the class. You\'ve earned your promotion to the rank of Commander. The UESC Resolute will be ready for your first command.' },
       { who: 'cadet', text: 'Thank you, Admiral. I won\'t let you down.' },
-      { who: 'hale', text: 'Cadet Tamsin Reyes. Second in the class. Lieutenant Commander, and First Officer of the Resolute. Commander Calder\'s Number One.' },
+      { who: 'hale', text: 'Cadet Tamsin Reyes. Second in the class. Lieutenant Commander, and First Officer of the Resolute. Commander Calder\'s right hand.' },
       { who: 'reyes', text: 'Second. By two points. I checked.' },
       { who: 'cadet', text: 'Two points is two points, Reyes.' },
       { who: 'reyes', text: 'Enjoy the centre seat, Commander. I\'ll be standing right behind it. Closer than you think.' },

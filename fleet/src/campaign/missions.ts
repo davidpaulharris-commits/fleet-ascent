@@ -229,11 +229,11 @@ const m101: MissionDef = {
         return !w.get(mg.id) || d.near(R(), NX, NY, 75);
       });
       d.complete('nav'); d.unmark('nav'); d.prompt(null);
-      if (w.get(mg.id)) { const r = R(); if (r) { r.order = { t: 'idle' }; r.anchorX = r.x; r.anchorY = r.y; } await d.say('calder', 'All stop. Hold us off her bow, helm. Number One, with me.'); }
+      if (w.get(mg.id)) { const r = R(); if (r) { r.order = { t: 'idle' }; r.anchorX = r.x; r.anchorY = r.y; } await d.say('calder', 'All stop. Hold us off her bow, helm. Commander Reyes, with me.'); }
     }
     if (w.get(mg.id) && mg.side === 1) {
       d.objective('board', 'Board the drifting raider Magpie');
-      // on foot (v0.26.12): walk Reyes down to the Transit Room and see the boarding party across, then take the chair
+      // on foot (v0.26.12): walk Reyes down to the Relay Room and see the boarding party across, then take the chair
       await d.walk('b101');
       if (w.get(mg.id) && mg.side === 1) {
         mg.side = 0; mg.crew = Math.max(mg.crew || 0, 4); mg.order = { t: 'idle' }; mg.anchorX = mg.x; mg.anchorY = mg.y; mg.wasDerelict = false;
@@ -383,15 +383,15 @@ const m102: MissionDef = {
     const amt = new Map(tugs.map((t, i) => [t.id, AMT[i]]));
     let saved = 0, lost = 0, scanT = 0;
     const done = new Set<number>(), prog = new Map<number, number>(), beamT = new Map<number, number>();
-    /** The transporter between two ships: the beam effect and a quiet transporter sound. */
+    /** The relay between two ships: a column of light and a quiet sound. */
     const beam = (from: Unit, to: Unit) => { w.fx.transfers.push({ from: from.id, to: to.id, t: w.time, side: 0 }); w.onSfx?.('transfer_soft', to.x, to.y, 0); };
     d.objective('rescue', 'Rescue at least 40 miners from the drifting tugs');
     d.count('rescue', '0/40');
     d.objective('all', 'Rescue all 60 miners', true);
     d.objective('scan', 'Scan the post\'s trial Lumen core with the Resolute', true);
-    for (const t of tugs) d.mark({ id: 'tug' + t.id, kind: 'scan', x: 0, y: 0, r: 46, unit: t.id, col: 0x7dff7a, label: `BEAM ${amt.get(t.id)} CREW`, prog: 0 });
+    for (const t of tugs) d.mark({ id: 'tug' + t.id, kind: 'scan', x: 0, y: 0, r: 46, unit: t.id, col: 0x7dff7a, label: `RELAY ${amt.get(t.id)} CREW`, prog: 0 });
     d.mark({ id: 'gr', kind: 'unit', x: 0, y: 0, r: 0, unit: G()!.id, col: 0x7dff7a });
-    d.prompt(`Select the <b>Grace</b> and ${order()} beside a drifting tug. Hold her there while her crew beam the miners across.`);
+    d.prompt(`Select the <b>Grace</b> and ${order()} beside a drifting tug. Hold her there while her crew relay the miners across.`);
     let firstSaid = false;
     d.every(dt => {
       const g = G();
@@ -407,7 +407,7 @@ const m102: MissionDef = {
           if (p >= 1) {
             done.add(t.id); saved += n; d.unmark('tug' + t.id); beam(t, g);
             w.fx.floaters.push({ x: t.x, y: t.y - 16, t: w.time, text: `+${n} CREW`, color: '#7dff7a' });
-            w.log(`${n} miners beamed aboard the Grace from ${t.name}.`, 'good');
+            w.log(`${n} miners relayed aboard the Grace from ${t.name}.`, 'good');
           }
         }
       }
@@ -477,7 +477,7 @@ const m102: MissionDef = {
     await d.say('calder', 'Contacts, north! They\'re heading straight for the Lifeline. All ships, cover her!');
     const evHull = ev.hull, evShield = ev.shield, t1 = w.time;
     await d.until(() => ev.hull < evHull || ev.shield < evShield - 1 || w1.every(u => u.dead) || w.time > t1 + 40);
-    // then: bring the Grace in and beam the survivors across, under fire (P5-2, P5-4)
+    // then: bring the Grace in and relay the survivors across, under fire (P5-2, P5-4)
     await d.say('lifeline', 'We\'re taking fire! Resolute, we can\'t wait. Bring the Grace alongside and start the transfer now.');
     await d.say('calder', 'Grace, you heard her. Get alongside the Lifeline. Everyone else, keep those drones off them.');
     const total = saved;
@@ -547,7 +547,7 @@ const m103: MissionDef = {
       { who: 'calder', text: 'Admiral, the signal from Kessler Deep didn\'t stop when the drones did. It\'s still transmitting. From somewhere past Jupiter.' },
       { who: 'hale', text: '…Then find it. Quietly.' },
       { who: 'hale', text: 'Keep the Resolute at the edge of the survey zone. Take our scout ship, the UESC Lantern, in yourself. Whatever is out there doesn\'t need to see a cruiser.' },
-      { who: 'calder', text: 'I\'ll beam across and take her in myself. Scan the four great moons, and drop a sensor buoy at each of the three probe points so we can triangulate. Then bring her home. Understood.' },
+      { who: 'calder', text: 'I\'ll relay across and take her in myself. Scan the four great moons, and drop a sensor buoy at each of the three probe points so we can triangulate. Then bring her home. Understood.' },
     ],
   },
   setup(d) {
@@ -600,14 +600,14 @@ const m103: MissionDef = {
       }
     });
     await d.wait(0.5);
-    // Calder beams across from the Resolute to the Lantern: from here on, the player is flying her
+    // Calder relays across from the Resolute to the Lantern: from here on, the player is flying her
     {
       const l = L()!;
-      d.cinema(true, 'UESC RESOLUTE · TRANSPORTER ROOM');
+      d.cinema(true, 'UESC RESOLUTE · RELAY ROOM');
       await d.camera((res.x + l.x) / 2, l.y, 1.2, 3);
-      await d.say('calder', 'Number One, you have the Resolute. Hold her here at the edge of the zone. I\'m taking the Lantern in myself.');
+      await d.say('calder', 'Commander Reyes, you have the Resolute. Hold her here at the edge of the zone. I\'m taking the Lantern in myself.');
       await d.say('xo', 'Aye, sir. I have the Resolute. Try to bring the Lantern back in one piece.');
-      await d.say('calder', 'Transporter room. One to beam across. Energise.');
+      await d.say('calder', 'Relay Room. One to cross. Send me over.');
       w.fx.transfers.push({ from: res.id, to: l.id, t: w.time, side: 0 });
       audio.play('transfer');
       await d.waitReal(1.6);
@@ -838,16 +838,16 @@ const m104: MissionDef = {
       await d.beat('THE LAST MILE', [['olympus', 'Olympus Control. Raiders inbound on the approach. Earth defence grid is offline for the convoy window.'], ['calder', 'Then we\'re the defence grid. Everyone, form up on the freighters.']], { x: 720, y: 360 }, 0.7);
     })().catch(() => {});
     void waves;
-    // ambush 2 at the halfway beacon, with a captured Vigil cruiser
+    // ambush 2 at the halfway beacon, with a captured Lancer cruiser
     await d.until(() => wp >= 4);
     halt = true;
     for (const c of convoy) if (!c.dead) { c.order = { t: 'idle' }; c.anchorX = c.x; c.anchorY = c.y; }
     const amb2 = [[1650, 290], [1720, 280], [1690, 960], [1760, 940]].map(([x, y]) => d.spawn('r_gunboat', 1, x, y, Math.PI / 2));
-    const cv = d.spawn('c_cruiser', 1, 1560, 300, Math.PI / 2, 'Captured Vigil');
+    const cv = d.spawn('c_cruiser', 1, 1560, 300, Math.PI / 2, 'Captured Lancer');
     chase(d, cv, () => convoy.find(c => !c.dead && c.side === 2));
     w.explore(1700, 600, 360);
     d.mark({ id: 'half', kind: 'ring', x: 1700, y: 600, r: 300, col: 0xe8636a, label: 'AMBUSH' });
-    await d.beat('AMBUSH AT THE HALFWAY BEACON', [['convoy', 'Contacts north and south of the halfway beacon! That\'s a Vigil-class cruiser with them!'], ['calder', 'One of ours? …They must have taken it off a scrapyard. Same guns, same Stasis Lance. Watch yourselves.']], { x: 1680, y: 620 }, 0.65);
+    await d.beat('AMBUSH AT THE HALFWAY BEACON', [['convoy', 'Contacts north and south of the halfway beacon! That\'s a Lancer-class cruiser with them!'], ['calder', 'One of ours? …They must have taken it off a scrapyard. Same guns, same Stasis Lance. Watch yourselves.']], { x: 1680, y: 620 }, 0.65);
     await d.until(() => gone(d, [...amb2.map(u => u.id), cv.id]));
     d.unmark('half'); halt = false; issued = -1;
     await d.say('convoy', 'Lane\'s clear. Earth is in sight. Oh, look at her.');

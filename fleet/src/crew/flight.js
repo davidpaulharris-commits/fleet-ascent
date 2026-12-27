@@ -273,7 +273,7 @@ function navInfo() {
   [...$('navl').children].forEach(li => { li.onclick = () => { const i = +li.dataset.i; if (i === NAV.sel) navGo(); else { NAV.sel = i; audio('blip'); navInfo(); } }; });
   const hours = Math.max(1, Math.round((legTime(here === 'lane' ? 'olympus' : here, sel) - 6) * 2));
   $('navs').textContent = sel === here ? `We're already at ${L.name}, sir.` : sel === job ? `${L.name}, sir. That's the job: ${S.job.title}. ${hours} hours at full burn.` : `Course laid in for ${L.name}, sir. ${hours} hours at full burn.`;
-  $('navgo').disabled = sel === here && !S.ship.docked; $('navgo').textContent = sel === here ? (S.ship.docked ? 'CAST OFF' : 'WE\'RE HERE') : 'ENGAGE';
+  $('navgo').disabled = sel === here && !S.ship.docked; $('navgo').textContent = sel === here ? (S.ship.docked ? 'CAST OFF' : 'WE\'RE HERE') : 'SET COURSE';
 }
 function navGo() {
   const to = PLACES[NAV.sel];
@@ -339,7 +339,7 @@ function cruiseTick(dt) {   // runs whether you're in the chair or walking the s
   const j = S.job;
   if (j && j.ambush && s.prog > 0.5) {   // stopped on the way
     j.ambush = false; s.resume = s.to; s.to = null; s.loc = 'lane'; FL.loc = null; j.back = j.loc; j.loc = 'lane'; FL.flash = 1; sfx('shock', 0.5);
-    if (FL.on) buildScene('lane'); else { S.red = AREAS[S.area].ship; sfx('red'); comm('reyes', 'Captain to the bridge! Black Fang ships across our path!'); toast('RED ALERT · Get to the captain\'s chair'); }
+    if (FL.on) buildScene('lane'); else { S.red = AREAS[S.area].ship; sfx('red'); comm('reyes', 'Captain to the bridge! Black Fang ships across our path!'); toast('BATTLE STATIONS · Get to the captain\'s chair'); }
     renderObj(); save(); return;
   }
   if (s.prog >= 1) {
@@ -631,7 +631,7 @@ function awayScreen(t) {
   else {
     for (const s of STARS) { sg.fillStyle = s.z > 1.2 ? '#e1e8f5' : s.z > 0.7 ? '#96d2ff' : '#585a60'; sg.fillRect(x0 + ((s.x * 1.8 + t * 0.4 * s.z) % w) | 0, y0 + s.y * h / 30 | 0, 1, 1); }
     const v = VIEW[S.ship.loc];
-    if (v) { const R = 60, gx = cx + 40, gy = y1 + 36; for (let y = y0; y <= y1; y++) for (let x = Math.max(x0, gx - R | 0); x <= Math.min(x1, gx + R); x++) { const d = Math.hypot(x - gx, y - gy); if (d > R) continue; sg.fillStyle = R - d < 2 ? v[2] : (Math.sin(y * 0.5 + Math.sin(x * 0.09) * 3) + (x + y) % 2 * 0.6) > 0.6 ? v[0] : v[1]; sg.fillRect(x, y, 1, 1); } }
+    if (v) { const R = 60, gx = cx + 78, gy = y1 + 42; for (let y = y0; y <= y1; y++) for (let x = Math.max(x0, gx - R | 0); x <= Math.min(x1, gx + R); x++) { const d = Math.hypot(x - gx, y - gy); if (d > R) continue; sg.fillStyle = R - d < 2 ? v[2] : (Math.sin(y * 0.5 + Math.sin(x * 0.09) * 3) + (x + y) % 2 * 0.6) > 0.6 ? v[0] : v[1]; sg.fillRect(x, y, 1, 1); } }
   }
-  sg.globalCompositeOperation = 'destination-in'; sg.drawImage(BR.sm, 0, 0); return true;
+  BR.bend(sg); return true;
 }
