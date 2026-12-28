@@ -338,3 +338,23 @@ body.reduce-motion #mAction { animation: none; box-shadow: 0 0 0 4px rgba(255, 1
 #archives .fsum > img { width: 80px; height: 80px; object-fit: contain; image-rendering: pixelated; }
 #archives .fsum h2 { margin: 0; color: var(--pc); font-size: 28px; font-weight: 400; } #archives .fsum p { margin: 2px 0; font-size: 18px; line-height: 1.12; } #archives .fsum .tg { color: var(--tan); }
 #archives .fspec { border-left: 2px solid #1c2440; padding-left: 16px; } #archives .fspec b { color: var(--gold); font-weight: 400; font-size: 17px; }
+
+/* v1.04, Chapter 5: a question with a clock, and a mission's own panel */
+#mChoice { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 6; width: min(560px, 92%); background: #0b0807f2; border: 3px solid #7d1d1a; color: #f3e9d6; padding: 10px 14px 12px; pointer-events: auto; }
+#mChoice .q b { display: block; font-weight: normal; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; color: #9db6ff; }
+#mChoice .q span { font-size: 24px; line-height: 1.15; }
+#mChoice .clk { height: 6px; background: #2a1614; margin: 8px 0 10px; }
+#mChoice .clk i { display: block; height: 100%; width: 100%; background: #ff5a48; }
+#mChoice .os { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#mChoice button { font: inherit; font-size: 20px; line-height: 1.1; text-align: left; color: #f3e9d6; background: #231512; border: 2px solid #77665c; padding: 8px 10px; cursor: pointer; }
+#mChoice button:hover, #mChoice button:focus-visible { background: #5a1410; border-color: #f0c878; }
+#mChoice kbd { font: inherit; color: #f0c878; margin-right: 8px; }
+#mPanel { position: absolute; left: 14px; top: 14px; z-index: 5; width: 250px; background: #0b0807e6; border: 3px solid #7d1d1a; color: #f3e9d6; padding: 9px 12px 11px; font-size: 18px; line-height: 1.2; pointer-events: auto; }
+#mPanel h4 { margin: 0 0 6px; font-weight: normal; font-size: 20px; letter-spacing: 1px; text-transform: uppercase; color: #f0c878; }
+#mPanel dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; margin: 0; }
+#mPanel dt { color: #a5968a; } #mPanel dd { margin: 0; }
+#mPanel .pw { display: grid; grid-template-columns: 74px 1fr 42px; gap: 8px; align-items: center; margin: 5px 0; }
+#mPanel .pw input { width: 100%; accent-color: var(--c, #ff5a48); height: 22px; cursor: pointer; }
+#mPanel .pw b { font-weight: normal; text-align: right; }
+#mPanel .meter { height: 10px; background: #2a1614; margin: 3px 0 7px; } #mPanel .meter i { display: block; height: 100%; width: 0; background: var(--c, #ff5a48); }
+body.cine #mPanel, body.cine #mChoice { display: none; }

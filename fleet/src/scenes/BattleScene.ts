@@ -247,7 +247,7 @@ export class BattleScene extends Phaser.Scene {
   private clampCam() { /* Phaser clamps scroll to the camera bounds itself */ }
 
   private onDown(p: Phaser.Input.Pointer) {
-    if (this.s.locked) return;
+    if (this.s.locked || this.s.helm !== null) return;
     const touch = p.wasTouch;
     this.ptrs.set(p.id, { id: p.id, x: p.x, y: p.y, sx: p.x, sy: p.y, t: this.time.now, button: p.button, moved: false, touch });
     if (this.ptrs.size === 2) {
@@ -414,6 +414,7 @@ export class BattleScene extends Phaser.Scene {
     const s = this.s;
     if (s.locked) return;
     if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+    if (s.helm !== null) { if (e.code === 'KeyP') s.togglePause(); return; }   // 5.05: the keys fly the ship
     const dm = /^Digit([1-9])$/.exec(e.code);
     if (dm) {
       e.preventDefault();
@@ -471,7 +472,7 @@ export class BattleScene extends Phaser.Scene {
       if (k >= 1) { s.glide = null; this.glideFrom = null; }
     }
     if (s.requestZoom !== null) { this.zoomStep(s.requestZoom); s.requestZoom = null; }
-    const pan = s.locked ? 0 : 420 * delta / 1000 / cam.zoom;
+    const pan = s.locked || s.helm !== null ? 0 : 420 * delta / 1000 / cam.zoom;
     if (this.keys.LEFT.isDown) cam.scrollX -= pan;
     if (this.keys.RIGHT.isDown) cam.scrollX += pan;
     if (this.keys.UP.isDown) cam.scrollY -= pan;
@@ -655,6 +656,7 @@ export class BattleScene extends Phaser.Scene {
         }
       }
       if (!live && !ghost) continue;
+      if (u.ship && spr.texture.key !== u.def.sprite && !spr.texture.key.endsWith('_shade') && META.ships[u.def.sprite]) spr.setTexture(u.def.sprite, 0);   // 5.01: a ship in disguise
       spr.setPosition(Math.round(u.x), Math.round(u.y));
       spr.setAlpha(ghost ? 0.5 : 1);
       if (this.warpStart.has('warp' + u.id) || s.marks.some(m => m.kind === 'warp' && m.unit === u.id)) {   // warping in: hidden while the streak arrives, then fades in behind the flash
@@ -741,6 +743,7 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.drawMarks(t);
+    s.painter?.(this, g, f, t);
     this.drawNav();
 
     // beams
@@ -930,6 +933,14 @@ export class BattleScene extends Phaser.Scene {
               f.fillStyle(col, 0.45); f.fillRect(Math.round(a.x + (b.x - a.x) * q), Math.round(a.y + (b.y - a.y) * q), 2, 2);
             }
           }
+          break;
+        }
+        case 'ripple': {   // 5.03: something Talon feels, long before the sensors do
+          for (let k = 0; k < 4; k++) {
+            const p = (now * 0.55 + k / 4) % 1;
+            f.lineStyle(2, col, 0.85 * (1 - p)); f.strokeCircle(x, y, 6 + p * m.r);
+          }
+          f.fillStyle(col, 0.12 + 0.08 * Math.sin(now * 5)); f.fillCircle(x, y, m.r * 0.5);
           break;
         }
         case 'barrier': {

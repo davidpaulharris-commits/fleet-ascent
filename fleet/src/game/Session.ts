@@ -16,7 +16,7 @@ export interface NetLink {
 export interface Director { tick(realDt: number): void }
 /** Something the mission wants drawn on the map: a beacon, a scan ring, a highlight round a ship... */
 export interface Mark {
-  id: string; kind: 'beacon' | 'ring' | 'scan' | 'detect' | 'unit' | 'lane' | 'warp' | 'barrier';
+  id: string; kind: 'beacon' | 'ring' | 'scan' | 'detect' | 'unit' | 'lane' | 'warp' | 'barrier' | 'ripple';
   /** barrier: half-width of the field band */
   w?: number;
   x: number; y: number; r: number; col?: number; label?: string; unit?: number; prog?: number; pts?: { x: number; y: number }[]; t0?: number;
@@ -60,6 +60,10 @@ export class Session {
   /** Campaign mission: script, markers, camera moves, and an input lock for cutscenes. */
   director: Director | null = null;
   marks: Mark[] = [];
+  /** Chapter 5: a ship steered by hand (5.05). While set, the battle scene leaves the keys and the camera to the mission. */
+  helm: number | null = null;
+  /** Chapter 5: a mission's own drawing on the battle view (moving rocks, searchlights), called every frame. */
+  painter: ((scene: import('phaser').Scene, under: import('phaser').GameObjects.Graphics, over: import('phaser').GameObjects.Graphics, now: number) => void) | null = null;
   locked = false;
   glide: { x: number; y: number; dur: number; zoom?: number } | null = null;
   /** The seat on this screen. */

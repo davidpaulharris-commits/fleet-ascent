@@ -176,7 +176,7 @@ export class MissionUI {
     while (ol.children.length > 40) ol.lastChild!.remove();
   }
   destroy() {
-    this.actEl?.remove(); this.actEl = null;
+    this.actEl?.remove(); this.actEl = null; this.chClose(); this.chEl?.remove(); this.panel(null);
     this.promptEl.remove(); this.objEl.remove(); this.comms.remove();
     this.root.remove(); this.caption.remove(); this.skip.remove();
     document.querySelectorAll('.m-bar').forEach(e => e.remove());
@@ -247,6 +247,33 @@ export class MissionUI {
     b.innerHTML = `<b>${esc(label)}</b>${note ? `<span>${esc(note)}</span>` : ''}`;
     b.onclick = () => { this.action(null, '', onClick); audio.play('click'); onClick(); };
     (document.getElementById('view') ?? this.root).appendChild(b); this.actEl = b;
+  }
+  /** Chapter 5: a question with a few answers and a short clock (5.01's code checks). Resolves with the answer's index, or -1 when time runs out. */
+  private chEl: HTMLElement | null = null;
+  choice(from: string, question: string, opts: string[]): { done: Promise<number>; clock: (k: number) => void; close: (i: number) => void } {
+    this.chEl?.remove();
+    const el = document.createElement('div'); el.id = 'mChoice'; this.chEl = el;
+    el.innerHTML = `<div class="q"><b>${esc(from)}</b><span>${esc(question)}</span></div><div class="clk"><i></i></div><div class="os">${opts.map((o, i) => `<button data-i="${i}"><kbd>${i + 1}</kbd>${esc(o)}</button>`).join('')}</div>`;
+    let res: (i: number) => void = () => {};
+    const done = new Promise<number>(r => { res = r; });
+    const key = (e: KeyboardEvent) => { const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (m && +m[1] <= opts.length) { e.preventDefault(); e.stopImmediatePropagation(); close(+m[1] - 1); } };
+    const close = (i: number) => { removeEventListener('keydown', key, true); if (this.chEl === el) this.chEl = null; el.remove(); if (i >= 0) audio.play('click'); res(i); };
+    addEventListener('keydown', key, true);
+    el.querySelectorAll<HTMLButtonElement>('[data-i]').forEach(b => b.onclick = () => close(+b.dataset.i!));
+    (document.getElementById('view') ?? this.root).appendChild(el);
+    this.chClose = () => close(-1);
+    const bar = $('.clk i', el);
+    return { done, close, clock: k => { bar.style.width = Math.max(0, Math.min(1, k)) * 100 + '%'; } };
+  }
+  private chClose: () => void = () => {};
+  /** Chapter 5: a small panel of the mission's own, pinned to the left of the view (5.01's papers, 5.03's power board, 5.05's flight gauges). */
+  private paEl: HTMLElement | null = null;
+  panel(html: string | null): HTMLElement | null {
+    this.paEl?.remove(); this.paEl = null;
+    if (html === null) return null;
+    const el = document.createElement('div'); el.id = 'mPanel'; el.innerHTML = html;
+    (document.getElementById('view') ?? this.root).appendChild(el); this.paEl = el;
+    return el;
   }
   /** The prompt box's label: ORDERS in the story, TRAINING at the Fleet Academy (review: no TUTORIAL label after the Academy). */
   promptLabel(t: string) { $('.k', this.promptEl).textContent = t; }
@@ -898,7 +925,7 @@ export function showDebrief(d: DebriefInfo) {
     document.getElementById('app')!.appendChild(el);
   }
   el.innerHTML = `<div class="panel">
-    <div class="endh"><img src="${ASSETS[document.body.classList.contains('sp-kharr') ? 'badge_kharr' : document.body.classList.contains('sp-mars') ? 'badge_mars' : 'badge_uesc']}" alt=""><div class="endt"><div class="title" style="color:${d.win ? 'var(--green)' : 'var(--red)'}">${d.win ? 'Mission complete' : 'Mission failed'}</div><div class="subtitle">${esc(d.title)}</div></div>
+    <div class="endh"><img src="${ASSETS[document.body.classList.contains('sp-kharr') ? 'badge_kharr' : document.body.classList.contains('sp-mars') ? 'badge_mars' : document.body.classList.contains('sp-fang') ? 'badge_fang' : 'badge_uesc']}" alt=""><div class="endt"><div class="title" style="color:${d.win ? 'var(--green)' : 'var(--red)'}">${d.win ? 'Mission complete' : 'Mission failed'}</div><div class="subtitle">${esc(d.title)}</div></div>
     ${d.win ? `<div class="stars">${[0, 1, 2].map(i => `<i class="${i < d.stars ? 'on' : ''}" style="animation-delay:${0.3 + i * 0.35}s"></i>`).join('')}</div>` : ''}</div>
     <div class="why">${esc(d.reason)}</div>
     <ul class="dl${d.lines.length > 4 ? ' two' : ''}">${d.lines.map(l => `<li class="${l.state}">${l.state === 'done' ? '✓' : l.state === 'failed' ? '✗' : '·'} ${esc(l.text)}</li>`).join('')}</ul>

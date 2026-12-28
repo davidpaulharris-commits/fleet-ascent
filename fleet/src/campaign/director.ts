@@ -41,8 +41,8 @@ export class Director {
     this.waits = [];
     this.ui.destroy();
     audio.loop('scan', false);
-    this.s.locked = false;
-    document.body.classList.remove('mission', 'simview');
+    this.s.locked = false; this.s.helm = null; this.s.painter = null;
+    document.body.classList.remove('mission', 'simview', 'helm');
   }
   /** The Academy's command simulator: a SIMULATION tag and holographic tint (body.simview). */
   simView(on: boolean) { document.body.classList.toggle('simview', on); }
@@ -103,6 +103,18 @@ export class Director {
 
   /** A big button at the bottom centre of the view, for a moment the player chooses (3.01's Strike). Null takes it away. */
   action(label: string | null, note = '', onClick: () => void = () => {}) { this.ui.action(label, note, onClick); }
+
+  /** Ask the player something, with a clock in battle seconds. -1: no answer in time. */
+  async ask(from: string, question: string, opts: string[], sec: number): Promise<number> {
+    if (this.over) throw new Over();
+    const c = this.ui.choice(from, question, opts), t0 = this.w.time;
+    let ans: number | null = null;
+    void c.done.then(i => { ans = i; });
+    this.until(() => { const k = 1 - (this.w.time - t0) / sec; if (ans === null) c.clock(k); return ans !== null || k <= 0; }).then(() => { if (ans === null) c.close(-1); }).catch(() => c.close(-1));
+    const i = await c.done;
+    if (this.over) throw new Over();
+    return i;
+  }
 
   // ---------------------------------------------------------------- objectives
   objective(id: string, text: string, optional = false) {
@@ -194,8 +206,8 @@ export class Director {
     this.over = true;
     this.timer = null;
     this.prompt(null);
-    this.ui.cinema(false);
-    this.s.locked = false;
+    this.ui.cinema(false); this.ui.panel(null);
+    this.s.locked = false; this.s.helm = null;
     this.w.winner = r.win ? this.w.players[this.s.me].team : -2;
     for (const w of this.waits) w.rej(new Over());
     this.waits = [];
@@ -215,7 +227,7 @@ export class Director {
    *    screen, an arrow on the screen edge points to it and the first officer says where it is. */
   private navGuide() {
     const s = this.s, w = this.w, me = s.me;
-    const key = (m: Mark) => `${m.id}@${Math.round(m.x)},${Math.round(m.y)}`;
+    const key = (m: Mark) => m.unit !== undefined ? `${m.id}#${m.unit}` : `${m.id}@${Math.round(m.x)},${Math.round(m.y)}`;
     const onScreen = (m: Mark, pad = 0) => { const v = s.view; return m.x > v.x - pad && m.x < v.x + v.w + pad && m.y > v.y - pad && m.y < v.y + v.h + pad; };
     const fleet = () => w.units.filter(u => !u.dead && u.side === me && u.ship && (u.def.role === 'warship' || u.def.role === 'support'));
     const centre = (us: Unit[]) => us.length ? { x: us.reduce((a, u) => a + u.x, 0) / us.length, y: us.reduce((a, u) => a + u.y, 0) / us.length } : { x: s.view.x + s.view.w / 2, y: s.view.y + s.view.h / 2 };
@@ -227,7 +239,7 @@ export class Director {
     const DIRS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
     const voice = () => {
       const sp = w.players[me].sp.id;
-      return sp === 'kharr' ? 'vessa' : sp === 'mars' ? 'sensors' : s.setup.mission?.startsWith('A.') ? 'okafor' : 'xo';
+      return sp === 'kharr' ? 'vessa' : sp === 'mars' ? 'sensors' : sp === 'fang' ? 'nico' : s.setup.mission?.startsWith('A.') ? 'okafor' : 'xo';
     };
     const fly = async (m: Mark) => {
       flying = true;
@@ -269,7 +281,7 @@ export class Director {
         track.hinted = true;
         const a = Math.atan2(tgt.y - c.y, tgt.x - c.x), dir = DIRS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
         const what = !tgt.label ? 'the nav point' : /HERE/.test(tgt.label) ? 'the rally point' : tgt.label.split('·')[0].trim().toLowerCase();
-        this.radio(voice(), `${voice() === 'okafor' ? 'Cadet' : 'Commander'}, ${what} is off to the ${dir} of us. I've put a marker on the edge of your screen.`);
+        this.radio(voice(), `${voice() === 'okafor' ? 'Cadet' : voice() === 'nico' ? 'Kade' : 'Commander'}, ${what} is off to the ${dir} of us. I've put a marker on the edge of your screen.`);
       }
       s.navHint = track.hinted && !onScreen(tgt) ? tgt.id : null;
     });
