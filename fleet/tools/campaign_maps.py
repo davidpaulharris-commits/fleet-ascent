@@ -19,6 +19,9 @@ NEBPAL = {   # per-map nebula colours: violet round Nyx Point, cold cyan shard-l
     "helios": [(18, 8, 6), (40, 16, 10), (70, 30, 18), (110, 50, 28), (160, 80, 44), (220, 140, 90)],
     "sharddrift": [(16, 6, 24), (36, 12, 50), (66, 22, 90), (104, 44, 140), (150, 80, 190), (210, 140, 240)],
     "c403": [(12, 10, 8), (28, 22, 16), (50, 40, 28), (82, 66, 44), (124, 100, 66), (180, 150, 110)],  # inner Belt: brown dust
+    "c501": [(16, 8, 6), (36, 16, 12), (62, 28, 20), (98, 46, 30), (142, 76, 48), (196, 126, 84)],   # the Belt under the Black Fang: rust
+    "c503": [(8, 12, 22), (18, 26, 44), (34, 46, 72), (62, 78, 108), (108, 124, 150), (170, 184, 204)],   # ice-light off Ganymede
+    "c505": [(8, 8, 12), (18, 18, 28), (32, 32, 48), (52, 52, 74), (84, 84, 110), (130, 130, 156)],   # cold grey dust
 }
 base_neb = list(ST["neb"])
 mp = os.path.join(OUT, "meta.json"); meta = json.load(open(mp))
@@ -247,3 +250,31 @@ if "a03" in sys.argv[1:]:
     g = np.zeros((1100, 1900, 4), np.uint8)
     Image.fromarray(g, "RGBA").save(f"{OUT}/neb_a03.png", optimize=True)   # no nebula in the sim
     print("command simulator: grid")
+
+def jupiter_floor(img, sensor=False):
+    """Jupiter filling the south of the Ganymede Vault: a huge banded limb, lit from the north-west."""
+    a = np.array(img.convert("RGB")); H, W = a.shape[:2]
+    cx, cy, r = W * 0.52, H + 1180, 1500
+    yy, xx = np.mgrid[0:H, 0:W]
+    dx, dy = (xx - cx) / r, (yy - cy) / r
+    rr = dx * dx + dy * dy; m = rr <= 1
+    pe = np.pad(m, 1); edge = m & ~(pe[:-2, 1:-1] & pe[2:, 1:-1] & pe[1:-1, :-2] & pe[1:-1, 2:])
+    if sensor:
+        a[m & ((xx + yy) % 6 == 0)] = (14, 48, 24); a[edge] = (160, 255, 170)
+        return Image.fromarray(a, "RGB")
+    z = np.sqrt(np.clip(1 - rr, 0, 1))
+    n = R.fbm(W, H, 5031, 90, 4); n2 = R.fbm(W, H, 5032, 26, 3)
+    lat = (yy - cy) / r + dx * dx * 0.18
+    band = 0.5 + 0.5 * np.sin(lat * 62 + (n - 0.5) * 3.4)
+    lit = np.clip(0.16 + z * 0.8 - dx * 0.22, 0, 1)
+    v = np.clip((band * 0.62 + n2 * 0.38) * lit * 1.25, 0, 1)
+    R.quant(a, m, v, [(20, 10, 10), (48, 26, 20), (86, 50, 34), (128, 80, 52), (168, 116, 76), (202, 156, 110), (228, 196, 154)], ST["dither"])
+    halo = (~m) & (rr < (1 + 14 / r) ** 2)
+    a[halo & (BAYER[yy % 4, xx % 4] + 0.5 < (1 + 14 / r - np.sqrt(rr)) * r / 14)] = (150, 104, 70)
+    a[edge] = (232, 200, 160)
+    return Image.fromarray(a, "RGB")
+
+if "c503" in sys.argv[1:]:
+    jupiter_floor(Image.open(f"{OUT}/world_c503.png")).save(f"{OUT}/world_c503.png", optimize=True)
+    jupiter_floor(Image.open(f"{OUT}/world_sensor_c503.png"), True).save(f"{OUT}/world_sensor_c503.png", optimize=True)
+    print("Ganymede Vault: Jupiter")

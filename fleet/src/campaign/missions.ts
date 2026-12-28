@@ -61,11 +61,12 @@ export function scatter(d: Director, units: Unit[]) {
   });
 }
 /** Belt raiders: fight until badly hurt, then run for the nearest exit and jump out. */
+const RAIDERS = new Set(['r_gunboat', 'r_greyhull', 'r_sim']);
 export function raiderBrains(d: Director, side: number, exits: { x: number; y: number }[], onFlee?: (u: Unit) => void) {
   const fleeing = new Set<number>();
   d.every(() => {
     for (const u of d.w.units) {
-      if (u.dead || u.side !== side || u.def.key !== 'r_gunboat') continue;
+      if (u.dead || u.side !== side || !RAIDERS.has(u.def.key)) continue;
       if (!fleeing.has(u.id) && u.hull < u.def.hull * 0.3) {
         fleeing.add(u.id);
         const e = exits.reduce((a, b) => Math.hypot(b.x - u.x, b.y - u.y) < Math.hypot(a.x - u.x, a.y - u.y) ? b : a);
@@ -91,7 +92,7 @@ export function hunt(d: Director, side: number, targets: () => Unit[]) {
     for (const u of d.w.units) {
       if (u.dead || u.side !== side || u.def.role !== 'warship' || u.disabled || d.released.has(u.id)) continue;
       if (u.order.t !== 'idle' && u.order.t !== 'amove') continue;
-      if (u.stance === 'hold' && u.order.t === 'idle' && u.def.key === 'r_gunboat' && u.hull < u.def.hull * 0.3) continue;
+      if (u.stance === 'hold' && u.order.t === 'idle' && RAIDERS.has(u.def.key) && u.hull < u.def.hull * 0.3) continue;
       const tg = ts.reduce((a, b) => Math.hypot(b.x - u.x, b.y - u.y) < Math.hypot(a.x - u.x, a.y - u.y) ? b : a);
       u.order = { t: 'amove', x: tg.x, y: tg.y };
     }

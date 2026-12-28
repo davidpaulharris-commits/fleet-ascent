@@ -519,7 +519,7 @@ const a3: MissionDef = {
     hunt(d, 1, () => w.units.filter(u => !u.dead && u.side === 0 && (u.def.cargo || u.def.role === 'warship' || u.def.role === 'station')));
     for (let i = 0; i < 2; i++) {
       const at = i ? [[1850, 300], [1850, 560], [1850, 820]] : [[1850, 480], [1850, 640]];
-      const rs = at.map(([x, y]) => d.spawn('r_gunboat', 1, x, y, Math.PI, 'Sim raider'));
+      const rs = at.map(([x, y]) => d.spawn('r_sim', 1, x, y, Math.PI, 'Sim raider'));
       for (const u of rs) u.order = { t: 'amove', x: 400, y: 560 };
       w.explore(1700, 560, 300);
       if (i) d.radio('okafor', 'Second wave. Three this time. Your starbase throws out laser buoys when it\'s hit, and you can keep building.');
