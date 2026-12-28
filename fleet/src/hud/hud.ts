@@ -297,9 +297,9 @@ export class Hud {
   private renderSettings() {
     const p = prefs.get();
     $$<HTMLInputElement>('[data-pref]').forEach(i => { i.checked = !!(p as unknown as Record<string, unknown>)[i.dataset.pref!]; });
-    $$<HTMLButtonElement>('[data-speed]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.speed! - p.textSpeed) < 0.01));
-    $$<HTMLButtonElement>('[data-vision]').forEach(b => b.classList.toggle('on', b.dataset.vision === p.vision));
-    $$<HTMLButtonElement>('[data-compass]').forEach(b => b.classList.toggle('on', b.dataset.compass === p.compass));
+    $$<HTMLButtonElement>('[data-speed]').forEach(b => { const on = Math.abs(+b.dataset.speed! - p.textSpeed) < 0.01; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    $$<HTMLButtonElement>('[data-vision]').forEach(b => { const on = b.dataset.vision === p.vision; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    $$<HTMLButtonElement>('[data-compass]').forEach(b => { const on = b.dataset.compass === p.compass; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     $$<HTMLInputElement>('[data-full]').forEach(i => { i.checked = !!document.fullscreenElement; });
   }
 
@@ -1563,7 +1563,7 @@ const TEMPLATE = `
         <img class="midlogo sm" src="${ASSETS.logo_insignia}" alt="Fleet Ascent: The Lumen Wars">
         <div class="cred" tabindex="0" aria-label="Credits"><p><span>Created by</span> David Novak</p><p><span>Published by</span> Harvak Systems</p><p><span>Version</span> ${VERSION}</p>
       <p class="mus"><span>Music</span> "Starfleet Command" by Geoff Harvey · "Space" by Luceris · "Space" by Leberch · "Space" by Sub_Clair<br><span class="dim">Royalty-free tracks</span></p>
-      <p class="mus"><span>Sound effects</span> "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound)</p><p class="mus"><span>Ambience</span> "Spaceship Ambience" by nick121087, "Weird Spaceship Ambience" by ilmari_freesound, "Space Station Drone" by db3005, "Ambience Bar" by dokuta_gerovv, Stasis Lance hum by chungus43a, "Archi Soundscape Electric" by elanhickler (Freesound)</p><p class="mus"><span>Olympus Station</span> nIGHT dRFITER2.wav by Xcreenplay -- https://freesound.org/s/658095/ -- License: Attribution NonCommercial 4.0. Mall Ambience.wav by Tats14 -- https://freesound.org/s/408846/ -- License: Attribution NonCommercial 3.0. Both trimmed and their volume changed for the game.</p><p class="mus"><span>Music</span> "Rise from Ashes" by birdsdiealone, "Classical Music" by starostin, "Space Ambient" by PlayStarz Music, "Space" by Electroanimals, "Deep Space" by The Mountain, "Star Child" by tokyorifft, "Martian" by beatwaves</p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
+      <p class="mus"><span>Sound effects</span> "Level Up/Mission Complete (Divine Radiance) 2" by Dylan Kelk / SilverIllusionist (Freesound)</p><p class="mus"><span>Ambience</span> "Spaceship Ambience" by nick121087, "Weird Spaceship Ambience" by ilmari_freesound, "Space Station Drone" by db3005, "Ambience Bar" by dokuta_gerovv, Stasis Lance hum by chungus43a, "Archi Soundscape Electric" by elanhickler, "Control Room" by Diboz (Freesound)</p><p class="mus"><span>Olympus Station</span> nIGHT dRFITER2.wav by Xcreenplay -- https://freesound.org/s/658095/ -- License: Attribution NonCommercial 4.0. Mall Ambience.wav by Tats14 -- https://freesound.org/s/408846/ -- License: Attribution NonCommercial 3.0. Both trimmed and their volume changed for the game. headmasterOffice.wav by Vivi_Jack -- https://freesound.org/s/444728/ -- License: Attribution 4.0. Its volume was changed for the game.</p><p class="mus"><span>Music</span> "Rise from Ashes" by birdsdiealone, "Classical Music" by starostin, "Space Ambient" by PlayStarz Music, "Space" by Electroanimals, "Deep Space" by The Mountain, "Star Child" by tokyorifft, "Martian" by beatwaves</p><p class="dim">© 2027 Harvak Systems. All rights reserved.</p></div>
       </div>
       <div class="spage" data-spage="audio">
         <div class="vbars"><div class="vbar" data-vol="master"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MASTER</span></div><div class="vbar" data-vol="music"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">MUSIC</span></div><div class="vbar" data-vol="sfx"><span class="vv">0</span><div class="vbox">${SEGS}</div><span class="vl">EFFECTS</span></div></div>
@@ -1700,7 +1700,7 @@ void MAPS;
 
 /** The ships, stations and bits Crew Mode needs for flying. */
 const CREW_ART = ['c_cruiser', 'c_cruiser_roll', 'c_escort', 'c_freighter', 'c_colony', 'c_science', 'c_hospital', 'm_escort', 'm_cruiser', 'm_freighter', 'm_colony', 'c_starbase_rot', 'm_starbase_rot', 'n_post_rot', 'd_relay_rot', 'c_habdome', 'c_buoy', 'moonlet_a', 'moonlet_b', 'boom'];
-const CREW_MUSIC = ['crew', 'crew_ship', 'crew_bridge', 'crew_bar', 'crew_station', 'crew_lance', 'crew_eng', 'crew_club', 'crew_mall', 'crew_classical', 'drums'] as const;
+const CREW_MUSIC = ['crew', 'crew_ship', 'crew_bridge', 'crew_bar', 'crew_station', 'crew_lance', 'crew_eng', 'crew_club', 'crew_mall', 'crew_classical', 'crew_office', 'crew_command', 'drums'] as const;
 
 /** The on-foot page (Crew Mode, or a mission's walk such as 'b101') in a full-screen frame. Resolves when it closes. */
 export function openCrewFrame(mode: 'crew' | 'b101' = 'crew'): Promise<void> {
@@ -1721,12 +1721,17 @@ export function openCrewFrame(mode: 'crew' | 'b101' = 'crew'): Promise<void> {
     const done = (e: MessageEvent) => {
       if (e.source !== f.contentWindow || !e.data) return;
       if (e.data.fa === 'crew-sfx') { audio.play(String(e.data.n), Number(e.data.v) || 1); return; }
+      if (e.data.fa === 'crew-loop') { if (e.data.n === 'scan') audio.loop('scan', !!e.data.on); return; }
       if (e.data.fa === 'crew-music') { const k = CREW_MUSIC.find(m => m === e.data.k); if (k) audio.music(k); return; }
       if (e.data.fa !== 'crew-exit') return;
-      removeEventListener('message', done); f.remove(); window.focus(); resolve();
+      removeEventListener('message', done); audio.loop('scan', false); gone = true; f.remove(); window.focus(); resolve();
     };
     addEventListener('message', done);
+    // the page's own small sounds (doors, beeps) follow the player's effects volume and mute; 1 is the level at the default settings
+    let gone = false;
+    const vol = () => { if (!gone) f.contentWindow?.postMessage({ fa: 'crew-vol', v: audio.settings.muted ? 0 : audio.settings.sfx / 0.75 * prefs.get().master }, '*'); };
+    audio.onChange(vol); prefs.on(vol);
     document.body.append(f);
-    f.onload = () => f.contentWindow?.focus();
+    f.onload = () => { vol(); f.contentWindow?.focus(); };
   });
 }

@@ -483,4 +483,4 @@ export interface SetupPlayer { species: SpeciesId; colour: string; team: number;
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export type Vision = 'full' | 'fog' | 'open';
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
-export const VERSION = 'v1.01';
+export const VERSION = 'v1.02';

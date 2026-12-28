@@ -782,7 +782,7 @@ const UNI = {
 };
 const HAIR = [['#14100c', '#2c2018'], ['#2c1a10', '#4a2e1a'], ['#6e4628', '#8a5a34'], ['#e0c070', '#f4e0a0'], ['#a02424', '#c04040'], ['#b0b0ba', '#dcdce4'], ['#4a4a52', '#7c7c86']];
 const SKIN = [['#f0c4a2', '#d9a07f'], ['#d9a07f', '#b8775c'], ['#b47857', '#93593f'], ['#93593f', '#6e4130'], ['#6e4130', '#4a2a1e'], ['#e0b090', '#c08a6a']];
-const CIVTOP = [['#8a5a34', '#5a3a20', '#a87a4a'], ['#2e7a3a', '#1e5a2a', '#4aa852'], ['#7a2a3a', '#5a1a28', '#a04a5a'], ['#c0a040', '#8a7020', '#e0c070'], ['#5a5a7a', '#3a3a5a', '#7a7a9a'], ['#a06a50', '#7a4a34', '#c08a6a'], ['#3a6a8a', '#2a4a6a', '#5a8aaa'], ['#6a3a6a', '#4a2a4a', '#8a5a8a'], ['#dcdce4', '#b0b0ba', '#f4f4f8']];
+const CIVTOP = [['#a8482a', '#7a3018', '#d06a40'], ['#2e7a3a', '#1e5a2a', '#4aa852'], ['#7a2a3a', '#5a1a28', '#a04a5a'], ['#c0a040', '#8a7020', '#e0c070'], ['#5a5a7a', '#3a3a5a', '#7a7a9a'], ['#2e6a6a', '#1e4a4a', '#4a9090'], ['#3a6a8a', '#2a4a6a', '#5a8aaa'], ['#6a3a6a', '#4a2a4a', '#8a5a8a'], ['#dcdce4', '#b0b0ba', '#f4f4f8']];
 const CIVLEG = [['#3a2a1e', '#241a12'], ['#2a3a5a', '#1a2440'], ['#4a4a52', '#2a2a32'], ['#5a4a2a', '#3a2e1a'], ['#14100c', '#0c0806']];
 // a person in a group's uniform; seed picks hair and skin
 function dress(id, group, seed) {
@@ -960,10 +960,12 @@ function playRecord() {
 
 // ---------------------------------------------------------------- sound: a few soft synth effects, after the first click
 let AC = null;
+let VBUS = null, VOL = 1;   // the game sends the player's own effects volume (0 when muted)
+addEventListener('message', e => { if (e.source === parent && e.data && e.data.fa === 'crew-vol') { VOL = Math.max(0, Math.min(2, +e.data.v || 0)); if (VBUS) VBUS.gain.value = VOL; } });
 function audio(kind) {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const t = AC.currentTime, o = AC.createOscillator(), v = AC.createGain(); o.connect(v); v.connect(AC.destination);
+    const t = AC.currentTime, o = AC.createOscillator(), v = AC.createGain(); o.connect(v); if (!VBUS) { VBUS = AC.createGain(); VBUS.connect(AC.destination); } VBUS.gain.value = VOL; v.connect(VBUS);
     if (kind === 'door') { o.type = 'triangle'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.18); v.gain.setValueAtTime(0.06, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.start(t); o.stop(t + 0.22); }
     else if (kind === 'beam') { o.type = 'sine'; o.frequency.setValueAtTime(400, t); o.frequency.exponentialRampToValueAtTime(1800, t + 2.2); v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.07, t + 0.4); v.gain.exponentialRampToValueAtTime(0.001, t + 2.4); o.start(t); o.stop(t + 2.5); }
     else if (kind === 'blip') { o.type = 'square'; o.frequency.setValueAtTime(1100, t); o.frequency.setValueAtTime(1600, t + 0.05); v.gain.setValueAtTime(0.025, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.start(t); o.stop(t + 0.13); }
@@ -1046,7 +1048,7 @@ addEventListener('keydown', e => {
   keys.add(k);
   if (k === 'e' || k === ' ' || k === 'enter') interact();
   if (k === 'u' && started) $('key').classList.toggle('show');
-  if (k === 'r' && started && AREAS[S.area].ship) { S.red = !S.red; toast(S.red ? 'BATTLE STATIONS' : 'Stand down'); if (S.red) audio('alert'); }
+  if (k === 'r' && started && AREAS[S.area].ship) { S.red = !S.red; toast(S.red ? 'BATTLE STATIONS' : 'Stand down'); if (S.red) sfx('red'); }
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
@@ -1192,6 +1194,7 @@ function draw(t) {
     if (w) { g.fillStyle = '#5674b8'; g.fillRect(d.x - 7, d.top, 1, d.y - d.top); g.fillRect(d.x + 6, d.top, 1, d.y - d.top); g.fillStyle = OUT; g.fillRect(d.x - 1 + (7 - w > 0 ? 0 : 0), d.top, w ? 1 : 0, d.y - d.top); }
   }
   const list = A.over.map(o => ({ y: o.sy, f: () => g.drawImage(o.img, o.x, o.y) }));
+  if (A.holo) for (const h of A.holo) list.push({ y: h.y, f: () => FCHOLO[h.k](t) });
   if (S.area === 'qtrs') list.push({ y: QT.rec.foot + 0.5, f: () => drawRecord(t) });
   if (S.area === 'eng') { const p = 0.5 + 0.5 * Math.sin(t * 3); list.push({ y: EN.RY + 10.5, f: () => { for (let i = 0; i < 4; i++) { g.fillStyle = ['#3a1a10', '#a04a20', '#e07030', '#ffe08a'][i]; const rr = [7, 5, 3, 1][i] + (i === 3 ? Math.round(p) : 0); g.fillRect(EN.RX - rr, EN.RY - 3 - rr, rr * 2, rr * 2); } } }); }
   const beaming = S.area === 'transit' && S.beamT > 0;
@@ -1199,7 +1202,7 @@ function draw(t) {
   for (const n of A.npcs) if (!n.gone && n.home && n.home.stool && !n.seated) list.push({ y: n.home.y - 0.5, f: () => drawStool(n.home.x, n.home.y) });
   for (const n of A.npcs) if (!n.gone) list.push({ y: n.y, f: () => drawChar(n.id, n.x, n.y, n.face, (n.path || n.lw) && !n.talking && !n.wait ? ((n.st || 0) * 6 | 0) % 2 : 0, n.seated, fadeOf(n.id)) });
   if (REY.area === S.area && !REY.gone) list.push({ y: REY.y, f: () => drawChar('reyes', REY.x, REY.y, REY.face, REY.walking ? ((REY.st || 0) * 7 | 0) % 2 : 0, REY.seated ? 'chair' : false, fadeOf('reyes')) });
-  if (S.seated) list.push({ y: S.y, f: () => drawChar('calder', S.x, S.y, S.face, 0, S.seated === 'chair' ? 'chair' : true) });
+  if (S.seated) list.push({ y: S.y, f: () => drawChar('calder', S.x, S.y, S.face, 0, S.seated) });
   else list.push({ y: S.y, f: () => drawChar('calder', S.x, S.y, S.face, moving ? ((stepT * 7) | 0) % 2 : 0, false) });
   list.sort((a, b) => a.y - b.y).forEach(e => e.f());
   // the crossing: columns of sparkle over the occupied pads
@@ -1284,23 +1287,24 @@ function lifeTick(dt) {
     o.st = (o.st || 0) + dt; o.walking = true; o.wait = 0;
   }
 }
-function drawStool(x, y) {
+function drawStool(x, y, col = ['#263a72', '#5674b8']) {
   x = Math.round(x); y = Math.round(y);
-  g.fillStyle = OUT; g.fillRect(x - 6, y - 6, 12, 7);
-  g.fillStyle = '#263a72'; g.fillRect(x - 5, y - 5, 10, 5);
-  g.fillStyle = '#5674b8'; g.fillRect(x - 5, y - 5, 10, 1);
+  g.fillStyle = OUT; g.fillRect(x - 5, y - 3, 10, 5);
+  g.fillStyle = col[0]; g.fillRect(x - 4, y - 2, 8, 3);
+  g.fillStyle = col[1]; g.fillRect(x - 4, y - 2, 8, 1);
 }
+/** seated: 'chair' = the room draws the chair; 'desk' = a grey office chair; 'stool' = a red bar stool; 'booth' = tucked in behind a table; 'bench' = on one of the Promenade's benches; true = a blue seat. */
 function drawChar(id, x, y, face, frame, seated, alpha = 1) {
   x = Math.round(x); y = Math.round(y);
   if (alpha <= 0) return;
   g.globalAlpha = alpha;
   g.drawImage(shadow, x - 6, y - 2);
-  g.drawImage(sprite(id, face, frame, seated), x - 6, seated ? y - 15 : y - 17);
-  if (seated && seated !== 'chair') {
-    g.fillStyle = OUT; g.fillRect(x - 6, y - 6, 12, 7);
-    g.fillStyle = '#263a72'; g.fillRect(x - 5, y - 5, 10, 5);
-    g.fillStyle = '#5674b8'; g.fillRect(x - 5, y - 5, 10, 1);
-  }
+  // the seat goes under the sitter, who keeps their shoulders; only from behind does a low chair back show in front of them
+  const low = seated === true || seated === 'stool';
+  if (low) drawStool(x, y, seated === 'stool' ? ['#a02424', '#e05048'] : undefined);
+  g.drawImage(sprite(id, face, frame, seated), x - 6, seated === 'bench' ? y - 11 : seated ? y - 15 : y - 17);
+  if (seated === 'desk') { g.fillStyle = OUT; g.fillRect(x - 5, y - 5, 10, 7); g.fillStyle = '#5a5f7a'; g.fillRect(x - 4, y - 4, 8, 5); g.fillStyle = '#8a90b0'; g.fillRect(x - 4, y - 4, 8, 1); }
+  else if (seated === true && face === 'n') { g.fillStyle = OUT; g.fillRect(x - 5, y - 4, 10, 6); g.fillStyle = '#263a72'; g.fillRect(x - 4, y - 3, 8, 4); g.fillStyle = '#5674b8'; g.fillRect(x - 4, y - 3, 8, 1); }
   g.globalAlpha = 1;
 }
 function bubble(x, y, txt) {
@@ -1645,10 +1649,16 @@ Object.assign(LOOKS, {
   pike: look('#14100c', '#241a12', '#f0c4a2', '#d9a07f', ...SEC), dunn: look('#e0c070', '#f4e0a0', '#f0c4a2', '#d9a07f', ...ENG),
   qm: look('#6e4628', '#8a5a34', '#6e4130', '#4a2a1e', ...SEC), holt: look('#2c1a10', '#4a2e1a', '#b47857', '#93593f', ...SEC),
   tarrant: look('#a02424', '#c04040', '#f0c4a2', '#d9a07f', ...SEC), bexley: look('#14100c', '#241a12', '#6e4130', '#4a2a1e', ...ENG),
+  barA: look('#a02424', '#c04040', '#f0c4a2', '#d9a07f', ...ENG), barB: look('#b0b0ba', '#dcdce4', '#6e4130', '#4a2a1e', ...COMMAND), barC: look('#e0c070', '#f4e0a0', '#e0b090', '#c08a6a', ...SEC),
+  barD: look('#2c1a10', '#4a2e1a', '#93593f', '#6e4130', ...OPS), barE: look('#6e4628', '#8a5a34', '#f0c4a2', '#d9a07f', ...ENG), barF: look('#14100c', '#2c2018', '#b47857', '#93593f', ...MED, '#4a4a52', '#2a2a32'),
+  barG: look('#a02424', '#c04040', '#d9a07f', '#b8775c', '#2e7a3a', '#1e5a2a', '#4aa852', '#e0c070'), barH: look('#4a4a52', '#7c7c86', '#b47857', '#93593f', ...SEC), barI: look('#14100c', '#241a12', '#f0c4a2', '#d9a07f', ...OPS),
   gunner: look('#14100c', '#241a12', '#e0b090', '#c08a6a', ...SEC), varga: look('#4a4a52', '#7c7c86', '#e0b090', '#c08a6a', ...MED, '#4a4a52', '#2a2a32'),
   asst: look('#14100c', '#2c2018', '#93593f', '#6e4130', '#5ac8ff', '#3a98c8', '#96d2ff', '#dcdce4'),
 });
 Object.assign(WHO, {
+  barA: { name: 'PO Orla Keane', title: 'Off duty · Engineering' }, barB: { name: 'Lt Sam Adeyemi', title: 'Off duty · Shield Control' }, barC: { name: 'Cpl Freya Holm', title: 'Off duty · Security' },
+  barD: { name: 'Crewman Luis Ortega', title: 'Off duty · Transport' }, barE: { name: 'Crewman Ned Parry', title: 'Off duty · Engineering' }, barF: { name: 'Medic Anika Rao', title: 'Off duty · Sickbay', tone: 'civil' },
+  barG: { name: 'Crewman Poppy Lisle', title: 'Off duty · Hydroponics', tone: 'civil' }, barH: { name: 'Sgt Ivo Brandl', title: 'Off duty · Security' }, barI: { name: 'Crewman Mei Tan', title: 'Off duty · Operations' },
   mags: { name: 'PO Margaret Doyle', title: 'Ship\'s cook' }, ade: { name: 'Crewman Tunde Ade', title: 'Off duty' }, ross: { name: 'Crewman Kit Ross', title: 'Off duty' },
   tess: { name: 'Tess Garvey', title: 'The Long Watch', tone: 'civil' }, okoro: { name: 'PO Joe Okoro', title: 'Off duty' }, finch: { name: 'Nurse Ellie Finch', title: 'Off duty', tone: 'civil' },
   pell: { name: 'Lt Cdr Simon Pell', title: 'Ship\'s historian' }, fenn: { name: 'Crewman Rosa Fenn', title: 'Hydroponics', tone: 'civil' },
@@ -2043,8 +2053,17 @@ Object.assign(AREAS, {
     label: 'UESC RESOLUTE · DECK 3 · THE LONG WATCH', ...BAR,
     npcs: [
       { id: 'tess', x: 130, y: BAR.y0 + 10, face: 's', r: 28, talk: () => say('tess', 'Welcome to the Long Watch, Captain. First one\'s on the house. So is the second, it\'s a navy ship.', 'Synthetic ale, or something that pretends to be whisky?') },
-      { id: 'okoro', x: 94, y: BAR.y0 + 30, face: 'n', seated: true, talk: () => say('okoro', 'The Halfway House on the Promenade does real beer, sir. From Earth. I\'ve started a list.') },
-      { id: 'finch2', look: 'finch', x: 200, y: BAR.y0 + 48, face: 'w', seated: true, talk: () => say('finch', 'Quiz practice, sir. Name all of Jupiter\'s moons. Go on. I\'ll wait.') },
+      { id: 'okoro', x: 94, y: BAR.y0 + 31, face: 'n', seated: 'stool', talk: () => say('okoro', 'The Halfway House on the Promenade does real beer, sir. From Earth. I\'ve started a list.') },
+      { id: 'finch2', look: 'finch', x: 186, y: BAR.y0 + 62, face: 's', seated: 'booth', r: 26, talk: () => say('finch', 'Quiz practice, sir. Name all of Jupiter\'s moons. Go on. I\'ll wait.') },
+      { id: 'barA', x: 116, y: BAR.y0 + 31, face: 'w', seated: 'stool', talk: () => say('barA', 'Joe says he\'s writing a list, sir. It\'s just the word "beer", eleven times.') },
+      { id: 'barB', x: 160, y: BAR.y0 + 31, face: 'n', seated: 'stool', talk: () => say('barB', 'Double shift in Shield Control, Captain. If the ceiling moves, I\'m not looking at it.') },
+      { id: 'barC', x: 184, y: BAR.y0 + 40, face: 's', seated: 'booth', r: 26, talk: () => say('barC', 'Card night, sir. Nobody\'s playing for money. That would be against regulations. That\'s a very small pile of buttons.') },
+      { id: 'barD', x: 203, y: BAR.y0 + 40, face: 's', seated: 'booth', r: 26, talk: () => say('barD', 'Don\'t sit down, Captain. She\'ll have your boots by midnight.') },
+      { id: 'barE', x: 222, y: BAR.y0 + 40, face: 's', seated: 'booth', r: 26, talk: () => say('barE', 'I had a flush, sir. I was so pleased I told everybody.') },
+      { id: 'barF', x: 204, y: BAR.y0 + 62, face: 's', seated: 'booth', r: 26, talk: () => say('barF', 'Sickbay\'s quiz team, sir. We have never lost. We have been asked to leave twice.') },
+      { id: 'barG', x: 222, y: BAR.y0 + 62, face: 's', seated: 'booth', r: 26, talk: () => say('barG', 'I\'m only here because I know all the flags, sir. All of them. Try me. Please try me.') },
+      { id: 'barH', x: 62, y: BAR.y0 + 52, face: 'e', r: 16, talk: () => say('barH', 'We\'re having a debate, Captain. Best ship in the fleet, not counting ours.') },
+      { id: 'barI', x: 78, y: BAR.y0 + 52, face: 'w', r: 16, talk: () => say('barI', 'The Sovereign, sir. Bigger galley. That\'s the whole argument.') },
     ],
     uses: [
       { x: 37, y: BAR.y0 + 4, label: 'PLAY', run: () => { audio('tune'); return say('note', 'Three darts. One in the wall, one in the floor, one very nearly in Okoro.'); } },
@@ -2074,7 +2093,7 @@ Object.assign(AREAS, {
       { id: 'bexley', x: 112, y: 92, face: 'e', talk: () => say('bexley', 'Stay behind the yellow line, sir. The beam doesn\'t hurt, but you\'d miss lunch. And possibly Tuesday.') },
     ],
     uses: [
-      { x: 86, y: 164, label: 'USE', run: () => { if (LANCEFX.t > 0) return null; LANCEFX.t = 0.001; audio('alert'); toast('STASIS LANCE · TEST CHARGE'); return null; } },
+      { x: 86, y: 164, label: 'USE', run: () => { if (LANCEFX.t > 0) return null; LANCEFX.t = 0.001; sfx('stasis'); toast('STASIS LANCE · TEST CHARGE'); return null; } },
       { x: 60, y: 136, label: 'LOOK', run: () => say('note', 'Power bank one of six. They fill slowly from the Helite cores, then give it all back in a single breath.') },
       { x: 130, y: 118, label: 'LOOK', run: () => say('note', 'The barrel runs forward through four rings and out between the prongs. Each ring squeezes the beam a little tighter.', 'Somebody has scratched a tally on the last ring. Eleven marks.') },
       roomExit(LANCE, 'd3', D3.doors.lance),
@@ -2209,16 +2228,20 @@ const PROM = (() => {
 
 // ---------------------------------------------------------------- the Halfway House: a spacers' bar
 const HALF = (() => {
-  const W = 280, H = 160, x0 = 24, y0 = 48, x1 = 256, y1 = 138;
+  const W = 340, H = 194, x0 = 24, y0 = 48, x1 = 316, y1 = 172;
   const b = room(W, H, { x0, y0, x1, y1, face: 28, floor: ['#3a2a1e', '#241a12', '#4a3424', '#32241a'], wall: ['#4a3424', '#32241a', '#5a4030'], trim: '#e0b048', cap: '#1a120c' });
-  b.text('THE HALFWAY HOUSE', 140 - textW('THE HALFWAY HOUSE') / 2, y0 - 36, '#f5c77e');
-  for (let k = 0; k < 2; k++) { b.rect(60, y0 - 22 + k * 9, 220, y0 - 21 + k * 9, '#5a4030'); for (let x = 62; x < 218; x += 5) b.rect(x, y0 - 27 + k * 9, x + 1, y0 - 23 + k * 9, ['#7dff7a', '#ff9e5e', '#e0c070', '#9db6ff', '#a02424'][(x + k) % 5]); }
-  furn(b, 56, y0 + 16, 224, y0 + 25, '#6a4a30', '#8a5a34', 70);
-  const tables = [[60, y0 + 56], [140, y0 + 60], [210, y0 + 54]];
-  tables.forEach(([x, y], k) => furn(b, x - 9, y - 4, x + 9, y + 3, '#5a4030', '#7a5a40', 71 + k));
-  b.box(236, y0 - 22, 248, y0 - 8, '#3a2a14'); for (let i = 0; i < 3; i++) b.rect(242 - 4 + i * 0, y0 - 18 + i * 3, 242 + 2, y0 - 17 + i * 3, ['#a02424', '#e0c070', '#a02424'][i]);
-  const dr = sdoor(b, 140, y1, DEPT.civ);
-  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: y0 + 25, 71: tables[0][1] + 3, 72: tables[1][1] + 3, 73: tables[2][1] + 3 }), door: dr, tables, x0, y0 };
+  b.text('THE HALFWAY HOUSE', 170 - textW('THE HALFWAY HOUSE') / 2, y0 - 36, '#f5c77e');
+  for (let k = 0; k < 2; k++) { b.rect(72, y0 - 22 + k * 9, 268, y0 - 21 + k * 9, '#5a4030'); for (let n = 0; n < 39; n++) b.rect(74 + n * 5, y0 - 27 + k * 9 + n % 2, 75 + n * 5, y0 - 23 + k * 9, ['#7dff7a', '#ff9e5e', '#e0c070', '#9db6ff', '#a02424'][(n * 3 + k * 2 + (n / 7 | 0)) % 5]); }
+  furn(b, 66, y0 + 16, 274, y0 + 25, '#6a4a30', '#8a5a34', 70);
+  const mug = (x, y, L) => { b.rect(x, y, x + 1, y + 2, '#e0a040', L); b.rect(x, y, x + 1, y, '#f4f4f8', L); };
+  for (const x of [76, 92, 112, 226, 242, 262]) mug(x, y0 + 16, 70);
+  const tables = [[62, y0 + 62], [126, y0 + 64], [216, y0 + 64], [282, y0 + 62], [96, y0 + 98], [246, y0 + 98]];
+  tables.forEach(([x, y], k) => { const w = k > 3 ? 17 : 14; furn(b, x - w, y - 4, x + w, y + 3, '#5a4030', '#7a5a40', 71 + k); if (k !== 1) for (const dx of [-8, 0, 7]) mug(x + dx, y - 4 + (dx ? 0 : 1), 71 + k); });
+  for (const [x, y] of [[32, y0 + 10], [308, y1 - 6], [32, y1 - 6]]) plantAt(b, x, y, 77);
+  b.box(290, y0 - 22, 302, y0 - 8, '#3a2a14'); for (let i = 0; i < 3; i++) b.rect(292, y0 - 18 + i * 3, 298, y0 - 17 + i * 3, ['#a02424', '#e0c070', '#a02424'][i]);
+  const dr = sdoor(b, 170, y1, DEPT.civ), at = { 70: y0 + 25, 77: y0 + 11 };
+  tables.forEach((t, k) => { at[71 + k] = t[1] + 3; });
+  return { W, H, b, bg: b.canvas(), over: b.overlays(at), door: dr, tables, x0, y0 };
 })();
 
 // ---------------------------------------------------------------- the Perihelion: a night club
@@ -2247,20 +2270,48 @@ const SNN = (() => {
 
 // ---------------------------------------------------------------- Fleet Command: the operations floor
 const FC = (() => {
-  const W = 380, H = 200, x0 = 24, y0 = 62, x1 = 356, y1 = 182;
-  const b = room(W, H, { x0, y0, x1, y1, face: 42, floor: ['#10121a', '#08090e', '#1a1c28', '#14161f'], wall: ['#1a1a24', '#0c0c12', '#2a2a3a'], trim: '#e0b048', cap: '#08090e' });
+  const W = 380, H = 232, x0 = 24, y0 = 62, x1 = 356, y1 = 214;
+  const b = room(W, H, { x0, y0, x1, y1, face: 42, floor: ['#141722', '#0b0d14', '#212536', '#181c29'], wall: ['#1c1e2a', '#0c0c12', '#2e3042'], trim: '#e0b048', cap: '#08090e' });
   b.text('FLEET COMMAND · OPERATIONS', 190 - textW('FLEET COMMAND · OPERATIONS') / 2, y0 - 50, '#ffcc66');
-  b.box(84, y0 - 38, 300, y0 - 6, '#2a2a3a'); b.rect(86, y0 - 36, 298, y0 - 8, '#040810');   // the wall plot (animated)
-  b.box(318, y0 - 34, 346, y0 - 8, '#3a2a14'); b.rect(320, y0 - 32, 344, y0 - 10, '#14100c'); b.text('TASK', 321, y0 - 31, '#e0b048');
+  const HX = 190, HY = y0 + 76;
+  // gold inlay on the deck: a ring round the holo table, and lanes to the wall, the lift and the board
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const d = Math.hypot((x - HX) / 1.55, y - HY); if (d < 37.6 && d > 36.4) b.px(x, y, '#8a6a24'); else if (d < 36.4 && (x + y) % 2) b.px(x, y, '#1a2032'); }
+  for (const x of [HX - 12, HX + 12]) for (let y = y0 + 1; y < HY - 36; y++) if (y % 4) b.px(x, y, '#6a5220');
+  b.rect(x0 + 2, y0 + 142, x1 - 2, y0 + 142, '#3a3f56');
+  // the wall: three big screens, with small readouts in the gaps
+  const scr = (a, c) => { b.box(a, y0 - 39, c, y0 - 6, '#3a3d52'); b.rect(a + 1, y0 - 38, c - 1, y0 - 38, '#5a5f7a'); b.rect(a + 2, y0 - 36, c - 2, y0 - 8, '#040a16'); };
+  scr(84, 142); scr(146, 234); scr(238, 298);
+  for (const x of [66, 302]) for (const dy of [38, 27, 16]) { b.box(x, y0 - dy, x + 13, y0 - dy + 8, '#04101c', 0, '#3a3d52'); }
+  b.box(318, y0 - 38, 348, y0 - 6, '#3a2a14'); b.rect(320, y0 - 36, 346, y0 - 8, '#14100c'); b.text('TASK', 322, y0 - 34, '#e0b048');
+  [['#f4f4f8', 322, 25], ['#ffcc66', 330, 24], ['#9db6ff', 338, 25], ['#ff9e5e', 323, 16], ['#f4f4f8', 331, 15], ['#7dff7a', 339, 16]].forEach(([c, x, d]) => { b.rect(x, y0 - d, x + 5, y0 - d + 6, c); b.rect(x + 1, y0 - d + 2, x + 4, y0 - d + 2, '#4a4a52'); b.rect(x + 1, y0 - d + 4, x + 3, y0 - d + 4, '#4a4a52'); });
   const lift = door(b, 50, y0, 28, 'LIFT', 'lift');
-  // the holo table: a ring of gold round a dark well
-  const HX = 190, HY = y0 + 62;
-  for (let y = HY - 16; y <= HY + 12; y++) for (let x = HX - 26; x <= HX + 26; x++) { const d = Math.hypot((x - HX) / 1.6, y - HY); if (d < 16) b.px(x, y, d > 14.5 ? OUT : d > 12.5 ? '#e0b048' : '#0a0c14', 70); }
-  b.walk(HX - 24, HY - 9, HX + 24, HY + 9, 1);
-  // console rows down each side
-  for (const [x, L] of [[44, 71], [306, 72]]) { furn(b, x, y0 + 30, x + 30, y0 + 38, '#2a2a3a', '#3a3a4a', L); b.rect(x + 3, y0 + 33, x + 27, y0 + 34, '#5ac8ff', L); }
-  for (const [x, L] of [[44, 73], [306, 74]]) { furn(b, x, y0 + 84, x + 30, y0 + 92, '#2a2a3a', '#3a3a4a', L); b.rect(x + 3, y0 + 87, x + 27, y0 + 88, '#ff9e5e', L); }
-  return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: HY + 12, 71: y0 + 38, 72: y0 + 38, 73: y0 + 92, 74: y0 + 92 }), doors: { lift }, lift, HX, HY, x0, y0 };
+  const lay = {}, mons = []; let L = 70;
+  // the holo table, and two smaller plinths
+  const ring = (cx, cy, r, k, z) => { for (let y = cy - r; y <= cy + r + 4; y++) for (let x = cx - r * 2; x <= cx + r * 2; x++) { const d = Math.hypot((x - cx) / k, y - cy), e = Math.hypot((x - cx) / k, y - cy - 4); if (d < r) b.px(x, y, d > r - 1 ? OUT : d > r - 3 ? '#e0b048' : d > r - 4 ? '#6a4a14' : d > r - 6 ? '#1c2a50' : '#081226', z); else if (e < r) b.px(x, y, e > r - 1 ? OUT : (x % 6 ? '#2a2d40' : '#5ac8ff'), z); } lay[z] = cy + r - 4; b.walk(cx - r * k + 4 | 0, cy - r + 7, cx + r * k - 4 | 0, cy + r, 1); };
+  ring(HX, HY, 25, 1.6, L++); ring(92, HY, 11, 1.7, L++); ring(288, HY, 11, 1.7, L++);
+  // a desk with its own little screens. back = seen from the operator's side; otherwise we see the backs, and the operators' faces
+  const desk = (xa, xb, y, back, z) => {
+    b.box(xa, y, xb, y + 9, '#2c2f42', z); b.rect(xa + 1, y + 1, xb - 1, y + 2, '#454a66', z); b.rect(xa + 1, y + 8, xb - 1, y + 8, '#1a1c28', z);
+    for (let x = xa + 3; x + 11 < xb; x += 14) {
+      b.box(x, y - 7, x + 11, y + 1, back ? '#06182a' : '#23263a', z, back ? '#5a5f7a' : OUT);
+      if (back) mons.push([x + 1, y - 6, z]); else { b.rect(x + 2, y - 5, x + 9, y - 5, '#3a3f58', z); b.px(x + 5, y - 3, '#e0b048', z); b.px(x + 6, y - 3, '#e0b048', z); }
+      for (let i = 0; i < 9; i += 2) b.px(x + 1 + i, y + 4, ['#ff9e5e', '#5ac8ff', '#ffcc66', '#7dff7a', '#ff5a50'][(i + x) % 5], z);
+      b.rect(x + 1, y + 6, x + 8, y + 6, '#6a7090', z);
+    }
+    lay[z] = y + 9; b.walk(xa, y, xb, y + 9, 1);
+  };
+  desk(84, 128, y0 + 16, true, L++); desk(132, 172, y0 + 16, true, L++); desk(208, 248, y0 + 16, true, L++); desk(252, 296, y0 + 16, true, L++);
+  desk(78, 150, y0 + 124, false, L++); desk(230, 302, y0 + 124, false, L++);
+  // stations along both side walls
+  const side = [];
+  for (const s of [-1, 1]) for (const y of [y0 + 36, y0 + 66, y0 + 96]) {
+    const xa = s < 0 ? 25 : 341, z = L++; b.box(xa, y - 8, xa + 14, y + 14, '#2c2f42', z); b.rect(xa + 1, y - 7, xa + 13, y - 6, '#454a66', z);
+    const sx = s < 0 ? xa + 2 : xa + 6; b.box(sx, y - 5, sx + 6, y + 12, '#06182a', z, '#5a5f7a'); for (let i = 0; i < 8; i += 2) b.px(s < 0 ? xa + 11 : xa + 3, y - 3 + i * 2, ['#ff9e5e', '#7dff7a', '#ffcc66', '#5ac8ff'][i / 2], z);
+    side.push([sx + 1, y - 4]); lay[z] = y + 14; b.walk(xa, y - 6, xa + 14, y + 14, 1);
+  }
+  // server stacks in the bottom corners
+  for (const x of [32, 58, 306, 332]) { const z = L++; b.box(x, y1 - 26, x + 16, y1 - 6, '#1c1e2a', z); b.rect(x + 1, y1 - 25, x + 15, y1 - 24, '#454a66', z); for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) b.px(x + 3 + i * 2, y1 - 21 + r * 4, ['#5ac8ff', '#7dff7a', '#ffcc66', '#263a72'][(i * 3 + r + x) % 4], z); lay[z] = y1 - 6; b.walk(x, y1 - 24, x + 16, y1 - 6, 1); }
+  return { W, H, b, bg: b.canvas(), over: b.overlays(lay), doors: { lift }, lift, HX, HY, x0, y0, y1, mons, side, holo: [{ y: HY + 24.5, k: 'sys' }, { y: HY + 10.5, k: 'ship' }, { y: HY + 10.6, k: 'planet' }, { y: y0 + 27.5, k: 'mons' }, { y: y0 + 111, k: 'side' }] };
 })();
 
 // ---------------------------------------------------------------- the Fleet Admiral's office, level A1, by the Academy
@@ -2330,11 +2381,45 @@ person('patrol', 'Officer Dee Marsh', 'Station security · Promenade', 'stsec', 
 person('noodle', 'Hiro Tan', 'Noodles · station staff', 'staff', 31);
 person('cad1', 'Cadet Ola Brandt', 'Fleet Academy · on leave', 'cadet', 32); person('cad2', 'Cadet Rory Finn', 'Fleet Academy · on leave', 'cadet', 33);
 person('martian', 'Teodor Ruiz', 'Trader, from Port Helios', 'mars', 34);
+person('hh1', 'Old Greta Voigt', 'Retired spacer', 'civ', 211);
+person('hh2', 'Ollie Marsden', 'Tourist', 'civ', 214);
+person('hh3', 'Carmen Reis', 'Ore broker', 'civ', 217);
+person('hh4', 'Bram Okafor-Lee', 'Courier pilot', 'civ', 220);
+person('hh5', 'Dot Hargreave', 'Dock loader', 'station', 223);
+person('hh6', 'Sethra Vhal', 'Ochrai trader', 'mars', 226);
+person('hh7', 'Orrun Dask', 'Ochrai trader', 'mars', 229);
+person('hh8', 'Lena Castro', 'Trade delegation', 'mars', 232);
+person('hh9', 'Marguerite Bell', 'On holiday', 'civ', 235);
+person('hh10', 'Harold Bell', 'On holiday', 'civ', 238);
+person('hh11', 'Skipper Joy Amadi', 'Hauler Long Weekend', 'civ', 241);
+person('hh12', 'Piet Janssen', 'Hauler Long Weekend', 'civ', 244);
+person('hh13', 'Rafi Stein', 'Hauler Long Weekend', 'civ', 247);
+person('hh14', 'Skye Turner', 'Hauler Long Weekend', 'civ', 250);
+person('hh15', 'Marcus Webb', 'Dock control, off duty', 'station', 253);
+person('hh16', 'Ines Duarte', 'Dock control, off duty', 'station', 256);
+person('hh17', 'Ens Toby Lark', 'Fleet Command, off duty', 'fleet', 259);
+person('hh18', 'Cadet Rosie Flint', 'Fleet Academy', 'cadet', 262);
+person('hh19', 'Cadet Amir Shah', 'Fleet Academy', 'cadet', 265);
+person('hh20', 'Delphine Roux', 'SNN night desk', 'press', 268);
+person('hh21', 'Billie Sutton', 'The Halfway House · waiter', 'staff', 271);
 person('nell', 'Nell Sutton', 'The Halfway House · landlady', 'staff', 35); person('spacer', 'Old Abe Kowal', 'Retired spacer', 'civ', 36); person('pilot2', 'Jess Moyo', 'Courier pilot', 'civ', 37);
 person('dj', 'DJ Halcyon', 'The Perihelion', 'staff', 38); person('moss', 'Moss', 'Door staff · The Perihelion', 'staff', 39); person('clubbar', 'Rae Quinn', 'The Perihelion · bar', 'staff', 40);
 for (let i = 0; i < 6; i++) person('dance' + i, 'Dancer', 'Not listening', i % 3 === 2 ? 'cadet' : 'civ', 41 + i);
 person('cyrene', 'Cyrene', 'SNN · Solar News Network', 'press', 47, { port: 'portrait_cyrene' }); person('camop', 'Lou Barnes', 'SNN · camera', 'press', 48);
 person('marlow', 'Commodore Ines Marlow', 'Fleet Command · duty officer', 'fleet', 49); person('stroud', 'Lt Cdr Abel Stroud', 'Fleet Command · traffic', 'fleet', 50); person('kerr', 'Lt Nadia Kerr', 'Fleet Command · intelligence', 'fleet', 51); person('fcclerk', 'PO Sam Achebe', 'Fleet Command · signals', 'fleet', 52);
+person('fcops1', 'Lt Hugo Lindqvist', 'Fleet Command · fleet movements', 'fleet', 90);
+person('fcops2', 'Ens Priya Raman', 'Fleet Command · plot', 'fleet', 93);
+person('fcops3', 'PO Dai Morgan', 'Fleet Command · long-range sensors', 'fleet', 96);
+person('fcops4', 'Lt Noor Haddad', 'Fleet Command · convoys', 'fleet', 99);
+person('fcops5', 'CPO Bea Whitlock', 'Fleet Command · dock control', 'fleet', 102);
+person('fcops6', 'Ens Tomasz Zielinski', 'Fleet Command · Mars desk', 'fleet', 105);
+person('fcops7', 'Lt Efua Mensah', 'Fleet Command · Belt desk', 'fleet', 108);
+person('fcops8', 'PO Callum Frost', 'Fleet Command · supply', 'fleet', 111);
+person('fcops9', 'Lt Cdr Yuki Arai', 'Fleet Command · Kharr border watch', 'fleet', 114);
+person('fcops10', 'Captain Leon Drax', 'Fleet Command · Third Patrol', 'fleet', 117);
+person('fcops11', 'Cdr Isla Penhale', 'Fleet Command · planning', 'fleet', 120);
+person('fcops12', 'Ens Mateo Cruz', 'Fleet Command · runner', 'fleet', 123);
+person('fcops13', 'Ens Wren Calloway', 'Fleet Command · runner', 'fleet', 126);
 person('hale', 'Fleet Admiral Corwen Hale', 'UESC Fleet Command', 'fleet', 53, { port: 'portrait_hale' });
 LOOKS.hale = look('#b0b0ba', '#dcdce4', '#f0c4a2', '#d9a07f', ...UNI.fleet);
 person('pryor', 'Lt Jonah Pryor', 'Flag lieutenant to the Admiral', 'fleet', 54);
@@ -2377,13 +2462,13 @@ Object.assign(AREAS, {
       { id: 'noodle', x: 278, y: PROM.y0 - 2, face: 's', r: 22, talk: () => say('noodle', 'Noodles! Spicy, very spicy, or Martian. Martian is spicy with rust in it.', 'Navy discount: none. But I smile at you.'), after: () => { S.flags.noodles = 1; } },
       { id: 'civ3', x: 200, y: PROM.y0 + 40, face: 'e', path: [[120, PROM.y0 + 40], [520, PROM.y0 + 40]], talk: () => say('civ3', 'Excuse me, are you famous? You look like you might be on the news.') },
       { id: 'civ4', x: 560, y: PROM.y0 + 80, face: 'w', path: [[420, PROM.y0 + 80], [760, PROM.y0 + 80]], talk: () => say('civ4', 'They\'ve put the prices up at the Outfitters again. I blame the Martians. I blame them for most things.') },
-      { id: 'civ5', x: 230, y: PROM.y0 + 92, face: 's', seated: true, talk: () => say('civ5', 'Six months on Ceres and this is my first proper sit-down. Don\'t tell anyone, but I miss the dust.') },
+      { id: 'civ5', x: 230, y: PROM.y0 + 92, face: 's', seated: 'bench', talk: () => say('civ5', 'Six months on Ceres and this is my first proper sit-down. Don\'t tell anyone, but I miss the dust.') },
       { id: 'civ6', x: 152, y: PROM.y0 + 28, face: 's', talk: () => say('civ6', 'Flowers, Commander? From the hydroponic gardens down on Earth. Well. Grown by people from Earth.') },
       { id: 'kidd', x: 470, y: PROM.y0 + 60, face: 'w', path: [[440, PROM.y0 + 60], [500, PROM.y0 + 60]], talk: () => say('kidd', 'Are you a real captain? Have you shot a pirate? Have you shot TWO pirates?') },
       { id: 'patrol', x: 700, y: PROM.y0 + 56, face: 'w', path: [[90, PROM.y0 + 56], [770, PROM.y0 + 56]], talk: () => say('patrol', 'Evening, Commander. Your lads are welcome on the Promenade. Your lads in the Perihelion after midnight, less so.') },
       { id: 'cad1', x: 596, y: PROM.y0 + 24, face: 'w', talk: () => say('cad1', 'Sir! Cadet Brandt, sir! We\'re on leave, sir! We weren\'t going in the Halfway House, sir!') },
       { id: 'cad2', x: 584, y: PROM.y0 + 24, face: 'e', talk: () => say('cad2', 'We were definitely not going in the Halfway House, sir.') },
-      { id: 'martian', x: 568, y: PROM.y0 + 92, face: 's', seated: true, talk: () => say('martian', 'Port Helios, Commander. Trade visa, all stamped.', 'Earth is very blue. On Mars we say: too much water, not enough sense.') },
+      { id: 'martian', x: 568, y: PROM.y0 + 92, face: 's', seated: 'bench', talk: () => say('martian', 'Port Helios, Commander. Trade visa, all stamped.', 'Earth is very blue. On Mars we say: too much water, not enough sense.') },
     ],
     uses: [
       liftUse(PROM),
@@ -2399,11 +2484,32 @@ Object.assign(AREAS, {
   half: {
     label: 'OLYMPUS STATION · PROMENADE · THE HALFWAY HOUSE', ...HALF,
     npcs: [
-      { id: 'nell', x: 140, y: HALF.y0 + 12, face: 's', r: 28, talk: () => say('nell', 'Welcome to the Halfway House, love. Halfway between Earth and anywhere.', 'Real beer, from real Earth hops. Or there\'s the Martian red, if you\'re feeling brave.'), after: () => { if (!S.flags.drink) { S.flags.drink = 1; toast('A pint of Earth bitter'); renderObj(); } } },
-      { id: 'spacer', x: HALF.tables[0][0] + 2, y: HALF.tables[0][1] - 6, face: 's', seated: true, talk: () => say('spacer', 'Forty years in the lanes, Commander. I remember when Olympus was two modules and a toilet.', 'Better toilet, then.') },
-      { id: 'pilot2', x: HALF.tables[2][0], y: HALF.tables[2][1] - 6, face: 's', seated: true, talk: () => say('pilot2', 'Courier work, mostly. Ceres, Luna, back again. You navy types make the lanes safer.', 'Not cheaper, mind.') },
+      { id: 'nell', x: 170, y: HALF.y0 + 12, face: 's', r: 28, talk: () => say('nell', 'Welcome to the Halfway House, love. Halfway between Earth and anywhere.', 'Real beer, from real Earth hops. Or there\'s the Martian red, if you\'re feeling brave.'), after: () => { if (!S.flags.drink) { S.flags.drink = 1; toast('A pint of Earth bitter'); renderObj(); } } },
+      { id: 'spacer', x: 55, y: HALF.y0 + 59, face: 's', seated: 'booth', r: 22, talk: () => say('spacer', 'Forty years in the lanes, Commander. I remember when Olympus was two modules and a toilet.', 'Better toilet, then.') },
+      { id: 'hh1', x: 69, y: HALF.y0 + 59, face: 's', seated: 'booth', r: 22, talk: () => say('hh1', 'Thirty-nine years, Commander. Abe never lets me forget the one.') },
+      { id: 'hh2', x: 62, y: HALF.y0 + 76, face: 'n', seated: 'desk', r: 16, talk: () => say('hh2', 'I asked them the way to the shuttles. That was two hours ago.') },
+      { id: 'hh3', x: 148, y: HALF.y0 + 66, face: 'w', seated: 'desk', r: 18, talk: () => say('hh3', 'That seat\'s free, Commander. My brother\'s late. He\'s been late since 2231.') },
+      { id: 'pilot2', x: 209, y: HALF.y0 + 61, face: 's', seated: 'booth', r: 22, talk: () => say('pilot2', 'Courier work, mostly. Ceres, Luna, back again. You navy types make the lanes safer.', 'Not cheaper, mind.') },
+      { id: 'hh4', x: 223, y: HALF.y0 + 61, face: 's', seated: 'booth', r: 22, talk: () => say('hh4', 'Jess owes me a drink for every parcel she\'s dropped. I haven\'t paid for one since spring.') },
+      { id: 'hh5', x: 216, y: HALF.y0 + 78, face: 'n', seated: 'desk', r: 16, talk: () => say('hh5', 'I load the parcels. I know which ones rattle.') },
+      { id: 'hh6', x: 275, y: HALF.y0 + 59, face: 's', seated: 'booth', r: 22, talk: () => say('hh6', 'Martian red, Commander. We send Earth the good barrels. Do not tell Earth there are better ones.') },
+      { id: 'hh7', x: 289, y: HALF.y0 + 59, face: 's', seated: 'booth', r: 22, talk: () => say('hh7', 'The beer is wet and the chairs are soft. My grandmother would say this is a trap.') },
+      { id: 'hh8', x: 282, y: HALF.y0 + 76, face: 'n', seated: 'desk', r: 16, talk: () => say('hh8', 'I interpret for them. They speak perfect English. They just enjoy having an interpreter.') },
+      { id: 'hh9', x: 87, y: HALF.y0 + 95, face: 's', seated: 'booth', r: 22, talk: () => say('hh9', 'Our anniversary, Commander. He picked the venue. We\'ll be talking about that.') },
+      { id: 'hh10', x: 105, y: HALF.y0 + 95, face: 's', seated: 'booth', r: 22, talk: () => say('hh10', 'They do a very good pie. I stand by the pie.') },
+      { id: 'hh11', x: 236, y: HALF.y0 + 95, face: 's', seated: 'booth', r: 22, talk: () => say('hh11', 'We dock together, we drink together. Hauler crew, four years. Never lost a crate.') },
+      { id: 'hh12', x: 256, y: HALF.y0 + 95, face: 's', seated: 'booth', r: 22, talk: () => say('hh12', 'One crate. We lost one crate, Skipper. It was mine.') },
+      { id: 'hh13', x: 238, y: HALF.y0 + 112, face: 'n', seated: 'desk', r: 16, talk: () => say('hh13', 'Ship\'s cook, sir. I came here for somebody else\'s cooking.') },
+      { id: 'hh14', x: 254, y: HALF.y0 + 112, face: 'n', seated: 'desk', r: 16, talk: () => say('hh14', 'I\'m the new one. They\'ve told me the crate story nine times.') },
+      { id: 'hh15', x: 80, y: HALF.y0 + 36, face: 'e', r: 16, talk: () => say('hh15', 'Six months on dock control. Do you know how many people park across two berths?') },
+      { id: 'hh16', x: 96, y: HALF.y0 + 36, face: 'w', r: 16, talk: () => say('hh16', 'Fourteen, sir. He tells me every night. Fourteen.') },
+      { id: 'hh17', x: 118, y: HALF.y0 + 34, face: 'n', r: 16, talk: () => say('hh17', 'Fleet Command, sir. I\'m not here. If anybody asks, I\'m at the plot.') },
+      { id: 'hh18', x: 228, y: HALF.y0 + 36, face: 'e', r: 16, talk: () => say('hh18', 'We passed! Final exams! He passed, I mean. I passed last year.') },
+      { id: 'hh19', x: 244, y: HALF.y0 + 36, face: 'w', r: 16, talk: () => say('hh19', 'Is it true you had to sit the Simulator twice, Commander? No? Only me, then.') },
+      { id: 'hh20', x: 268, y: HALF.y0 + 34, face: 'n', r: 16, talk: () => say('hh20', 'I read the news for SNN at four in the morning. This is my breakfast. Don\'t judge me.') },
+      { id: 'hh21', x: 150, y: HALF.y0 + 46, face: 'e', path: [[204, HALF.y0 + 46], [100, HALF.y0 + 46]], r: 16, talk: () => say('hh21', 'Mind your back, Commander! Two pies, one stew, and whatever this is.') },
     ],
-    uses: [{ x: 244, y: HALF.y0 - 2, label: 'PLAY', run: () => say('note', 'Darts. You throw three. One hits the board. One hits the wall. One is never seen again.') }, roomExit(HALF, 'prom', PROM.doors.half)],
+    uses: [{ x: 296, y: HALF.y0 - 2, label: 'PLAY', run: () => say('note', 'Darts. You throw three. One hits the board. One hits the wall. One is never seen again.') }, roomExit(HALF, 'prom', PROM.doors.half)],
   },
   club: {
     label: 'OLYMPUS STATION · PROMENADE · THE PERIHELION', ...CLUB,
@@ -2426,15 +2532,28 @@ Object.assign(AREAS, {
   fc: {
     label: 'OLYMPUS STATION · LEVEL C · FLEET COMMAND', ...FC,
     npcs: [
-      { id: 'marlow', x: FC.HX + 34, y: FC.HY + 4, face: 'w', r: 24, talk: () => say('marlow', 'Commander. The Admiral\'s expecting you on A1. Take the lift, he hates people who take the stairs.', 'There are no stairs. That\'s his joke. Laugh at it.') },
-      { id: 'stroud', x: 59, y: FC.y0 + 28, face: 'n', seated: true, talk: () => say('stroud', 'Inner system traffic, sir. Fourteen hundred ships, and every one of them thinks it has priority.') },
-      { id: 'kerr', x: 321, y: FC.y0 + 28, face: 'n', seated: true, talk: () => say('kerr', 'Intelligence, sir. If I told you what I\'m reading, I\'d have to file a form about telling you.') },
-      { id: 'fcclerk', x: 59, y: FC.y0 + 82, face: 'n', seated: true, talk: () => say('fcclerk', 'Signals, sir. Mostly ships asking where their cargo is. Mostly I don\'t know.') },
+      { id: 'marlow', x: FC.HX + 48, y: FC.HY + 6, face: 'w', r: 20, talk: () => say('marlow', 'Commander. The Admiral\'s expecting you on A1. Take the lift, he hates people who take the stairs.', 'There are no stairs. That\'s his joke. Laugh at it.') },
+      { id: 'stroud', x: 106, y: FC.y0 + 35, face: 'n', seated: 'desk', r: 14, talk: () => say('stroud', 'Inner system traffic, sir. Fourteen hundred ships, and every one of them thinks it has priority.') },
+      { id: 'fcops1', x: 152, y: FC.y0 + 35, face: 'n', seated: 'desk', r: 14, talk: () => say('fcops1', 'Fleet movements, sir. When a ship turns left, I know. When it turns left by accident, I know first.') },
+      { id: 'fcops2', x: 228, y: FC.y0 + 35, face: 'n', seated: 'desk', r: 14, talk: () => say('fcops2', 'I keep the plot, sir. Every gold spark on that table is somebody\'s Tuesday.') },
+      { id: 'kerr', x: 274, y: FC.y0 + 35, face: 'n', seated: 'desk', r: 14, talk: () => say('kerr', 'Intelligence, sir. If I told you what I\'m reading, I\'d have to file a form about telling you.') },
+      { id: 'fcclerk', x: 96, y: FC.y0 + 120, face: 's', seated: 'chair', r: 14, talk: () => say('fcclerk', 'Signals, sir. Mostly ships asking where their cargo is. Mostly I don\'t know.') },
+      { id: 'fcops3', x: 131, y: FC.y0 + 120, face: 's', seated: 'chair', r: 14, talk: () => say('fcops3', 'Long-range sensors, sir. Mostly it\'s rocks. I\'ve named some of the rocks.') },
+      { id: 'fcops4', x: 248, y: FC.y0 + 120, face: 's', seated: 'chair', r: 14, talk: () => say('fcops4', 'Convoys, sir. Sixty haulers, one lane, and all sixty captains want to go first.') },
+      { id: 'fcops5', x: 284, y: FC.y0 + 120, face: 's', seated: 'chair', r: 14, talk: () => say('fcops5', 'Dock control. The Resolute\'s parked straight, Commander. You\'d be amazed how rare that is.') },
+      { id: 'fcops6', x: 47, y: FC.y0 + 42, face: 'w', r: 14, talk: () => say('fcops6', 'Mars desk, sir. Port Helios answers every call in under a minute. Then they put you on hold.') },
+      { id: 'fcops7', x: 47, y: FC.y0 + 102, face: 'w', r: 14, talk: () => say('fcops7', 'The Belt desk. It\'s quiet out there today. I don\'t like it when the Belt is quiet.') },
+      { id: 'fcops8', x: 333, y: FC.y0 + 72, face: 'e', r: 14, talk: () => say('fcops8', 'Supply, sir. If you need torpedoes, there\'s a form. If you need biscuits, there\'s a longer form.') },
+      { id: 'fcops9', x: 333, y: FC.y0 + 102, face: 'e', r: 14, talk: () => say('fcops9', 'Kharr border watch, Commander. That red line hasn\'t moved in a month. Neither have I.') },
+      { id: 'fcops10', x: FC.HX - 48, y: FC.HY + 6, face: 'e', r: 14, talk: () => say('fcops10', 'Third Patrol, just in. You\'ll be the Resolute, then. We\'ve heard about you. Most of it good.') },
+      { id: 'fcops11', x: FC.HX - 22, y: FC.HY + 37, face: 'n', r: 14, talk: () => say('fcops11', 'Planning, Commander. We look a year ahead. It\'s mostly the same year with different ships.') },
+      { id: 'fcops12', x: 90, y: FC.y0 + 140, face: 'e', path: [[170], [300]], r: 14, talk: () => say('fcops12', 'Sorry, sir! Signal for the Admiral! It\'s always for the Admiral!') },
+      { id: 'fcops13', x: 120, y: FC.y0 + 50, face: 'e', path: [[150], [66]], r: 14, talk: () => say('fcops13', 'Excuse me, sir. I\'ve walked eleven kilometres today and I haven\'t left this room.') },
     ],
     uses: [
       liftUse(FC),
       { x: 332, y: FC.y0 + 2, label: 'READ', run: () => say('note', 'TASKING BOARD. UESC RESOLUTE: in dock, shore leave. No tasks until cleared to sail.', 'Someone has written underneath: enjoy it while it lasts.') },
-      { x: FC.HX, y: FC.HY + 14, label: 'LOOK', run: () => say('note', 'The holo table shows the inner system, every UESC ship a gold spark.', 'The Resolute\'s spark is sitting very still at Olympus.') },
+      { x: FC.HX, y: FC.HY + 32, label: 'LOOK', run: () => say('note', 'The holo table shows the inner system, every UESC ship a gold spark.', 'The Resolute\'s spark is sitting very still at Olympus.') },
       { x: 190, y: FC.y0 + 2, label: 'LOOK', run: () => say('note', 'The great plot: patrol lanes from Mercury to the Belt, traced in blue. The Kharr border, out past Nyx Point, is marked in red.') },
     ],
   },
@@ -2491,11 +2610,19 @@ const STATION_FX = ({
   },
   snn: t => { g.fillStyle = ((t * 1.2) | 0) % 2 ? '#a02424' : '#401010'; g.fillRect(210, SNN.y0 - 24, 14, 4); gtext('ON AIR', 200, SNN.y0 - 16, ((t * 1.2) | 0) % 2 ? '#e8636a' : '#401010'); },
   fc: t => {
-    const { HX, HY } = FC;
-    for (let i = 0; i < 9; i++) { const a = t * (0.4 + i * 0.07) + i; const rx = 4 + i * 1.2, ry = rx * 0.5; g.fillStyle = i === 3 ? '#5ac8ff' : '#e0b048'; g.fillRect(HX + Math.cos(a) * rx * 1.6 | 0, HY - 2 + Math.sin(a) * ry | 0, 1, 1); }
-    g.fillStyle = 'rgba(90,200,255,.15)'; g.fillRect(HX - 18, HY - 9, 37, 12);
-    g.fillStyle = '#5ac8ff'; for (let x = 0; x < 210; x += 2) { const y = FC.y0 - 22 + Math.sin(x * 0.05 + t * 0.6) * 8 * Math.sin(x * 0.013 + 1); g.fillRect(88 + x, y | 0, 1, 1); }
-    g.fillStyle = '#ff5a50'; for (let y = FC.y0 - 35; y < FC.y0 - 9; y += 2) g.fillRect(286, y, 1, 1);
+    const y0 = FC.y0, px = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    // left screen: the Resolute, turning, with her figures
+    fcShip('c_cruiser', 104, y0 - 22, t * 0.5, 0.75); for (let i = 0; i < 5; i++) { px('#1e4a78', 124, y0 - 33 + i * 5, 15, 2); px(i === 3 ? '#ffcc66' : '#5ac8ff', 124, y0 - 33 + i * 5, 8 + 5 * Math.sin(t * 0.7 + i * 2), 2); }
+    px('rgba(90,200,255,.35)', 87, y0 - 35 + (t * 9 % 26), 34, 1);
+    // middle screen: the great plot, patrol lanes from Mercury to the Belt, the Kharr border in red
+    for (let x = 150; x < 232; x += 10) px('#0c2240', x, y0 - 36, 1, 29); for (let y = 0; y < 28; y += 7) px('#0c2240', 148, y0 - 34 + y, 85, 1);
+    for (const [k, c] of [[0, '#5ac8ff'], [2, '#7dff7a'], [4, '#ffcc66']]) { for (let x = 0; x < 76; x += 2) px(c, 150 + x, y0 - 22 + Math.sin(x * 0.07 + k) * (6 + k)); const q = (t * 7 + k * 19) % 76; px('#ffffff', 149 + q, y0 - 23 + Math.sin(q * 0.07 + k) * (6 + k), 3, 3); }
+    for (let y = y0 - 35; y < y0 - 9; y += 2) px('#ff5a50', 226, y); if ((t * 2 | 0) % 2) px('#ff5a50', 228, y0 - 25, 3, 3);
+    // right screen: Earth turning, and the traffic list
+    fcGlobe(255, y0 - 22, 11, t * 0.5, ['#0e3a6a', '#2a7ab8', '#7dff7a']);
+    for (let i = 0; i < 6; i++) { const r = (i + (t * 0.7 | 0)) % 6; px(['#5ac8ff', '#7dff7a', '#ffcc66', '#5ac8ff', '#ff5a50', '#9db6ff'][r], 272, y0 - 34 + i * 4, 2, 2); px('#4a78a8', 276, y0 - 34 + i * 4, [16, 12, 18, 9, 14, 17][r], 2); }
+    // small readouts
+    [66, 302].forEach((x, s) => [38, 27, 16].forEach((d, i) => { for (let k = 0; k < 11; k++) { const h = 1 + (Math.sin(k * 0.9 + t * 2 + i * 2 + s) + 1) * 2.2 | 0; px(['#5ac8ff', '#7dff7a', '#ff9e5e'][(i + s) % 3], x + 1 + k, y0 - d + 7 - h, 1, h); } }));
   },
   hangar: t => { g.fillStyle = `rgba(90,200,255,${0.08 + 0.05 * Math.sin(t * 3)})`; g.fillRect(130, HANGAR.y0 - 40, 171, 34); },
 });
@@ -2507,6 +2634,39 @@ Object.assign(TOUR, { mess: 1, bar: 1, archive: 1, hydro: 1, brig: 1, arm: 1, ra
 
 // per-room effects, drawn under the people
 // a test charge in the Lance room: the core fills, the rings light one after another, and a pulse runs out between the prongs
+
+// ---------------------------------------------------------------- Fleet Command's holograms
+function fcShip(k, x, y, a, sc) {
+  const im = strip(k, '#5ac8ff'); if (!im) return; const f = im.height, n = im.width / f | 0, i = ((Math.round(a / (Math.PI * 2 / n)) % n) + n) % n, w = Math.round(f * sc);
+  g.save(); g.globalAlpha = 0.85; g.drawImage(im, i * f, 0, f, f, Math.round(x - w / 2), Math.round(y - w / 2), w, w); g.restore();
+}
+function fcGlobe(cx, cy, r, a, [dark, mid, land]) {
+  for (let y = -r; y <= r; y++) { const hw = Math.sqrt(r * r + r * 0.6 - y * y) | 0; for (let x = -hw; x <= hw; x++) {
+    const u = Math.asin(Math.max(-1, Math.min(1, x / (hw + 0.5)))) + a, v = y / r, n = Math.sin(u * 2.1 + v * 2) + Math.sin(u * 3.3 - v * 4.1) * 0.8 + Math.sin(v * 5 + 1) * 0.4;
+    g.fillStyle = Math.abs(x) >= hw || Math.abs(y) === r ? '#aee6ff' : n > 0.75 ? land : (y + 40) % 3 === 0 ? dark : mid; g.fillRect(cx + x, cy + y, 1, 1); } }
+}
+function fcBeam(cx, cy, r0, r1, h, t) {   // the cone of light a plinth throws up
+  for (let i = 0; i < h; i++) { const r = r0 + (r1 - r0) * i / h; if ((i + (t * 10 | 0)) % 3) { g.fillStyle = `rgba(90,200,255,${0.24 * (1 - i / h * 0.6)})`; g.fillRect(Math.round(cx - r), cy - i, Math.round(r * 2), 1); } }
+}
+const FCHOLO = {
+  // the inner system over the big table: Sun, orbits, planets, and every UESC ship a gold spark
+  sys(t) {
+    const cx = FC.HX, cy = FC.HY - 13; fcBeam(cx, FC.HY + 4, 22, 40, 34, t);
+    const px = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    const orb = [[13, 0.9, '#d8c8a8', 1], [21, 0.62, '#f0d080', 2], [30, 0.45, '#4aa8ff', 3], [39, 0.34, '#ff7a40', 2], [51, 0.2, '#e8b880', 4]];
+    const pl = [];
+    for (const [r, w, c, s] of orb) { const n = r * 4; for (let i = 0; i < n; i += 2) { const a = i / n * 6.283; px('rgba(110,200,255,.6)', cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.42); } const a = t * w * 0.5 + r; pl.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.42, c, s]); }
+    for (let i = 0; i < 46; i++) { const a = i * 0.77 + t * 0.05, r = 44 + (i * 7) % 4; px('#8a9ab0', cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.42); }
+    pl.push([cx, cy, '#ffd860', 5]); pl.sort((a, b) => a[1] - b[1]);
+    for (const [fx, fy, c, s] of pl) { const x = Math.round(fx), y = Math.round(fy); for (let j = -s; j <= s; j++) for (let i = -s; i <= s; i++) if (i * i + j * j <= s * s + s * 0.5) { px(c, x + i, y + j); if (s < 5 && i + j > s * 0.6) px('rgba(10,20,50,.45)', x + i, y + j); } if (s < 5) px('#ffffff', x - (s >> 1), y - (s >> 1)); }
+    for (let i = 0; i < 9; i++) { const a = -t * (0.12 + i * 0.02) + i * 2.1, r = 17 + i * 4; px('#ffcc66', cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.42 - 3, 2, 1); }
+    fcShip('c_escort', cx - 38, cy - 13 + Math.sin(t) * 1.5, 0.4, 0.7); fcShip('c_escort', cx + 40, cy - 12 + Math.cos(t) * 1.5, 2.7, 0.7);
+  },
+  ship(t) { fcBeam(92, FC.HY + 2, 11, 18, 28, t); fcShip('c_cruiser', 92, FC.HY - 18 + Math.sin(t * 1.3), t * 0.6, 1); },
+  planet(t) { fcBeam(288, FC.HY + 2, 11, 16, 28, t); fcGlobe(288, FC.HY - 19, 12, t * 0.6, ['#5a2410', '#a8502a', '#e8a060']); const a = t * 0.9; g.fillStyle = '#ffcc66'; g.fillRect(Math.round(288 + Math.cos(a) * 19), Math.round(FC.HY - 19 + Math.sin(a) * 6), 2, 2); },
+  mons(t) { FC.mons.forEach(([x, y], n) => { const c = ['#5ac8ff', '#7dff7a', '#ffcc66', '#5ac8ff', '#ff9e5e'][n % 5]; for (let k = 0; k < 10; k += (n % 3 ? 1 : 2)) { const h = n % 3 === 0 ? 1 + (Math.sin(k + t * 2 + n) + 1) * 2 | 0 : 1; g.fillStyle = c; g.fillRect(x + k, n % 3 === 0 ? y + 6 - h : y + 3 + Math.round(Math.sin(k * 0.8 + t * 3 + n) * 2), 1, h); } }); },
+  side(t) { FC.side.forEach(([x, y], n) => { for (let i = 0; i < 7; i++) { g.fillStyle = ['#5ac8ff', '#7dff7a', '#ff9e5e', '#ffcc66'][(n + i) % 4]; g.fillRect(x, y + 1 + i * 2, 1 + (Math.sin(t * 1.5 + i * 1.7 + n) + 1) * 2 | 0, 1); } }); },
+};
 const LANCEFX = { t: 0, last: 0 };
 const FX = {
   lance: t => {
@@ -2568,7 +2728,7 @@ if (MODE === 'b101') {
     rios: { id: 'rios', x: 180, y: 120, face: 's', talk: () => say('rios', 'Flight deck, sir. Petrel and Wren are fuelled and warm.', 'If the relay goes wrong, I can have a shuttle on the Magpie in six minutes. Five if nobody asks me to fill in a form.') },
     deck: { id: 'deck', x: 250, y: 190, face: 'e', path: [[120, 190], [250, 190]], talk: () => say('deck', 'Mind the yellow lines, sir. The Wren\'s pilot parks like she\'s angry at the floor.') },
     ross: { id: 'ross', x: 186, y: MESS.y0 + 78, face: 'n', seated: true, talk: () => say('ross', 'Is it true we\'re towing that gunboat home, sir? Chief\'ll want to strip her for parts.') },
-    okoro: { id: 'okoro', x: 94, y: BAR.y0 + 30, face: 'n', seated: true, talk: () => say('okoro', 'The Hearthlight\'s crew are buying drinks for the whole ship when we dock, sir. I\'ve started a list.') },
+    okoro: { id: 'okoro', x: 94, y: BAR.y0 + 31, face: 'n', seated: 'stool', talk: () => say('okoro', 'The Hearthlight\'s crew are buying drinks for the whole ship when we dock, sir. I\'ve started a list.') },
     pike: { id: 'pike', x: 192, y: BRIG.y0 + 50, face: 's', talk: () => say('pike', 'Brig\'s quiet, sir. Just the one guest.', 'If the Magpie\'s crew turn up, I\'ve got two cells warm.') },
     varga: { id: 'varga', x: 130, y: SCI.y0 + 46, face: 'e', talk: () => say('varga', 'Captain! Come and look at this. Raw Helite from the Hearthlight\'s hold.', 'Every engine in the system burns it, and we still argue about how it works. Isn\'t that wonderful?') },
   });
@@ -2627,7 +2787,7 @@ if (MODE === 'b101') {
     S.cut = true; S.done.walk = true; REY.follow = false; renderObj();
     talk(chat(['brandt', 'Four to cross, sir. I\'ve got a lock on the Magpie\'s cargo deck. It\'s the only part of her with air.'], ['reyes', 'Party, on the pads.']), () => {
       REY.x = TR.pads[2][0]; REY.y = TR.pads[2][1]; REY.face = 's';
-      talk(chat(['reyes', 'If I\'m not back in an hour, sir, the chair\'s all yours.'], ['calder', 'It\'s already mine, Commander.'], ['reyes', 'So it is. Chief, send them.'], ['brandt', 'Crossing.']), () => { S.beamT = 0.0001; audio('beam'); });
+      talk(chat(['reyes', 'If I\'m not back in an hour, sir, the chair\'s all yours.'], ['calder', 'It\'s already mine, Commander.'], ['reyes', 'So it is. Chief, send them.'], ['brandt', 'Crossing.']), () => { S.beamT = 0.0001; sfx('transfer'); });
     });
   }
   afterBeam = function () {
@@ -2679,9 +2839,9 @@ function freeSpot() {
     bridge: [[BR.seats[1].x, BR.seats[1].y, 'n', 'chair', () => !(REY.area === 'bridge' && REY.seated)]],
     corridor: [[346, 62, 'n'], [412, 62, 'n'], [546, 292, 'n']],
     mess: [[80, MESS.y0 + 54, 'n'], [170, MESS.y0 + 54, 'n'], [200, MESS.y0 + 54, 'n'], [70, MESS.y0 + 78, 'n']],
-    bar: [[72, BAR.y0 + 31, 'n'], [138, BAR.y0 + 31, 'n'], [182, BAR.y0 + 31, 'n']],
-    prom: [[242, PROM.y0 + 92, 's'], [432, PROM.y0 + 92, 's'], [580, PROM.y0 + 92, 's'], [734, PROM.y0 + 92, 's']],
-    half: [[HALF.tables[1][0], HALF.tables[1][1] - 6, 's']],
+    bar: [[72, BAR.y0 + 31, 'n', 'stool'], [138, BAR.y0 + 31, 'n', 'stool'], [182, BAR.y0 + 31, 'n', 'stool']],
+    prom: [[242, PROM.y0 + 92, 's', 'bench'], [432, PROM.y0 + 92, 's', 'bench'], [580, PROM.y0 + 92, 's', 'bench'], [734, PROM.y0 + 92, 's', 'bench']],
+    half: [[HALF.tables[1][0], HALF.tables[1][1] - 3, 's', 'booth']],
     adm: [[113, ADM.y0 + 47, 'n'], [143, ADM.y0 + 47, 'n']],
   };
   for (const [k, list] of Object.entries(SEATS)) for (const [x, y, face, style, ok] of list) {

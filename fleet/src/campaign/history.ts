@@ -53,8 +53,8 @@ export function playHistory(): Promise<void> {
     const cv = root.querySelector('canvas') as HTMLCanvasElement, g = cv.getContext('2d')!;
     const lo = document.createElement('canvas'), q = lo.getContext('2d')!;   // the pixel-art layer
     const A: Record<string, HTMLImageElement> = {};
-    for (const k of ['menu_jupiter', 'menu_nebula', 'bg_orbit', 'c_carrier', 'c_cruiser', 'c_minelayer', 'c_escort', 'c_science', 'c_freighter', 'c_starbase', 'k_raider', 'n_post',
-      'logo_uespace', 'badge_uesc', 'badge_mars', 'badge_fang', 'badge_solancy', 'badge_solace', 'icon_post', 'logo_insignia', 'planet_c103_0', 'planet_jovian_1', 'planet_c102_1', 'boom',
+    for (const k of ['menu_jupiter', 'menu_nebula', 'moon_ice', 'c_carrier', 'c_cruiser', 'c_minelayer', 'c_escort', 'c_science', 'c_freighter', 'c_starbase', 'k_raider', 'n_post',
+      'logo_uespace', 'badge_uesc', 'badge_mars', 'badge_fang', 'badge_solancy', 'badge_solace', 'icon_post', 'logo_insignia', 'planet_c102_1', 'boom',
       'portrait_virell', 'portrait_kade', 'portrait_lyra', 'portrait_kora', 'portrait_solace', 'portrait_talon']) A[k] = img(k);
     let W = 480, K = 1;
     const fit = () => {
@@ -93,8 +93,9 @@ export function playHistory(): Promise<void> {
       droneSheet = c; return c;
     };
     const ship = (k: string, frame: number, x: number, y: number, sc = 1, alpha = 1) => {
-      const m = META.ships[k === 'drone' ? 'k_raider' : k], im = k === 'drone' ? drones() : A[k]; if (!m || !im || (im instanceof HTMLImageElement && !ok(im))) return;
-      const f = m.frame; q.globalAlpha = alpha;
+      const m = META.ships[k === 'drone' ? 'k_raider' : k], im = k === 'drone' ? drones() : A[k]; if (!im || (im instanceof HTMLImageElement && !ok(im))) return;
+      const f = m?.frame ?? im.height; if (!m) frame = 0;   // a station is a single picture
+      q.globalAlpha = alpha;
       q.drawImage(im, (((frame % 16) + 16) % 16) * f, 0, f, f, Math.round(x - f * sc / 2), Math.round(y - f * sc / 2), Math.round(f * sc), Math.round(f * sc));
       q.globalAlpha = 1;
     };
@@ -174,7 +175,7 @@ export function playHistory(): Promise<void> {
         for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + t * 0.6, r = 70 + rnd(i) * 40; q.fillStyle = i % 3 ? '#3a8ca0' : '#6ff0ff'; q.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.6), 1, 1); }
       } else if (n === 'heist') {
         sky();
-        planet('planet_jovian_1', W * 0.14, H * 0.5, 150, Math.floor(t * 2));
+        pic('menu_jupiter', W * 0.02 - 122, H * 0.5 - 122, 244, 244); planet('moon_ice', W * 0.2, H * 0.2, 44);   // Jupiter, and Ganymede above it
         const k = t / sh.dur, bx = W * 0.25 + k * W * 0.75, by = H * 0.42 - k * 30;
         for (let i = 1; i < 10; i++) { q.fillStyle = `rgba(157,182,255,${0.2 - i * 0.02})`; q.fillRect(Math.round(bx - 10 - i * 5), Math.round(by), 5, 1); }
         ship('c_escort', 0, bx, by, 1.6);
@@ -245,10 +246,10 @@ export function playHistory(): Promise<void> {
         shade(Math.max(0, (t - (sh.dur - 2)) / 1.2), '255,240,200');
       } else if (n === 'quiet') {
         sky(0.7);
-        planet('planet_c103_0', W * 0.5, H * 0.42, 70, Math.floor(t * 3));
+        planet('moon_ice', W * 0.5, H * 0.42, 70);
       } else if (n === 'callirrhoe') {
         sky();
-        planet('planet_c103_0', W * 0.3, H * 1.0, 260, 0);
+        planet('moon_ice', W * 0.3, H * 1.0, 240);
         ship('n_post', 0, W * 0.3, H * 0.44, 1.6);
         const red = (t % 1.2) < 0.6;
         if (red) glow(W * 0.3, H * 0.44, 40, 'rgba(255,59,59,0.9)', 0.5);
@@ -258,13 +259,13 @@ export function playHistory(): Promise<void> {
         pic('badge_solancy', W - 70, 14, 50, 50, 0.85);
       } else if (n === 'vigil') {
         sky();
-        planet('planet_c103_0', W * 0.72, H * 0.42, 140, Math.floor(t * 2));
+        planet('moon_ice', W * 0.72, H * 0.42, 140);
         const k = t / sh.dur;
         ship('c_science', 0, W * 0.1 + k * W * 0.45, H * 0.5, 1.4);
         if (t > sh.dur * 0.6) { const a = (t - sh.dur * 0.6) / (sh.dur * 0.4); glow(W * 0.72, H * 0.42, 80 + a * 60, 'rgba(255,255,255,0.9)', Math.max(0, 0.7 - a * 0.5)); }
       } else if (n === 'charon') {
         sky();
-        planet('planet_c103_0', W * 0.5, H * 1.12, 340, 0);
+        planet('moon_ice', W * 0.5, H * 1.12, 340);
         const tx = W * 0.5, ty = H * 0.62;
         q.fillStyle = '#20182a'; q.fillRect(Math.round(tx - 14), Math.round(ty - 26), 28, 26);
         q.fillStyle = '#3a2a4a'; q.beginPath(); q.moveTo(tx - 20, ty - 26); q.lineTo(tx, ty - 46); q.lineTo(tx + 20, ty - 26); q.fill();

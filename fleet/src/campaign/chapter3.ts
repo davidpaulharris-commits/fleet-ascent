@@ -648,7 +648,7 @@ const m305: MissionDef = {
       { who: 'cyrene', text: 'Deepwatch Station at Nyx Point has been destroyed. The UESC Resolute escaped with her crew. The Solar Council is meeting in emergency session.' },
       { who: 'cyrene', text: 'In his broadcast, the Kharr leader spoke of "the year 2234". UESC Command calls it "alien propaganda". This is Cyrene Joo Joo Jamoon, SNN.' },
     ] },
-    { bg: 'bridge', loc: 'UESC RESOLUTE · BRIDGE · RUNNING SUNWARD', left: 'calder', lines: [
+    { bg: 'bridge', view: 'sun', loc: 'UESC RESOLUTE · BRIDGE · RUNNING SUNWARD', left: 'calder', lines: [
       { who: 'calder', text: 'He let us go. He had us dead in his sights, and he let us go.' },
       { who: 'calder', text: 'Computer. Open the convoy files. Everything from 2234. Admiralty eyes only, I know. Open them anyway.' },
     ] },

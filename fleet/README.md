@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v1.01)
+# Fleet Ascent: The Lumen Wars (v1.02)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Gunmetal" style: steel panels, brass trim, square corners.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -174,6 +174,12 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
       for select to anon using (true);
     grant select on public.keep_awake to anon;
     ```
+- v1.02 (package 1.0.2): Dave's feedback on v1.01, 16 items.
+  - Menus: each theme's station turns slowly (once in four minutes) and ships on their way in follow their port round; the Main Menu heading is gold; Settings buttons show which choice is selected again; (UESC) and (OMU) in Races & powers and the Fleet codex; "Rise from Ashes" is listed under the Kharr.
+  - Cinematics: opening titles fly level, and each hero ship appears once. Backdrops use the menu's Earth, Olympus, Mars and Khar'Tuun (drawn live in ui.ts: drawOrbit, drawTransit, drawCabin, drawView). A bridge scene picks what is outside with `view`. New backdrops: cabin, outbound, proteus, valles, helix, courier. "What came before" shows its two stations and grey, icy moons.
+  - Captain's Chair: a real scan sound (`crew-loop` message), sounds for shield hits, bumping a station, the boost and the tow line; on-foot sounds follow the effects volume and mute (`crew-vol`); the travel screen plays once and fills the trip; Fleet Command is a full operations room; The Long Watch and The Halfway House are busy; new room sounds for the SNN studio, Admiral Hale's office, Fleet Command, the sickbay and hydroponics.
+  - Phones and tablets without a mouse get a "please use a laptop or PC" box (index.html) before the big download starts.
+  - Credits: headmasterOffice.wav by Vivi_Jack -- https://freesound.org/s/444728/ -- License: Attribution 4.0 (its volume was changed). "Control Room" by Diboz (Freesound).
 - v1.0.0: **Operation Resolute, the release version** (Dave, 2026-12-27). The game is no longer labelled beta.
   - Ships: every UESC and Kharr ship redrawn. The Resolute is a Lancer-class cruiser (was Vigil class) with a long split prow round her Stasis Lance; the rest of the UESC fleet has the stocky, armoured Ironclad look; the Kharr are bronze Scarabs with green lights; the UESC Wildfire is new too. Logo crest, icons, titles, story scenes, history film and main menu all show the new ships. Art scripts: tools/resolute_art/ (tools/gen_assets.py still holds the old designs, so don't run it over these ships).
   - Look: the Gunmetal skin everywhere (src/gunmetal.css, loaded after style.css and campaign.css; colours in `:root` of style.css; Captain's Chair has its own copy in crew.html).

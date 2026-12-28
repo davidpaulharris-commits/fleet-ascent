@@ -275,8 +275,10 @@ export class MissionUI {
 
 // ------------------------------------------------------------------ story scenes
 export interface StoryLine { who: string; text: string; cue?: boolean; sfx?: string }   // sfx: a sound effect as the line starts   // cue: the backdrop's action starts on this line (the shuttle launches, say)
-export type Backdrop = 'classroom' | 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle' | 'council' | 'khartuun' | 'vault' | 'assembly' | 'helios' | 'summit';
-export interface Scene { bg: Backdrop; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind; chyron?: string }   // chyron: the SNN ticker text
+export type Backdrop = 'classroom' | 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle' | 'council' | 'khartuun' | 'vault' | 'assembly' | 'helios' | 'summit' | 'cabin' | 'outbound' | 'proteus' | 'valles' | 'helix' | 'courier';
+/** What is outside the Resolute's bridge windows. */
+export type View = 'earth' | 'nyx' | 'jupiter' | 'sun' | 'stars';
+export interface Scene { bg: Backdrop; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind; chyron?: string; view?: View }   // chyron: the SNN ticker text
 const CHYRON = 'OLYMPUS STATION · CONVOY WATCH · LUMEN: LIGHT FOR EVERY WORLD · KHARR TALKS AT NYX POINT';
 let chyron = CHYRON;
 
@@ -287,12 +289,16 @@ function bgImage(k: string) {
 }
 
 /** Draw a 320x180 backdrop, with a little life in it. */
-export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: number, cue = -1) {
+export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: number, cue = -1, o: { bare?: boolean; view?: View; station?: [number, number] } = {}) {
+  // bare: leave the hero ships out (the opening titles fly their own); station: where the station sits, if not in the middle
   g.imageSmoothingEnabled = false;
   if (bg === 'hollow' || bg === 'k7' || bg === 'charon') { drawSolancy(g, bg, t); return; }
-  if (bg === 'ssn' || bg === 'neptune' || bg === 'shuttle') { drawNews(g, bg, t, cue); return; }
-  if (bg === 'council' || bg === 'khartuun' || bg === 'vault') { drawKharr(g, bg, t, cue); return; }
-  if (bg === 'assembly' || bg === 'helios' || bg === 'summit') { drawMars(g, bg, t, cue); return; }
+  if (bg === 'ssn' || bg === 'neptune' || bg === 'shuttle' || bg === 'outbound' || bg === 'proteus') { drawNews(g, bg, t, cue); return; }
+  if (bg === 'cabin') { drawCabin(g, t); return; }
+  if (bg === 'valles' || bg === 'helix' || bg === 'courier') { drawTransit(g, bg, t); return; }
+  if (bg === 'orbit') { drawOrbit(g, t, ...(o.station ?? [160, 60]), 236, 206); return; }
+  if (bg === 'council' || bg === 'khartuun' || bg === 'vault') { drawKharr(g, bg, t, cue, o.bare, o.station); return; }
+  if (bg === 'assembly' || bg === 'helios' || bg === 'summit') { drawMars(g, bg, t, cue, o.bare, o.station); return; }
   if (bg === 'classroom') { drawClassroom(g, t); return; }
   if (bg === 'hold' || bg === 'stars') {
     g.fillStyle = '#030308'; g.fillRect(0, 0, 320, 180);
@@ -315,6 +321,8 @@ export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: nu
     }
     return;
   }
+  g.fillStyle = '#000'; g.fillRect(0, 0, 320, 180);   // nothing of the last scene shows while the picture loads
+  if (bg === 'bridge') drawView(g, o.view ?? 'stars', t);   // behind the glass
   const im = bgImage(bg);
   if (im.complete) g.drawImage(im, 0, 0);
   if (bg === 'bridge') {
@@ -322,8 +330,100 @@ export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: nu
     for (let i = 0; i < 14; i++) if (Math.floor(t * 2 + i * 1.7) % 3 === 0) { g.fillStyle = ['#ff9e5e', '#9db6ff', '#ffcc66', '#7dff7a'][i % 4]; g.fillRect(30 + i * 19, 150 + (i % 3) * 5, 2, 1); }
   } else if (bg === 'mining') {
     for (let i = 0; i < 5; i++) if (Math.floor(t * 1.5 + i) % 2 === 0) { g.fillStyle = '#ff4040'; g.fillRect(60 + i * 48, 70 + (i % 2) * 22, 1, 1); }
-  } else if (bg === 'orbit') {
-    for (let i = 0; i < 24; i++) if (Math.floor(t * 1.2 + i * 0.7) % 4 === 0) { g.fillStyle = '#fff0b8'; g.fillRect((i * 53) % 320, 160 + (i * 7) % 18, 1, 1); }
+  }
+}
+
+/** A whole picture (a world, a station), centred on x, y and turned by a. */
+function drawPic(g: CanvasRenderingContext2D, key: string, x: number, y: number, a = 0, sc = 1) {
+  const im = sprite(key);
+  if (!im.complete || !im.naturalWidth) return;
+  g.save(); g.translate(Math.round(x), Math.round(y)); if (a) g.rotate(a); if (sc !== 1) g.scale(sc, sc);
+  g.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2); g.restore();
+}
+function drawStars(g: CanvasRenderingContext2D, n: number, cols: string[], drift = 0) {
+  for (let i = 0; i < n; i++) { g.fillStyle = cols[(i * 37) % cols.length]; g.fillRect(Math.round((((i * 97 + 13 - drift * (1 + i % 3)) % 320) + 320) % 320), (i * 61 + 7) % 180, 1, 1); }
+}
+const COLD = ['#2a2d3a', '#4a5060', '#9db6ff'], WARM = ['#2a2024', '#4a383a', '#d8c0b0'];
+const SPIN = Math.PI * 2 / 240;   // stations turn as slowly as they do behind the main menu
+
+/** High orbit of Earth: the same Earth, Moon and Olympus Station as the main menu. */
+function drawOrbit(g: CanvasRenderingContext2D, t: number, sx: number, sy: number, ex: number, ey: number) {
+  g.fillStyle = '#05030c'; g.fillRect(0, 0, 320, 180);
+  drawStars(g, 130, COLD);
+  drawPic(g, 'menu_luna', 286, 30);
+  drawPic(g, 'menu_earth', ex, ey);
+  drawPic(g, 'menu_olympus', sx, sy, t * SPIN);
+  for (let i = 0; i < 4; i++) {   // the docking lights on the ring
+    const a = i * Math.PI / 2 + Math.PI / 4 + t * SPIN;
+    g.fillStyle = Math.floor(t * 1.6 + i * 0.5) % 2 ? '#2a2040' : '#9db6ff'; g.fillRect(Math.round(sx + Math.cos(a) * 65), Math.round(sy + Math.sin(a) * 65), 1, 1);
+  }
+}
+
+/** The view through the two clear panes on the right of the Resolute's bridge. */
+function drawView(g: CanvasRenderingContext2D, v: View, t: number) {
+  g.fillStyle = '#050712'; g.fillRect(200, 0, 120, 110);
+  g.save(); g.beginPath(); g.rect(200, 0, 120, 110); g.clip();
+  for (let i = 0; i < 60; i++) { g.fillStyle = i % 3 ? '#8aa8dc' : '#ffffff'; g.fillRect(204 + (i * 41) % 114, 14 + (i * 29) % 86, 1, 1); }
+  if (v === 'earth') drawPic(g, 'menu_earth', 292, 172);
+  else if (v === 'jupiter') drawPic(g, 'menu_jupiter', 300, 160);
+  else if (v === 'nyx') {   // the drifting rocks of Nyx Point, lit violet by the Lumen at their heart
+    const p = 0.6 + 0.4 * Math.sin(t * 1.4), gl = g.createRadialGradient(256, 36, 1, 256, 36, 46);
+    gl.addColorStop(0, `rgba(214,170,255,${0.85 * p})`); gl.addColorStop(0.3, `rgba(150,90,220,${0.4 * p})`); gl.addColorStop(1, 'rgba(60,20,100,0)');
+    g.fillStyle = gl; g.fillRect(200, 0, 120, 100);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + t * 0.05, x = Math.round(256 + Math.cos(a) * (18 + (i * 7) % 22)), y = Math.round(36 + Math.sin(a) * (10 + (i * 5) % 14)), w = 3 + (i * 3) % 5;
+      g.fillStyle = '#2a2236'; g.fillRect(x - w, y - w + 2, w * 2, w * 2 - 3); g.fillStyle = '#5a4a72'; g.fillRect(x - w + 1, y - w + 1, w * 2 - 2, 2);
+    }
+    g.fillStyle = '#f0e0ff'; g.fillRect(255, 32, 2, 8); g.fillRect(254, 34, 4, 4);
+  } else if (v === 'sun') {
+    const gl = g.createRadialGradient(296, 46, 3, 296, 46, 70);
+    gl.addColorStop(0, 'rgba(255,246,220,1)'); gl.addColorStop(0.14, 'rgba(255,220,140,0.75)'); gl.addColorStop(1, 'rgba(255,150,60,0)');
+    g.fillStyle = gl; g.fillRect(200, 0, 120, 110);
+  }
+  g.restore();
+}
+
+/** The ambassador's cabin aboard the Concord: panelled walls, a window on the stars, a lamp, a desk and the Council's blue banner. */
+function drawCabin(g: CanvasRenderingContext2D, t: number) {
+  const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  px('#141a28', 0, 0, 320, 180);
+  for (let i = 0; i < 9; i++) { px(i % 2 ? '#232c40' : '#1f273a', i * 36, 10, 35, 108); px('#2e3950', i * 36, 10, 1, 108); }
+  px('#0c101a', 0, 0, 320, 10); px('#c8a050', 0, 10, 320, 1); px('#39465e', 0, 116, 320, 3);
+  px('#5a6884', 112, 22, 104, 62); px('#02040c', 115, 25, 98, 56);   // the window
+  for (let i = 0; i < 40; i++) px(COLD[i % 3], 115 + (((i * 37 - t * (1 + i % 3)) % 98) + 98) % 98, 26 + (i * 23) % 54);
+  px('#5a6884', 163, 25, 2, 56);
+  px('#1c3f7a', 238, 20, 30, 62); px('#28559c', 238, 20, 3, 62); px('#c8a050', 238, 20, 30, 2); px('#c8a050', 238, 80, 30, 2);   // the Solar Council's banner
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; px('#e8d28a', 252.5 + Math.cos(a) * 9, 50 + Math.sin(a) * 9, 2, 2); }
+  px('#e8d28a', 251, 48, 5, 5);
+  px('#0f131d', 0, 119, 320, 61);
+  px('#4a3524', 96, 104, 134, 5); px('#6a4c32', 96, 103, 134, 2); px('#33241a', 100, 109, 126, 24);   // the desk, with papers and a lamp
+  px('#d8d4c4', 128, 100, 16, 3); px('#b8b4a4', 150, 101, 12, 2); px('#3fa8ff', 176, 96, 14, 7); px('#9ad8ff', 178, 98, 8, 1);
+  px('#c8a050', 210, 88, 2, 15); px('#e8c878', 204, 84, 14, 5);
+  const gl = g.createRadialGradient(211, 92, 2, 211, 92, 60); gl.addColorStop(0, 'rgba(255,214,140,0.38)'); gl.addColorStop(1, 'rgba(255,190,100,0)');
+  g.fillStyle = gl; g.fillRect(150, 30, 120, 120);
+}
+
+/** Ships between worlds: the Valles on her way through the Belt, the Valles lying off Helix Station, and a lone courier far out. */
+function drawTransit(g: CanvasRenderingContext2D, bg: 'valles' | 'helix' | 'courier', t: number) {
+  g.fillStyle = '#04040a'; g.fillRect(0, 0, 320, 180);
+  const under = bg !== 'helix', bob = Math.sin(t * 0.8) * 1.2;
+  drawStars(g, 130, bg === 'courier' ? COLD : WARM, under ? t * 5 : 0);
+  if (bg !== 'courier') for (let i = 0; i < 16; i++) {   // the rocks of the Belt
+    const z = 1 + i % 3, x = (((i * 71 - (under ? t * 9 * z : 0)) % 360) + 360) % 360 - 20, y = 12 + (i * 43) % 150;
+    if (bg === 'helix' && Math.hypot(x - 160, (y - 56) * 1.4) < 64) continue;
+    drawPic(g, i % 2 ? 'moonlet_a' : 'moonlet_b', x, y, i);
+  }
+  const trail = (x: number, y: number, n: number, c: string) => { for (let i = 0; i < n; i++) { g.fillStyle = c; g.globalAlpha = (1 - i / n) * (0.55 + 0.25 * Math.sin(t * 20 + i)); g.fillRect(Math.round(x - i * 2), Math.round(y), 2, 1); } g.globalAlpha = 1; };
+  if (bg === 'valles') {
+    trail(128, 70 + bob, 22, '#ffb868'); drawShip(g, 'm_cruiser', 0, 160, 70 + bob, 2);
+    trail(120, 30 - bob, 12, '#ffb868'); drawShip(g, 'm_escort', 0, 132, 30 - bob, 1);
+    trail(120, 110 - bob, 12, '#ffb868'); drawShip(g, 'm_escort', 0, 132, 110 - bob, 1);
+  } else if (bg === 'helix') {
+    drawPic(g, 'n_post', 160, 52, t * SPIN * 2, 1.6);
+    drawShip(g, 'm_cruiser', 0, 158, 106 + bob, 1.4);
+    drawShip(g, 'm_escort', 4, 112, 78, 1); drawShip(g, 'm_freighter', 12, 208, 76, 1);
+  } else {
+    trail(150, 72 + bob, 26, '#9de8ff'); drawShip(g, 'c_freighter', 0, 168, 72 + bob, 1.6);
   }
 }
 
@@ -445,10 +545,7 @@ function drawClassroom(g: CanvasRenderingContext2D, t: number) {
   px('#02040c', wx, wy, ww, wh);
   for (let i = 0; i < 18; i++) px(['#5a6480', '#a8b0c8'][i % 2], wx + ((i * 37 + t * 2) % ww), wy + (i * 23) % 22);
   g.save(); g.beginPath(); g.rect(wx, wy, ww, wh); g.clip();
-  g.fillStyle = '#123a7a'; g.beginPath(); g.arc(wx + 60, wy + 120, 92, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#2a6a3a'; g.fillRect(wx + 30, wy + 30, 14, 4); g.fillRect(wx + 54, wy + 29, 9, 3);
-  g.fillStyle = '#e8eef8'; g.fillRect(wx + (t * 3) % ww, wy + 32, 10, 1);
-  g.strokeStyle = '#7fc0ff'; g.lineWidth = 1; g.beginPath(); g.arc(wx + 60, wy + 120, 93, Math.PI * 1.2, Math.PI * 1.8); g.stroke();
+  drawPic(g, 'menu_earth', wx + 46, wy + 130);
   g.restore();
   for (const [x0, y0, w, h] of [[wx - 2, wy - 2, ww + 4, 2], [wx - 2, wy + wh, ww + 4, 2], [wx - 2, wy, 2, wh], [wx + ww, wy, 2, wh], [wx + ww / 2, wy, 2, wh]]) px('#8a94ac', x0, y0, w, h);
   // the Academy name over the board
@@ -480,14 +577,17 @@ function drawClassroom(g: CanvasRenderingContext2D, t: number) {
   }
 }
 
-function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle', t: number, cue = -1) {
+function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle' | 'outbound' | 'proteus', t: number, cue = -1) {
   const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   if (bg === 'ssn') {
     // the studio: a wide window onto Earth, the anchor desk, the SNN wall and a scrolling chyron
     g.fillStyle = '#0a0612'; g.fillRect(0, 0, 320, 180);
-    const orbit = bgImage('orbit');
     g.save(); g.beginPath(); g.rect(96, 18, 210, 104); g.clip();
-    if (orbit.complete) g.drawImage(orbit, 40, 0, 320, 180, 96, 18, 210, 118);
+    // the studio is aboard Olympus Station, so the window looks out on Earth, the Moon and the traffic, not on the station
+    g.fillStyle = '#05030c'; g.fillRect(96, 18, 210, 104);
+    drawStars(g, 130, COLD);
+    drawPic(g, 'menu_luna', 132, 40); drawPic(g, 'menu_earth', 206, 162);
+    for (let i = 0; i < 3; i++) { const k = (t * 0.02 + i / 3) % 1; drawShip(g, ['c_freighter', 'c_escort', 'c_carrier'][i], 0, 60 + k * 290, 34 + i * 17, 1); }
     g.restore();
     g.strokeStyle = '#3a2a4a'; g.lineWidth = 3; g.strokeRect(96, 18, 210, 104);
     for (let x = 166; x < 306; x += 70) px('#3a2a4a', x, 18, 2, 104);
@@ -527,14 +627,21 @@ function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle'
   g.restore();
   g.strokeStyle = 'rgba(110,130,170,0.5)'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, r * 1.5, r * 0.26, -0.2, Math.PI * 0.95, Math.PI * 1.9); g.stroke();
   const bob = Math.sin(t * 0.9) * 1.5;
-  drawShip(g, 'c_cruiser', 0, 70, 52 + bob * 0.5, 1.4);
+  if (bg === 'outbound') return;
+  if (bg === 'proteus') {   // the Resolute and the Valiant on watch over the colony, a fat grey moon of ice
+    drawPic(g, 'menu_europa', 206, 30); drawPic(g, 'c_starbase', 116, 36, t * SPIN);
+    drawShip(g, 'c_cruiser', 0, 178, 60 + bob * 0.5, 1.6); drawShip(g, 'c_cruiser', 0, 150, 104 + bob, 1.2);
+    return;
+  }
+  const RX = 160, RY = 42;   // the Resolute stands off between the two portraits
+  drawShip(g, 'c_cruiser', 0, RX, RY + bob * 0.5, 1.4);
   drawShip(g, 'c_aurora', 0, 150, 98 + bob, 2.2);
   // the Wildfire's Lumen spine pulses violet
   const p = 0.5 + 0.5 * Math.sin(t * 2.2); g.fillStyle = `rgba(200,150,255,${0.15 + p * 0.25})`; g.fillRect(122, 97 + bob, 58, 3);
   if (bg === 'shuttle') {
     // Calder transports across from the Resolute to the Wildfire (the same green beam as the Lantern crossing in 1.03),
     // starting on the line that clears him to go
-    const A = { x: 70, y: 52 + bob * 0.5 }, B = { x: 150, y: 98 + bob };
+    const A = { x: RX, y: RY + bob * 0.5 }, B = { x: 150, y: 98 + bob };
     if (cue >= 0) {
       const sparkle = (c: { x: number; y: number }, a: number) => {
         if (a <= 0) return;
@@ -559,7 +666,7 @@ function drawNews(g: CanvasRenderingContext2D, bg: 'ssn' | 'neptune' | 'shuttle'
 
 /** Chapter 3's Kharr backdrops, drawn by hand: the Thane's war hall on Khar'Tuun, Khar'Tuun from orbit with its two moons,
  *  and the vault at Nyx Point with the Heart on its dais (from the cue line on, the Heart is torn away in violet light). */
-function drawKharr(g: CanvasRenderingContext2D, bg: 'council' | 'khartuun' | 'vault', t: number, cue = -1) {
+function drawKharr(g: CanvasRenderingContext2D, bg: 'council' | 'khartuun' | 'vault', t: number, cue = -1, bare = false, station: [number, number] = [206, 28]) {
   const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   if (bg === 'council') {
     // red stone hall, pillars, gold banners, a fire pit throwing light, a war table showing the Wildfire footage
@@ -594,21 +701,15 @@ function drawKharr(g: CanvasRenderingContext2D, bg: 'council' | 'khartuun' | 'va
     for (let i = 0; i < 110; i++) px(['#2a1d24', '#4a3038', '#c8a0a0'][(i * 37) % 3], (i * 97 + 13) % 320, (i * 61 + 7) % 180);
     const sun = g.createRadialGradient(18, 20, 2, 18, 20, 60); sun.addColorStop(0, 'rgba(255,200,160,0.9)'); sun.addColorStop(0.2, 'rgba(240,90,50,0.5)'); sun.addColorStop(1, 'rgba(120,20,10,0)');
     g.fillStyle = sun; g.fillRect(0, 0, 100, 90);
-    const cx = 200, cy = 190, r = 130;
-    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
-    g.fillStyle = '#461410'; g.fillRect(cx - r, cy - r, r * 2, r * 2);
-    for (let i = 0; i < 46; i++) { const x = cx - r + ((i * 53) % (r * 2)), y = cy - r + ((i * 29) % 120); px(i % 3 ? '#9a3a24' : '#b04a2e', x, y, 14 + (i % 4) * 6, 4 + (i % 3) * 2); }
-    for (let i = 0; i < 18; i++) if (Math.floor(t * 1.5 + i) % 3) px('#ff9a3a', cx - 110 + (i * 37) % 220, cy - 110 + (i * 23) % 70, 2, 1);
-    const sh = g.createRadialGradient(cx - 90, cy - 110, 10, cx, cy, r * 1.05); sh.addColorStop(0, 'rgba(255,170,120,0.25)'); sh.addColorStop(0.55, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(10,0,0,0.8)');
-    g.fillStyle = sh; g.fillRect(cx - r, cy - r, r * 2, r * 2);
-    g.restore();
-    g.strokeStyle = 'rgba(255,120,80,0.35)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r + 1, Math.PI * 1.05, Math.PI * 1.75); g.stroke();
-    g.fillStyle = '#d8d0c0'; g.beginPath(); g.arc(70, 46, 9, 0, Math.PI * 2); g.fill(); px('#a49a84', 70, 42, 4, 3); px('#a49a84', 65, 49, 3, 2);
-    g.fillStyle = '#4a3e58'; g.beginPath(); g.arc(282, 28, 6, 0, Math.PI * 2); g.fill();
+    // the same world and moons as the Kharr main menu
+    drawPic(g, 'menu_khartuun', 200, 196);
+    drawPic(g, 'menu_ossa', 112, 24); drawPic(g, 'menu_rhel', 292, 22);
+    drawPic(g, 'k_starbase', ...station, t * SPIN);
+    if (bare) return;
     const bob = Math.sin(t * 0.8) * 1.2;
-    drawShip(g, 'k_dread', 0, 130, 70 + bob, 1.6);
-    drawShip(g, 'k_warbird', 0, 92, 92 - bob, 1.1); drawShip(g, 'k_warbird', 0, 172, 98 + bob, 1.1);
-    drawShip(g, 'k_raider', 0, 210, 60 - bob, 1); drawShip(g, 'k_raider', 0, 60, 76 + bob, 1);
+    drawShip(g, 'k_dread', 0, 156, 70 + bob, 1.6);
+    drawShip(g, 'k_warbird', 0, 122, 104 - bob, 1.1); drawShip(g, 'k_warbird', 0, 184, 108 + bob, 1.1);
+    drawShip(g, 'k_raider', 0, 212, 90 - bob, 1); drawShip(g, 'k_raider', 0, 112, 56 + bob, 1);
     return;
   }
   // the vault at Nyx Point: a vast carved chamber, the Heart of Nyx pulsing on its dais, the Keepers kneeling
@@ -633,33 +734,18 @@ function drawKharr(g: CanvasRenderingContext2D, bg: 'council' | 'khartuun' | 'va
 
 /** Chapter 4's Mars backdrops, drawn by hand: the Assembly hall on Port Helios, Port Helios from orbit over the Martian
  *  equator, and the summit hall on Helix Station (from the cue line on, the windows flash violet as the dark ships fire). */
-function drawMars(g: CanvasRenderingContext2D, bg: 'assembly' | 'helios' | 'summit', t: number, cue = -1) {
+function drawMars(g: CanvasRenderingContext2D, bg: 'assembly' | 'helios' | 'summit', t: number, cue = -1, bare = false, station: [number, number] = [160, 46]) {
   const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   if (bg === 'helios') {
-    // Mars fills the bottom of the frame; Port Helios hangs over the equator on its tether, traffic streaming out
+    // the same Mars and Tharsis Dock as the OMU main menu, traffic streaming out to the Belt
     g.fillStyle = '#060304'; g.fillRect(0, 0, 320, 180);
-    for (let i = 0; i < 110; i++) px(['#2a2024', '#4a383a', '#d8c0b0'][(i * 37) % 3], (i * 97 + 13) % 320, (i * 61 + 7) % 120);
-    const sun = g.createRadialGradient(300, 14, 2, 300, 14, 70); sun.addColorStop(0, 'rgba(255,240,220,0.9)'); sun.addColorStop(0.25, 'rgba(255,180,120,0.3)'); sun.addColorStop(1, 'rgba(255,120,60,0)');
-    g.fillStyle = sun; g.fillRect(220, 0, 100, 90);
-    const cx = 150, cy = 330, r = 220;
-    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
-    g.fillStyle = '#8a3a1e'; g.fillRect(0, 100, 320, 80);
-    for (let i = 0; i < 60; i++) { const x = (i * 53) % 330 - 5, y = 112 + (i * 29) % 70; px(i % 3 ? '#a8502a' : '#6a2a16', x, y, 12 + (i % 4) * 7, 2 + (i % 3)); }
-    px('#5a2210', 40, 140, 220, 2); px('#4a1a0c', 70, 146, 160, 1);   // Valles Marineris, a long dark scar
-    px('#f0e0d0', 120, 110, 60, 2);   // the north polar haze
-    const sh = g.createLinearGradient(0, 100, 0, 180); sh.addColorStop(0, 'rgba(255,170,120,0.25)'); sh.addColorStop(1, 'rgba(10,0,0,0.55)');
-    g.fillStyle = sh; g.fillRect(0, 100, 320, 80);
-    g.restore();
-    g.strokeStyle = 'rgba(255,150,100,0.45)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r + 1, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
-    // the tether and the station: a ring of docks round a long spine, lights blinking
-    px('#6a5a50', 159, 60, 1, 54);
-    const bob = Math.sin(t * 0.6) * 0.8;
-    px('#3a2e2a', 118, 40 + bob, 84, 12); px('#5a4840', 118, 40 + bob, 84, 2); px('#2a201c', 150, 28 + bob, 20, 36);
-    for (let i = 0; i < 9; i++) px(Math.floor(t * 2 + i) % 3 ? '#ffcc66' : '#ff7a3a', 122 + i * 9, 46 + bob, 3, 2);
-    px('#d09a34', 156, 24 + bob, 8, 4);
-    // freighters leaving in a line, north-east towards Earth
-    for (let i = 0; i < 4; i++) { const k = ((t * 0.05 + i * 0.25) % 1); drawShip(g, 'm_freighter', 0, 175 + k * 150, 50 - k * 44 + bob, 0.7); }
-    drawShip(g, 'm_cruiser', 0, 92, 72 - bob, 1.3);
+    drawStars(g, 120, WARM);
+    drawPic(g, 'menu_sol', 296, 18);
+    drawPic(g, 'menu_mars', 176, 206); drawPic(g, 'menu_phobos', 236, 40); drawPic(g, 'menu_deimos', 86, 30);
+    const [sx, sy] = station, bob = Math.sin(t * 0.6) * 0.8;
+    drawPic(g, 'm_starbase', sx, sy, t * SPIN);
+    for (let i = 0; i < 4; i++) { const k = (t * 0.05 + i * 0.25) % 1; drawShip(g, 'm_freighter', 0, sx + 48 + k * (300 - sx), sy + 10 - k * 40 + bob, 0.7); }
+    if (!bare) drawShip(g, 'm_cruiser', 0, 150, 106 - bob, 1.4);
     return;
   }
   if (bg === 'assembly') {
@@ -749,7 +835,7 @@ export function playScene(sc: Scene, music?: MusicKind): Promise<void> {
     ($('.skip', root) as HTMLButtonElement).onclick = finish;
     const loop = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000); last = now; t += dt;
-      drawBackdrop(g, sc.bg, t, cueT < 0 ? -1 : t - cueT);
+      drawBackdrop(g, sc.bg, t, cueT < 0 ? -1 : t - cueT, { view: sc.view });
       typer.tick(dt);
       const speaking = typer.done ? null : sc.lines[i]?.who;
       L.talking = !!speaking && speaking === left; R.talking = !!speaking && speaking === right;

@@ -3,7 +3,7 @@
 // effects packed in src/assets/sfx.json. A recorded effect falls back to its synth version until it has loaded.
 // Browsers only allow sound after the first tap or key press, so nothing plays until unlock() runs.
 
-export type MusicKind = 'menu' | 'menu_kharr' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'martian' | 'cine_fang' | 'bloom' | 'requiem' | 'battle_campaign' | 'crew' | 'crew_ship' | 'crew_bridge' | 'crew_bar' | 'crew_station' | 'crew_lance' | 'crew_eng' | 'crew_club' | 'crew_mall' | 'crew_classical' | 'reader' | 'jukebox' | 'none';
+export type MusicKind = 'menu' | 'menu_kharr' | 'battle' | 'battle_kharr' | 'nyx' | 'cine_uesc' | 'cine_kharr' | 'history' | 'drums' | 'ambient' | 'snn' | 'cine_mars' | 'martian' | 'cine_fang' | 'bloom' | 'requiem' | 'battle_campaign' | 'crew' | 'crew_ship' | 'crew_bridge' | 'crew_bar' | 'crew_station' | 'crew_lance' | 'crew_eng' | 'crew_club' | 'crew_mall' | 'crew_classical' | 'crew_office' | 'crew_command' | 'reader' | 'jukebox' | 'none';
 interface Settings { music: number; sfx: number; muted: boolean }
 
 import { prefs } from '../game/prefs';
@@ -16,7 +16,7 @@ const TRACKS = { menu: ['music/menu.webm'], menu_kharr: ['music/menu_kharr.webm'
   ambient: ['music/ambient.webm', ...NEW_BGM], reader: [...NEW_BGM],
   // v0.14: Dave's "Battle Drums" (big battles) and "Are We Alone" (calm space ambience); both also in the skirmish shuffle
   drums: ['music/drums.webm'], crew: ['music/crew.webm'], crew_ship: ['music/crew_ship.webm'], crew_bridge: ['music/crew_bridge.webm'],
-  crew_bar: ['music/crew_bar.webm'], crew_station: ['music/crew_station.webm'], crew_lance: ['music/crew_lance.webm'], crew_eng: ['music/crew_eng.webm'], crew_club: ['music/crew_club.webm'], crew_mall: ['music/crew_mall.webm'], crew_classical: ['music/crew_classical.webm'],
+  crew_bar: ['music/crew_bar.webm'], crew_station: ['music/crew_station.webm'], crew_lance: ['music/crew_lance.webm'], crew_eng: ['music/crew_eng.webm'], crew_club: ['music/crew_club.webm'], crew_mall: ['music/crew_mall.webm'], crew_classical: ['music/crew_classical.webm'], crew_office: ['music/crew_office.webm'], crew_command: ['music/crew_command.webm'],
   jukebox: [] as string[],   // v0.15: the Archives' Audio section plays one chosen track, on repeat
   snn: ['music/snn.webm'],   // v0.15: the Solar News Network theme, under every SNN segment
   // v0.16: the Ochrai-Martian Union theme (chapter 4 story scenes), the Black Fang theme (chapter 5) and "Celestial Bloom" (mission BGM, also in the shuffle)
@@ -361,6 +361,8 @@ const SOUNDS: Record<string, { vol: number; gap: number; dur: number; make: Make
   boom_m: { vol: 0.45, gap: 0.12, dur: 1.0, make: boom(0.9, 80) },
   boom_l: { vol: 0.6, gap: 0.2, dur: 1.6, make: (a, d) => { boom(1.4, 60)(a, d); a._n(d, 'lowpass', 600, 60, 0.25, 1.1, 0.5); } },
   stationboom: { vol: 0.8, gap: 1, dur: 3, make: (a, d) => { boom(2.2, 45)(a, d); boom(1.4, 70)(a, d); a._n(d, 'lowpass', 1200, 50, 0.5, 2.2, 0.6); } },
+  boost: { vol: 0.2, gap: 0.3, dur: 1.1, make: (a, d) => { a._n(d, 'lowpass', 220, 900, 0, 0.9, 0.7, 0.7, 0.12); a._t(d, 'sine', 55, 120, 0, 0.8, 0.5, 0.1); } },   // Captain's Chair: the engines open up
+  towline: { vol: 0.25, gap: 0.5, dur: 0.9, make: (a, d) => { a._t(d, 'triangle', 180, 90, 0, 0.18, 0.7); a._t(d, 'triangle', 240, 120, 0.2, 0.22, 0.7); a._n(d, 'bandpass', 900, 400, 0.2, 0.3, 0.3, 1.2); } },   // two clamps going home
   shock: { vol: 0.25, gap: 0.25, dur: 1.2, make: (a, d) => { a._t(d, 'sine', 70, 28, 0, 1.0, 0.8, 0.05); a._n(d, 'lowpass', 300, 60, 0, 1.0, 0.5, 0.7, 0.08); } },
   mine: { vol: 0.4, gap: 0.15, dur: 0.6, make: (a, d) => { a._t(d, 'square', 1800, 1800, 0, 0.03, 0.4); boom(0.5, 140)(a, d); } },
   // specials

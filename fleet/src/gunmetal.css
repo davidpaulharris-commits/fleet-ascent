@@ -28,7 +28,7 @@ body.cond-green #top .cap,body.cond-green #side{animation:none}
 .br .bar b{background-image:repeating-linear-gradient(90deg,transparent 0 5px,#0a0f18 5px 7px)!important}
 /* menu */
 .bcnav{width:336px;gap:0;padding:12px;background:var(--rv) 0 0/calc(100% - 10px) calc(100% - 10px),var(--plate);box-shadow:var(--bev),0 0 0 3px #070a11,0 0 0 5px #a87a2a}
-.bchdr{margin-bottom:8px;height:30px}.bchdr span:first-child{display:none}.bchdr span:last-child{background:#0b111c;color:var(--gold);justify-content:center;letter-spacing:5px;box-shadow:inset 0 0 0 2px #070a11,0 0 0 1px #4c5f7d}
+.bchdr{margin-bottom:8px;height:30px}.bchdr span:first-child{display:none}.bchdr span:last-child{background:linear-gradient(#d9a03a,#a8701c 55%,#7d4e10);color:#fff;text-shadow:0 1px 0 #3a2204,0 2px 0 #3a2204;justify-content:center;letter-spacing:5px;box-shadow:inset 0 2px 0 #ffd976,inset 0 -2px 0 #5a360a,0 0 0 2px #070a11}
 .bcnav .el{position:relative;margin:0 0 7px;padding-left:46px;height:47px}
 .bcnav .el::before{content:'';position:absolute;left:16px;top:17px;width:13px;height:13px;background:#24344c;box-shadow:0 0 0 2px #070a11}
 .bcnav .el:not(.locked)::before{background:#6fd67a;box-shadow:0 0 0 2px #070a11,0 0 9px #6fd67a}
@@ -54,6 +54,7 @@ body.cond-green #top .cap,body.cond-green #side{animation:none}
 .pill.tut-hl,.tut-hl{outline-color:#ffd976!important}
 .press,.mbtn,.mpill,#campMap #gmGo,.slot .acts .go,.slot .nick button{background:var(--brass)!important;color:#1a1204!important;text-shadow:none;box-shadow:inset 0 2px 0 #fff0bd,inset 0 -3px 0 #6e430c,0 0 0 2px #070a11!important}
 .bc button.red,.bc button.blue,.slot .acts .alt,.slot .acts .blue,.stabs .el,.bctitle .el.back,.mbtn.online,.mbtn.skirmish,.mpill.blue,.mpill.lilac{background:var(--plate)!important;color:var(--text)!important;box-shadow:var(--bev),0 0 0 2px #070a11!important}
+.bc .srow .el.sm.on{background:linear-gradient(#ffd976,#e0a63c 55%,#a86f1c)!important;color:#1a1204!important;text-shadow:none;box-shadow:inset 0 2px 0 #fff0bd,inset 0 -3px 0 #6e430c,0 0 0 2px #070a11!important}
 .stabs .el.on{background:var(--brass)!important;color:#1a1204!important;text-shadow:none}
 button:disabled{filter:saturate(.4)}
 kbd,.keys kbd{background:#d8c79a!important;color:#14100a!important;box-shadow:inset 0 -2px 0 #8a7a50}
@@ -124,6 +125,7 @@ body.menu-kharr .screen.menu .bcnav :is(#mmCampaign, #mmCrew, #mmMulti).on,
 body.menu-kharr .screen.menu .bcbtns button.go,
 body.menu-kharr .screen.menu button.go,
 body.menu-kharr .screen.menu .stabs .el.on,
+body.menu-kharr .screen.menu .srow .el.sm.on,
 body.menu-kharr .screen.menu .hnav .el.on,
 body.menu-kharr .screen.menu .mtheme button.on,
 body.menu-kharr .screen.menu #mmCrew.on { border:12px solid transparent!important;border-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAAAoUlEQVR4nO2YsQmAMBREL6KgU4hDOJqdpZ2jOYQ4hYKFVlH4KgdiJMW9KiTFPY40/zs8kOXZ9vT2Beuyurv7JGToGy6WvplxHoIGV0UN4NpUdA2l/mCb6ac2aLDPqYp6A86momvI/d2MpSk7AOefiq4hCTEkxJAQQ0IMCTEkxJAQQ0IMCTEkxJAQ45ir/57P7DwW7+RqL7T9MNxusQBt0A52QIUz3sihAOoAAAAASUVORK5CYII=) 12 fill / 12px stretch!important;background:none!important;box-shadow:none!important;color:#071006!important;text-shadow:none!important }
@@ -187,6 +189,7 @@ body.menu-mars .screen.menu .bcnav :is(#mmCampaign, #mmCrew, #mmMulti).on,
 body.menu-mars .screen.menu .bcbtns button.go,
 body.menu-mars .screen.menu button.go,
 body.menu-mars .screen.menu .stabs .el.on,
+body.menu-mars .screen.menu .srow .el.sm.on,
 body.menu-mars .screen.menu .hnav .el.on,
 body.menu-mars .screen.menu .mtheme button.on,
 body.menu-mars .screen.menu #mmCrew.on { border:12px solid transparent!important;border-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAAAoElEQVR4nGPkYWP5zzCIANNAOwAdsMAYn19tGUh3MPCK+TAwMAzmEIKBz4ea6OoAXrs6FP6gCyGcDpIKOcUgFXKK6hYSMnfQhRBGGoKBZ2vMaGIhIXMHXQiNOogQGHUQITDqIEJg1EGEwKiDCIFRBxECow4iBEYdRAiMOogQGHUQIcAIG/2YEyc2oA5JWfSKgYFhEIbQqIMIAcbRETQCAACvBRT7W7ITwgAAAABJRU5ErkJggg==) 12 fill / 12px stretch!important;background:none!important;box-shadow:none!important;color:#241004!important;text-shadow:none!important }

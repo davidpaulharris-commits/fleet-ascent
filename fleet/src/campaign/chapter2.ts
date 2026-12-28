@@ -66,7 +66,7 @@ const m201: MissionDef = {
     { species: 'mars', colour: FANG, team: 1, human: false, name: 'Black Fang · Greyhulls' },
   ],
   brief: {
-    bg: 'bridge', loc: 'UESC RESOLUTE · BRIDGE · NYX POINT APPROACH', left: 'calder', right: 'hale', lines: [
+    bg: 'bridge', view: 'nyx', loc: 'UESC RESOLUTE · BRIDGE · NYX POINT APPROACH', left: 'calder', right: 'hale', lines: [
       { who: 'hale', text: 'The Kharr have asked for a meeting at Nyx Point. Their words: "inside the stones". Nobody knows what that means yet.' },
       { who: 'calder', text: 'First contact. With the people whose rock we have been mining.' },
       { who: 'hale', text: 'Ambassador Osei is aboard the Concord. You bring her to the meeting and you bring her home. She is unarmed, Commander.' },
@@ -199,7 +199,7 @@ const m201: MissionDef = {
     d.win(1 + (clean ? 1 : 0) + (clean && half ? 1 : 0), clean ? 'Ambassador Osei met Thane Korrath, and not one shot touched a Kharr hull.' : 'The meeting happened, but the Kharr will remember the shots.');
   },
   after: [
-    { bg: 'bridge', loc: 'UESC CONCORD · AMBASSADOR\'S CABIN', left: 'calder', lines: [
+    { bg: 'cabin', loc: 'UESC CONCORD · AMBASSADOR\'S CABIN', left: 'calder', lines: [
       { who: 'osei', text: 'Thirty years of diplomacy, Commander, and I have never been told no so politely, or so completely.' },
       { who: 'calder', text: 'He said "bones". He meant it.' },
       { who: 'osei', text: 'I know. That is what worries me. Admiral Hale has already asked for a survey team to go in anyway.' },
@@ -227,7 +227,7 @@ const m202: MissionDef = {
     { species: 'kharr', colour: KHARR, team: 2, human: false, name: 'Kharr Dominion' },
   ],
   brief: {
-    bg: 'bridge', loc: 'UESC RESOLUTE · BRIDGE · NYX POINT', left: 'calder', right: 'hale', lines: [
+    bg: 'bridge', view: 'nyx', loc: 'UESC RESOLUTE · BRIDGE · NYX POINT', left: 'calder', right: 'hale', lines: [
       { who: 'hale', text: 'The Kharr said no. The Solar Council says the Lumen is too important to walk away from. So we stay, on our side of their barrier.' },
       { who: 'hale', text: 'Remember the Wayfarer\'s nav log? There is an old UE-Space deepwatch station at the western edge of the fields. Reopen it.' },
       { who: 'calder', text: 'A station nobody has crewed in thirty years. What\'s guarding it?' },
@@ -617,7 +617,7 @@ const m204: MissionDef = {
     { species: 'mars', colour: FANG, team: 3, human: false, name: 'Black Fang · Red Teeth' },
   ],
   brief: {
-    bg: 'bridge', loc: 'UESC RESOLUTE · BRIDGE · THE ACCORD LINE', left: 'calder', right: 'hale', lines: [
+    bg: 'bridge', view: 'stars', loc: 'UESC RESOLUTE · BRIDGE · THE ACCORD LINE', left: 'calder', right: 'hale', lines: [
       { who: 'hale', text: 'A joint patrol with the Kharr, along the buffer lane. The Council wants pictures of UESC and Kharr ships flying side by side.' },
       { who: 'hale', text: 'You will have the Wildfire with you. Back in service, as promised.' },
       { who: 'calder', text: 'Admiral, her core hasn\'t been right since Erebus. The engineers say it hums at night.' },
@@ -828,7 +828,7 @@ const m205: MissionDef = {
     { species: 'kharr', colour: KHARR, team: 1, human: false, name: 'Kharr Dominion' },
   ],
   brief: {
-    bg: 'orbit', loc: 'PROTEUS COLONY · NEPTUNE', left: 'calder', right: 'hale', lines: [
+    bg: 'proteus', loc: 'PROTEUS COLONY · NEPTUNE', left: 'calder', right: 'hale', lines: [
       { who: 'hale', text: 'The Kharr are massing behind Neptune. Their target is Proteus: a UESC mining colony, nine thousand people.' },
       { who: 'calder', text: 'After the Accord Line, they think we fired first. Because we did.' },
       { who: 'hale', text: 'The record says otherwise, Commander. Proteus Yard is yours. Build, research, hold. Those domes do not fall.' },

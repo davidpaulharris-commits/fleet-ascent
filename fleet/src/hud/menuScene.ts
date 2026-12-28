@@ -2,7 +2,7 @@
 // and now and then a carrier group flies past. Plain 2D canvas, drawn at a chunky pixel scale.
 import { ASSETS } from '../assets';
 
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, SPIN = TAU / 240;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const ART: Record<string, string> = {
@@ -56,6 +56,7 @@ export class MenuBg {
   private st = { x: 0, y: 0 }; private pl = { x: 0, y: 0, r: 120 };
   private stars: { x: number; y: number; v: number; c: string }[] = [];
   private ships: Ship[] = []; private far: { x: number; y: number; v: number; c: string }[] = [];
+  private rot = 0;   // the station turns slowly, once in about four minutes
   private t = 0; private next = 1; private nextFly = 2; private nextFar = 1;
   private raf = 0; private running = false; private ready = false; private last = 0;
 
@@ -123,7 +124,7 @@ export class MenuBg {
     this.spawn('undock'); this.spawn('dock'); this.spawn('shuttle');
   }
 
-  private port(i: number) { const o = this.sky.ports, a = i * TAU / o.n + o.a0; return { x: this.st.x + Math.cos(a) * o.r, y: this.st.y + Math.sin(a) * o.r, a }; }
+  private port(i: number) { const o = this.sky.ports, a = i * TAU / o.n + o.a0 + this.rot; return { x: this.st.x + Math.cos(a) * o.r, y: this.st.y + Math.sin(a) * o.r, a }; }
   private edge(): Way {
     const W = this.W, H = this.H, s = Math.floor(rnd(0, 3));
     if (s === 0) return { x: -30, y: rnd(H * 0.1, H * 0.7) };
@@ -165,6 +166,12 @@ export class MenuBg {
   private update(dt: number) {
     const W = this.W, H = this.H;
     this.t += dt;
+    const turn = dt * SPIN, ct = Math.cos(turn), sn = Math.sin(turn);
+    this.rot = (this.rot + turn) % TAU;
+    for (const s of this.ships) if (s.beam) for (const p of [s.beam, ...s.route]) {   // ships on their way in follow their port round
+      const dx = p.x - this.st.x, dy = p.y - this.st.y;
+      p.x = this.st.x + dx * ct - dy * sn; p.y = this.st.y + dx * sn + dy * ct;
+    }
     const mx = this.goal.x - this.st.x, my = this.goal.y - this.st.y;
     if (mx || my) {   // the station glides, and the ships around it keep their places
       const k = Math.hypot(mx, my) < 0.5 ? 1 : Math.min(1, dt * 2.4), ox = mx * k, oy = my * k;
@@ -238,7 +245,12 @@ export class MenuBg {
     const jp = im.planet;
     if (jp.width) g.drawImage(jp, Math.round(this.pl.x - jp.width / 2), Math.round(this.pl.y - jp.height / 2));
     const sb = im.station;
-    if (sb.width) g.drawImage(sb, Math.round(this.st.x - sb.width / 2), Math.round(this.st.y - sb.height / 2));
+    if (sb.width) {
+      g.save();
+      g.translate(Math.round(this.st.x), Math.round(this.st.y)); g.rotate(this.rot);
+      g.drawImage(sb, -sb.width / 2, -sb.height / 2);
+      g.restore();
+    }
     for (let p = 0; p < this.sky.ports.n; p++) {
       const pt = this.port(p), on = Math.floor(t * 1.6 + p * 0.5) % 2 === 0;
       g.fillStyle = on ? this.sky.port : this.sky.portOff;

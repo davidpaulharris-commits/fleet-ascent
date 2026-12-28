@@ -20,9 +20,14 @@ const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d 
 
 // the game plays the recorded effects and the music, so the player's own volume settings apply
 function sfx(n, v = 1) { if (inGame) parent.postMessage({ fa: 'crew-sfx', n, v }, '*'); else audio(/beam|bolt|torp/.test(n) ? 'zap' : 'blip'); }
+// sounds that hold for as long as you do something: fed every tick, and stopped by the timer below the moment the feeding stops,
+// whether that's the job done, the ship out of range or the captain out of the chair
+const HOLD = {};
+function hold(n) { const h = HOLD[n] || (HOLD[n] = { on: false, t: 0 }); h.t = performance.now(); if (!h.on) { h.on = true; if (inGame) parent.postMessage({ fa: 'crew-loop', n, on: true }, '*'); } }
+setInterval(() => { const now = performance.now(); for (const n in HOLD) if (HOLD[n].on && now - HOLD[n].t > 250) { HOLD[n].on = false; if (inGame) parent.postMessage({ fa: 'crew-loop', n, on: false }, '*'); } }, 100);
 let tune = 'crew';
 // 'crew' means calm: each place has its own background sound. The Captain's Chair music plays out flying her
-const ROOMTUNE = { bridge: 'crew_bridge', eng: 'crew_eng', lance: 'crew_lance', bar: 'crew_bar', half: 'crew_bar', club: 'crew_club', prom: 'crew_mall' };
+const ROOMTUNE = { bridge: 'crew_bridge', eng: 'crew_eng', lance: 'crew_lance', bar: 'crew_bar', half: 'crew_bar', club: 'crew_club', prom: 'crew_mall', snn: 'crew_office', adm: 'crew_office', fc: 'crew_command', sick: 'crew_command', hydro: 'crew_command' };
 const calmTune = () => MODE !== 'crew' || FL.on ? 'crew' : ROOMTUNE[S.area] || (S.area === 'qtrs' && S.flags.record ? 'crew_classical' : '') || (AREAS[S.area].ship ? 'crew_ship' : 'crew_station');
 function music(k) { if (k === 'crew') k = calmTune(); if (k === tune) return; tune = k; if (inGame) parent.postMessage({ fa: 'crew-music', k }, '*'); }
 
@@ -374,7 +379,7 @@ function hurtShip(dmg) {
   const s = S.ship; P.hitT = 0;
   const soak = Math.min(s.sh, dmg); if (s.sh > 0 && s.sh - soak <= 0) { sfx('shieldsdown'); comm('kim', 'Shields are down!'); }
   s.sh -= soak; const rest = dmg - soak;
-  if (soak > 0) FL.fx.push({ k: 'shield', t: 0 });
+  if (soak > 0) { FL.fx.push({ k: 'shield', t: 0 }); sfx('shield', 1.6); }
   if (rest > 0) { s.hull -= rest; FL.shake = 0.3; sfx('hull', 0.6); if (s.hull < 30 && s.hull + rest >= 30) comm('chief', 'Hull\'s giving way down here, Captain! Get us out or get them off us!'); }
   if (s.hull <= 0) { s.hull = 1; crippled(); }
 }
@@ -415,6 +420,7 @@ function flightTick(dt) {
   let turn = 0, thr = 0; const burn = K('shift') && P.en > 4;
   if (K('a', 'arrowleft')) turn--; if (K('d', 'arrowright')) turn++; if (K('w', 'arrowup')) thr = 1; if (K('s', 'arrowdown')) thr = -1;
   if (turn || thr) P.auto = null;
+  if (burn && thr > 0) { if (!P.burnt) sfx('boost', 0.9); P.burnt = 0.35; } else P.burnt = Math.max(0, (P.burnt || 0) - dt);   // the kick as she opens up
   if (P.auto) {
     const o = P.auto.ent && !P.auto.ent.dead ? P.auto.ent : P.auto, d = Math.hypot(o.x - P.x, o.y - P.y), stop = P.auto.ent ? P.auto.ent.r + 24 : 14, da = angDiff(P.a, Math.atan2(o.y - P.y, o.x - P.x));
     if (d < stop) { P.auto = null; thr = -1; } else { turn = clamp(da * 3, -1, 1); thr = Math.abs(da) < 0.9 ? (d < 50 ? 0.45 : 1) : 0; }
@@ -446,11 +452,11 @@ function flightTick(dt) {
     if (o.drift) { if (o.x < -40) o.x = AW + 30; if (o.x > AW + 40) o.x = -30; if (o.y < 40 || o.y > AH - 40) o.vy *= -1; o.a = Math.atan2(o.vy, o.vx); }
     if (o.kind === 'rock' || o.kind === 'port') {
       const dx = P.x - o.x, dy = P.y - o.y, d = Math.hypot(dx, dy) || 1, R = o.r + (o.kind === 'rock' ? 10 : -4);
-      if (d < R) { P.x = o.x + dx / d * R; P.y = o.y + dy / d * R; const sp = Math.hypot(P.vx, P.vy); P.vx = dx / d * 24; P.vy = dy / d * 24; if (sp > 60 && P.bump <= 0) { P.bump = 1.5; FL.shake = 0.2; if (o.kind === 'rock') hurtShip(6); if (chance(0.4)) comm('okonjo', o.kind === 'rock' ? 'Rock! Sorry, sir. It came out of nowhere. Slowly.' : 'That was the station, sir. I\'ll send flowers.'); } }
+      if (d < R) { P.x = o.x + dx / d * R; P.y = o.y + dy / d * R; const sp = Math.hypot(P.vx, P.vy); P.vx = dx / d * 24; P.vy = dy / d * 24; if (sp > 60 && P.bump <= 0) { P.bump = 1.5; FL.shake = 0.2; if (o.kind === 'rock') hurtShip(6); else sfx('hull', 0.35); if (chance(0.4)) comm('okonjo', o.kind === 'rock' ? 'Rock! Sorry, sir. It came out of nowhere. Slowly.' : 'That was the station, sir. I\'ll send flowers.'); } }
     }
     if (o.scan && !o.scan.over) {
       const near = Math.hypot(P.x - o.x, P.y - o.y) < o.scan.r; o.scan.on = near && !(o.scan.calm && foes().length);
-      if (o.scan.on) { o.scan.t += dt; if ((FL.ss = (FL.ss || 0) - dt) <= 0) { FL.ss = 0.8; audio('blip'); } if (o.scan.t >= o.scan.need) { o.scan.over = true; o.scan.done(o); } } else o.scan.t = Math.max(0, o.scan.t - dt * 0.5);
+      if (o.scan.on) { o.scan.t += dt; if (!o.scan.relay) hold('scan'); else if ((FL.ss = (FL.ss || 0) - dt) <= 0) { FL.ss = 1.4; sfx('transfer_soft'); } if (o.scan.t >= o.scan.need) { o.scan.over = true; o.scan.done(o); } } else o.scan.t = Math.max(0, o.scan.t - dt * 0.5);
     }
   }
   for (const b of FL.shots) {
@@ -545,19 +551,19 @@ function pointers(X, Y) {
 }
 const CST = Array.from({ length: 90 }, () => [Math.random() * FW, Math.random() * FH, 0.4 + Math.random() * 1.6]);
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
-// The travel screen's shot, in seconds: from above, rolling to her side, side on, zooming in, then close alongside. It repeats for the whole trip.
-const SHOT = { roll: 1.7, side: 2.6, zoom: 4, close: 4.5, end: 7 }, CUT = 0.3;   // CUT: how long the rush of stars lasts either side of a change
+// The travel screen's shot plays once and fills the trip, however long: a third from above, a third side on, a third close alongside.
+const SHOT = { side: 0.33, close: 0.66 }, ROLLS = 1.2, ZOOMS = 1.2, CUT = 0.3;   // seconds to roll to her side, to zoom in, and for the rush of stars either side of the cut
 const ROLL = { w: 208, h: 96, n: 14 };   // the c_cruiser_roll strip: frame 0 from above, the last from the side
-function cruiseShot(el) {
+function cruiseShot(p, dur) {   // p: how far through the trip, 0 to 1
   if (CALM.matches) return { close: false, frame: 0, zoom: 0, rush: 0, into: 0 };
-  const c = el % SHOT.end, k = clamp((c - SHOT.roll) / (SHOT.side - SHOT.roll), 0, 1), near = Math.min(Math.abs(c - SHOT.close), SHOT.end - c, el < SHOT.end ? 9 : c);
-  return { close: c >= SHOT.close, frame: Math.round(k * (ROLL.n - 1)), zoom: clamp((c - SHOT.zoom) / (SHOT.close - SHOT.zoom), 0, 1), rush: Math.max(0, 1 - near / CUT), into: c - SHOT.close };
+  const el = p * dur, cut = SHOT.close * dur, k = clamp((el - SHOT.side * dur) / ROLLS + 0.5, 0, 1), near = Math.min(Math.abs(el - cut), Math.max(0, dur - el));
+  return { close: el >= cut, frame: Math.round(k * (ROLL.n - 1)), zoom: clamp((el - cut) / ZOOMS + 1, 0, 1), rush: Math.max(0, 1 - near / CUT), into: clamp((p - SHOT.close) / (1 - SHOT.close), 0, 1) };
 }
 function drawCruise(t) {
-  const s = S.ship, { close, frame, zoom, rush, into } = cruiseShot(s.prog * (s.dur || 10)), quick = close ? 1.5 : 1;
+  const s = S.ship, { close, frame, zoom, rush, into } = cruiseShot(s.prog, s.dur || 10), quick = close ? 1.5 : 1;
   for (const [x0, y, z] of CST) { const x = FW - ((x0 + t * 420 * z * quick) % (FW + 60)), l = (10 + z * 22) * quick; fg.fillStyle = z > 1.4 ? '#dcdce4' : z > 0.9 ? '#5ac8ff' : '#263a72'; fg.fillRect(x | 0, y | 0, l | 0, 1); }
   if (close) {   // alongside her: the Keel profile at full size, sliding slowly forward through the shot
-    const x = Math.round(28 + into * 3 + Math.sin(t * 0.7) * 2), y = Math.round(-19 + Math.sin(t * 1.1) * 2);
+    const x = Math.round(26 + into * 12 + Math.sin(t * 0.7) * 2), y = Math.round(-19 + Math.sin(t * 1.1) * 2);
     for (const [ey, o] of [[97, 0], [107, 2], [117, 1], [127, 3]]) for (let i = 0; i < 60; i++) { const a = (0.85 - i * 0.015) * (0.8 + 0.2 * Math.sin(t * 22 + o * 2 + i * 0.3)); if (a <= 0) break; fg.fillStyle = `rgba(90,170,255,${a})`; fg.fillRect(x - i, y + ey + 3, 1, i < 24 ? 4 : 2); if (i < 14) { fg.fillStyle = `rgba(223,244,255,${a})`; fg.fillRect(x - i, y + ey + 4, 1, 2); } }
     fg.drawImage(shipCanvas(-1, t, true), x, y);
     ftext('UESC RESOLUTE', x + 28, y + 126, '#7a2414'); ftext('UESC RESOLUTE', x + 27, y + 125, '#c83a24');

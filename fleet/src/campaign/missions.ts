@@ -123,7 +123,7 @@ const m101: MissionDef = {
     { species: 'uesc', colour: ALLY, team: 0, human: false, name: 'UESC' },
   ],
   brief: {
-    bg: 'bridge', loc: 'UESC RESOLUTE · BRIDGE · OLYMPUS DOCK', left: 'calder', right: 'hale', lines: [
+    bg: 'bridge', view: 'earth', loc: 'UESC RESOLUTE · BRIDGE · OLYMPUS DOCK', left: 'calder', right: 'hale', lines: [
       { who: 'hale', text: 'Commander Calder. Your first command, and the whole fleet is watching. Make it count.' },
       { who: 'calder', text: 'The Resolute is ready, Admiral. What are our orders?' },
       { who: 'hale', text: 'Raiders have been hitting colony freighters on the Ceres run. Settlers, Commander. Families with everything they own in the hold.' },
@@ -543,7 +543,7 @@ const m103: MissionDef = {
     { species: 'uesc', colour: ALLY, team: 0, human: false, name: 'UESC' },
   ],
   brief: {
-    bg: 'bridge', loc: 'UESC RESOLUTE · BRIDGE · JOVIAN SURVEY ZONE', left: 'calder', right: 'hale', lines: [
+    bg: 'bridge', view: 'jupiter', loc: 'UESC RESOLUTE · BRIDGE · JOVIAN SURVEY ZONE', left: 'calder', right: 'hale', lines: [
       { who: 'calder', text: 'Admiral, the signal from Kessler Deep didn\'t stop when the drones did. It\'s still transmitting. From somewhere past Jupiter.' },
       { who: 'hale', text: '…Then find it. Quietly.' },
       { who: 'hale', text: 'Keep the Resolute at the edge of the survey zone. Take our scout ship, the UESC Lantern, in yourself. Whatever is out there doesn\'t need to see a cruiser.' },

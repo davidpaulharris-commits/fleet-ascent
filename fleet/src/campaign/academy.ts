@@ -428,7 +428,7 @@ const a3: MissionDef = {
     { species: 'mars', colour: SIM, team: 1, human: false, name: 'Sim raiders' },
   ],
   brief: {
-    bg: 'bridge', loc: 'FLEET ACADEMY · SIMULATOR BAY · 2239', left: 'cadet', right: 'reyes', lines: [
+    bg: 'bridge', view: 'earth', loc: 'FLEET ACADEMY · SIMULATOR BAY · 2239', left: 'cadet', right: 'reyes', lines: [
       { who: 'reyes', text: 'The command sim. This has ended many a fine Cadet\'s career.' },
       { who: 'cadet', text: 'I\'m up for the test.' },
       { who: 'reyes', text: 'Last time I lasted eleven minutes before they flattened my base. Beat that and the drinks are on me.' },

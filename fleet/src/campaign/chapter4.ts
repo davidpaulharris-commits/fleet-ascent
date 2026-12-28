@@ -320,7 +320,7 @@ const m403: MissionDef = {
     ] },
   ],
   brief: {
-    bg: 'helios', loc: 'OMU VALLES · BOUND FOR HELIX STATION', left: 'vantor', right: 'lyra', lines: [
+    bg: 'valles', loc: 'OMU VALLES · BOUND FOR HELIX STATION', left: 'vantor', right: 'lyra', lines: [
       { who: 'lyra', text: 'Rhea Vantor. Still flying that railcruiser like it owes you money?' },
       { who: 'vantor', text: 'Lyra Voss. Twenty-nine years, and you still call on an open channel.' },
       { who: 'lyra', text: 'I\'m hauling for the Belt these days. I\'ll be on comms round Helix. Old habits. Somebody has to watch your back.' },
@@ -439,7 +439,7 @@ const m404: MissionDef = {
     { species: 'uesc', colour: DARK, team: 2, human: false, name: 'Unknown command signal' },
   ],
   brief: {
-    bg: 'helios', loc: 'OMU VALLES · HELIX STATION', left: 'vantor', right: 'castellan', lines: [
+    bg: 'helix', loc: 'OMU VALLES · HELIX STATION', left: 'vantor', right: 'castellan', lines: [
       { who: 'castellan', text: 'Today is the day, Rhea. Earth, the Kharr and the Belt at one table. Mars as the host. I never thought I\'d see it.' },
       { who: 'vantor', text: 'Osei is bringing the Resolute and four experimental cruisers. The same kind that we scanned. Empty.' },
       { who: 'castellan', text: 'I read your log. Hale will call it "automation". Keep it in your pocket. Today we smile.' },
@@ -634,7 +634,7 @@ const m405: MissionDef = {
       { who: 'cyrene', text: 'Mars claims UESC ships with no crews took part in the attack. UESC Command calls the claim "absurd".' },
       { who: 'cyrene', text: 'SNN has asked to see the Mars recordings. We are still waiting. This is Cyrene Joo Joo Jamoon.' },
     ] },
-    { bg: 'helios', loc: 'COURIER LONG ODDS · BEYOND THE BELT', left: 'xenk', lines: [
+    { bg: 'courier', loc: 'COURIER LONG ODDS · BEYOND THE BELT', left: 'xenk', lines: [
       { who: 'xenk', text: 'Kade. It\'s Daro. Yes, that Daro. Don\'t hang up.' },
       { who: 'xenk', text: 'I\'ve got recordings from Helix. Warships with no crews, and a second voice on their command channel, singing.' },
       { who: 'xenk', text: 'You\'ll want to hear the singing, Kade. I think you\'ve heard it before.' },

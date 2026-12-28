@@ -113,10 +113,11 @@ export const FLEETS: { id: string; name: string; badge: string; col: string; not
     { key: 'm_fighter', name: 'Gnat', type: 'Fighter', text: 'Launched by Hellas carriers.' }] },
 ];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const ABBR: Record<string, string> = { uesc: 'UESC', mars: 'OMU' };
 /** What a fleet is good at and its starbase special, shown above its ships. Fleets nobody can command yet show why. */
 const fleetHead = (id: string, note: string, col: string) => {
   const sp = SPECIES[id as keyof typeof SPECIES];
-  return `<div class="fsum" style="--pc:${col}"><img src="${ASSETS[sp.badge]}" alt=""><div><h2>${esc(sp.name)}</h2><p class="tg">${esc(sp.tagline)}</p><p>${esc(note)}</p></div>
+  return `<div class="fsum" style="--pc:${col}"><img src="${ASSETS[sp.badge]}" alt=""><div><h2>${esc(sp.name)}${ABBR[id] ? ` (${ABBR[id]})` : ''}</h2><p class="tg">${esc(sp.tagline)}</p><p>${esc(note)}</p></div>
     <div class="fspec">${sp.playable ? `<b>Strengths</b><p>${sp.traits.map(esc).join('<br>')}</p><b>${esc(sp.superName)}</b><p>${esc(sp.superBlurb)}</p>` : `<b>Locked</b><p>${esc(sp.lockNote)}.</p>`}</div></div>`;
 };
 export function fleetsHtml(p: Progress, fleet: number, ship: string | null): string {

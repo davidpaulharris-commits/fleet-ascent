@@ -22,7 +22,7 @@ interface Titles {
   place: string; log: string[]; fleet: [string, number][]; hero: string;
   cast: Credit[]; ships: ShipCredit[];
   // a chapter told from another side gets its own look: log heading, narrator, badge, theme, colours and cold-open backdrop
-  logLabel?: string; lead?: string; badge?: string; theme?: MusicKind; accent?: string; gold?: string; frame?: string; bg?: Backdrop;
+  logLabel?: string; lead?: string; badge?: string; theme?: MusicKind; accent?: string; gold?: string; frame?: string; bg?: Backdrop; station?: [number, number];
 }
 export const TITLES: Record<number, Titles> = {
   1: {
@@ -33,6 +33,7 @@ export const TITLES: Record<number, Titles> = {
       'Thirty years after the Solace crisis, the lanes between the worlds are busy again. Helite fuels every one of them. Lumen is the promise.',
       'Today I take command of the UESC Resolute. A Lancer-class cruiser, a hundred and twenty crew, and a name to live up to.',
     ],
+    station: [74, 84],
     fleet: [['c_cruiser', 2], ['c_escort', 1.4], ['c_escort', 1.4]], hero: 'hero_resolute',
     cast: [
       { port: 'portrait_calder', role: 'COMMANDER', name: 'ASH CALDER', line: 'Captain of the Resolute. Top of his class.', starring: true },
@@ -42,7 +43,7 @@ export const TITLES: Record<number, Titles> = {
   },
   2: {
     n: 2, word: 'T W O', mission: '2.01', chapter: 'FIRST CONTACT', episode: 'ENVOY',
-    place: 'UESC RESOLUTE · OUTBOUND FOR NYX POINT',
+    place: 'UESC RESOLUTE · OUTBOUND FOR NYX POINT', bg: 'outbound',
     log: [
       'Commander\'s log, Solar date 2240.201.',
       'Beyond Neptune, past the last beacon, someone has been waiting for us. They call themselves the Kharr.',
@@ -66,7 +67,7 @@ TITLES[3] = {
   n: 3, word: 'T H R E E', mission: '3.01', chapter: 'GRAVE-ROBBERS', episode: 'THE KEEPER\'S WATCH',
   place: 'ANCESTOR\'S OATH · HIGH ORBIT OF KHAR\'TUUN · VHAROS SYSTEM',
   logLabel: 'THANE\'S LOG', lead: 'portrait_korrath', badge: 'badge_kharr', theme: 'cine_kharr',
-  accent: '#e8c060', gold: '#ff6a4a', frame: '#c84a3a', bg: 'khartuun',
+  accent: '#e8c060', gold: '#ff6a4a', frame: '#c84a3a', bg: 'khartuun', station: [62, 84],
   log: [
     'Thane\'s log. The forty-first winter of my watch.',
     'The humans call us raiders. Through the gate at Nyx they come with drills, to dig at the bones of our ancestors.',
@@ -89,7 +90,7 @@ TITLES[4] = {
   n: 4, word: 'F O U R', mission: '4.01', chapter: 'FREE MARS', episode: 'RUNNING RED',
   place: 'OMU VALLES · HIGH ORBIT OF MARS · PORT HELIOS',
   logLabel: 'COMMODORE\'S LOG', lead: 'portrait_vantor', badge: 'badge_mars', theme: 'martian',
-  accent: '#ff9e5e', gold: '#f0c868', frame: '#e8703a', bg: 'helios',
+  accent: '#ff9e5e', gold: '#f0c868', frame: '#e8703a', bg: 'helios', station: [62, 84],
   log: [
     'Commodore\'s log, OMU Valles. Solar date 2240.390.',
     'Earth and the Kharr are at war, and Earth has drawn a blockade round the inner worlds. The Belt is going hungry.',
@@ -128,14 +129,12 @@ export function playIntro(chapter = 1): Promise<void> {
     (el.querySelector('.start .sub') as HTMLElement).textContent = `Chapter ${T.n} Opening Titles · then Mission ${T.mission}`;
     const root = el;
     const cv = root.querySelector('canvas') as HTMLCanvasElement, g = cv.getContext('2d')!;
-    const A = { orbit: img('bg_orbit'), hero: img(T.hero), logo: img('logo_insignia'), badge: img(T.badge ?? 'badge_uesc'), calder: img(T.lead ?? 'portrait_calder') };
+    const A = { hero: img(T.hero), logo: img('logo_insignia'), badge: img(T.badge ?? 'badge_uesc'), calder: img(T.lead ?? 'portrait_calder') };
     const AC = T.accent ?? '#9db6ff', GO = T.gold ?? '#ffcc66', FR = T.frame ?? '#ff9e5e', THEME: MusicKind = T.theme ?? 'menu';
-    // a hand-drawn backdrop (Khar'Tuun, say) is drawn into its own 320x180 canvas and used like the orbit picture
-    let bgCv: HTMLCanvasElement | null = null;
-    if (T.bg) { bgCv = document.createElement('canvas'); bgCv.width = 320; bgCv.height = 180; }
-    const backdrop = (tt: number): CanvasImageSource | null => {
-      if (!bgCv) return ok(A.orbit) ? A.orbit : null;
-      drawBackdrop(bgCv.getContext('2d')!, T.bg!, tt); return bgCv;
+    // the backdrop is drawn into its own 320x180 canvas, without its own ships: the fleet below flies across it
+    const bgCv = document.createElement('canvas'); bgCv.width = 320; bgCv.height = 180;
+    const backdrop = (tt: number): CanvasImageSource => {
+      drawBackdrop(bgCv.getContext('2d')!, T.bg ?? 'orbit', tt, -1, { bare: true, station: T.station }); return bgCv;
     };
     const IM: Record<string, HTMLImageElement> = {};
     const im = (k: string) => IM[k] ??= img(k);
@@ -214,13 +213,13 @@ export function playIntro(chapter = 1): Promise<void> {
         // Earth orbit; Olympus Station; the Resolute slips her moorings and heads out
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
         const sc = Math.max(W / 320, H / 180) * (1.08 - t * 0.004), ox = (W - 320 * sc) / 2 - t * 2, oy = (H - 180 * sc) / 2;
-        { const b = backdrop(t); if (b) g.drawImage(b, ox, oy, 320 * sc, 180 * sc); }
+        g.drawImage(backdrop(t), ox, oy, 320 * sc, 180 * sc);
         const k = Math.min(1, t / 13);
-        const sx = W * 0.12 + k * W * 0.95, sy = H * 0.48 - k * 30;
+        const sx = W * 0.12 + k * W * 0.95, sy = H * 0.46;   // level, nose along her course
         // engine glow trail
         for (let i = 1; i < 8; i++) { g.fillStyle = `rgba(157,182,255,${0.12 - i * 0.012})`; g.fillRect(Math.round(sx - 20 - i * 6), Math.round(sy - 1), 6, 3); }
         const off = [[0, 0], [-70 + k * 10, 34], [-60 + k * 6, -38]];
-        T.fleet.forEach(([key, sc2], i) => ship(im(key), key, 15, sx + off[i % 3][0], sy + off[i % 3][1], sc2));
+        T.fleet.forEach(([key, sc2], i) => ship(im(key), key, 0, sx + off[i % 3][0], sy + off[i % 3][1], sc2));
         bars();
         // the log, typed over the bottom
         const li = Math.min(LOG.length - 1, Math.floor(t / 4.4)), lt = t - li * 4.4;
@@ -307,7 +306,7 @@ export function playIntro(chapter = 1): Promise<void> {
       } else if (s.name === 'card') {
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
         const sc = Math.max(W / 320, H / 180);
-        { const b = backdrop(t); if (b) { g.globalAlpha = 0.35; g.drawImage(b, (W - 320 * sc) / 2, (H - 180 * sc) / 2, 320 * sc, 180 * sc); g.globalAlpha = 1; } }
+        g.globalAlpha = 0.35; g.drawImage(backdrop(t), (W - 320 * sc) / 2, (H - 180 * sc) / 2, 320 * sc, 180 * sc); g.globalAlpha = 1;
         const a = Math.min(1, t / 0.8);
         if (ok(A.badge)) { g.globalAlpha = a; g.drawImage(A.badge, W / 2 - 35, 46, 70, 70); g.globalAlpha = 1; }
         text(`CHAPTER ${T.n}: ${T.chapter}`, W / 2, 142, 16, AC, 'center', a);
