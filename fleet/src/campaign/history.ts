@@ -178,7 +178,7 @@ export function playHistory(): Promise<void> {
         pic('menu_jupiter', W * 0.02 - 122, H * 0.5 - 122, 244, 244); planet('moon_ice', W * 0.2, H * 0.2, 44);   // Jupiter, and Ganymede above it
         const k = t / sh.dur, bx = W * 0.25 + k * W * 0.75, by = H * 0.42 - k * 30;
         for (let i = 1; i < 10; i++) { q.fillStyle = `rgba(157,182,255,${0.2 - i * 0.02})`; q.fillRect(Math.round(bx - 10 - i * 5), Math.round(by), 5, 1); }
-        ship('c_escort', 0, bx, by, 1.6);
+        ship('f_blade2210', 0, bx, by, 1);
         for (let i = 0; i < 3; i++) {
           const ex = bx - 120 - i * 40 + Math.sin(t + i) * 6, ey = by + (i - 1) * 40;
           ship('c_minelayer', 0, ex, ey, 0.9);

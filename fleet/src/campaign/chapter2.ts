@@ -149,7 +149,7 @@ const m201: MissionDef = {
     });
     // 3. provocation: Belt raiders jump in and go for the Concord
     await d.until(() => (C()?.x ?? 0) > 1020);
-    const raiders = [[1180, 330], [1260, 380], [1180, 1170], [1260, 1120]].map(([x, y]) => d.spawn('r_gunboat', 2, x, y, Math.PI / 2, undefined, true));
+    const raiders = [[1180, 330], [1260, 380], [1180, 1170], [1260, 1120]].map(([x, y]) => d.spawn('p_turncoat', 2, x, y, Math.PI / 2, undefined, true));
     for (const x of raiders) chase(d, x, C);
     raiderBrains(d, 2, [{ x: 1200, y: 200 }, { x: 1200, y: 1300 }, { x: 700, y: 250 }]);
     raidersIn = true;

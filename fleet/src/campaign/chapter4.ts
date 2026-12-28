@@ -338,7 +338,7 @@ const m403: MissionDef = {
     d.flags.layers = [1250, 1550].map((x, i) => d.spawn('m_minelayer', 0, x, 1560, -Math.PI / 2, ['OMU Furrow', 'OMU Plough'][i]).id).join(',');
     const helix = d.spawn('n_post', 2, HELIX.x, HELIX.y, 0, 'Helix Station'); d.flags.helix = helix.id;
     d.flags.pir = [[1150, 1250], [1250, 1320], [1650, 1260], [900, 600], [980, 540], [1900, 620], [1980, 700]].map(([x, y]) => {
-      const u = d.spawn('p_pirate', 1, x, y, 0); u.stance = 'defensive'; return u.id;
+      const u = d.spawn('p_turncoat', 1, x, y, 0); u.stance = 'defensive'; return u.id;
     }).join(',');
     w.explore(1400, 1450, 420);
     d.s.requestCamera = { x: 1400, y: 1300 };
@@ -696,7 +696,7 @@ const m405: MissionDef = {
       if (vow.dead && !d.released.has(vow.id)) d.failObj('vow');
       if (!lyra && !courier.dead && courier.x > 1700) {
         lyra = true;
-        const l = d.spawn('m_cruiser', 3, 2300, 1550, Math.PI, 'Larkspur', true); l.stance = 'aggressive';
+        const l = d.spawn('m_larkspurgun', 3, 2300, 1550, Math.PI, 'Larkspur', true); l.stance = 'aggressive';
         chase(d, l, () => nearest(l, foes().filter(f => dist(f, courier.dead ? l : courier) < 600)) ?? nearest(l, foes()));
         for (const [x, y] of [[2950, 1150], [2900, 1300], [2950, 1450]]) { const u = d.spawn('c_dark', 2, x, y, Math.PI, undefined, true); u.stance = 'aggressive'; chase(d, u, () => courier.dead || d.released.has(courier.id) ? nearest(u, warships(d)) : courier); }
         d.beatLater('THE LARKSPUR', [
