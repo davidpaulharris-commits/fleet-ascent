@@ -212,7 +212,7 @@ class PB {
 // ---------------------------------------------------------------- characters (12x17, black-outlined like the ship sprites)
 const T = {
  s: ['....oooo....','...ohhhho...','..ohhHhhHo..','..oHSSSSHo..','..oSeSSeSo..','..osSSSSso..','...osssso...','..ooUAAUoo..','.oLLUAAUUuo.','.oLUUUUUUuo.','.oSLUUUUuso.','.oSoUUUUoso.','..ooPPPPoo..','...oPppPo...','...oPoopPo..','...oBo.oBo..','...ooo.ooo..'],
- n: ['....oooo....','...ohhhho...','..ohhhhhho..','..ohHhhHho..','..ohhhhhho..','..oHhhhhHo..','...osssso...','..ooUUUUoo..','.oLLUUUUUuo.','.oLUUAAUUuo.','.oSLUUUUuso.','.oSoUUUUoso.','..ooPPPPoo..','...oPppPo...','...oPoopPo..','...oBo.oBo..','...ooo.ooo..'],
+ n: ['....oooo....','...ohhhho...','..ohhhhhho..','..ohHHhhho..','..ohhhhhho..','..oHhhhhHo..','...osssso...','..ooUUUUoo..','.oLLUUUUUuo.','.oLUUAAUUuo.','.oSLUUUUuso.','.oSoUUUUoso.','..ooPPPPoo..','...oPppPo...','...oPoopPo..','...oBo.oBo..','...ooo.ooo..'],
  e: ['....oooo....','...ohhhho...','..ohhhhhho..','..ohhSSSSo..','..ohSSSeSo..','..ohsSSSSo..','...osssso...','...oUUAUo...','..oLUUUUuo..','..oLUUUUuo..','..oLSSUUuo..','...oUUUUo...','...oPPPPo...','..oPPopPPo..','.oPPo..oPPo.','.oBBo..oBBo.','.oooo..oooo.'],
 };
 T.w = T.e.map(r => [...r].reverse().join(''));
@@ -652,19 +652,70 @@ const QT = (() => {   // Calder's quarters
   return { W, H, b, bg: b.canvas(), over: b.overlays({ 40: y0 + 40, 41: py + 12 }), door: dr, rec: { x: px + 2, y: py - 1, foot: py + 12 } };
 })();
 
-const EN = (() => {   // Main Engineering: the Helite reactor
-  const W = 280, H = 170, x0 = 24, y0 = 40, x1 = 256, y1 = 142;
-  const b = room(W, H, { x0, y0, x1, y1, face: 22, floor: ['#1c1a16', '#0e0d0a', '#2a2620'], wall: ['#3a3428', '#2a241c', '#4a4234'], cap: '#14120e', trim: '#5a5040' });
-  for (let x = x0; x <= x1; x++) for (const y of [y0, y0 + 1]) b.px(x, y, ((x + y) >> 2) % 2 ? '#e0b048' : '#14120e');
-  b.text('MAIN ENGINEERING', 140 - textW('MAIN ENGINEERING') / 2, y0 - 14, '#ff9e5e', 0, '#14120e');
-  const RX = 140, RY = 92;
-  for (let y = RY - 30; y <= RY + 30; y++) for (let x = RX - 34; x <= RX + 34; x++) { const d = Math.hypot((x - RX) / 34, (y - RY) / 26); if (d < 1 && d > .86) b.px(x, y, (x + y) % 2 ? '#e0b048' : '#14120e'); }
-  for (let y = RY - 16; y <= RY + 10; y++) for (let x = RX - 14; x <= RX + 13; x++) { const d = Math.hypot((x - RX) / 14, (y - RY + 3) / 13); if (d < 1) b.px(x, y, d > .8 ? OUT : x < RX - 4 ? '#7c7c86' : x < RX + 6 ? '#585a60' : '#4a4a52', 50); }
-  b.walk(RX - 15, RY - 10, RX + 14, RY + 11, 1);
-  for (const cx of [60, 220]) { b.box(cx - 14, y0 + 2, cx + 13, y0 + 12, '#4a4234'); b.rect(cx - 12, y0 + 4, cx + 11, y0 + 8, '#3a1a10'); b.rect(cx - 10, y0 + 5, cx + 4, y0 + 5, '#ff9e5e'); b.walk(cx - 15, y0, cx + 14, y0 + 13, 1); }
-  for (let y = y0 - 20; y < y0 - 2; y++) { b.px(96, y, '#6a5e4a'); b.px(97, y, '#2a241c'); b.px(184, y, '#6a5e4a'); b.px(185, y, '#2a241c'); }
-  const dr = sdoor(b, 140, y1, DEPT.eng);
-  return { W, H, b, bg: b.canvas(), over: b.overlays({ 50: RY + 10 }), door: dr, RX, RY };
+const EN = (() => {   // Main Engineering: the twin Helite cores
+  const W = 400, H = 220, x0 = 24, y0 = 64, x1 = 376, y1 = 202, RX = 200, CY = 100, BY = 140;
+  const b = room(W, H, { x0, y0, x1, y1, face: 48, floor: ['#1d1e24', '#101116', '#2a2c36', '#212229'], wall: ['#2e2c30', '#1c1b20', '#403d42'], cap: '#0c0c10', trim: '#8a5a24' });
+  const lay = {}, mons = []; let L = 60;
+  const ell = (x, y, rx, ry, cy = 120) => Math.hypot((x - RX) / rx, (y - cy) / ry);
+  // the deck round the cores: a lit pit, a grating walkway, hazard edging
+  for (let y = 100; y < 196; y++) for (let x = 70; x < 330; x++) {
+    if (y < y0) continue;
+    const o = ell(x, y, 118, 58), n = ell(x, y, 84, 34);
+    if (n < 1) { b.px(x, y, n > .96 ? OUT : (x + y) % 2 ? '#3a1c0c' : y % 4 === 0 ? '#5a2c10' : '#2a140a'); b.solid[y * W + x] = 1; }
+    else if (n < 1.045) b.px(x, y, '#e0b048');
+    else if (o < 1) b.px(x, y, o > .965 ? ((x + y) >> 2) % 2 ? '#e0b048' : '#14120e' : x % 4 === 0 || y % 4 === 0 ? '#3d404c' : (x + y) % 2 ? '#14151a' : '#1a1b22');
+  }
+  // power lines under glass, from the pit out to the side stations and down to the door
+  const LINES = [[[118, 150], [84, 150], [84, 168], [44, 168]], [[282, 150], [316, 150], [316, 168], [356, 168]]];
+  for (const pts of LINES) for (let k = 0; k + 1 < pts.length; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1]; b.rect(Math.min(ax, bx) - 2, Math.min(ay, by) - 2, Math.max(ax, bx) + 2, Math.max(ay, by) + 2, '#3d404c'); }
+  for (const pts of LINES) for (let k = 0; k + 1 < pts.length; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1]; b.rect(Math.min(ax, bx) - 1, Math.min(ay, by) - 1, Math.max(ax, bx) + 1, Math.max(ay, by) + 1, '#1a0e08'); }
+  // coolant pipes along the top of the wall, and the fuel mains below the screens
+  for (const [y, c, l] of [[19, '#3a6a9a', '#7ab8e8'], [55, '#6a3a18', '#c87a34']]) { b.rect(x0, y, x1, y + 4, OUT); b.rect(x0, y + 1, x1, y + 3, c); b.rect(x0, y + 1, x1, y + 1, l); for (let x = x0 + 10; x < x1; x += 28) { b.rect(x, y - 1, x + 3, y + 5, OUT); b.rect(x + 1, y, x + 2, y + 4, '#7c7c86'); } }
+  // wall screens
+  const scr = (a, c) => { b.box(a, 26, c, 53, '#4a4a52'); b.rect(a + 1, 27, c - 1, 27, '#7c7c86'); b.rect(a + 2, 29, c - 2, 51, '#0a0806'); };
+  scr(52, 92); scr(95, 128); scr(272, 305); scr(308, 348);
+  // coolant tanks in the corners
+  const tanks = [];
+  for (const [x, k] of [[30, 0], [354, 1]]) { const z = L++; b.box(x, 24, x + 16, 78, '#4a4a52', z); b.rect(x + 1, 25, x + 15, 27, '#8a8a94', z); b.rect(x + 3, 31, x + 13, 70, '#0c2038', z); b.rect(x + 1, 73, x + 15, 74, '#e0b048', z); lay[z] = 78; b.walk(x - 1, 64, x + 17, 78, 1); tanks.push([x + 3, 31, k]); }
+  // the machine: two uprights, a spine, a great cross-beam with the sign, and a heavy base
+  const M = L++; lay[M] = BY;
+  const steel = (a, y, c, d, z = M) => { b.box(a, y, c, d, '#5c606c', z); b.rect(a + 1, y + 1, c - 1, y + 1, '#a4a9b6', z); b.rect(a + 1, y + 1, a + 1, d - 1, '#868b98', z); b.rect(c - 1, y + 2, c - 1, d - 1, '#3a3d47', z); b.rect(a + 1, d - 1, c - 1, d - 1, '#3a3d47', z); };
+  b.rect(RX - 62, 70, RX + 62, 132, '#120b08', M); b.dith(RX - 60, 72, RX + 60, 130, '#24120a', M);
+  // a cage of struts behind the cores
+  for (let k = -60; k <= 60; k += 12) b.rect(RX + k, 72, RX + k, 130, '#2e2420', M);
+  for (const s of [-1, 1]) {
+    const cx = RX + s * 32;
+    // clamps ring each chamber: a heavy steel hoop with eight jaws
+    for (let y = -30; y <= 30; y++) for (let x = -30; x <= 30; x++) { const d = Math.hypot(x, y); if (d > 30 || d < 23) continue; const a = (Math.atan2(y, x) * 57.3 + 382.5) % 45; b.px(cx + x, CY + y, d > 29 || d < 24 ? OUT : a < 12 ? (d > 27 ? '#e0b048' : '#8a5a1c') : d > 27.5 ? '#a4a9b6' : y > 8 || x > 14 ? '#3a3d47' : '#6c717e', M); }
+    for (let y = -23; y <= 23; y++) for (let x = -23; x <= 23; x++) if (Math.hypot(x, y) < 23.5) b.px(cx + x, CY + y, '#1a0c06', M);
+    steel(RX + s * 71 - 8, 60, RX + s * 71 + 7, 134);
+    for (let y = 74; y < 128; y += 6) { b.rect(RX + s * 71 - 4, y, RX + s * 71 + 3, y + 3, '#1a0e08', M); }
+    // elbow pipes from the uprights to the wall
+    b.box(RX + s * 71 - 5, 46, RX + s * 71 + 4, 60, '#6a3a18', M); b.rect(RX + s * 71 - 3, 47, RX + s * 71 - 2, 59, '#c87a34', M);
+  }
+  steel(RX - 4, 68, RX + 3, 134); for (let y = 74; y < 128; y += 4) b.rect(RX - 2, y, RX + 1, y + 1, '#1a0e08', M);
+  steel(RX - 66, 50, RX + 65, 69); b.rect(RX - 52, 53, RX + 51, 66, '#0c0a0a', M); b.text('MAIN ENGINEERING', RX - Math.round(textW('MAIN ENGINEERING') / 2), 56, '#ff9e5e', M);
+  for (const x of [RX - 60, RX + 57]) for (const y of [54, 62]) b.rect(x, y, x + 2, y + 2, '#e0b048', M);
+  // the trunk to the deck above
+  for (const x of [-34, 22]) { b.box(RX + x, 16, RX + x + 12, 50, '#4a4d58', M); b.rect(RX + x + 2, 17, RX + x + 3, 49, '#868b98', M); for (let y = 22; y < 48; y += 8) b.rect(RX + x, y, RX + x + 12, y + 1, OUT, M); }
+  steel(RX - 84, 128, RX + 83, BY); b.rect(RX - 82, 135, RX + 81, 136, '#8a5a1c', M); for (let x = RX - 78; x < RX + 78; x += 9) b.rect(x, 131, x + 4, 133, '#1a0e08', M);
+  b.walk(RX - 85, y0, RX + 84, BY, 1);
+  // guard rails round the front of the pit, chest high, with a gap at each end
+  const RL = L++; lay[RL] = 159;
+  for (let x = RX - 60; x <= RX + 60; x++) { const y = Math.round(120 + 36 * Math.sqrt(1 - ((x - RX) / 88) ** 2)); b.px(x, y - 8, '#ffcc66', RL); b.px(x, y - 7, '#8a5a1c', RL); if (x % 4 < 3) b.px(x, y - 4, '#7c7c86', RL); if ((x - RX + 60) % 15 === 0) { b.rect(x, y - 8, x + 1, y, '#a4a9b6', RL); b.px(x + 2, y, OUT, RL); } }
+  // consoles under the screens
+  const desk = (xa, xb, y) => { const z = L++; b.box(xa, y, xb, y + 9, '#3e3a3c', z); b.rect(xa + 1, y + 1, xb - 1, y + 2, '#6a6468', z); for (let x = xa + 3; x + 11 < xb; x += 14) { b.box(x, y - 7, x + 11, y + 1, '#1a0e08', z, '#7c7c86'); mons.push([x + 1, y - 6]); for (let i = 0; i < 9; i += 2) b.px(x + 1 + i, y + 4, ['#ff9e5e', '#ffcc66', '#7dff7a', '#ff5a50', '#5ac8ff'][(i + x) % 5], z); b.rect(x + 1, y + 6, x + 8, y + 6, '#7c7c86', z); } lay[z] = y + 9; b.walk(xa, y, xb, y + 9, 1); };
+  desk(54, 98, 82); desk(301, 345, 82);
+  // power gauges down both side walls
+  const gauges = [];
+  for (const s of [-1, 1]) for (const y of [112, 158]) { const xa = s < 0 ? 25 : 361, z = L++; b.box(xa, y - 8, xa + 14, y + 18, '#3e3a3c', z); b.rect(xa + 1, y - 7, xa + 13, y - 6, '#6a6468', z); for (const q of [2, 6, 10]) { b.rect(xa + q, y - 4, xa + q + 2, y + 13, '#0a0806', z); gauges.push([xa + q, y - 4, q]); } lay[z] = y + 18; b.walk(xa, y - 6, xa + 14, y + 18, 1); }
+  // tool racks and spares along the bottom
+  for (const [xa, k] of [[40, 0], [320, 1]]) { const z = L++; b.box(xa, 184, xa + 38, 198, '#4a2e1a', z); b.rect(xa + 1, 185, xa + 37, 186, '#8a5a34', z); b.rect(xa + 2, 189, xa + 36, 196, '#1a1210', z); for (let i = 0; i < 8; i++) { b.rect(xa + 4 + i * 4, 190, xa + 4 + i * 4 + (i % 3 === 0 ? 2 : 0), 194, ['#a4a9b6', '#e0b048', '#ff5a50', '#7c7c86'][(i + k) % 4], z); } lay[z] = 198; b.walk(xa, 185, xa + 38, 198, 1); }
+  for (const [x, y] of [[90, 188], [102, 190], [292, 188]]) { const z = L++; b.box(x, y - 4, x + 10, y + 7, '#5a4a20', z); b.rect(x + 1, y - 3, x + 9, y - 2, '#c89640', z); b.rect(x + 4, y + 1, x + 6, y + 3, '#ffcc66', z); lay[z] = y + 7; b.walk(x, y - 2, x + 10, y + 7, 1); }
+  // an open deck plate where the repair party is working
+  b.box(262, 178, 280, 190, '#0a0806', 0, '#7c7c86'); for (const [y, c] of [[181, '#ff5a50'], [184, '#5ac8ff'], [187, '#e0b048']]) b.rect(263, y, 279, y, c); b.rect(284, 180, 286, 192, '#5a5f6c'); b.walk(261, 177, 281, 191, 1);
+  const dr = sdoor(b, 200, y1, DEPT.eng);
+  return { W, H, b, bg: b.canvas(), over: b.overlays(lay), door: dr, RX, RY: 164, CY, BY, y0, mons, tanks, gauges, LINES, holo: [{ y: BY + .5, k: 'core' }, { y: 91.5, k: 'engmon' }, { y: 79, k: 'engtank' }, { y: 176.5, k: 'enggauge' }, { y: 191, k: 'engspark' }] };
 })();
 
 const TR = (() => {   // the Relay Room: four crossing pads on a raised dais
@@ -772,6 +823,9 @@ Object.assign(LOOKS, {
 // Fleet Command: black and gold. Academy cadets: light grey with blue trim. Station staff in shops and bars: teal and white.
 // Civilians: their own clothes, no insignia.
 const UNI = {
+  pod: ['#c86428', '#8a3e14', '#f09050', '#f4f4f8', '#3a2a24', '#241814'],
+  navy: ['#263a72', '#18244e', '#3a5498', '#ffcc66', '#18244e', '#0c1430'],
+  eng: ['#a06a20', '#6a4a14', '#e0b048', '#ff9e5e', '#3a2a14', '#241a0c'],
   station: ['#4a5068', '#33384c', '#6a7090', '#9db6ff', '#262a38', '#1a1c28'],
   stsec: ['#4a5068', '#33384c', '#6a7090', '#ff5a50', '#262a38', '#1a1c28'],
   fleet: ['#1a1a24', '#0c0c12', '#2a2a3a', '#e0b048', '#14141c', '#0a0a10'],
@@ -820,14 +874,14 @@ const OBJ = [
   { id: 'ashore', text: 'Go ashore: Deck 2 airlock to Berth 1' },
   { id: 'hale', text: 'Report to the Fleet Admiral: station lift, level A1' },
   { id: 'crew', text: 'Meet the bridge crew', n: 6, opt: true, c: () => Object.keys(S.met).length },
-  { id: 'tour', text: 'Explore the ship', n: 14, opt: true, c: () => nSeen(TOUR) },
+  { id: 'tour', text: 'Explore the ship', n: 15, opt: true, c: () => nSeen(TOUR) },
   { id: 'stn', text: 'Explore Olympus Station', n: 10, opt: true, c: () => nSeen(STOUR) },
   { id: 'range', text: 'Try the firing range', opt: true },
   { id: 'drink', text: 'Have a drink at the Halfway House', opt: true },
 ];
 function renderObj() {
   if (Object.keys(S.met).length >= 6) S.done.crew = true;
-  if (nSeen(TOUR) >= 14) S.done.tour = true;
+  if (nSeen(TOUR) >= 15) S.done.tour = true;
   if (nSeen(STOUR) >= 10) S.done.stn = true;
   if (S.flags.range) S.done.range = true;
   if (S.flags.drink) S.done.drink = true;
@@ -905,7 +959,19 @@ const AREAS = {
     label: 'UESC RESOLUTE · DECK 2 · MAIN ENGINEERING', ...EN,
     npcs: [
       { id: 'chief', x: EN.RX + 30, y: EN.RY + 8, face: 'w', talk: () => say('chief', 'Twin Helite cores, Captain. A year old, and never missed a beat.', 'While we\'re in dock I\'m having every shield emitter out. Don\'t tell the Admiral.') },
-      { id: 'tech', x: 60, y: 62, face: 'n', seated: true, talk: () => say('tech', 'Coolant\'s nominal, sir. I\'m just watching numbers not change. Best job on the ship.') },
+      { id: 'eng1', x: EN.RX + 14, y: EN.RY + 9, face: 'e', r: 14, talk: () => say('eng1', 'The Chief says the left core runs a hair warm, sir. She can tell by the hum. I need three instruments.') },
+      { id: 'tech', x: 64, y: 101, face: 'n', seated: 'desk', r: 14, talk: () => say('tech', 'Coolant\'s nominal, sir. I\'m just watching numbers not change. Best job on the ship.') },
+      { id: 'eng2', x: 88, y: 101, face: 'n', seated: 'desk', r: 14, talk: () => say('eng2', 'Fuel mix, sir. A pinch of Helite, a lot of patience. It\'s basically baking.') },
+      { id: 'eng3', x: 311, y: 101, face: 'n', seated: 'desk', r: 14, talk: () => say('eng3', 'Core timing. They beat in turn, sir, left then right. If they ever beat together, we all go home early.') },
+      { id: 'eng4', x: 335, y: 101, face: 'n', seated: 'desk', r: 14, talk: () => say('eng4', 'Shield power, sir. Four quarters, and every one of them thinks it\'s the important one.') },
+      { id: 'eng5', x: 168, y: 160, face: 'n', r: 14, talk: () => say('eng5', 'You get used to the pulse, sir. My mum rang last week and said I was talking in time with it.') },
+      { id: 'eng6', x: 182, y: 161, face: 'n', r: 14, talk: () => say('eng6', 'Two years at the Academy looking at drawings of these. The drawings don\'t do it justice.') },
+      { id: 'eng7', x: 48, y: 120, face: 'w', r: 14, talk: () => say('eng7', 'Reserve power, sir. Full to the top. I check it every hour in case somebody\'s borrowed some.') },
+      { id: 'eng8', x: 352, y: 122, face: 'e', r: 14, talk: () => say('eng8', 'Lance feed, sir. When Lieutenant Kim fires, every needle on this wall jumps. So do I.') },
+      { id: 'eng9', x: 255, y: 187, face: 'e', r: 14, talk: () => say('eng9', 'Mind the hole, Captain. One bad coupling under here, and I\'ve dropped my best spanner on it.') },
+      { id: 'eng10', x: 292, y: 180, face: 'w', r: 14, talk: () => say('eng10', 'Sparks are normal, sir. Small ones. If you see a big one, that\'s me running.') },
+      { id: 'eng11', x: 118, y: 184, face: 'e', path: [[180], [112]], r: 14, talk: () => say('eng11', 'Fresh filters, sir! Forty-two of them. The Chief can hear a dirty one from her bunk.') },
+      { id: 'eng12', x: 56, y: 136, face: 'e', path: [[106], [56]], r: 14, talk: () => say('eng12', 'Reading the gauges, sir. Then I walk back and read them again. They\'ve never once agreed.') },
     ],
     uses: [{ x: EN.door.x, y: EN.door.y - 2, label: 'OPEN', run: () => travel('corridor', CO.doors.eng.x, CO.doors.eng.y + 8, 's') }],
   },
@@ -1167,15 +1233,13 @@ function draw(t) {
   cy = A.H <= VH ? Math.round((A.H - VH) / 2) : Math.max(0, Math.min(A.H - VH, cy));
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH);
   g.setTransform(1, 0, 0, 1, -cx, -cy);
+  if (A.b && A.b.wins) realEarth(A);
   g.drawImage(A.bg, 0, 0);
   const blink = (x, y, i, cols) => { if (((t * 2 + i * 0.37) | 0) % 3 === 0) { g.fillStyle = cols[i % cols.length]; g.fillRect(x, y, 1, 1); } };
   if (S.area === 'bridge') {
     drawScreen(t); g.drawImage(scr, 0, 0);
     for (const s of BR.stations) for (let i = 0; i < s.lights[2]; i += 3) blink(s.lights[0] + i, s.lights[1], i + (s.a | 0), ['#ff9e5e', '#9db6ff', '#ffcc66', '#7dff7a']);
     for (const [hx] of BR.helm) for (let i = 0; i < 8; i++) blink(hx - 11 + i * 3, BR.helmY, i + hx, ['#ff9e5e', '#7dff7a', '#ffcc66']);
-  } else if (S.area === 'eng') {
-    const p = 0.5 + 0.5 * Math.sin(t * 3);
-    g.fillStyle = `rgba(255,160,60,${0.12 + p * 0.15})`; g.beginPath(); g.ellipse(EN.RX, EN.RY - 4, 30, 22, 0, 0, Math.PI * 2); g.fill();
   } else if (S.area === 'sick') {
     for (const bx of SK.beds) { g.fillStyle = '#7dff7a'; for (let i = 0; i < 14; i++) { const ph = (t * 20 + i) % 14; const yy = SK.y0 - 12 - (ph > 9 && ph < 11 ? 3 : 0); g.fillRect(bx - 7 + i, yy, 1, 1); } }
   } else if (S.area === 'bay') {
@@ -1196,7 +1260,6 @@ function draw(t) {
   const list = A.over.map(o => ({ y: o.sy, f: () => g.drawImage(o.img, o.x, o.y) }));
   if (A.holo) for (const h of A.holo) list.push({ y: h.y, f: () => FCHOLO[h.k](t) });
   if (S.area === 'qtrs') list.push({ y: QT.rec.foot + 0.5, f: () => drawRecord(t) });
-  if (S.area === 'eng') { const p = 0.5 + 0.5 * Math.sin(t * 3); list.push({ y: EN.RY + 10.5, f: () => { for (let i = 0; i < 4; i++) { g.fillStyle = ['#3a1a10', '#a04a20', '#e07030', '#ffe08a'][i]; const rr = [7, 5, 3, 1][i] + (i === 3 ? Math.round(p) : 0); g.fillRect(EN.RX - rr, EN.RY - 3 - rr, rr * 2, rr * 2); } } }); }
   const beaming = S.area === 'transit' && S.beamT > 0;
   const fadeOf = id => beaming && ['lewin', 'diaz', 'marsh', 'reyes'].includes(id) ? Math.max(0, 1 - Math.max(0, S.beamT - 1.0) / 1.2) : 1;
   for (const n of A.npcs) if (!n.gone && n.home && n.home.stool && !n.seated) list.push({ y: n.home.y - 0.5, f: () => drawStool(n.home.x, n.home.y) });
@@ -1414,16 +1477,17 @@ const D4 = (() => {
 
 // ---------------------------------------------------------------- Deck 5: science, the sim suite and the observatory
 const D5 = (() => {
-  const h = hall(540, 200, [[16, 70, 520, 110], [16, 70, 90, 126], [300, 46, 420, 69]]);
+  const h = hall(660, 200, [[16, 70, 640, 110], [16, 70, 90, 126], [300, 46, 420, 69]]);
   const b = h.b;
   deckBits(h, 5, ['#5ac8ff', '#5ac8ff', '#9db6ff', '#e0b048']);
   // the observatory: one great window, with Ceres-bound traffic and a gas giant beyond
   h.win(304, 416, 46, 43, 38);
   for (let y = 24; y <= 40; y++) for (let x = 360; x <= 412; x++) { const d = Math.hypot(x - 392, y - 44); if (d < 18 && b.d[y * h.W + x] !== pack('#b07e26')) b.px(x, y, d > 16.5 ? '#e0c890' : ((y >> 1) % 3 === 0 ? '#c08a4a' : (x + y) % 2 ? '#a06a30' : '#8a5a28')); }
   for (const x of [312, 398]) { b.box(x, 58, x + 17, 64, '#263a72', 91); b.rect(x + 1, 59, x + 16, 60, '#3a5498', 91); b.walk(x, 58, x + 17, 64, 1); }
+  for (let x = 530; x <= 640; x++) for (const y of [71, 109]) b.px(x, y, ((x >> 2) % 2) ? '#e0b048' : '#14100c');
   const doors = {
     lift: door(b, 50, 70, 26, 'LIFT', 'lift'), sci: door(b, 150, 70, 26, 'SCIENCE', 'ops'), sim: door(b, 250, 70, 26, 'SIM SUITE', 'ops'),
-    lab2: door(b, 470, 70, 26, 'LAB 2', 'ops', true),
+    lab2: door(b, 470, 70, 26, 'LAB 2', 'ops', true), pods: door(b, 580, 70, 26, 'ESCAPE PODS', 'sec'),
   };
   return { W: h.W, H: h.H, b, bg: b.canvas(), over: b.overlays({ 90: 124, 91: 64 }), doors };
 })();
@@ -1514,6 +1578,43 @@ const HYD = (() => {   // hydroponics
   });
   const dr = sdoor(b, 140, y1, DEPT.med);
   return { W, H, b, bg: b.canvas(), over: b.overlays({ 70: rows[0] + 4, 71: rows[1] + 4, 72: rows[2] + 4 }), door: dr, x0, y0 };
+})();
+
+const PODS = (() => {   // Deck 5, aft: six escape pods, three down each side of the platform. Twenty seats each, for a crew of 120
+  const W = 400, H = 268, x0 = 24, y0 = 68, x1 = 376, y1 = 250, CX = 200, PX = 52;
+  const b = room(W, H, { x0, y0, x1, y1, face: 52, floor: ['#1b1e28', '#0e1017', '#282c3a', '#1f222d'], wall: ['#222838', '#141824', '#343b50'], cap: '#0a0c14', trim: '#ff9e5e' });
+  const lay = {}; let L = 70; const rows = [108, 162, 216];
+  // the wells the pods sit in, either side of the platform
+  for (const s of [-1, 1]) {
+    const xa = s < 0 ? x0 : CX + PX, xb = s < 0 ? CX - PX : x1;
+    for (let y = y0; y <= y1; y++) for (let x = xa; x <= xb; x++) b.px(x, y, y < y0 + 5 ? '#05060a' : (x + y) % 2 ? '#0a0c13' : y % 8 === 0 ? '#141824' : '#0d0f17');
+    b.walk(xa, y0, xb, y1, 1);
+    const e = s < 0 ? xb : xa; b.rect(e - 1, y0, e + 1, y1, '#4a5068'); b.rect(e, y0, e, y1, '#8a90a8');
+    for (const cy of rows) {
+      // launch rails, the bay's outer door, and the short gangway to the hatch
+      for (const ry of [cy - 13, cy + 9]) { b.rect(xa, ry, xb, ry + 3, '#30364a'); b.rect(xa, ry, xb, ry, '#6a7390'); for (let x = xa + 4; x < xb; x += 9) b.rect(x, ry + 1, x + 2, ry + 3, '#14100c'); }
+      const da = s < 0 ? x0 : x1 - 9; b.box(da, cy - 24, da + 9, cy + 22, '#4a5068'); for (let y = cy - 23; y < cy + 22; y++) for (let x = da + 1; x < da + 9; x++) if (((x * s + y + 400) >> 2) % 3 === 0) b.px(x, y, '#e0b048');
+      const ga = s < 0 ? CX - PX - 15 : CX + PX - 2, gb = ga + 17; b.rect(ga, cy - 8, gb, cy + 8, OUT); b.rect(ga, cy - 7, gb, cy + 7, '#3d4356'); for (let x = ga; x <= gb; x += 3) b.rect(x, cy - 6, x, cy + 6, '#262b3a'); b.rect(ga, cy - 7, gb, cy - 7, '#e0b048'); b.rect(ga, cy + 7, gb, cy + 7, '#e0b048'); b.walk(ga, cy - 5, gb, cy + 6, 0);
+    }
+    // guard rails between the gangways
+    for (const [ya, yb] of [[y0 + 4, rows[0] - 9], [rows[0] + 9, rows[1] - 9], [rows[1] + 9, rows[2] - 9], [rows[2] + 9, y1 - 6]]) { const z = L++; for (let y = ya; y <= yb; y++) { b.px(e, y - 7, '#ffcc66', z); b.px(e + 1, y - 7, '#8a5a1c', z); } for (let y = ya; y <= yb; y += 10) { b.rect(e, y - 7, e + 1, y, '#a4a9b6', z); } b.rect(e, yb - 7, e + 1, yb, '#a4a9b6', z); lay[z] = yb; b.walk(e - 3, ya - 3, e + 3, yb, 1); }
+  }
+  // the platform: hazard edging, a lit centre line, and arrows out to each hatch
+  for (let y = y0 + 2; y <= y1; y++) for (const x of [CX - PX + 4, CX - PX + 5, CX + PX - 5, CX + PX - 4]) b.px(x, y, ((x + y) >> 2) % 2 ? '#e0b048' : '#14120e');
+  const arrows = [];
+  rows.forEach((cy, r) => { for (const s of [-1, 1]) { for (let k = 0; k < 3; k++) { const ax = CX + s * (20 + k * 7); arrows.push([ax, cy, s, k, r]); for (let j = -3; j <= 3; j++) b.rect(Math.min(ax + s * (3 - Math.abs(j)), ax + s * (4 - Math.abs(j))), cy + j, Math.max(ax + s * (3 - Math.abs(j)), ax + s * (4 - Math.abs(j))), cy + j, '#6a5220'); } } });
+  // the wall: a big board between two windows
+  b.text('ESCAPE PODS', CX - Math.round(textW('ESCAPE PODS') / 2), 20, '#ff9e5e', 0, '#0a0c14');
+  b.box(CX - 41, 30, CX + 40, 62, '#4a5068'); b.rect(CX - 40, 31, CX + 39, 31, '#8a90a8'); b.rect(CX - 38, 33, CX + 37, 60, '#0a0806');
+  for (const [a, c] of [[44, 146], [254, 356]]) { b.box(a, 26, c, 61, '#b07e26'); b.rect(a + 1, 27, c - 1, 27, '#f0c860'); b.rect(a + 2, 29, c - 2, 59, '#03040a'); }
+  // launch control, and lockers of survival gear
+  { const z = L++; b.box(CX - 19, y0 + 13, CX + 18, y0 + 22, '#3a4054', z); b.rect(CX - 18, y0 + 14, CX + 17, y0 + 15, '#6a7390', z); for (const x of [-16, -4, 8]) { b.box(CX + x, y0 + 6, CX + x + 9, y0 + 14, '#1a0e08', z, '#6a7390'); b.rect(CX + x + 2, y0 + 8, CX + x + 7, y0 + 8, '#ff9e5e', z); b.rect(CX + x + 2, y0 + 10, CX + x + 5, y0 + 10, '#7dff7a', z); } for (let x = -15; x < 16; x += 4) b.px(CX + x, y0 + 18, ['#ff5a50', '#7dff7a', '#ffcc66'][(x + 15 >> 2) % 3], z); lay[z] = y0 + 22; b.walk(CX - 19, y0 + 8, CX + 18, y0 + 22, 1); }
+  for (const [x, c] of [[CX - 43, '#d86a28'], [CX + 30, '#d86a28']]) { const z = L++; b.box(x, y0 - 3, x + 12, y0 + 16, '#4a5068', z); b.rect(x + 1, y0 - 2, x + 11, y0 - 2, '#8a90a8', z); b.rect(x + 2, y0, x + 10, y0 + 13, '#14100c', z); for (const q of [3, 7]) { b.rect(x + q, y0 + 3, x + q + 2, y0 + 12, c, z); b.rect(x + q, y0 + 1, x + q + 2, y0 + 2, '#dcdce4', z); } lay[z] = y0 + 16; b.walk(x, y0, x + 12, y0 + 16, 1); }
+  for (const [x, y] of [[CX + 27, 236], [CX + 16, 239]]) { const z = L++; b.box(x, y - 5, x + 10, y + 6, '#5a4a20', z); b.rect(x + 1, y - 4, x + 9, y - 3, '#c89640', z); b.rect(x + 3, y, x + 7, y + 3, '#dcdce4', z); lay[z] = y + 6; b.walk(x, y - 3, x + 10, y + 6, 1); }
+  const dr = sdoor(b, CX, y1, DEPT.sec);
+  const list = []; rows.forEach((cy, r) => [-1, 1].forEach((s, k) => list.push({ n: r * 2 + k + 1, s, cy, x: s < 0 ? CX - PX - 98 : CX + PX + 12 })));
+  // `out` is how far each pod has gone (0 = in its cradle, 1 = away). `alarm` is the look for the end of the campaign: nothing in the game turns it on yet
+  return { W, H, b, bg: b.canvas(), over: b.overlays(lay), door: dr, x0, y0, y1, CX, rows, list, arrows, alarm: false, clock: 0, out: [0, 0, 0, 0, 0, 0], holo: list.map(q => ({ y: q.cy + 17.5, k: 'pod' + q.n })) };
 })();
 
 const BRIG = (() => {   // the brig: three cells behind force fields
@@ -1684,7 +1785,7 @@ const DECKS = [
   { n: 2, code: '2', name: 'Command and operations', area: 'corridor', at: () => [CO.doors.lift.x, CO.doors.lift.y + 8, 's'], rooms: ['Captain\'s quarters', 'Wardroom', 'Main Engineering', 'Airlock to Berth 1', 'Relay Room', 'Sickbay', 'Shuttle bay', 'Observation alcove, crew lounge'] },
   { n: 3, code: '3', name: 'Crew deck', area: 'd3', at: () => [D3.doors.lift.x, D3.doors.lift.y + 8, 's'], rooms: ['Stasis Lance room', 'Canteen', 'The Long Watch (bar)', 'Archive', 'Hydroponics', 'Washrooms'] },
   { n: 4, code: '4', name: 'Tactical', area: 'd4', at: () => [D4.doors.lift.x, D4.doors.lift.y + 8, 's'], rooms: ['Brig', 'Armoury', 'Firing range', 'Torpedo room'] },
-  { n: 5, code: '5', name: 'Science', area: 'd5', at: () => [D5.doors.lift.x, D5.doors.lift.y + 8, 's'], rooms: ['Science lab', 'Sim suite', 'Observatory', 'Lab 2 (sealed)'] },
+  { n: 5, code: '5', name: 'Science', area: 'd5', at: () => [D5.doors.lift.x, D5.doors.lift.y + 8, 's'], rooms: ['Science lab', 'Sim suite', 'Observatory', 'Lab 2 (sealed)', 'Escape pods'] },
 ];
 const LEVELS = [];   // filled in with Olympus Station below
 const LIFTS = {
@@ -2038,6 +2139,28 @@ Object.assign(AREAS, {
       { x: 330, y: 52, label: 'LOOK', run: () => say('note', 'The observatory. Earth turns below, and the lights of Olympus Station wheel past.', 'Somewhere down there is a beach with your name on it.') },
       { x: D5.doors.sci.x, y: 74, label: 'OPEN', run: enter('sci', SCI) }, { x: D5.doors.sim.x, y: 74, label: 'OPEN', run: enter('sim', SIM) },
       { x: D5.doors.lab2.x, y: 74, label: 'OPEN', run: () => say('note', 'Lab 2. Sealed. A sign: DECONTAMINATION IN PROGRESS. DO NOT LICK ANYTHING.') },
+      { x: D5.doors.pods.x, y: 74, label: 'OPEN', run: enter('pods', PODS) },
+    ],
+  },
+  pods: {
+    label: 'UESC RESOLUTE · DECK 5 · ESCAPE PODS', ship: true, ...PODS,
+    npcs: [
+      { id: 'pod1', x: PODS.CX, y: PODS.y0 + 32, face: 'n', seated: 'desk', r: 14, talk: () => say('pod1', 'Launch control, sir. Six pods, twenty seats each. A hundred and twenty seats, and a hundred and twenty of us.', 'I check them every morning. I hope I never find out if I did it right.') },
+      { id: 'pod2', x: 160, y: 136, face: 'w', r: 14, talk: () => say('pod2', 'Pod three\'s hatch sticks, sir. I give it a thump, just there. It\'s in the manual now.') },
+      { id: 'pod3', x: 240, y: 190, face: 'w', r: 14, talk: () => say('pod3', 'Safety drill, Captain. Everyone aboard in four minutes. We\'re down to six. It was nine.') },
+      { id: 'pod4', x: 218, y: 188, face: 'e', r: 14, talk: () => say('pod4', 'I ran to the wrong pod, sir. Twice. The arrows are for me, apparently.') },
+      { id: 'pod5', x: 220, y: 202, face: 'e', r: 14, talk: () => say('pod5', 'Is it true there\'s only the one toilet in there, sir? For twenty of us?') },
+      { id: 'pod6', x: 180, y: 232, face: 'e', path: [[208], [172]], r: 14, talk: () => say('pod6', 'Counting ration packs, sir. Two weeks for every seat. All of it\'s stew. Mags insisted.') },
+    ],
+    uses: [
+      { x: PODS.CX - 37, y: PODS.y0 + 20, r: 14, label: 'LOOK', run: () => say('note', 'Survival suits, bright orange. The label says ONE SIZE FITS MOST.') },
+      { x: PODS.CX + -58, y: 110, r: 15, label: 'LOOK', run: () => say('note', 'Pod one. Twenty seats, two weeks of air and food, and a beacon that can be heard from Mars.') },
+      { x: PODS.CX + 58, y: 110, r: 15, label: 'LOOK', run: () => say('note', 'Pod two. Somebody has tied a paper star to the hatch handle, for luck.') },
+      { x: PODS.CX + -58, y: 164, r: 15, label: 'LOOK', run: () => say('note', 'Pod three. There is a dent beside the hatch, about the size of a fist.') },
+      { x: PODS.CX + 58, y: 164, r: 15, label: 'LOOK', run: () => say('note', 'Pod four. The seat straps have been folded very neatly. That will be the safety drill.') },
+      { x: PODS.CX + -58, y: 218, r: 15, label: 'LOOK', run: () => say('note', 'Pod five. A card on the first seat says RESERVED FOR MAGS. The second seat says RESERVED FOR MAGS\'S POT.') },
+      { x: PODS.CX + 58, y: 218, r: 15, label: 'LOOK', run: () => say('note', 'Pod six. The captain\'s pod. It leaves last. Those are the rules, and they are older than the ship.') },
+      roomExit(PODS, 'd5', D5.doors.pods),
     ],
   },
   mess: {
@@ -2162,6 +2285,20 @@ const HERO = new Image(); if (PORTS.hero_resolute) HERO.src = PORTS.hero_resolut
 const furn = (b, x0, y0, x1, y1, c, top, L) => { b.box(x0, y0, x1, y1, c, L); if (top) b.rect(x0 + 1, y0 + 1, x1 - 1, y0 + 2, top, L); b.walk(x0, y0, x1, y1, 1); };
 const plantAt = (b, x, y, L) => { const r = rnd(x * 7 + y); b.box(x - 5, y - 9, x + 6, y + 1, '#3a2a14', L); b.rect(x - 4, y - 8, x + 5, y - 7, '#6a4a14', L); for (let n = 0; n < 30; n++) { const a = r() * Math.PI, d = r() * 9; b.px(x + Math.cos(a) * d * 1.1 | 0, y - 11 - Math.sin(a) * d | 0, r() < .5 ? '#2e7a3a' : '#4aa852', L); } b.walk(x - 5, y - 6, x + 6, y + 1, 1); };
 // a window in a north wall face, with Earth curving up from the bottom of it
+/** Repaint a room's Earth windows with the same Earth the menu and the ship's own windows show (globe() in flight.js). Only glass that nothing stands in front of. */
+function realEarth(A) {
+  const b = A.b, c = A.bg.getContext('2d');
+  for (const w of b.wins) {
+    const W = w.x1 - w.x0 - 3, H = w.bt - w.t - 3, R = Math.min(96, Math.round(W * 0.62)), im = globe('earth', R, 5), r = rnd(w.x0 + W), o = document.createElement('canvas'); o.width = W; o.height = H;
+    const q = o.getContext('2d'); q.fillStyle = '#02030a'; q.fillRect(0, 0, W, H);
+    for (let i = 0; i < W * H / 45; i++) { q.fillStyle = r() > 0.7 ? '#e1e8f5' : r() > 0.5 ? '#96d2ff' : '#3a4058'; q.fillRect(r() * W | 0, r() * H | 0, 1, 1); }
+    q.drawImage(im, Math.round(W * 0.54 - im.width / 2), Math.round(H < 30 ? -R * 0.34 : H * 0.22));   // a shallow window looks past the icy pole
+    q.fillStyle = '#b07e26'; for (let x = 38; x < W - 6; x += 40) q.fillRect(x, 0, 2, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y + w.t + 2) * b.w + x + w.x0 + 2; if (b.d[i] !== w.was[i] || b.L[i]) q.clearRect(x, y, 1, 1); }
+    c.drawImage(o, w.x0 + 2, w.t + 2);
+  }
+  b.wins = null;
+}
 function earthWin(b, x0, x1, t, bt, seed, frame = '#e0b048') {
   b.rect(x0, t, x1, bt, '#b07e26'); b.rect(x0 + 1, t + 1, x1 - 1, bt - 1, frame);
   const r = rnd(seed), cx = (x0 + x1) / 2 + (r() - 0.5) * 30, R = (x1 - x0) * 0.9, cy = bt + R * 0.78;
@@ -2177,6 +2314,7 @@ function earthWin(b, x0, x1, t, bt, seed, frame = '#e0b048') {
     else { const v = r(); b.px(x, y, v > .985 ? '#e1e8f5' : v > .97 ? '#96d2ff' : '#02030a'); }
   }
   for (let x = x0 + 40; x < x1 - 8; x += 40) b.rect(x, t + 1, x + 1, bt - 1, '#b07e26');
+  (b.wins = b.wins || []).push({ x0, x1, t, bt, was: b.d.slice() });
 }
 const STN = { floor: ['#1c1e28', '#10121a', '#2a2e3c', '#22242f'], wall: ['#33384c', '#262a38', '#4a5068'], cap: '#14161f', trim: '#6a7090' };
 const stnRoom = (W, H, o) => room(W, H, Object.assign({}, STN, o));
@@ -2204,7 +2342,7 @@ const PROM = (() => {
   const W = 820, H = 212, x0 = 24, y0 = 80, x1 = 796, y1 = 198;
   const b = room(W, H, { x0, y0, x1, y1, face: 58, floor: ['#2a2622', '#1a1612', '#3a342c', '#302a24'], wall: ['#33384c', '#262a38', '#4a5068'], cap: '#14161f', trim: '#e0b048', ribs: false });
   // shopfronts: each has an awning in its own colour
-  const front = (x, w, col, sign) => { b.rect(x - w, y0 - 54, x + w, y0 - 1, '#262a38'); b.rect(x - w, y0 - 54, x + w, y0 - 47, col); for (let k = x - w; k <= x + w; k += 4) b.rect(k, y0 - 46, k + 1, y0 - 45, col); if (sign) b.text(sign, x - textW(sign) / 2, y0 - 53, '#14100c'); };
+  const front = (x, w, col, sign) => { w = Math.max(w, Math.ceil(textW(sign) / 2) + 5); b.rect(x - w, y0 - 54, x + w, y0 - 1, '#262a38'); b.rect(x - w, y0 - 54, x + w, y0 - 47, col); for (let k = x - w; k <= x + w; k += 4) b.rect(k, y0 - 46, k + 1, y0 - 45, col); if (sign) b.text(sign, Math.round(x - textW(sign) / 2), y0 - 53, '#14100c'); };
   front(80, 30, '#c99cf2', 'SNN'); front(180, 30, '#7dff7a', 'OUTFITTERS'); front(278, 26, '#ff9e5e', 'NOODLES'); front(580, 34, '#f5c77e', 'HALFWAY HOUSE'); front(690, 34, '#c99cf2', 'PERIHELION'); front(764, 22, '#9db6ff', 'HOTEL');
   earthWin(b, 444, 530, y0 - 54, y0 - 6, 9);
   b.rect(372, y0 - 54, 448, y0 - 1, '#2e3346'); b.rect(372, y0 - 54, 448, y0 - 52, '#e0b048');   // the lift lobby, gold-capped
@@ -2406,6 +2544,24 @@ person('nell', 'Nell Sutton', 'The Halfway House · landlady', 'staff', 35); per
 person('dj', 'DJ Halcyon', 'The Perihelion', 'staff', 38); person('moss', 'Moss', 'Door staff · The Perihelion', 'staff', 39); person('clubbar', 'Rae Quinn', 'The Perihelion · bar', 'staff', 40);
 for (let i = 0; i < 6; i++) person('dance' + i, 'Dancer', 'Not listening', i % 3 === 2 ? 'cadet' : 'civ', 41 + i);
 person('cyrene', 'Cyrene', 'SNN · Solar News Network', 'press', 47, { port: 'portrait_cyrene' }); person('camop', 'Lou Barnes', 'SNN · camera', 'press', 48);
+person('eng1', 'Lt Oskar Brandvik', 'Engineering · core systems', 'eng', 131, { tone: 'eng' });
+person('eng2', 'PO Hana Mistry', 'Engineering · fuel', 'eng', 137, { tone: 'eng' });
+person('eng3', 'Lt Femi Adewale', 'Engineering · core timing', 'eng', 143, { tone: 'eng' });
+person('eng4', 'Crewman Lucy Tran', 'Engineering · shield power', 'eng', 149, { tone: 'eng' });
+person('eng5', 'Crewman Joel Pask', 'Engineering · reactor watch', 'eng', 151, { tone: 'eng' });
+person('eng6', 'Ens Mina Castell', 'Engineering · reactor watch', 'eng', 157, { tone: 'eng' });
+person('eng7', 'CPO Gus Ferreira', 'Engineering · reserve power', 'eng', 163, { tone: 'eng' });
+person('eng8', 'PO Aiko Sands', 'Engineering · lance feed', 'eng', 167, { tone: 'eng' });
+person('eng9', 'PO Will Tarbuck', 'Engineering · repairs', 'eng', 173, { tone: 'eng' });
+person('eng10', 'Crewman Zoya Malik', 'Engineering · repairs', 'eng', 179, { tone: 'eng' });
+person('eng11', 'Crewman Ned Cooper', 'Engineering · stores', 'eng', 181, { tone: 'eng' });
+person('eng12', 'Crewman Rosa Quill', 'Engineering · gauges', 'eng', 191, { tone: 'eng' });
+person('pod1', 'CPO Iris Holloway', 'Escape pods · launch control', 'pod', 204);
+person('pod2', 'PO Marek Dufour', 'Escape pods · pod technician', 'pod', 236);
+person('pod3', 'Lt Grace Ellwood', 'Escape pods · safety officer', 'pod', 211);
+person('pod4', 'Crewman Tim Bellamy', 'Escape pods · safety drill', 'navy', 217);
+person('pod5', 'Crewman Ana Reis', 'Escape pods · safety drill', 'navy', 223);
+person('pod6', 'Crewman Noah Crisp', 'Escape pods · stores', 'navy', 229);
 person('marlow', 'Commodore Ines Marlow', 'Fleet Command · duty officer', 'fleet', 49); person('stroud', 'Lt Cdr Abel Stroud', 'Fleet Command · traffic', 'fleet', 50); person('kerr', 'Lt Nadia Kerr', 'Fleet Command · intelligence', 'fleet', 51); person('fcclerk', 'PO Sam Achebe', 'Fleet Command · signals', 'fleet', 52);
 person('fcops1', 'Lt Hugo Lindqvist', 'Fleet Command · fleet movements', 'fleet', 90);
 person('fcops2', 'Ens Priya Raman', 'Fleet Command · plot', 'fleet', 93);
@@ -2609,6 +2765,39 @@ const STATION_FX = ({
     for (let i = 0; i < 3; i++) { const a = t * (0.9 + i * 0.3) + i * 2; g.fillStyle = ['rgba(201,156,242,.12)', 'rgba(90,200,255,.12)', 'rgba(255,204,102,.1)'][i]; g.beginPath(); g.moveTo(150, CLUB.y0 + 6); g.lineTo(150 + Math.cos(a) * 120 - 10, CLUB.y0 + 90); g.lineTo(150 + Math.cos(a) * 120 + 10, CLUB.y0 + 90); g.fill(); }
   },
   snn: t => { g.fillStyle = ((t * 1.2) | 0) % 2 ? '#a02424' : '#401010'; g.fillRect(210, SNN.y0 - 24, 14, 4); gtext('ON AIR', 200, SNN.y0 - 16, ((t * 1.2) | 0) % 2 ? '#e8636a' : '#401010'); },
+  eng: t => {
+    const R = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    // the whole deck breathes with the cores
+    for (const k of [0, 1]) { const cx = EN.RX + (k ? 40 : -40), p = enBeat(t, k); g.save(); g.globalCompositeOperation = 'lighter'; g.translate(cx, 140); g.scale(1, .55); const gr = g.createRadialGradient(0, 0, 10, 0, 0, 130); gr.addColorStop(0, `rgba(255,140,50,${0.12 + p * 0.34})`); gr.addColorStop(1, 'rgba(255,110,30,0)'); g.fillStyle = gr; g.fillRect(-130, -130, 260, 260); g.restore(); }
+    // each beat runs out through the mains and the lines in the deck
+    for (const k of [0, 1]) {
+      const s = k ? 1 : -1, ph = (t / ENBEAT + k * 0.5) % 1;
+      for (let i = 0; i < 3; i++) { const u = ph * 170 - i * 5; if (u > 0 && u < 104) R(['#fffbe8', '#ffd860', '#e07c1e'][i], EN.RX + s * (72 + u) - 3, 56, 6, 3); }
+      const pts = EN.LINES[k]; let len = 0; for (let n = 0; n + 1 < pts.length; n++) { const [ax, ay] = pts[n], [bx, by] = pts[n + 1], l = Math.abs(bx - ax) + Math.abs(by - ay); for (let d = 0; d < l; d += 2) { const u = (len + d) / 92, on = u - ph * 1.5; R(on > -.16 && on < 0 ? '#ffe9a0' : on > -.4 && on < 0 ? '#e07c1e' : '#5a2c10', ax + (bx - ax) * d / l - (ay === by ? 0 : 1), ay + (by - ay) * d / l - (ay === by ? 1 : 0), ay === by ? 2 : 3, ay === by ? 3 : 2); } len += l; }
+    }
+    // screens: the two cores and their heartbeat, output bars, the ship and her shields, the fuel plot
+    for (const k of [0, 1]) { const r = 4 + Math.round(enBeat(t, k) * 3), cx = 63 + k * 18; for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const d = Math.hypot(x, y); if (d < r) R(d < r * .5 ? '#ffe9a0' : '#f09a28', cx + x, 37 + y); else if (d > 7.4 && d < 8.4) R('#7a3e14', cx + x, 37 + y); } }
+    for (let x = 0; x < 36; x++) { const tt = t - (36 - x) * 0.09, v = enBeat(tt + 90, 0) - enBeat(tt + 90, 1) * .6; R('#7dff7a', 54 + x, 48 - v * 3); }
+    for (let i = 0; i < 7; i++) { const h = 6 + (Math.sin(t * 1.1 + i * 1.3) + 1) * 5 | 0; R('#3a1c0c', 98 + i * 4, 31, 3, 19); R(i === 5 ? '#ffcc66' : '#ff9e5e', 98 + i * 4, 50 - h, 3, h); }
+    for (let i = 0; i < 5; i++) { R('#5a2c10', 275, 31 + i * 4, 28, 2); R(['#ff9e5e', '#ffcc66', '#7dff7a', '#5ac8ff', '#ff9e5e'][i], 275, 31 + i * 4, 12 + 12 * Math.abs(Math.sin(t * .5 + i * 1.4)), 2); }
+    g.save(); g.beginPath(); g.rect(310, 29, 37, 23); g.clip(); fcShip('c_cruiser', 328, 40, t * 0.4, 0.45); g.restore(); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (i % 10 && (i + (t * 6 | 0)) % 5) R('#5ac8ff', 328 + Math.cos(a) * 16, 40 + Math.sin(a) * 9.5); }
+  },
+  pods: t => {
+    const R = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }, A = PODS.alarm, CX = PODS.CX;
+    for (const [a, c, d] of [[46, 144, 330], [256, 354, 366]]) { g.save(); g.beginPath(); g.rect(a, 29, c - a + 1, 31); g.clip(); paneView(a, 29, d, 59, t, 1); g.restore(); }   // open space to port, the world outside to starboard
+    for (const a of [46, 256]) { for (const x of [a + 32, a + 65]) R('#b07e26', x, 29, 2, 31); }
+    // the board: six pods, and the state of each; or the clock
+    if (A) { const n = Math.max(0, PODS.clock), m = `${n / 60 | 0}:${String(n % 60 | 0).padStart(2, '0')}`; if ((t * 2 | 0) % 2) R('#5a1010', CX - 38, 33, 76, 28); gtext('ABANDON SHIP', CX - 35, 36, '#ffd0c0'); let x = CX - 24; for (const ch of m) { if (ch === ':') { g.fillStyle = '#ffffff'; g.fillRect(x + 4, 50, 2, 2); g.fillRect(x + 4, 55, 2, 2); x += 12; continue; } const gl = GL[ch] || GL['?']; g.fillStyle = '#ffffff'; for (let i = 0; i < 35; i++) if (gl[i] === '1') g.fillRect(x + i % 5 * 2, 46 + (i / 5 | 0) * 2, 2, 2); x += 12; } }
+    else { for (const q of PODS.list) { const x = CX + q.s * 21 - 12, y = 36 + ((q.n - 1) >> 1) * 8; R('#24304a', x, y, 24, 6); R('#7dff7a', x + (q.s < 0 ? 19 : 1), y + 1, 4, 4); for (let i = 0; i < 5; i++) R('#5ac8ff', x + (q.s < 0 ? 2 : 8) + i * 3, y + 2, 2, 2); } R('#3a4054', CX, 35, 1, 23); R('#ffcc66', CX - 36 + (t * 14 % 72), 59, 3, 1); }
+    // arrows run out to the hatches
+    for (const [x, cy, s, k, r] of PODS.arrows) { const gone = PODS.out[r * 2 + (s > 0 ? 1 : 0)] > 0, on = (t * (A ? 7 : 1.6) - k | 0) % 3 === 0; if (gone || !on) continue; for (let j = -3; j <= 3; j++) R(A ? '#fff0b0' : '#ffcc66', x + s * (3 - Math.abs(j)) - (s < 0 ? 1 : 0), cy + j, 2, 1); }
+    for (let y = PODS.y0 + 30; y < PODS.y1 - 4; y += 12) R(A ? ((t * 6 + y / 12 | 0) % 4 ? '#5a1010' : '#ff5a50') : '#3a5a8a', CX - 1, y, 2, 4);
+    // soft light from each hatch on the platform
+    g.save(); g.globalCompositeOperation = 'lighter'; for (const q of PODS.list) if (!PODS.out[q.n - 1]) { const x = CX + q.s * 54, gr = g.createRadialGradient(x, q.cy, 2, x, q.cy, 34); gr.addColorStop(0, 'rgba(255,190,90,.34)'); gr.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = gr; g.fillRect(x - 34, q.cy - 34, 68, 68); }
+    if (A) { const a = t * 3.2; for (const x of [CX - 46, CX + 46]) { const gr = g.createRadialGradient(x, 72, 2, x, 72, 170); gr.addColorStop(0, 'rgba(255,60,40,.5)'); gr.addColorStop(1, 'rgba(255,30,20,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(x, 72); g.arc(x, 72, 170, a, a + .8); g.fill(); g.beginPath(); g.moveTo(x, 72); g.arc(x, 72, 170, a + Math.PI, a + Math.PI + .8); g.fill(); } }
+    g.restore();
+    if (A) { g.fillStyle = `rgba(150,10,10,${.12 + .08 * Math.sin(t * 5)})`; g.fillRect(24, 16, 353, 235); }
+  },
   fc: t => {
     const y0 = FC.y0, px = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
     // left screen: the Resolute, turning, with her figures
@@ -2630,7 +2819,7 @@ const STATION_FX = ({
 // let a person borrow another's looks (the same crew turn up in two places)
 for (const A of Object.values(AREAS)) for (const n of A.npcs || []) if (n.look) { LOOKS[n.id] = LOOKS[n.look]; WHO[n.id] = WHO[n.look]; }
 Object.assign(doorsOf, { d3: () => Object.values(D3.doors), d4: () => Object.values(D4.doors), d5: () => Object.values(D5.doors) });
-Object.assign(TOUR, { mess: 1, bar: 1, archive: 1, hydro: 1, brig: 1, arm: 1, range: 1, torp: 1, sci: 1, sim: 1 });
+Object.assign(TOUR, { mess: 1, bar: 1, archive: 1, hydro: 1, brig: 1, arm: 1, range: 1, torp: 1, sci: 1, sim: 1, pods: 1 });
 
 // per-room effects, drawn under the people
 // a test charge in the Lance room: the core fills, the rings light one after another, and a pulse runs out between the prongs
@@ -2648,7 +2837,86 @@ function fcGlobe(cx, cy, r, a, [dark, mid, land]) {
 function fcBeam(cx, cy, r0, r1, h, t) {   // the cone of light a plinth throws up
   for (let i = 0; i < h; i++) { const r = r0 + (r1 - r0) * i / h; if ((i + (t * 10 | 0)) % 3) { g.fillStyle = `rgba(90,200,255,${0.24 * (1 - i / h * 0.6)})`; g.fillRect(Math.round(cx - r), cy - i, Math.round(r * 2), 1); } }
 }
+// ---------------------------------------------------------------- Main Engineering: two Helite cores that beat in turn
+const ENBEAT = 2.8;   // seconds for both cores to beat once
+const enBeat = (t, k) => { const p = ((t / ENBEAT + k * 0.5) % 1 + 1) % 1; return p < 0.18 ? p / 0.18 : Math.pow(1 - (p - 0.18) / 0.82, 2.2); };   // a quick swell, a slow fall
+let enCores = null;
+function enCoreFrames() {   // 9 strengths by 16 turns of the glowing ore, drawn once
+  enCores = [];
+  for (let q = 0; q < 9; q++) for (let f = 0; f < 16; f++) {
+    const c = document.createElement('canvas'); c.width = c.height = 47; const x2 = c.getContext('2d'), R = 17.5 + q * 0.6, a0 = f / 16 * 6.283;
+    for (let y = -23; y <= 23; y++) for (let x = -23; x <= 23; x++) {
+      const d = Math.hypot(x, y) / R; if (d > 1.25 || Math.hypot(x, y) > 23) continue;
+      const a = Math.atan2(y, x), n = Math.sin(a * 5 + a0 * 2 + d * 5) * 0.09 + Math.sin(a * 3 - a0 + d * 9) * 0.08, v = d + n - q * 0.03;
+      let col; if (d > 1) col = (x + y) % 2 && q > 3 ? '#a04a14' : '#5a2408'; else col = v < .28 ? '#fffbe8' : v < .46 ? '#ffe9a0' : v < .62 ? ((x + y) % 2 ? '#ffd860' : '#ffc040') : v < .78 ? '#f09a28' : v < .92 ? ((x + y) % 2 ? '#d06a18' : '#e07c1e') : '#8a3c0c';
+      x2.fillStyle = col; x2.fillRect(x + 23, y + 23, 1, 1);
+    }
+    enCores.push(c);
+  }
+}
+// ---------------------------------------------------------------- the escape pods: drawn once each way, nose out
+const podArt = {};
+function podImg(s, n) {
+  const key = s + ':' + n; if (podArt[key]) return podArt[key];
+  const w = 86, h = 42, b = new PB(w, h), c = document.createElement('canvas'); b.d.fill(0);
+  const X = x => s < 0 ? x : w - 1 - x, P = (x, y, col) => b.px(X(x), y, col), R = (xa, ya, xb, yb, col) => { for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) P(x, y, col); };
+  const half = x => x < 34 ? 18 * Math.pow(1 - ((34 - x) / 34) ** 2.3, .5) : x > 74 ? 18 - (x - 74) * .5 : 18;   // round nose, straight body, tapered collar
+  for (let x = 0; x < 84; x++) { const hh = half(x); for (let y = -21; y <= 21; y++) {
+    const a = Math.abs(y); if (a > hh) continue; const v = (y + hh) / (2 * hh || 1);
+    let col = v < .12 ? '#f4f6fa' : v < .34 ? '#dfe3ec' : v < .6 ? '#bcc2d0' : v < .82 ? ((x + y) % 2 ? '#8a90a4' : '#969cb0') : '#5a6074';
+    if (x < 11) col = v < .3 ? '#8a5a34' : v < .7 ? '#5a3620' : '#38200f';   // heat shield
+    else if (x === 11 || x === 33 || x === 58) col = v < .5 ? '#8a90a4' : '#464c60';
+    else if (x >= 60 && x <= 66) col = v < .3 ? '#ffb070' : v < .7 ? '#e07830' : '#8a4414';   // the orange rescue band
+    if (a > hh - 1 || x === 83) col = OUT; P(x, y + 21, col);
+  } }
+  for (const x of [17, 24, 40]) { R(x - 1, 9, x + 4, 14, OUT); R(x, 10, x + 3, 13, '#ffd070'); P(x, 10, '#fff6d0'); }   // portholes
+  R(68, 5, 74, 7, '#3a4054'); R(68, 34, 74, 36, '#3a4054'); R(76, 13, 83, 29, OUT);
+  const g0 = GL[String(n)]; for (let i = 0; i < 35; i++) if (g0[i] === '1') { const gx = i % 5 * 2, gy = (i / 5 | 0) * 2; for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const px = (s < 0 ? 46 : w - 1 - 55) + gx + u, py = 15 + gy + v; b.px(px, py, '#c04a18'); } }
+  c.width = w; c.height = h; const id = new ImageData(w, h), u = new Uint32Array(id.data.buffer); u.set(b.d); c.getContext('2d').putImageData(id, 0, 0);
+  return podArt[key] = c;
+}
+function drawPod(q, t) {
+  const R = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const o = PODS.out[q.n - 1], L = q.s < 0, edge = L ? PODS.CX - PODS_PX : PODS.CX + PODS_PX, doorX = L ? 24 : 367;
+  if (o > 0) {   // the outer door stands open on the stars, and the pod slides away down its rails
+    R('#02030a', doorX, q.cy - 23, 10, 45); for (let i = 0; i < 7; i++) R('#dce8ff', doorX + (i * 7) % 10, q.cy - 21 + (i * 17) % 42);
+  }
+  if (o < 1) {
+    const d = o * o * 130 * q.s, im = podImg(q.s, q.n);
+    g.save(); g.beginPath(); g.rect(24, q.cy - 40, 353, 80); g.clip();
+    if (o === 0) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(q.x + 4, q.cy + 15, 80, 5); }
+    g.drawImage(im, Math.round(q.x + d), q.cy - 21);
+    if (o > 0) for (let i = 0; i < 26; i++) { const k = (i * .37 + t * 3) % 1, bx = L ? q.x + d + 84 + k * 40 : q.x + d + 2 - k * 40; R(k < .3 ? '#ffffff' : k < .6 ? '#ffd070' : '#e07830', bx, q.cy - 8 + (i * 5) % 17, 3 - k * 2 | 0 || 1, 2); }
+    g.restore();
+    // the clamps that hold her
+    if (o === 0) for (const cx of [q.x + 20, q.x + 60]) for (const y of [q.cy - 25, q.cy + 17]) { R(OUT, cx, y, 9, 7); R('#6a7390', cx + 1, y + 1, 7, 5); R(PODS.alarm && (t * 4 | 0) % 2 ? '#ff5a50' : '#e0b048', cx + 3, y + 2, 3, 2); }
+  }
+  // hatch: warm light when open, shut and red once she has gone
+  const hx = L ? edge - 17 : edge + 11, open = o === 0; R(OUT, hx, q.cy - 11, 7, 21); R(open ? '#ffcf70' : '#3a4054', hx + 1, q.cy - 10, 5, 19); if (open) { R('#fff2c0', hx + 2, q.cy - 9, 2, 15); R('#a86a20', hx + 1, q.cy + 6, 5, 3); }
+  R(open ? (PODS.alarm ? ((t * 5 + q.n | 0) % 2 ? '#ffffff' : '#7dff7a') : '#7dff7a') : '#ff5a50', hx + 2, q.cy - 14, 3, 2);
+}
+const PODS_PX = 52;
 const FCHOLO = {
+  pod1: t => drawPod(PODS.list[0], t), pod2: t => drawPod(PODS.list[1], t), pod3: t => drawPod(PODS.list[2], t), pod4: t => drawPod(PODS.list[3], t), pod5: t => drawPod(PODS.list[4], t), pod6: t => drawPod(PODS.list[5], t),
+  core(t) {
+    if (!enCores) enCoreFrames();
+    const R = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    for (const k of [0, 1]) {
+      const s = k ? 1 : -1, cx = EN.RX + s * 32, p = enBeat(t, k), q = Math.round(p * 8), f = ((t * 5 | 0) % 16 + 16) % 16;
+      g.drawImage(enCores[q * 16 + f], cx - 23, EN.CY - 23);
+      // lights climb the uprights with each beat
+      const ph = (t / ENBEAT + k * 0.5) % 1; for (let i = 0; i < 9; i++) { const on = Math.abs((8 - i) / 9 - ph * 2) < 0.2; R(on ? '#ffe9a0' : p > .5 ? '#c86a1c' : '#6a3410', EN.RX + s * 71 - 3, 75 + i * 6, 6, 2); }
+      g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(cx, EN.CY, 6, cx, EN.CY, 66); gr.addColorStop(0, `rgba(255,170,70,${0.1 + p * 0.42})`); gr.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = gr; g.fillRect(cx - 66, EN.CY - 66, 132, 132); g.restore();
+    }
+    // the timing column between them, and the sparks that jump across
+    const p0 = enBeat(t, 0), p1 = enBeat(t, 1); for (let i = 0; i < 14; i++) R((i / 14 < Math.max(p0, p1)) ? '#ffd860' : '#5a2c10', EN.RX - 2, 126 - i * 4, 4, 2);
+    if (Math.max(p0, p1) > .8) for (const y of [-14, 0, 14]) { let y2 = EN.CY + y; for (let x = -9; x <= 9; x++) { y2 += ((x * 7 + (t * 24 | 0) * 5 + y) % 3) - 1; R(x % 2 ? '#ffffff' : '#ffe9a0', EN.RX + x, y2); } }
+    for (let i = 0; i < 17; i++) R((i + (t * 6 | 0)) % 6 === 0 ? '#ffcc66' : '#7a3e14', EN.RX - 78 + i * 9 + 1, 132, 3, 1);
+  },
+  engmon(t) { EN.mons.forEach(([x, y], i) => { for (let k = 0; k < 10; k++) { const h = 1 + (Math.sin(k * 0.8 + t * 2.4 + i * 1.7) + 1) * 2.4 | 0; g.fillStyle = ['#ff9e5e', '#ffcc66', '#7dff7a'][i % 3]; g.fillRect(x + k, y + 6 - h, 1, 1 + (i % 2) * (h - 1)); } }); },
+  engtank(t) { for (const [x, y, k] of EN.tanks) { const lv = 6 + Math.sin(t * 0.8 + k * 2) * 2 | 0; g.fillStyle = '#2a7ab8'; g.fillRect(x, y + lv, 11, 40 - lv); g.fillStyle = '#8ad0ff'; g.fillRect(x, y + lv, 11, 1); g.fillStyle = '#5ab0e8'; g.fillRect(x + 1, y + lv + 1, 2, 38 - lv); for (let i = 0; i < 6; i++) { const u = (t * (7 + i) + i * 13) % (38 - lv); g.fillStyle = '#d4f0ff'; g.fillRect(x + 2 + (i * 5) % 8, Math.round(y + 38 - u), 1 + i % 2, 1 + i % 2); } } },
+  enggauge(t) { EN.gauges.forEach(([x, y, q], i) => { const h = 6 + (Math.sin(t * 1.3 + i * 1.9) + 1) * 3 + enBeat(t, i % 2) * 5 | 0; for (let k = 0; k < h; k++) { g.fillStyle = k > 13 ? '#ff5a50' : k > 9 ? '#ffcc66' : '#7dff7a'; if (k % 2 === 0) g.fillRect(x, y + 17 - k, 3, 1); } }); },
+  engspark(t) { const u = t % 2.6; if (u > 1.5) return; const n = t * 18 | 0; g.fillStyle = `rgba(150,210,255,${0.15 + (n % 3) * 0.12})`; g.fillRect(266, 178, 12, 10); for (let i = 0; i < 9; i++) { const v = (u * 3 + i * 0.13) % 1, a = -2.8 + (i * 1.7 + n * 0.9) % 2.5; g.fillStyle = v < .4 ? '#ffffff' : '#ffcc66'; g.fillRect(Math.round(272 + Math.cos(a) * v * 13), Math.round(184 + Math.sin(a) * v * 13 + v * v * 8), 1, 1); } },
   // the inner system over the big table: Sun, orbits, planets, and every UESC ship a gold spark
   sys(t) {
     const cx = FC.HX, cy = FC.HY - 13; fcBeam(cx, FC.HY + 4, 22, 40, 34, t);
@@ -2856,7 +3124,7 @@ showLoc();
 if (S.done.xo) $('go').textContent = 'Carry on';
 if (CREW && S.done.hale) $('start').querySelector('p').textContent = `Welcome back, Captain. The Resolute is ${whereNow()}.${S.job ? ` Current job: ${S.job.title}.` : ''} ${S.ship.docked ? 'Take the captain\'s chair to cast off, or go ashore through the Deck 2 airlock.' : 'Take the captain\'s chair to fly her, or stretch your legs around the ship.'}`;
 renderObj(); requestAnimationFrame(frame);
-window.__crew = { torpedo, shipFrame, talk, advance, isTalking: () => !!talkQ, flightUse, buildScene, P, FL, RT, JOBS, LOCS, ASK, NAV, foes, makeJob, accept, offer, engage, takeConn, dockAt, choose, castOff, busy, S, REY, AREAS, travel, interact, keys, openLift, LIFE, LANCE, LANCEFX, BR, D3, near, blocked, LIFT, liftGo, liftMove };
+window.__crew = { PODS, torpedo, shipFrame, talk, advance, isTalking: () => !!talkQ, flightUse, buildScene, P, FL, RT, JOBS, LOCS, ASK, NAV, foes, makeJob, accept, offer, engage, takeConn, dockAt, choose, castOff, busy, S, REY, AREAS, travel, interact, keys, openLift, LIFE, LANCE, LANCEFX, BR, D3, near, blocked, LIFT, liftGo, liftMove };
 }
 </script>
 </body>

@@ -127,6 +127,7 @@ body.menu-kharr .screen.menu button.go,
 body.menu-kharr .screen.menu .stabs .el.on,
 body.menu-kharr .screen.menu .srow .el.sm.on,
 body.menu-kharr .screen.menu .hnav .el.on,
+body.menu-kharr .screen.menu .aside .el.on,
 body.menu-kharr .screen.menu .mtheme button.on,
 body.menu-kharr .screen.menu #mmCrew.on { border:12px solid transparent!important;border-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAAAoUlEQVR4nO2YsQmAMBREL6KgU4hDOJqdpZ2jOYQ4hYKFVlH4KgdiJMW9KiTFPY40/zs8kOXZ9vT2Beuyurv7JGToGy6WvplxHoIGV0UN4NpUdA2l/mCb6ac2aLDPqYp6A86momvI/d2MpSk7AOefiq4hCTEkxJAQQ0IMCTEkxJAQQ0IMCTEkxJAQ45ir/57P7DwW7+RqL7T9MNxusQBt0A52QIUz3sihAOoAAAAASUVORK5CYII=) 12 fill / 12px stretch!important;background:none!important;box-shadow:none!important;color:#071006!important;text-shadow:none!important }
 body.menu-kharr .screen.menu .bcnav :is(#mmCampaign, #mmCrew, #mmMulti).on::before { background:#f2ffe6;box-shadow:0 0 0 2px #1b5a18 }
@@ -191,6 +192,7 @@ body.menu-mars .screen.menu button.go,
 body.menu-mars .screen.menu .stabs .el.on,
 body.menu-mars .screen.menu .srow .el.sm.on,
 body.menu-mars .screen.menu .hnav .el.on,
+body.menu-mars .screen.menu .aside .el.on,
 body.menu-mars .screen.menu .mtheme button.on,
 body.menu-mars .screen.menu #mmCrew.on { border:12px solid transparent!important;border-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAAAoElEQVR4nGPkYWP5zzCIANNAOwAdsMAYn19tGUh3MPCK+TAwMAzmEIKBz4ea6OoAXrs6FP6gCyGcDpIKOcUgFXKK6hYSMnfQhRBGGoKBZ2vMaGIhIXMHXQiNOogQGHUQITDqIEJg1EGEwKiDCIFRBxECow4iBEYdRAiMOogQGHUQIcAIG/2YEyc2oA5JWfSKgYFhEIbQqIMIAcbRETQCAACvBRT7W7ITwgAAAABJRU5ErkJggg==) 12 fill / 12px stretch!important;background:none!important;box-shadow:none!important;color:#241004!important;text-shadow:none!important }
 body.menu-mars .screen.menu .bcnav :is(#mmCampaign, #mmCrew, #mmMulti).on::before { background:#fff6dc;box-shadow:0 0 0 2px #7a4210 }
@@ -484,3 +486,19 @@ body.sp-mars .gmbar .t { background: #a84a28 !important; color: #fff0d8 !importa
 body.sp-kharr #debrief .panel { background: #0a100a !important; box-shadow: inset 0 0 0 3px #4b5a40, 0 0 0 3px #050805 !important; border-color: #4b5a40 !important; }
 body.sp-mars #debrief .panel { background: #1c0e08 !important; box-shadow: inset 0 0 0 3px #a84a28, 0 0 0 3px #0c0604 !important; border-color: #a84a28 !important; }
 #skirmish.three .cmdr .who small.rec { top: 24px; }
+
+/* v1.03: Back buttons take the colour of the menu heading box: gold, Kharr red, Martian orange */
+.bctitle .el.back,#archives .aside .el.back:nth-of-type(n){background:linear-gradient(#d9a03a,#a8701c 55%,#7d4e10)!important;color:#fff!important;text-shadow:0 1px 0 #3a2204,0 2px 0 #3a2204;box-shadow:inset 0 2px 0 #ffd976,inset 0 -3px 0 #5a360a,0 0 0 2px #070a11!important}
+.bctitle .el.back:hover,#archives .aside .el.back:nth-of-type(n):hover{filter:brightness(1.14)}
+body.menu-kharr .screen.menu .bctitle .el.back,body.menu-kharr.menu-kharr #archives .aside .el.back:nth-of-type(n){border:0!important;border-image:none!important;background:linear-gradient(#c8382a,#7a1710)!important;color:#ffe9d8!important;box-shadow:inset 0 2px 0 #ff9a80,0 0 0 2px #050805!important}
+body.menu-mars .screen.menu .bctitle .el.back,body.menu-mars.menu-mars #archives .aside .el.back:nth-of-type(n){border:0!important;border-image:none!important;background:linear-gradient(#c9532a,#74280f)!important;color:#fff0dc!important;box-shadow:inset 0 2px 0 #f0915a,0 0 0 2px #0c0604!important}
+/* the Archives' scrollbar, in the menu's own metal */
+#archives .abody,#archives .aside,#reader .rpage{scrollbar-color:#c89640 #141d2e;scrollbar-width:thin}
+/* audiobooks in the reader */
+#reader .rvoice{display:flex;align-items:center;gap:8px;padding:8px 14px;background:#0b111c;box-shadow:inset 0 -2px 0 #27334a;flex:none}
+#reader .rvoice .pill[data-r="listen"]{min-width:128px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#reader .rvoice input[type=range]{flex:1;min-width:80px;accent-color:#e0a63c}
+#reader .rvoice .rtime{min-width:112px;text-align:right;font-size:16px;color:#9fb2cc;white-space:nowrap}
+#reader .rvoice .rnote{font-size:16px;color:#9fb2cc}
+#reader article [data-p].say{background:#281f11;box-shadow:-10px 0 0 #281f11,10px 0 0 #281f11,-14px 0 0 #e0a63c}
+#reader.voiced article [data-p]{cursor:pointer}

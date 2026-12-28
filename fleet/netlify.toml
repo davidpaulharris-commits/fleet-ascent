@@ -17,3 +17,9 @@
   for = "/music/*"
   [headers.values]
     Cache-Control = "public, max-age=604800, must-revalidate"
+
+# The audiobooks, one file per part.
+[[headers]]
+  for = "/voice/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, must-revalidate"

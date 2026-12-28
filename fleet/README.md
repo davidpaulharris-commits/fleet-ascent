@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v1.02)
+# Fleet Ascent: The Lumen Wars (v1.03)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Gunmetal" style: steel panels, brass trim, square corners.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -180,6 +180,11 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   - Captain's Chair: a real scan sound (`crew-loop` message), sounds for shield hits, bumping a station, the boost and the tow line; on-foot sounds follow the effects volume and mute (`crew-vol`); the travel screen plays once and fills the trip; Fleet Command is a full operations room; The Long Watch and The Halfway House are busy; new room sounds for the SNN studio, Admiral Hale's office, Fleet Command, the sickbay and hydroponics.
   - Phones and tablets without a mouse get a "please use a laptop or PC" box (index.html) before the big download starts.
   - Credits: headmasterOffice.wav by Vivi_Jack -- https://freesound.org/s/444728/ -- License: Attribution 4.0 (its volume was changed). "Control Room" by Diboz (Freesound).
+- v1.03 (package 1.0.3): Dave's feedback on v1.02, seven items.
+  - Audiobooks: a Listen button in the book reader (`src/campaign/reader.ts`): pause, 15 seconds back or on, speed, a slider, and turning to another part takes the voice along. It marks the paragraph being read, remembers the place in each book, and the background music carries on quietly underneath. Recordings: `public/voice/<book>-<part>.webm`; paragraph start times: `src/assets/voice.json`; made by `tools/audiobook.py` with Kokoro TTS. If a book's text changes, record that part again. They need the hosted build (the single-file build has no music or voice).
+  - Captain's Chair: Main Engineering redrawn round two pulsing Helite cores, with a crew of 14; a new Escape Pods room on Deck 5 with six pods (`PODS`; its alarm look is for the campaign's ending and nothing turns it on yet); shop signs on the Promenade fit their words; station windows show the menu's Earth; the backs of people's heads no longer look like faces.
+  - Archives: Captain's Chair sounds are split into The Resolute and Olympus Station; pages for the Valiant, the Sabre and Arrow, and the Lantern, so every named ship opens; the scrollbar matches the menus.
+  - Menus: Back buttons are gold (red for the Kharr, orange for the OMU).
 - v1.0.0: **Operation Resolute, the release version** (Dave, 2026-12-27). The game is no longer labelled beta.
   - Ships: every UESC and Kharr ship redrawn. The Resolute is a Lancer-class cruiser (was Vigil class) with a long split prow round her Stasis Lance; the rest of the UESC fleet has the stocky, armoured Ironclad look; the Kharr are bronze Scarabs with green lights; the UESC Wildfire is new too. Logo crest, icons, titles, story scenes, history film and main menu all show the new ships. Art scripts: tools/resolute_art/ (tools/gen_assets.py still holds the old designs, so don't run it over these ships).
   - Look: the Gunmetal skin everywhere (src/gunmetal.css, loaded after style.css and campaign.css; colours in `:root` of style.css; Captain's Chair has its own copy in crew.html).

@@ -52,6 +52,39 @@ const SOVEREIGN: Page = {
   events: [['2240', 'Leads the UESC fleet to the Vault of Nyx. When her cutters are lost or spent, her lance breaks the Kharr barrier, and the Heart is taken.', '3.04'],
     ['2240', 'Hale speaks to every world from her bridge, and says that the Heart has been taken into UESC protection.', '3.04']],
 };
+// v1.03: every named ship has a page
+const VALIANT: Page = {
+  sub: 'Lancer-class cruiser · Sister ship of the Resolute',
+  pics: [['fl_vlt_proteus', 'At Proteus, 2240'], ['fl_vlt_convoy', 'With the first Lumen convoy, 2240'], ['fl_res_side', 'The Lancer hull, from the side']],
+  facts: [['Built at', 'Olympus Station yards, Earth orbit'], ['Launched', '2238, a year before the Resolute'], ['Crew', '120, over five decks'], ['Main weapon', 'Stasis Lance'], ['Usual station', 'The outer worlds'], ['Known for', 'Holding the line at Proteus', '2.05']],
+  about: ['The Valiant came off the slip a year before the Resolute, and the two crews have never let each other forget it. They were built from the same plans, in the same yard, by many of the same hands.',
+    'She has none of her sister\'s fame. While the Resolute makes the news, the Valiant is the other cruiser: the one on the far side of the convoy, or at the quiet end of the line. Her crew are proud of that. A line has two ends, they say.'],
+  events: [['2240', 'Flies beside the Resolute to bring the first Lumen convoy home to Earth.', '1.04'],
+    ['2240', 'Stands with the Resolute between the Kharr and the domes of Proteus. Every one of them still stands.', '2.05'],
+    ['2240', 'Leads the picket at Nyx Point. Kharr guns cripple her, and she jumps clear.', '3.01'],
+    ['2240', 'Faces the Ancestor\'s Oath in the defence of Deepwatch Station.', '3.05']],
+};
+const SABRE: Page = {
+  sub: 'Two Blade-class interceptors · The Resolute\'s wingmates',
+  pics: [['fl_blade_pair', 'Either side of the Resolute, off Ceres'], ['fl_blade_side', 'From the side'], ['fl_blade_top', 'From above']],
+  facts: [['Built at', 'Olympus Station yards, Earth orbit'], ['Launched', 'On the same morning, in 2239'], ['Crew', '40 each'], ['Work', 'Escort, and hunting fighters'], ['Fly with', 'UESC Resolute'], ['Known for', 'Never being seen apart']],
+  about: ['The Sabre and the Arrow were laid down side by side and launched an hour apart. The Sabre was first. The Arrow\'s crew dispute this.',
+    'On a long patrol the Sabre keeps to port of the Resolute and the Arrow to starboard. They are small, fast and lightly built, and they make up for it by always being in the right place. When Commander Calder says "Sabre, Arrow", both of them have usually moved already.'],
+  events: [['2240', 'Join the Resolute on her first patrol, and guard the Hearthlight while she takes on the raiders.', '1.01'],
+    ['2240', 'Escort the first Lumen convoy home to Earth.', '1.04'],
+    ['2240', 'Fly with Ambassador Osei to Nyx Point for the first meeting with the Kharr.', '2.01'],
+    ['2240', 'Hunt raiders between the domes of Proteus.', '2.05'],
+    ['2240', 'Fight in the defence of Deepwatch Station.', '3.05']],
+};
+const LANTERN: Page = {
+  sub: 'Veilcutter-class scout · The ship that found the signal',
+  pics: [['fl_lan_jupiter', 'Among the moons of Jupiter, 2240'], ['fl_lan_side', 'From the side'], ['fl_lan_top', 'From above']],
+  facts: [['Built at', 'Olympus Station yards, Earth orbit'], ['Crew', '40, most of them scientists'], ['Carries', 'Five sensor buoys'], ['Weapons', 'Light. She would rather not be there'], ['Laboratory', 'Under the green glass'], ['Known for', 'Tracing the Kessler Deep signal to Nyx Point']],
+  about: ['The Lantern is built round a glass laboratory, with a sensor panel on either side that can hear a whisper across half the solar system. She is quiet, patient and easy to miss, and all three are on purpose.',
+    'Her crew leave one lamp burning in the laboratory, day and night. It was lit on her first voyage, and nobody aboard will say what happens if it goes out.'],
+  events: [['2240', 'Slips through the moons of Jupiter with Commander Calder at the helm, and traces the signal from Kessler Deep to Nyx Point.', '1.03'],
+    ['2240', 'Surveys the great barrier at Nyx Point for the science teams at Deepwatch.', '2.02']],
+};
 const VOW: Page = {
   sub: 'Vashti reaver · The ship of Arkh Vessa',
   pics: [['fl_vow_top', 'From above'], ['fl_vow_side', 'From the side'], ['fl_vow_helios', 'The raid on the Port Helios lane, 2240']],
@@ -77,14 +110,14 @@ const VALLES: Page = {
 export const FLEETS: { id: string; name: string; badge: string; col: string; note: string; ships: Design[] }[] = [
   { id: 'uesc', name: 'UESC', badge: 'badge_uesc', col: '#9db6ff', note: 'Armoured hulls, orange command stripes, and a ship for every job.', ships: [
     { key: 'c_cruiser', name: 'Lancer class', type: 'Cruiser', text: 'The line ship of the fleet. The long split prow is a Stasis Lance that can freeze a target for three seconds.',
-      ships: [{ id: 'resolute', name: 'UESC Resolute', line: 'The pride of the fleet', page: RESOLUTE }, { id: 'valiant', name: 'UESC Valiant', line: 'Defender of Proteus', after: '2.05' }] },
+      ships: [{ id: 'resolute', name: 'UESC Resolute', line: 'The pride of the fleet', page: RESOLUTE }, { id: 'valiant', name: 'UESC Valiant', line: 'Defender of Proteus', after: '2.05', page: VALIANT }] },
     { key: 'c_aurora', name: 'Aurora class', type: 'Prototype cruiser', after: '2.03', text: 'The first ship powered by Lumen. Her armour opens round a bare crystal core that glows violet, and pulses.',
       ships: [{ id: 'wildfire', name: 'UESC Wildfire', line: 'The future of the fleet', page: WILDFIRE }] },
     { key: 'c_trident', name: 'Trident class', type: 'Advanced cruiser', crew: 140, text: 'Three prongs, three engines and three beams, which she can fire all at once. Faster and tougher than a Lancer.' },
     { key: 'c_halberd', name: 'Halberd class', type: 'Heavy cruiser', crew: 160, text: 'The heaviest cruiser Earth can build. A Stasis Lance runs the length of her spear, between two armoured blades.' },
     { key: 'c_carrier', name: 'Olympus class', type: 'Carrier', text: 'A mothership with six Wasp fighters. Recharges and rearms the ships around her.', ships: [{ id: 'sovereign', name: 'UESC Sovereign', line: 'Admiral Hale\'s flagship', after: '3.04', page: SOVEREIGN }] },
-    { key: 'c_escort', name: 'Blade class', type: 'Interceptor', text: 'Small, fast and cheap. Blades screen the bigger ships and hunt fighters.', ships: [{ id: 'sabre', name: 'UESC Sabre and Arrow', line: 'The Resolute\'s wingmates' }] },
-    { key: 'c_science', name: 'Veilcutter class', type: 'Scout', text: 'A glass laboratory between two sensor panels. Drops buoys that watch charted space.', ships: [{ id: 'lantern', name: 'UESC Lantern', line: 'Found the signal from Nyx', after: '1.03' }] },
+    { key: 'c_escort', name: 'Blade class', type: 'Interceptor', text: 'Small, fast and cheap. Blades screen the bigger ships and hunt fighters.', ships: [{ id: 'sabre', name: 'UESC Sabre and Arrow', line: 'The Resolute\'s wingmates', page: SABRE }] },
+    { key: 'c_science', name: 'Veilcutter class', type: 'Scout', text: 'A glass laboratory between two sensor panels. Drops buoys that watch charted space.', ships: [{ id: 'lantern', name: 'UESC Lantern', line: 'Found the signal from Nyx', after: '1.03', page: LANTERN }] },
     { key: 'c_minelayer', name: 'Warden class', type: 'Minelayer', text: 'Lays magnetic mines and laser buoys, then waits. Restocks at a starbase.' },
     { key: 'c_hospital', name: 'Mercy class', type: 'Hospital ship', text: 'Restores crews and patches hulls. Carries no weapons.' },
     { key: 'c_colony', name: 'Hearth class', type: 'Colony ship', text: 'Everything a hundred settlers need to start a new world, under six glass domes.' },
