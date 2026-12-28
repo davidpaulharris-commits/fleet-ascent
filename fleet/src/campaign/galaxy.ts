@@ -22,6 +22,8 @@ export const SYSTEMS: StarSystem[] = [
       facts: ['A trading port in the inner Belt that belongs to no great power.', 'By custom, all guns are cold inside its marker lights.'] },
     { id: 'ceres', name: 'Ceres', orbit: 0.285, ang: -0.12, r: 3, col: '#c8b898', belt: true, note: 'The Belt. Free colonies and the colony run.',
       facts: ['The biggest world in the Belt, and the last stop for colony ships heading out.', 'Ceres Waystation will mend anybody\'s ship and ask no questions.', 'Raiders flying the Black Fang flag work the lanes nearby.'] },
+    { id: 'grindstone', name: 'The Grindstone', orbit: 0.315, ang: 0.22, r: 2, col: '#a8a29a', belt: true, reveal: '5.05', note: 'A stream of tumbling rock where nobody flies.',
+      facts: ['A river of broken rock in the outer Belt, always moving.', 'An old UE-Space relay still runs on the far side of it.', 'Pilots who have flown it once do not talk about flying it twice.'] },
     { id: 'jupiter', name: 'Jupiter', orbit: 0.40, ang: 0.28, r: 11, col: '#d8a870', note: 'The great moons. Callirrhoe.',
       facts: ['Heart of the Jupiter Civil War, which let UE-Space take charge of the system.', 'The quarantined Callirrhoe site lies among its outer moons. The official record of 2230 is very short.', 'Pilots still call one stretch of orbit the Jovian Grave.'] },
     { id: 'saturn', name: 'Saturn', orbit: 0.52, ang: -0.3, r: 9, col: '#e8d098', ring: true, note: 'The rings. Helite mining.',

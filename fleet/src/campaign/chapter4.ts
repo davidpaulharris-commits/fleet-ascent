@@ -639,6 +639,22 @@ const m405: MissionDef = {
       { who: 'xenk', text: 'I\'ve got recordings from Helix. Warships with no crews, and a second voice on their command channel, singing.' },
       { who: 'xenk', text: 'You\'ll want to hear the singing, Kade. I think you\'ve heard it before.' },
     ] },
+    // "The Order" (Dave, 2026-12-28): weeks later a far bigger fleet, with ordinary crews who believe in it, takes Mars
+    { bg: 'occupied', loc: 'PORT HELIOS · FIVE WEEKS LATER', left: 'castellan', right: 'vantor', lines: [
+      { who: 'castellan', text: 'There are more ships up there than we have shells, Rhea. And every crew aboard them thinks they are helping.' },
+      { who: 'vantor', text: 'We can hold the port for a day. Perhaps two.' },
+      { who: 'castellan', text: 'And the domes for an hour. No. I won\'t spend the tunnels to keep the sky. Tell the batteries to stand down.' },
+    ] },
+    { bg: 'assembly', loc: 'PORT HELIOS · THE FREE ASSEMBLY · UESC COMMAND, EVERY CHANNEL', left: 'hale', right: 'vantor', lines: [
+      { who: 'hale', text: 'By order of UESC Command, the miners of Mars are called to service. Lumen will light every world, yours included, and nobody digs like the Ochrai.' },
+      { who: 'vantor', text: 'My mother dug Helite for Earth in chains. She told me it was over. Now we dig up somebody else\'s dead.' },
+      { who: 'castellan', text: 'Xenk is still out there with the logs.' },
+      { who: 'vantor', text: 'Then we dig, First Speaker. And we wait.' },
+    ] },
+    { bg: 'boarding', loc: 'PORT HELIOS · TRANSPORT DOCK NINE', lines: [
+      { who: 'officer', text: 'Mind the step, sir. Here, take my arm.' },
+      { who: 'officer', text: 'It\'s for everyone, sir. You\'ll see.' },
+    ] },
   ],
   setup(d) {
     const w = d.w;

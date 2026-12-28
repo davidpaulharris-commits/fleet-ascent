@@ -110,6 +110,29 @@ TITLES[4] = {
     { key: 'c_aurora', name: 'UESC EXPERIMENTAL SHIP', sub: 'EXPERIMENTAL CRUISER · LUMEN CORE', rows: ['A hundred crew', 'Or none at all'], tag: 'Something answers when they call' },
   ],
 };
+TITLES[5] = {
+  n: 5, word: 'F I V E', mission: '5.01', chapter: 'ECHOES REMAIN', episode: 'FALSE COLOURS',
+  place: 'THE MARAUDER\'S BLADE · SOMEWHERE IN THE BELT',
+  logLabel: 'PILOT\'S LOG', lead: 'portrait_kade', badge: 'badge_fang', theme: 'cine_fang',
+  accent: '#e87a5a', gold: '#f0c878', frame: '#a8302a', bg: 'alongside',
+  log: [
+    'Pilot\'s log, the Marauder\'s Blade. Solar date 2240.520. I don\'t keep a log. Logs get people arrested. Nico says every ship should have one, so here it is.',
+    'Thirty years ago I helped burn a god. Ten years ago I helped burn it again. I was hoping to spend this decade losing at cards.',
+    'Then Daro Xenk called. When Daro says you\'ll want to hear something, it always costs you.',
+  ],
+  fleet: [['f_blade', 2], ['f_turncoat', 1.4], ['f_picker', 1.3]], hero: 'f_blade',
+  cast: [
+    { port: 'portrait_kade', role: 'PILOT', name: 'KADE RENN', line: 'Retired twice. It didn\'t take.', starring: true },
+    { port: 'portrait_nico', role: 'BELT ROGUE', name: 'NICO FERRAS', line: 'He can open anything except a conversation about Ceres.' },
+    { port: 'portrait_talon', role: 'SURVIVOR', name: 'TALON RAITHE', line: 'He still hears it.' },
+    { port: 'portrait_virell', role: 'SCIENTIST', name: 'DR ISOLDE VIRELL', line: 'She only wants to make things right.' },
+    { port: 'portrait_lyra', role: 'AI HUNTER', name: 'LYRA VOSS', line: 'She has never once taken the long way round.' },
+    { port: 'portrait_cantor', role: 'THE SOLANCY', name: 'THE CANTOR', line: 'He is very patient.' },
+  ],
+  ships: [
+    { key: 'f_blade', name: 'MARAUDER\'S BLADE', sub: 'STEALTH INTERCEPTOR · STOLEN IN 2210', rows: ['Rebuilt ever since', 'Three engine cores, none of them matching', '"Still Flying" sprayed on her nose'], tag: 'Still flying' },
+  ],
+};
 const shotsFor = (T: Titles): Shot[] => [
   { name: 'cold', dur: 14 },
   { name: 'title', dur: 12 },

@@ -107,6 +107,36 @@ const VALLES: Page = {
     ['2240', 'Pulls the delegates out of the Helix summit, when the crewless experimental ships open fire.', '4.04'],
     ['2240', 'Holds Port Helios against the UESC, and wins the time to get the truth out.', '4.05']],
 };
+const MARAUDER: Page = {
+  sub: 'Stolen UE-Space stealth interceptor · Kade Renn\'s ship',
+  pics: [['fl_mb_now', 'As she flies today, 2240'], ['fl_mb_2210', 'As stolen from UE-Space, 2210'], ['fl_mb_lark', 'With the Larkspur']],
+  facts: [['Built by', 'UE-Space, as a one-off prototype'], ['Serial number', 'Burned off'], ['Stolen by', 'Her own test pilot'], ['Pilot', 'Kade Renn'], ['Engines', 'Three rotating cores. She was built with one'], ['Weapons', 'Side guns and torpedoes'], ['Painted on the nose', 'Still Flying']],
+  about: ['Kade Renn flew her as a UE-Space test pilot, and then flew away in her. She was built to slip past sensors, and thirty years of patches have not quite spoiled that.',
+    'Little of her plating is original. Ask Kade what she is called these days, and Kade will point at the words sprayed on her nose. Her name has not changed.'],
+  events: [['2210', 'Carries Kade Renn and Lyra Voss out of the Ganymede Vault with the stolen AI Core.'],
+    ['2210', 'Sends the Inferno Protocol from the Jovian Grave, and the swarm of Solace flies into the Sun.'],
+    ['2230', 'Drops out of the sky over Charon to help Lyra and her son Talon.'],
+    ['2240', 'Slips into a UESC convoy under a borrowed name, and leaves with a crate that was not hers.', '5.01']],
+};
+const MAGPIE: Page = {
+  sub: 'Picker gunboat · Ceres Strays',
+  pics: [['fl_mag_top', 'From above'], ['fl_mag_strays', 'The Ceres Strays']],
+  facts: [['Began life as', 'An ore tug, working out of Ceres'], ['Flies with', 'The Ceres Strays'], ['Main weapon', 'A railgun on the old drill mount'], ['Still carries', 'Her last load of ore']],
+  about: ['The Magpie is a mining tug, and still looks like one. The claw on her port side was made to hold rock still. The drill on the other side came off to make room for a gun.',
+    'The Strays were miners before they were raiders. When they lost their homes on Ceres they took the only things they had left, which were the ships.'],
+  events: [['2240', 'Found drifting near Ceres after the attack on the Hearthlight, and recovered by the UESC Resolute.', '1.01'],
+    ['2240', 'Josie Dennick was flying her that day, for her father\'s crew. The news never said so.', '5.02']],
+};
+const LARKSPUR: Page = {
+  sub: 'Scout cruiser · Lyra Voss\'s ship',
+  pics: [['fl_lark_top', 'From above'], ['fl_lark_rocks', 'Among the asteroids'], ['fl_mb_lark', 'With the Marauder\'s Blade']],
+  facts: [['Pilot', 'Lyra Voss'], ['Once known as', 'Veilcutter'], ['Flag', 'None'], ['Engines', 'One main drive and four turning thrusters'], ['Weapons', 'One light beam'], ['Known for', 'Turning inside anything that chases her']],
+  about: ['Lyra Voss hunted the last of Solace for twenty years in a slim old scout cruiser called the Veilcutter. She is wanted for questioning now, so the ship has a new coat of paint and a flower\'s name.',
+    'She is not a Black Fang ship. She flies beside them when it suits her, and she is the only one in the hangar that is ever clean.'],
+  events: [['2230', 'As the Veilcutter, follows the trail of Solace to Thebe, Iapetus and Charon.'],
+    ['2240', 'Joins the defence of Port Helios, and takes the courier the rest of the way.', '4.05'],
+    ['2240', 'Runs the Grindstone with the last copy of the proof.', '5.05']],
+};
 export const FLEETS: { id: string; name: string; badge: string; col: string; note: string; ships: Design[] }[] = [
   { id: 'uesc', name: 'UESC', badge: 'badge_uesc', col: '#9db6ff', note: 'Armoured hulls, orange command stripes, and a ship for every job.', ships: [
     { key: 'c_cruiser', name: 'Lancer class', type: 'Cruiser', text: 'The line ship of the fleet. The long split prow is a Stasis Lance that can freeze a target for three seconds.',
@@ -144,6 +174,20 @@ export const FLEETS: { id: string; name: string; badge: string; col: string; not
     { key: 'm_colony', name: 'Homestead', type: 'Colony ship', text: 'Carries settlers to a free planet.' },
     { key: 'm_freighter', name: 'Ore-hauler', type: 'Freighter', text: 'Mines and carries Alloy and Helite.' },
     { key: 'm_fighter', name: 'Gnat', type: 'Fighter', text: 'Launched by Hellas carriers.' }] },
+  { id: 'fang', name: 'Black Fang', badge: 'badge_fang', col: '#ff6a5e', note: 'Not a fleet but a flag. Stolen ships, rebuilt wrecks and home-made raiders, and no two of them match.', ships: [
+    { key: 'f_blade', name: 'Marauder\'s Blade', type: 'Stealth interceptor', text: 'One of a kind. A stolen UE-Space prototype under thirty years of patches, with three engines where she used to have one.', ships: [{ id: 'marauder', name: 'Marauder\'s Blade', line: 'Kade Renn\'s ship', page: MARAUDER }] },
+    { key: 'f_picker', name: 'Picker', type: 'Gunboat', text: 'An ore tug with a railgun where the drill was. The Ceres Strays fly them because they are all the Strays had.', ships: [{ id: 'magpie', name: 'Magpie', line: 'The tug that came back', after: '1.01', page: MAGPIE }] },
+    { key: 'f_snapjaw', name: 'Snapjaw', type: 'Raider', text: 'An open pair of jaws with a gun in the throat. The Red Teeth build them, and send them in packs.' },
+    { key: 'f_turncoat', name: 'Turncoat', type: 'Interceptor', text: 'A stolen Blade-class interceptor in black paint. One side was shot off and replaced with a Mars engine.' },
+    { key: 'f_moray', name: 'Moray', type: 'Runner', text: 'Long, low, lopsided and very fast. If the Greyhulls are smuggling something, it is in here.' },
+    { key: 'f_limpet', name: 'Limpet', type: 'Boarding ship', text: 'Two grapple arms and a cutting ring. Once a target\'s shields are down, her crew go across.' },
+    { key: 'f_honest', name: 'Honest Face', type: 'Decoy freighter', text: 'A tired old hauler with a mixed load. One of the containers is full of guns.' },
+    { key: 'f_onetusk', name: 'One-Tusk', type: 'Cruiser', text: 'A Lancer that lost half her prow, and her Stasis Lance with it. A Mars railgun is strapped over the wound.' },
+    { key: 'f_carrion', name: 'Carrion', type: 'Cruiser', text: 'A dead Kharr Vashti, flying again on her good side. The rest is ribs. She still hits harder when she is hurt.' },
+    { key: 'f_corsair', name: 'Marauder corsair', type: 'Heavy warship', text: 'The only big warship the Black Fang ever built. Five guns, none of them matching, and all of them down one side.' },
+    { key: 'f_queen', name: 'Patchwork Queen', type: 'Flagship and carrier', text: 'A Mars stern, the bow of a UESC carrier and the horns of a Kharr one, welded together. Launches Fleas and rearms the ships beside her.' },
+    { key: 'f_flea', name: 'Flea', type: 'Fighter', text: 'A seat, a gun and one stolen engine.' },
+    { key: 'l_larkspur', name: 'Larkspur', type: 'Scout cruiser · not Black Fang', after: '4.05', text: 'Lyra Voss\'s ship. Small, quiet, and quicker to turn than anything that has ever chased her.', ships: [{ id: 'larkspur', name: 'Larkspur', line: 'Flies beside them, not for them', page: LARKSPUR }] }] },
 ];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const ABBR: Record<string, string> = { uesc: 'UESC', mars: 'OMU' };
@@ -151,7 +195,7 @@ const ABBR: Record<string, string> = { uesc: 'UESC', mars: 'OMU' };
 const fleetHead = (id: string, note: string, col: string) => {
   const sp = SPECIES[id as keyof typeof SPECIES];
   return `<div class="fsum" style="--pc:${col}"><img src="${ASSETS[sp.badge]}" alt=""><div><h2>${esc(sp.name)}${ABBR[id] ? ` (${ABBR[id]})` : ''}</h2><p class="tg">${esc(sp.tagline)}</p><p>${esc(note)}</p></div>
-    <div class="fspec">${sp.playable ? `<b>Strengths</b><p>${sp.traits.map(esc).join('<br>')}</p><b>${esc(sp.superName)}</b><p>${esc(sp.superBlurb)}</p>` : `<b>Locked</b><p>${esc(sp.lockNote)}.</p>`}</div></div>`;
+    <div class="fspec">${sp.playable || id === 'fang' ? `<b>Strengths</b><p>${sp.traits.map(esc).join('<br>')}</p>${sp.superName ? `<b>${esc(sp.superName)}</b><p>${esc(sp.superBlurb)}</p>` : ''}` : `<b>Locked</b><p>${esc(sp.lockNote)}.</p>`}</div></div>`;
 };
 export function fleetsHtml(p: Progress, fleet: number, ship: string | null): string {
   const open = (id?: string) => !id || (p.stars[id] ?? 0) > 0;

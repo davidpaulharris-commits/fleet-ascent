@@ -1,5 +1,6 @@
 // Campaign screens and overlays: animated comms portraits, the in-mission comms box, objectives, tutorial prompts,
 // cinema bars, visual-novel story scenes and the debrief. Plain DOM over the game, styled in campaign.css.
+import { BACKDROPS5, drawFive, type Backdrop5 } from './backdrops5';
 import { prefs } from '../game/prefs';
 import { ASSETS, META } from '../assets';
 import { audio, type MusicKind } from '../audio/audio';
@@ -58,6 +59,17 @@ export const CAST: Record<string, Speaker> = {
   xenk: { name: 'Daro Xenk', title: 'Port Helios', port: 'portrait_xenk', tone: 'civil' },
   sensors: { name: 'Sensors', title: 'OMU Valles', tone: 'mars', static: 'INTERNAL' },
   picket: { name: 'UESC blockade', title: 'Mars picket line', tone: 'uesc', static: 'UESC' },
+  officer: { name: 'Young officer', title: 'UESC transport crew', tone: 'uesc', static: 'NO CAMERA' },
+  // chapter 5 (v1.04): the Black Fang, the Solancy's Mother and the mind in the Lumen
+  nico: { name: 'Nico Ferras', title: 'Marauder\'s Blade', port: 'portrait_nico', tone: 'raider' },
+  virell: { name: 'Dr Isolde Virell', title: '', port: 'portrait_virell', tone: 'civil' },
+  solace: { name: 'Solace', title: '', port: 'portrait_solace', tone: 'unknown' },
+  hob: { name: 'Hob Dennick', title: 'the Ceres Strays', tone: 'raider', static: 'AUDIO ONLY' },
+  josie: { name: 'Josie Dennick', title: 'the Magpie', tone: 'raider', static: 'AUDIO ONLY' },
+  lane: { name: 'Convoy lead', title: 'UESC Lumen convoy', tone: 'civil', static: 'AUDIO ONLY' },
+  inter: { name: 'UESC interceptor', title: 'convoy escort', tone: 'uesc', static: 'UESC' },
+  lancer: { name: 'UESC cruiser', title: 'convoy escort', tone: 'uesc', static: 'UESC' },
+  crowd: { name: 'Many voices', title: '', tone: 'unknown', static: '- - -' },
   colony: { name: 'Vesta Rock', title: 'Belt colony', tone: 'civil', static: 'AUDIO ONLY' },
   helix: { name: 'Helix Control', title: 'Helix Station', tone: 'civil', static: 'HELIX' },
   belt: { name: 'Speaker Anwen Tal', title: 'Belt Trade Alliance', tone: 'civil', static: 'BELT' },
@@ -275,7 +287,7 @@ export class MissionUI {
 
 // ------------------------------------------------------------------ story scenes
 export interface StoryLine { who: string; text: string; cue?: boolean; sfx?: string }   // sfx: a sound effect as the line starts   // cue: the backdrop's action starts on this line (the shuttle launches, say)
-export type Backdrop = 'classroom' | 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle' | 'council' | 'khartuun' | 'vault' | 'assembly' | 'helios' | 'summit' | 'cabin' | 'outbound' | 'proteus' | 'valles' | 'helix' | 'courier';
+export type Backdrop = 'classroom' | 'bridge' | 'orbit' | 'mining' | 'hold' | 'stars' | 'hollow' | 'k7' | 'charon' | 'ssn' | 'neptune' | 'shuttle' | 'council' | 'khartuun' | 'vault' | 'assembly' | 'helios' | 'summit' | 'cabin' | 'outbound' | 'proteus' | 'valles' | 'helix' | 'courier' | Backdrop5;
 /** What is outside the Resolute's bridge windows. */
 export type View = 'earth' | 'nyx' | 'jupiter' | 'sun' | 'stars';
 export interface Scene { bg: Backdrop; loc: string; left?: string; right?: string; lines: StoryLine[]; music?: MusicKind; chyron?: string; view?: View }   // chyron: the SNN ticker text
@@ -292,6 +304,7 @@ function bgImage(k: string) {
 export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: number, cue = -1, o: { bare?: boolean; view?: View; station?: [number, number] } = {}) {
   // bare: leave the hero ships out (the opening titles fly their own); station: where the station sits, if not in the middle
   g.imageSmoothingEnabled = false;
+  if (BACKDROPS5.has(bg)) { drawFive(g, bg as Backdrop5, t, cue, o.bare); return; }
   if (bg === 'hollow' || bg === 'k7' || bg === 'charon') { drawSolancy(g, bg, t); return; }
   if (bg === 'ssn' || bg === 'neptune' || bg === 'shuttle' || bg === 'outbound' || bg === 'proteus') { drawNews(g, bg, t, cue); return; }
   if (bg === 'cabin') { drawCabin(g, t); return; }
@@ -334,17 +347,17 @@ export function drawBackdrop(g: CanvasRenderingContext2D, bg: Scene['bg'], t: nu
 }
 
 /** A whole picture (a world, a station), centred on x, y and turned by a. */
-function drawPic(g: CanvasRenderingContext2D, key: string, x: number, y: number, a = 0, sc = 1) {
+export function drawPic(g: CanvasRenderingContext2D, key: string, x: number, y: number, a = 0, sc = 1) {
   const im = sprite(key);
   if (!im.complete || !im.naturalWidth) return;
   g.save(); g.translate(Math.round(x), Math.round(y)); if (a) g.rotate(a); if (sc !== 1) g.scale(sc, sc);
   g.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2); g.restore();
 }
-function drawStars(g: CanvasRenderingContext2D, n: number, cols: string[], drift = 0) {
+export function drawStars(g: CanvasRenderingContext2D, n: number, cols: string[], drift = 0) {
   for (let i = 0; i < n; i++) { g.fillStyle = cols[(i * 37) % cols.length]; g.fillRect(Math.round((((i * 97 + 13 - drift * (1 + i % 3)) % 320) + 320) % 320), (i * 61 + 7) % 180, 1, 1); }
 }
-const COLD = ['#2a2d3a', '#4a5060', '#9db6ff'], WARM = ['#2a2024', '#4a383a', '#d8c0b0'];
-const SPIN = Math.PI * 2 / 240;   // stations turn as slowly as they do behind the main menu
+export const COLD = ['#2a2d3a', '#4a5060', '#9db6ff'], WARM = ['#2a2024', '#4a383a', '#d8c0b0'];
+export const SPIN = Math.PI * 2 / 240;   // stations turn as slowly as they do behind the main menu
 
 /** High orbit of Earth: the same Earth, Moon and Olympus Station as the main menu. */
 function drawOrbit(g: CanvasRenderingContext2D, t: number, sx: number, sy: number, ex: number, ey: number) {
@@ -526,7 +539,7 @@ export function pixText(g: CanvasRenderingContext2D, str: string, x: number, y: 
 /** Backdrops: the SNN studio aboard Olympus Station, and Neptune orbit (with the Wildfire, and Calder transporting across to her). */
 const sprImgs: Record<string, HTMLImageElement> = {};
 function sprite(k: string) { if (!sprImgs[k]) { const im = new Image(); im.src = ASSETS[k]; sprImgs[k] = im; } return sprImgs[k]; }
-function drawShip(g: CanvasRenderingContext2D, key: string, frame: number, x: number, y: number, sc = 1) {
+export function drawShip(g: CanvasRenderingContext2D, key: string, frame: number, x: number, y: number, sc = 1) {
   const im = sprite(key), m = META.ships[key];
   if (!m || !im.complete || !im.naturalWidth) return;
   const f = m.frame; g.drawImage(im, (frame % 16) * f, 0, f, f, Math.round(x - f * sc / 2), Math.round(y - f * sc / 2), Math.round(f * sc), Math.round(f * sc));

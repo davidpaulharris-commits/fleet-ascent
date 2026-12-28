@@ -17,9 +17,9 @@ import { FAST_TRACK } from './academy';
 import type { MusicKind } from '../audio/audio';
 
 /** Story scenes play the theme of the side the chapter is told from: Kharr chapters the Kharr theme, Mars chapters the Mars theme, the rest the UESC one. */
-const storyMusic = (m: MissionDef): MusicKind => ({ kharr: 'cine_kharr', mars: 'cine_mars' } as Record<string, MusicKind>)[CHAPTERS.find(c => c.n === m.chapter)?.side.toLowerCase() ?? ''] ?? 'cine_uesc';
+const storyMusic = (m: MissionDef): MusicKind => ({ kharr: 'cine_kharr', mars: 'cine_mars', 'black fang': 'cine_fang' } as Record<string, MusicKind>)[CHAPTERS.find(c => c.n === m.chapter)?.side.toLowerCase() ?? ''] ?? 'cine_uesc';
 /** Who the player is in each chapter, for the campaign panel. */
-const LEADS: Record<string, string> = { Kharr: 'Thane Korrath', Mars: 'Commodore Rhea Vantor' };
+const LEADS: Record<string, string> = { Kharr: 'Thane Korrath', Mars: 'Commodore Rhea Vantor', 'Black Fang': 'Kade Renn' };
 import './campaign.css';
 import '../gunmetal.css';
 
