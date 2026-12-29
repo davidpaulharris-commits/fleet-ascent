@@ -111,7 +111,7 @@ AREAS.tun = { label: 'PORT HELIOS · THE FIRST TUNNELS · CLAIM 7', ...TUN, lamp
     { x: 120, y: 334, r: 22, label: 'TAP', get off() { return !!S.done.gate; }, run: () => tapStart({ pat: '.-.', who: 'wall', then: () => { S.done.gate = true; renderObj(); openSlab('tun', 64, 330); talk(say('oldm', 'Better. That one means "friend". Mind your head.')); } }) },
     { x: 64, y: 332, r: 18, label: 'OPEN', get off() { return !S.done.gate; }, run: () => travel('dorm', 44, 200, 'e') },
   ] };
-AREAS.dorm = { label: 'PORT HELIOS · MINERS\' DORMITORY · SHIFT TWO', ...DORM, lamps: [[60, 60, 50], [210, 60, 46]], hides: [], safes: [[44, 200], [168, 172], [270, 172], [372, 76]],
+AREAS.dorm = { label: 'PORT HELIOS · MINERS\' DORMITORY · SHIFT TWO', ...DORM, lamps: [[60, 60, 50], [210, 60, 46]], hides: [], safes: [[44, 200], [156, 210], [320, 210], [372, 76]],
   npcs: [
     guard('guard', 60, 116, [[60, 116], [370, 116], [370, 164], [60, 164]], { wait2: 0.8, sp: 27 }),
     { id: 'youngm', x: 172, y: 204, face: 's', talk: () => { S.flags.young = 1; return chat(['youngm', 'We cut the violet stone twelve hours a day. My grandmother won\'t touch it. She says it\'s somebody.'], ['kade', 'Your grandmother\'s ahead of most of Earth.']); } },
@@ -173,7 +173,7 @@ function tapTick(dt) {
 }
 function tapDraw() {
   const w = 190, x0 = (VW - w) / 2 | 0, y0 = VH - 62; g.fillStyle = '#000'; g.fillRect(x0 - 2, y0 - 2, w + 4, 58); g.fillStyle = '#c08a5e'; g.fillRect(x0 - 1, y0 - 1, w + 2, 56); g.fillStyle = '#1a0c09'; g.fillRect(x0, y0, w, 54);
-  const mine = TAP.spec.who === 'me', head = TAP.st === 'listen' ? 'LISTEN' : TAP.st === 'wrong' ? 'NOT QUITE. AGAIN' : TAP.st === 'right' ? 'THE WALL ANSWERS' : mine ? 'TAP THREE TIMES' : 'NOW TAP IT BACK';
+  const mine = TAP.spec.who === 'me', head = TAP.st === 'listen' ? 'LISTEN' : TAP.st === 'wrong' ? 'NOT QUITE - AGAIN' : TAP.st === 'right' ? 'THE WALL ANSWERS' : mine ? 'TAP THREE TIMES' : 'NOW TAP IT BACK';
   pix(head, VW / 2 - textW(head) / 2, y0 + 5, TAP.st === 'wrong' ? '#ff7a5a' : TAP.st === 'right' ? '#7dff7a' : '#ffcc66');
   const len = TAP.pat.reduce((a, c) => a + (c === '-' ? 22 : c === ' ' ? 8 : 13), 0); let x = VW / 2 - len / 2 | 0, n = 0;
   TAP.pat.forEach((c, i) => {
@@ -181,7 +181,7 @@ function tapDraw() {
     g.fillStyle = OUT; g.fillRect(x - 1, y0 + 19, lw + 2, 9); g.fillStyle = bad ? '#ff5a50' : lit ? '#fff0c0' : done && TAP.st !== 'listen' ? '#7dff7a' : '#6a4a38'; g.fillRect(x, y0 + 20, lw, 7); x += lw + 6;
   });
   if (TAP.down) { const k = Math.min(1, (performance.now() - TAP.down) / 1000 / LONG); g.fillStyle = '#3a2018'; g.fillRect(x0 + 60, y0 + 31, 70, 3); g.fillStyle = k >= 1 ? '#ffcc66' : '#c08a5e'; g.fillRect(x0 + 60, y0 + 31, 70 * k, 3); }
-  const h1 = 'E: TAP SHORT, HOLD LONG', h2 = mine ? 'ESC: STOP' : 'R: HEAR IT AGAIN  ESC: STOP'; pix(h1, VW / 2 - textW(h1) / 2, y0 + 36, '#d8c0a8'); pix(h2, VW / 2 - textW(h2) / 2, y0 + 45, '#8a705a');
+  const h1 = 'E  TAP SHORT OR HOLD LONG', h2 = mine ? 'ESC  STOP' : 'R  HEAR IT AGAIN   ESC  STOP'; pix(h1, VW / 2 - textW(h1) / 2, y0 + 36, '#d8c0a8'); pix(h2, VW / 2 - textW(h2) / 2, y0 + 45, '#8a705a');
 }
 
 // ---------------------------------------------------------------- the guards
@@ -246,7 +246,7 @@ draw = function (t) {
   draw0(t); const A = AREAS[S.area]; if (!A.safes) return;
   let cx = Math.round(S.x - VW / 2), cy = Math.round(S.y - 8 - VH / 2);
   cx = A.W <= VW ? Math.round((A.W - VW) / 2) : Math.max(0, Math.min(A.W - VW, cx)); cy = A.H <= VH ? Math.round((A.H - VH) / 2) : Math.max(0, Math.min(A.H - VH, cy));
-  dk.globalCompositeOperation = 'source-over'; dk.clearRect(0, 0, VW, VH); dk.fillStyle = S.area === 'nine' ? 'rgba(8,3,8,.42)' : S.area === 'under' ? 'rgba(6,3,10,.6)' : 'rgba(6,2,6,.74)'; dk.fillRect(0, 0, VW, VH);
+  dk.globalCompositeOperation = 'source-over'; dk.clearRect(0, 0, VW, VH); dk.fillStyle = S.area === 'nine' ? 'rgba(8,3,8,.42)' : S.area === 'under' ? 'rgba(6,3,10,.6)' : 'rgba(6,2,6,.66)'; dk.fillRect(0, 0, VW, VH);
   dk.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, a) => { for (const k of [1, 0.72, 0.45]) { dk.fillStyle = `rgba(0,0,0,${a * 0.42})`; dk.beginPath(); dk.arc(Math.round(x - cx), Math.round(y - cy), r * k, 0, 7); dk.fill(); } };
   for (const [x, y, r] of A.lamps) hole(x, y - 4, r * (1 + Math.sin(t * 7 + x) * 0.015), 1);
