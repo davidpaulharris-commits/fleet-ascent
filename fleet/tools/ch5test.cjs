@@ -22,6 +22,8 @@ const CHEAT = {
     const b = w.get(d.flags.blade), f = w.units.filter(u => !u.dead && u.side === 1 && u.ship);
     if (d.objs.find(o => o.id === 'out')?.state === 'active') b.order = { t: 'move', x: 150, y: 170 };
     else for (const u of me.filter(u => u.def.role === 'warship')) { const t = f.filter(x => x.def.key === 's_hulk')[0] || f.sort((p, q) => Math.hypot(p.x - 1100, p.y - 700) - Math.hypot(q.x - 1100, q.y - 700))[0]; if (t && u.order.t !== 'attack' && Math.hypot(t.x - 1100, t.y - 700) < 700) u.order = { t: 'attack', id: t.id }; }`,
+  // older missions whose ships changed in v1.04: only a check that they start, spawn and run
+  '1.01': `for (const u of w.units.filter(u => !u.dead && w.hostile(0, u.side))) if (w.time > 20) w.damage(u, 30, me[0]); const h = w.units.find(u => u.name === 'Hearthlight'); if (h) h.hull = h.def.hull;`,
   // an autopilot: looks a second or two ahead along each heading and takes the clearest one towards the goal
   '5.05': `
     if (window.__auto) return; window.__auto = setInterval(() => {

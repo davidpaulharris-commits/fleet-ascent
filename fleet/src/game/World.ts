@@ -33,6 +33,7 @@ export type Command =
   | { c: 'repair' | 'buoy' | 'mine' | 'turret' | 'rearm' | 'stop' | 'recover'; ids: number[] }
   | { c: 'haul'; ids: number[]; kind: 'alloy' | 'lumen' };
 
+const FANG_NAMES = ['Light Fingers', 'Thin Ice', 'Borrowed Time', 'Last Orders', 'Bent Copper', 'No Refunds', 'Odd Sock', 'Petty Cash', 'Fair Cop', 'Short Straw', 'Rusty Nail', 'Cold Supper'];
 export class Unit {
   id: number;
   def: UnitDef;
@@ -429,14 +430,15 @@ export class World {
     let name = def.name;
     if ((def.role === 'warship' || def.role === 'support') && side !== NEUTRAL) {
       const p = this.players[side];
-      const pool = p.sp.names.length ? p.sp.names : ['Unit'];
+      const fang = /^[rpf]_/.test(key);   // Black Fang ships name themselves, whoever's rules the band flies under (v1.04: raiders used to come out as "OMU Tharsis")
+      const pool = fang ? FANG_NAMES : p.sp.names.length ? p.sp.names : ['Unit'];
       // now and then a little UESC ship is called Matilda or Evie (Dave, v0.30), never two of the same name at once
       const little = p.species === 'uesc' && LITTLE_SHIPS.has(key) && Math.random() < 0.2
         ? LITTLE_NAMES.map(n => p.sp.prefix + n).filter(n => !this.units.some(u => !u.dead && u.name === n)) : [];
       if (little.length) name = little[Math.floor(Math.random() * little.length)];
       else {
         const i = p.nameIdx++;
-        name = p.sp.prefix + pool[i % pool.length] + (i >= pool.length ? ' ' + (Math.floor(i / pool.length) + 1) : '');
+        name = (fang ? '' : p.sp.prefix) + pool[i % pool.length] + (i >= pool.length ? ' ' + (Math.floor(i / pool.length) + 1) : '');
       }
     }
     const u = new Unit(this.nextId++, def, side, x, y, angle, name);

@@ -124,7 +124,7 @@ AREAS.dorm = { label: 'PORT HELIOS · MINERS\' DORMITORY · SHIFT TWO', ...DORM,
   ] };
 AREAS.nine = { label: 'PORT HELIOS · SECTION NINE · THE COVERED WALL', ...NINE, lamps: [[50, 92, 60], [290, 92, 60], [165, 130, 80]], hides: [], safes: [[165, 204]],
   npcs: [
-    { id: 'rhea', x: 166, y: 116, face: 's', r: 30, talk: () => null, after: () => meeting() }, { id: 'castellan', x: 196, y: 112, face: 's', talk: () => say('castellan', 'Talk to her, not to me. I only make the speeches.') },
+    { id: 'rhea', x: 166, y: 116, face: 's', r: 42, talk: () => null, after: () => meeting() }, { id: 'castellan', x: 196, y: 112, face: 's', talk: () => say('castellan', 'Talk to her, not to me. I only make the speeches.') },
     { id: 'oldm', x: 96, y: 120, face: 'e', talk: () => say('oldm', 'You still tap like a man falling downstairs.') }, { id: 'miner', x: 236, y: 150, face: 'w', talk: () => say('miner', 'Two hundred metres of rock over us, and every bit of it listening.') },
   ],
   uses: [{ x: 262, y: 100, r: 20, label: 'LOOK', run: () => say('note', 'They hung a sheet over a wall of names. Somebody has torn one corner loose, and there\'s a line cut there, deeper than the rest.') }] };

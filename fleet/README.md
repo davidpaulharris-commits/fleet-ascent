@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v1.03)
+# Fleet Ascent: The Lumen Wars (v1.04)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Gunmetal" style: steel panels, brass trim, square corners.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -185,6 +185,15 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   - Captain's Chair: Main Engineering redrawn round two pulsing Helite cores, with a crew of 14; a new Escape Pods room on Deck 5 with six pods (`PODS`; its alarm look is for the campaign's ending and nothing turns it on yet); shop signs on the Promenade fit their words; station windows show the menu's Earth; the backs of people's heads no longer look like faces.
   - Archives: Captain's Chair sounds are split into The Resolute and Olympus Station; pages for the Valiant, the Sabre and Arrow, and the Lantern, so every named ship opens; the scrollbar matches the menus.
   - Menus: Back buttons are gold (red for the Kharr, orange for the OMU).
+- v1.04 (package 1.0.4): Chapter 5, Echoes Remain, played as the Black Fang. Five missions, each with its own way of playing.
+  5.01 False Colours (chapter5.ts): a heist in disguise inside a UESC convoy, with timed code checks (Director.ask). 5.02 Strays (chapter5.ts): 1.01 from the miners' side; the Resolute can't be beaten.
+  5.03 The Voice in the Glass (chapter5b.ts): share the station's power (MissionUI.panel), read Talon's ripples (Mark kind 'ripple'), Solace turns the turrets.
+  5.04 The Tap on the Wall (chapter5d.ts + src/crew/tap.js, on-foot mode 'b504' in the Captain's Chair engine): stealth, guards with torches, Ochrai wall-tapping.
+  5.05 Threading the Dark (chapter5c.ts): the Larkspur flown by hand (Session.helm) through moving rocks drawn by Session.painter, then crewless hunters with searchlights.
+  Also: "The Order" closes 4.05; Chapter 5 Opening Titles; closing scenes with backdrops in backdrops5.ts; three new maps (c501, c503, c505).
+  Black Fang fleet: twelve mismatched ships (f_* in data.ts) and their fleet codex pages, now used by the raiders in 1.01, 2.01, 2.04 and 4.03 with the old strengths; raiders have their own ship names. Lyra's Larkspur has her own ship.
+  The history film shows the Marauder's Blade as she was in 2210; Kade's Archives page is corrected.
+  Tests: tools/ch5test.cjs 5.01 5.02 5.03 5.05 and tools/taptest.cjs (5.04), both after npm run build:single.
 - v1.0.0: **Operation Resolute, the release version** (Dave, 2026-12-27). The game is no longer labelled beta.
   - Ships: every UESC and Kharr ship redrawn. The Resolute is a Lancer-class cruiser (was Vigil class) with a long split prow round her Stasis Lance; the rest of the UESC fleet has the stocky, armoured Ironclad look; the Kharr are bronze Scarabs with green lights; the UESC Wildfire is new too. Logo crest, icons, titles, story scenes, history film and main menu all show the new ships. Art scripts: tools/resolute_art/ (tools/gen_assets.py still holds the old designs, so don't run it over these ships).
   - Look: the Gunmetal skin everywhere (src/gunmetal.css, loaded after style.css and campaign.css; colours in `:root` of style.css; Captain's Chair has its own copy in crew.html).

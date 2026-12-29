@@ -94,7 +94,7 @@ export const m505: MissionDef = {
     ] },
     { bg: 'offair', loc: 'SNN · ALL CHANNELS', music: 'nyx', lines: [{ who: '', text: 'The picture cuts out. She was on air for ninety seconds.' }] },
     { bg: 'flare', loc: 'ACROSS THE SYSTEM', music: 'nyx', lines: [{ who: '', text: 'For one second, every Lumen light there is burns brighter.' }] },
-    { bg: 'ssn', loc: 'UESC COMMAND · OLYMPUS · LIVE ON EVERY CHANNEL', left: 'hale', chyron: 'ADMIRAL HALE: "ONLY ONE FLEET CAN STAND AGAINST WHAT IS COMING"', lines: [
+    { bg: 'ssn', loc: 'UESC COMMAND · OLYMPUS · LIVE ON EVERY CHANNEL', left: 'hale', chyron: 'ADMIRAL HALE: ONLY ONE FLEET CAN STAND AGAINST WHAT IS COMING', lines: [
       { who: 'hale', text: 'It is true. Solace is returning. I have carried that knowledge alone, because I would not see you afraid.' },
       { who: 'hale', text: 'This is why I asked for emergency powers. This is why we build. Only one fleet can stand against what is coming, and it needs every crystal we can cut.' },
       { who: 'hale', text: 'The Black Fang stole a piece of it and woke it. Remember that, when they call themselves heroes.' },
