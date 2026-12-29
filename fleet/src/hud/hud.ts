@@ -13,6 +13,7 @@ import { audio } from '../audio/audio';
 import CREW_HTML from '../crew/crew.html?raw';
 import CREW_FLIGHT from '../crew/flight.js?raw';
 import CREW_JOBS from '../crew/jobs.js?raw';
+import CREW_TAP from '../crew/tap.js?raw';
 import { prefs } from '../game/prefs';
 import QRCode from 'qrcode';
 import { HostLobby, ClientLobby, HostNet, ClientNet, newCode, joinLink, myPid, type LobbyState, type Seat } from '../net/online';
@@ -1700,20 +1701,20 @@ void MAPS;
 
 /** The ships, stations and bits Crew Mode needs for flying. */
 const CREW_ART = ['c_cruiser', 'c_cruiser_roll', 'c_escort', 'c_freighter', 'c_colony', 'c_science', 'c_hospital', 'm_escort', 'm_cruiser', 'm_freighter', 'm_colony', 'c_starbase_rot', 'm_starbase_rot', 'n_post_rot', 'd_relay_rot', 'c_habdome', 'c_buoy', 'moonlet_a', 'moonlet_b', 'boom'];
-const CREW_MUSIC = ['crew', 'crew_ship', 'crew_bridge', 'crew_bar', 'crew_station', 'crew_lance', 'crew_eng', 'crew_club', 'crew_mall', 'crew_classical', 'crew_office', 'crew_command', 'drums'] as const;
+const CREW_MUSIC = ['crew', 'crew_ship', 'crew_bridge', 'crew_bar', 'crew_station', 'crew_lance', 'crew_eng', 'crew_club', 'crew_mall', 'crew_classical', 'crew_office', 'crew_command', 'drums', 'cine_mars', 'nyx'] as const;
 
 /** The on-foot page (Crew Mode, or a mission's walk such as 'b101') in a full-screen frame. Resolves when it closes. */
-export function openCrewFrame(mode: 'crew' | 'b101' = 'crew'): Promise<void> {
+export function openCrewFrame(mode: 'crew' | 'b101' | 'b504' = 'crew'): Promise<{ done: boolean; seen: number }> {
   return new Promise(resolve => {
     document.getElementById('crewFrame')?.remove();
     const ports: Record<string, string> = {};
-    for (const k of ['portrait_reyes', 'portrait_calder', 'portrait_hale', 'portrait_okafor', 'portrait_cyrene', 'portrait_cadet', 'hero_resolute', ...(mode === 'crew' ? CREW_ART : [])]) ports[k] = (ASSETS as Record<string, string>)[k];
+    for (const k of ['portrait_reyes', 'portrait_calder', 'portrait_hale', 'portrait_okafor', 'portrait_cyrene', 'portrait_cadet', 'hero_resolute', ...(mode === 'crew' ? CREW_ART : mode === 'b504' ? ['portrait_kade', 'portrait_vantor', 'portrait_castellan'] : [])]) ports[k] = (ASSETS as Record<string, string>)[k];
     let fonts = '';   // hand the game's own pixel font to the frame
     for (const sh of Array.from(document.styleSheets)) {
       let rules: CSSRuleList; try { rules = sh.cssRules; } catch { continue; }
       for (const r of Array.from(rules)) if (r instanceof CSSFontFaceRule && r.cssText.includes('Jersey')) fonts += r.cssText.replace(/url\((['"]?)([^'")]+)\1\)/g, (_m, _q, u) => `url("${new URL(u, sh.href || location.href).href}")`);
     }
-    const html = CREW_HTML.replace('/*__FLIGHT__*/', () => CREW_FLIGHT + '\n' + CREW_JOBS).replace('__PORTS__', () => JSON.stringify(ports)).split('__MODE__').join(mode).replace('<style>', `<style>${fonts}`).replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
+    const html = CREW_HTML.replace('/*__FLIGHT__*/', () => CREW_FLIGHT + '\n' + CREW_JOBS + (mode === 'b504' ? '\n' + CREW_TAP : '')).replace('__PORTS__', () => JSON.stringify(ports)).split('__MODE__').join(mode).replace('<style>', `<style>${fonts}`).replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
     const f = document.createElement('iframe');
     f.id = 'crewFrame'; f.title = mode === 'crew' ? 'The Resolute: Captain\'s Chair' : 'On foot';
     f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';
@@ -1722,9 +1723,9 @@ export function openCrewFrame(mode: 'crew' | 'b101' = 'crew'): Promise<void> {
       if (e.source !== f.contentWindow || !e.data) return;
       if (e.data.fa === 'crew-sfx') { audio.play(String(e.data.n), Number(e.data.v) || 1); return; }
       if (e.data.fa === 'crew-loop') { if (e.data.n === 'scan') audio.loop('scan', !!e.data.on); return; }
-      if (e.data.fa === 'crew-music') { const k = CREW_MUSIC.find(m => m === e.data.k); if (k) audio.music(k); return; }
+      if (e.data.fa === 'crew-music') { const k = CREW_MUSIC.find(m => m === e.data.k); if (k) audio.music(k); else if (e.data.k === 'hush') audio.music('none'); return; }
       if (e.data.fa !== 'crew-exit') return;
-      removeEventListener('message', done); audio.loop('scan', false); gone = true; f.remove(); window.focus(); resolve();
+      removeEventListener('message', done); audio.loop('scan', false); gone = true; f.remove(); window.focus(); resolve({ done: !!e.data.done, seen: Number(e.data.seen) || 0 });
     };
     addEventListener('message', done);
     // the page's own small sounds (doors, beeps) follow the player's effects volume and mute; 1 is the level at the default settings

@@ -9,7 +9,8 @@ import type { Scene } from './ui';
 import { leave, scatter, chase, type MissionDef } from './missions';
 import { FANG, UESC, BELT, BF, dist, nearest, units, later, tip } from './chapter5lib';
 import { m503 } from './chapter5b';
-import { m504, m505 } from './chapter5c';
+import { m504 } from './chapter5d';
+import { m505 } from './chapter5c';
 
 // ================================================================== 5.01 False Colours
 const HOLE = { x: 210, y: 190 };

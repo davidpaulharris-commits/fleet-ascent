@@ -53,7 +53,7 @@ export function playHistory(): Promise<void> {
     const cv = root.querySelector('canvas') as HTMLCanvasElement, g = cv.getContext('2d')!;
     const lo = document.createElement('canvas'), q = lo.getContext('2d')!;   // the pixel-art layer
     const A: Record<string, HTMLImageElement> = {};
-    for (const k of ['menu_jupiter', 'menu_nebula', 'moon_ice', 'c_carrier', 'c_cruiser', 'c_minelayer', 'c_escort', 'c_science', 'c_freighter', 'c_starbase', 'k_raider', 'n_post',
+    for (const k of ['menu_jupiter', 'menu_nebula', 'moon_ice', 'c_carrier', 'c_cruiser', 'c_minelayer', 'f_blade2210', 'c_escort', 'c_science', 'c_freighter', 'c_starbase', 'k_raider', 'n_post',
       'logo_uespace', 'badge_uesc', 'badge_mars', 'badge_fang', 'badge_solancy', 'badge_solace', 'icon_post', 'logo_insignia', 'planet_c102_1', 'boom',
       'portrait_virell', 'portrait_kade', 'portrait_lyra', 'portrait_kora', 'portrait_solace', 'portrait_talon']) A[k] = img(k);
     let W = 480, K = 1;

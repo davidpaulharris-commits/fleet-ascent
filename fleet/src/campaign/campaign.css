@@ -358,3 +358,5 @@ body.reduce-motion #mAction { animation: none; box-shadow: 0 0 0 4px rgba(255, 1
 #mPanel .pw b { font-weight: normal; text-align: right; }
 #mPanel .meter { height: 10px; background: #2a1614; margin: 3px 0 7px; } #mPanel .meter i { display: block; height: 100%; width: 0; background: var(--c, #ff5a48); }
 body.cine #mPanel, body.cine #mChoice { display: none; }
+
+body.helm #tSel, body.helm #tAmove, body.helm #tStop, body.helm #tNone { display: none; }   /* 5.05: the ship is flown by hand */

@@ -183,12 +183,12 @@ export class Director {
   }
   /** Fire-and-forget beat, for use inside every() callbacks. */
   /** An on-foot section (v0.26.12): the world waits while the captain walks the ship, then the battle goes on. */
-  async walk(mode: 'b101'): Promise<void> {
-    if (this.over) return;
+  async walk(mode: 'b101' | 'b504'): Promise<{ done: boolean; seen: number }> {
+    if (this.over) throw new Over();
     const was = this.w.paused; this.w.paused = true;
     const prev: MusicKind = audio.musicKind;
-    audio.music('crew');
-    try { await openCrewFrame(mode); } finally {
+    audio.music(mode === 'b504' ? 'cine_mars' : 'crew');
+    try { return await openCrewFrame(mode); } finally {
       if (!this.over) { if (!was) this.w.paused = false; if (prev !== 'none') audio.music(prev); }
     }
   }
