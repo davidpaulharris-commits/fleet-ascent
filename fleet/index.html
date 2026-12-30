@@ -43,7 +43,7 @@
   var open = !passed && phone;
   window.__gate = function (go) { if (open) wait.push(go); else go(); };   // the loader waits here (see vite.config.ts)
   if (!open) return;
-  var box = document.getElementById('phone'), copy = document.getElementById('phoneCopy'), url = location.protocol === 'file:' ? 'fleetascent.co.uk' : location.origin;
+  var box = document.getElementById('phone'), copy = document.getElementById('phoneCopy'), url = location.protocol === 'file:' || /(^|\.)itch\.(zone|io)$/.test(location.hostname) ? 'https://fleetascent.co.uk' : location.origin;
   document.getElementById('phoneUrl').textContent = url.replace(/^https?:\/\//, '');
   box.hidden = false;
   copy.onclick = function () {

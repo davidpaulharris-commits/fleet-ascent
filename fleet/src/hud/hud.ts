@@ -131,7 +131,7 @@ export class Hud {
     $('#fbCopy').onclick = () => {
       if (empty()) return;
       const bad = () => { box.select(); note.textContent = 'Could not copy. Select the text and press Ctrl+C.'; };
-      if (navigator.clipboard) navigator.clipboard.writeText(body()).then(() => { note.textContent = `Copied. Paste it into an email to ${FEEDBACK_MAIL}`; }, bad); else bad();
+      void copyText(body()).then(ok => { if (ok) note.textContent = `Copied. Paste it into an email to ${FEEDBACK_MAIL}`; else bad(); });
     };
     $('#fbClose').onclick = close;
     wrap.onclick = (e) => { if (e.target === wrap) close(); };
@@ -349,7 +349,7 @@ export class Hud {
     ($('#olCode') as HTMLInputElement).onkeydown = (e) => { if (e.key === 'Enter') this.join(); };
     $('#lbStart').onclick = () => this.hostStart();
     $('#lbLeave').onclick = () => this.leaveLobby();
-    $('#lbCopy').onclick = () => { navigator.clipboard?.writeText(this.lobbyLink).then(() => { $('#lbCopy').textContent = 'Copied'; setTimeout(() => { $('#lbCopy').textContent = 'Copy link'; }, 1500); }).catch(() => {}); };
+    $('#lbCopy').onclick = () => { void copyText(this.lobbyLink).then(ok => { $('#lbCopy').textContent = ok ? 'Copied' : 'Could not copy'; setTimeout(() => { $('#lbCopy').textContent = 'Copy link'; }, 1500); }); };
     $('#mmCodex').onclick = () => { audio.unlock(); this.onArchives(); };
     $$<HTMLButtonElement>('[data-theme]').forEach(b => b.onclick = () => { prefs.set({ menuTheme: b.dataset.theme as MenuTheme }); this.applyTheme(); });
     this.wireFeedback();
@@ -1322,6 +1322,14 @@ const STRIP = `<div class="strip"><span class="sl"></span><span class="sm">© 20
 const ENDSHIP: Partial<Record<SpeciesId, string>> = { uesc: 'fl_res_side', kharr: 'fl_oath_side', mars: 'fl_val_side' };
 /** Battles won and lost with each fleet, kept in this browser: { uesc: { s: [won, lost], o: [won, lost] } }, s = skirmish, o = online. */
 type Records = Partial<Record<SpeciesId, { s: [number, number]; o: [number, number] }>>;
+/** Copies text, with the older method as a fallback: inside another site's frame (itch.io) the browser can refuse the clipboard. */
+async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* not allowed here: try the older way */ }
+  const t = document.createElement('textarea'), was = document.activeElement as HTMLElement | null;
+  t.value = text; t.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; document.body.appendChild(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ }
+  t.remove(); was?.focus(); return ok;
+}
 const readRecords = (): Records => { try { const r = JSON.parse(localStorage.getItem('fa-record') || '{}'); return r && typeof r === 'object' ? r : {}; } catch { return {}; } };
 function addRecord(sp: SpeciesId, online: boolean, win: boolean) {
   const all = readRecords(), r = all[sp] ?? { s: [0, 0], o: [0, 0] };

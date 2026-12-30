@@ -17,7 +17,9 @@ const topic = (code: string) => `fleetascent-${code}`;
 const seatTopic = (code: string, seat: number) => `fleetascent-${code}-s${seat}`;
 export const myPid = (() => { try { let p = sessionStorage.getItem('fa-pid'); if (!p) { p = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('fa-pid', p); } return p; } catch { return Math.random().toString(36).slice(2, 10); } })();
 export function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; return Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); }
-export function joinLink(code: string) { return `${location.origin}${location.pathname}?join=${code}`; }
+/** On itch.io the game sits in a frame at a throwaway address, so invites go to the game's own site (same server, so both can play together). */
+const onItch = /(^|\.)itch\.(zone|io)$/.test(location.hostname);
+export function joinLink(code: string) { return `${onItch ? 'https://fleetascent.co.uk/' : location.origin + location.pathname}?join=${code}`; }
 export const toSetup = (st: LobbyState): GameSetup => ({ map: st.map, difficulty: st.difficulty, vision: st.vision ?? 'full',
   players: st.seats.map(s => ({ species: s.species, colour: s.colour, team: s.team, human: s.kind === 'host' || s.kind === 'friend' })) });
 
