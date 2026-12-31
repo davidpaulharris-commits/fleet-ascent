@@ -8,13 +8,13 @@ import { prefs } from '../game/prefs';
 
 type Book = { title: string; by: string; parts: { title: string; paras: string[] }[] };
 export type BookId = 'marauder' | 'callirrhoe' | 'redstone';
-export const BOOKS: { id: BookId; title: string; year: string; blurb: string; pdf: string; file: string; md?: boolean; kind?: string }[] = [
+export const BOOKS: { id: BookId; title: string; year: string; blurb: string; pdf: string; file: string; md?: boolean }[] = [
   { id: 'marauder', title: 'The Marauder\'s Blade', year: '2210', pdf: 'books/marauders-blade.pdf', file: 'The Marauders Blade - David Novak.pdf',
     blurb: 'Kade Renn, a disgraced test pilot running jobs for the Black Fang, and Lyra Voss steal a prototype AI core from the Ganymede Vault. It breaks UE-Space, and wakes the ghost shards that become Solace.' },
   { id: 'callirrhoe', title: 'Shadows of Callirrhoe', year: '2230', pdf: 'books/shadows-of-callirrhoe.pdf', file: 'Shadows of Callirrhoe - David Novak.pdf',
     blurb: 'Twenty years later, in Penal Station K-7 on Callirrhoe, a framed hacker called Talon Raithe finds that Solace is not gone, and that a cult is waiting to give it a body.' },
   // F13 (v0.24): the Ochrai novella, told by the Keeper of the Ledger from the Deep Ledger under Arsia (written in simple markdown)
-  { id: 'redstone', title: 'The Red Stone Remembers', year: '2239', pdf: 'books/the-red-stone-remembers.pdf', file: 'The Red Stone Remembers - David Novak.pdf', md: true, kind: 'novella',
+  { id: 'redstone', title: 'The Red Stone Remembers', year: '2239', pdf: 'books/the-red-stone-remembers.pdf', file: 'The Red Stone Remembers - David Novak.pdf', md: true,
     blurb: 'A history of the Ochrai. Three hundred thousand years ago, a falling moon, a desperate gamble with the sky, and a people who chose to forget. Then the Footfall, the UE-Space mines and the Rising.' },
 ];
 
