@@ -553,14 +553,16 @@ const CST = Array.from({ length: 90 }, () => [Math.random() * FW, Math.random() 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 // The travel screen's shot plays once and fills the trip, however long: a third from above, a third side on, a third close alongside.
 const SHOT = { side: 0.33, close: 0.66 }, ROLLS = 1.2, ZOOMS = 1.2, CUT = 0.3;   // seconds to roll to her side, to zoom in, and for the rush of stars either side of the cut
+const FAR = 0.5, NEAR = 1.55;   // her size on screen from above and through the roll, and at the end of the zoom
 const ROLL = { w: 208, h: 96, n: 14 };   // the c_cruiser_roll strip: frame 0 from above, the last from the side
 function cruiseShot(p, dur) {   // p: how far through the trip, 0 to 1
-  if (CALM.matches) return { close: false, frame: 0, zoom: 0, rush: 0, into: 0 };
+  if (CALM.matches) return { close: false, frame: 0, size: 1, rush: 0, into: 0 };
   const el = p * dur, cut = SHOT.close * dur, k = clamp((el - SHOT.side * dur) / ROLLS + 0.5, 0, 1), near = Math.min(Math.abs(el - cut), Math.max(0, dur - el));
-  return { close: el >= cut, frame: Math.round(k * (ROLL.n - 1)), zoom: clamp((el - cut) / ZOOMS + 1, 0, 1), rush: Math.max(0, 1 - near / CUT), into: clamp((p - SHOT.close) / (1 - SHOT.close), 0, 1) };
+  const zoom = clamp((el - cut) / ZOOMS + 1, 0, 1);
+  return { close: el >= cut, frame: Math.round(k * (ROLL.n - 1)), size: FAR + zoom * zoom * (NEAR - FAR), rush: Math.max(0, 1 - near / CUT), into: clamp((p - SHOT.close) / (1 - SHOT.close), 0, 1) };
 }
 function drawCruise(t) {
-  const s = S.ship, { close, frame, zoom, rush, into } = cruiseShot(s.prog, s.dur || 10), quick = close ? 1.5 : 1;
+  const s = S.ship, { close, frame, size: z, rush, into } = cruiseShot(s.prog, s.dur || 10), quick = close ? 1.5 : 1;
   for (const [x0, y, z] of CST) { const x = FW - ((x0 + t * 420 * z * quick) % (FW + 60)), l = (10 + z * 22) * quick; fg.fillStyle = z > 1.4 ? '#dcdce4' : z > 0.9 ? '#5ac8ff' : '#263a72'; fg.fillRect(x | 0, y | 0, l | 0, 1); }
   if (close) {   // alongside her: the Keel profile at full size, sliding slowly forward through the shot
     const x = Math.round(26 + into * 12 + Math.sin(t * 0.7) * 2), y = Math.round(-19 + Math.sin(t * 1.1) * 2);
@@ -569,11 +571,12 @@ function drawCruise(t) {
     ftext('UESC RESOLUTE', x + 28, y + 126, '#7a2414'); ftext('UESC RESOLUTE', x + 27, y + 125, '#c83a24');
     for (let i = 0; i < 5; i++) { const w = 90 + i * 14, sx = FW - ((i * 173 + t * (1500 + i * 130)) % (FW + 900)); fg.fillStyle = 'rgba(220,235,255,.55)'; fg.fillRect(sx | 0, [30, 62, 101, 148, 176][i], w, 1); }   // dust between us and the hull
   } else {
-    const im = strip('c_cruiser_roll'), z = 1 + zoom * zoom * 0.55, w = ROLL.w * z, h = ROLL.h * z, k = frame / (ROLL.n - 1);
+    const im = strip('c_cruiser_roll'), w = ROLL.w * z, h = ROLL.h * z, k = frame / (ROLL.n - 1);
     const x = Math.round(FW / 2 + 6 + Math.sin(t * 0.7) * 4 - w / 2), y = Math.round(98 + Math.sin(t * 1.1) * 3 - h / 2);
     for (let e = 0; e < 4; e++) {   // her four engines, which close up as she turns
       const ey = Math.round(y + (45 - k * 3 + (e - 1.5) * (12 - k * 5.5)) * z);
-      for (let i = 0; i < 46; i++) { const a = (0.8 - i * 0.017) * (0.8 + 0.2 * Math.sin(t * 22 + e * 2 + i * 0.3)); fg.fillStyle = `rgba(90,170,255,${a})`; fg.fillRect(x + 4 * z - i | 0, ey, 1, i < 18 ? 3 : 1); if (i < 9) { fg.fillStyle = `rgba(223,244,255,${a})`; fg.fillRect(x + 4 * z - i | 0, ey + 1, 1, 1); } }
+      const f = Math.min(1, z), thick = z < 0.8 ? 2 : 3;   // the flames shrink with her
+      for (let i = 0; i < 46 * f; i++) { const a = (0.8 - i / f * 0.017) * (0.8 + 0.2 * Math.sin(t * 22 + e * 2 + i * 0.3)); fg.fillStyle = `rgba(90,170,255,${a})`; fg.fillRect(x + 4 * z - i | 0, ey, 1, i < 18 * f ? thick : 1); if (i < 9 * f) { fg.fillStyle = `rgba(223,244,255,${a})`; fg.fillRect(x + 4 * z - i | 0, ey + 1, 1, 1); } }
     }
     if (im) fg.drawImage(im, frame * ROLL.w, 0, ROLL.w, ROLL.h, x, y, Math.round(w), Math.round(h));
   }
