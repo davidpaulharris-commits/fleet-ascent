@@ -31,7 +31,7 @@ const seeHistory = () => { try { localStorage.setItem(SEEN, '1'); } catch { /* n
 /** The novels shelf in the Archives: read in the game, or download the PDFs. */
 function booksHtml() {
   return `<p class="anote">The two novels by David Novak that the Lumen Wars follow on from, and the Ochrai history novella. Read them here, or download the PDFs.</p><div class="apeople">${BOOKS.map(b => `
-    <div class="acard book"><div><h3>${b.title}</h3><p class="tg">${b.kind ? b.kind[0].toUpperCase() + b.kind.slice(1) + ' ' : ''}by David Novak · ${b.kind ? 'written' : 'set'} in ${b.year}</p><p>${b.blurb}</p>
+    <div class="acard book"><div><h3>${b.title}</h3><p class="tg">by David Novak · set in ${b.year}</p><p>${b.blurb}</p>
       <div class="row"><button class="pill" data-book="${b.id}">Read</button><a class="pill blue" href="${b.pdf}" download="${b.file}" style="text-decoration:none">Download PDF</a></div></div></div>`).join('')}</div>`;
 }
 
