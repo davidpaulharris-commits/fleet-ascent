@@ -95,9 +95,9 @@ export const DEFS: Record<string, UnitDef> = {
   // ---------------- UESC - United Earth Space Command
   c_fighter: { key: 'c_fighter', species: 'uesc', name: 'Wasp fighter', role: 'fighter', sprite: 'c_fighter', icon: 'icon_fighter', cost: FREE, cmd: 0, build: 0,
     hull: 22, shield: 0, crew: 2, speed: 115, turn: 6, radius: 4, sensor: 120, weapons: [W('bolt', 3, 0.7, 55, 2)], energy: 24, eRegen: 0, blurb: 'Launched by carriers. Rearms at its carrier.' },
-  c_escort: { key: 'c_escort', species: 'uesc', name: 'Blade-class interceptor', short: 'Interceptor', role: 'warship', sprite: 'c_escort', icon: 'icon_escort', cost: { alloy: 260, lumen: 0, crew: 40 }, cmd: 1, build: 12,
+  c_escort: { key: 'c_escort', species: 'uesc', name: 'Blade-class interceptor', short: 'Interceptor', role: 'warship', sprite: 'c_escort', icon: 'icon_escort', cost: { alloy: 230, lumen: 0, crew: 40 }, cmd: 1, build: 10,
     hull: 135, shield: 95, crew: 40, speed: 78, turn: 3.2, radius: 9, sensor: 210, weapons: [W('beam', 7, 1.0, 115, 3)], energy: 90, eRegen: 1.4, blurb: 'Fast, cheap screen. Good against fighters.' },
-  c_cruiser: { key: 'c_cruiser', species: 'uesc', name: 'Lancer-class cruiser', short: 'Lancer', role: 'warship', sprite: 'c_cruiser', icon: 'icon_cruiser', cost: { alloy: 600, lumen: 110, crew: 120 }, cmd: 3, build: 24,
+  c_cruiser: { key: 'c_cruiser', species: 'uesc', name: 'Lancer-class cruiser', short: 'Lancer', role: 'warship', sprite: 'c_cruiser', icon: 'icon_cruiser', cost: { alloy: 585, lumen: 105, crew: 120 }, cmd: 3, build: 23,
     hull: 380, shield: 270, crew: 120, speed: 46, turn: 1.8, radius: 14, sensor: 230, weapons: [W('beam', 15, 1.4, 145, 6), W('torp', 42, 5.0, 200)], energy: 160, eRegen: 1.8, torps: 6, special: 'stasis',
     blurb: 'Line ship. Stasis Lance freezes a target for 3s (fires on its own unless switched off).' },
   c_carrier: { key: 'c_carrier', species: 'uesc', name: 'Olympus-class carrier', short: 'Carrier', role: 'warship', sprite: 'c_carrier', icon: 'icon_carrier', cost: { alloy: 1400, lumen: 300, crew: 280 }, cmd: 6, build: 45,
@@ -136,10 +136,10 @@ export const DEFS: Record<string, UnitDef> = {
   k_raider: { key: 'k_raider', species: 'kharr', name: "Ghor'ak raider", short: 'Raider', role: 'warship', sprite: 'k_raider', icon: 'icon_raider', cost: { alloy: 240, lumen: 0, crew: 40 }, cmd: 1, build: 11,
     hull: 135, shield: 90, crew: 40, speed: 84, turn: 3.6, radius: 9, sensor: 210, weapons: [W('bolt', 7, 0.95, 115, 3)], energy: 90, eRegen: 1.4, special: 'boarding',
     blurb: 'Fast raider. Boarding parties hit crew once shields fall.' },
-  k_warbird: { key: 'k_warbird', species: 'kharr', name: 'Vashti reaver', short: 'Reaver', role: 'warship', sprite: 'k_warbird', icon: 'icon_warbird', cost: { alloy: 640, lumen: 110, crew: 120 }, cmd: 3, build: 25,
+  k_warbird: { key: 'k_warbird', species: 'kharr', name: 'Vashti reaver', short: 'Reaver', role: 'warship', sprite: 'k_warbird', icon: 'icon_warbird', cost: { alloy: 620, lumen: 105, crew: 120 }, cmd: 3, build: 24,
     hull: 400, shield: 220, crew: 120, speed: 48, turn: 1.8, radius: 16, sensor: 230, weapons: [W('bolt', 16, 1.5, 140, 6.5), W('torp', 45, 5.2, 190)], energy: 160, eRegen: 1.8, torps: 6, special: 'bloodoath',
     blurb: 'Blood Oath: hits harder as its hull drops.' },
-  k_dread: { key: 'k_dread', species: 'kharr', name: 'Vorkhan-class dreadnought', short: 'Dreadnought', role: 'warship', sprite: 'k_dread', icon: 'icon_kdread', cost: { alloy: 1600, lumen: 380, crew: 320 }, cmd: 7, build: 55,
+  k_dread: { key: 'k_dread', species: 'kharr', name: 'Vorkhan-class dreadnought', short: 'Dreadnought', role: 'warship', sprite: 'k_dread', icon: 'icon_kdread', cost: { alloy: 1400, lumen: 320, crew: 320 }, cmd: 7, build: 48,
     hull: 1500, shield: 520, crew: 320, speed: 17, turn: 0.55, radius: 26, sensor: 250, weapons: [W('blast', 95, 7.0, 225, 28), W('bolt', 9, 1.3, 120, 2)], energy: 300, eRegen: 3, special: 'bloodoath',
     blurb: 'Kharr only. Painfully slow, but its spinal blast cannon wrecks anything near the impact.' },
   k_carrier: { key: 'k_carrier', species: 'kharr', name: 'Dreadwing carrier', short: 'Carrier', role: 'warship', sprite: 'k_carrier', icon: 'icon_kcarrier', cost: { alloy: 1400, lumen: 300, crew: 280 }, cmd: 6, build: 45,
@@ -157,7 +157,7 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 26, shield: 0, crew: 2, speed: 110, turn: 6, radius: 4, sensor: 120, weapons: [W('rail', 3, 0.75, 60, 2)], energy: 24, eRegen: 0, blurb: 'Launched by Hellas carriers.' },
   m_escort: { key: 'm_escort', species: 'mars', name: 'Dart-class gunboat', short: 'Gunboat', role: 'warship', sprite: 'm_escort', icon: 'icon_mescort', cost: { alloy: 250, lumen: 0, crew: 40 }, cmd: 1, build: 10,
     hull: 180, shield: 65, crew: 40, speed: 74, turn: 3.2, radius: 9, sensor: 205, weapons: [W('rail', 8.5, 1.2, 120, 3)], energy: 90, eRegen: 1.4, blurb: 'Armoured gunboat. Rail slugs punch partly through shields.' },
-  m_cruiser: { key: 'm_cruiser', species: 'mars', name: 'Tharsis-class railcruiser', short: 'Railcruiser', role: 'warship', sprite: 'm_cruiser', icon: 'icon_mcruiser', cost: { alloy: 600, lumen: 110, crew: 120 }, cmd: 3, build: 21,
+  m_cruiser: { key: 'm_cruiser', species: 'mars', name: 'Tharsis-class railcruiser', short: 'Railcruiser', role: 'warship', sprite: 'm_cruiser', icon: 'icon_mcruiser', cost: { alloy: 610, lumen: 110, crew: 120 }, cmd: 3, build: 22,
     hull: 500, shield: 200, crew: 120, speed: 44, turn: 1.8, radius: 14, sensor: 225, weapons: [W('rail', 20, 1.9, 155, 7), W('torp', 40, 5.5, 190)], energy: 160, eRegen: 1.8, torps: 6, special: 'repair',
     blurb: 'Line ship. Emergency Repairs patches its hull when badly damaged (fires on its own unless switched off).' },
   m_carrier: { key: 'm_carrier', species: 'mars', name: 'Hellas-class carrier', short: 'Carrier', role: 'warship', sprite: 'm_carrier', icon: 'icon_mcarrier', cost: { alloy: 1300, lumen: 280, crew: 260 }, cmd: 6, build: 40,
@@ -244,10 +244,10 @@ export const DEFS: Record<string, UnitDef> = {
   c_halberd: { key: 'c_halberd', species: 'uesc', name: 'Halberd-class heavy cruiser', short: 'Halberd', role: 'warship', sprite: 'c_halberd', icon: 'icon_halberd', cost: { alloy: 1350, lumen: 380, crew: 160 }, cmd: 5, build: 55,
     hull: 860, shield: 530, crew: 160, speed: 42, turn: 1.4, radius: 19, sensor: 260, weapons: [W('beam', 22, 1.4, 160, 7), W('torp', 50, 4.8, 210)], energy: 260, eRegen: 2.6, torps: 8, special: 'stasis',
     blurb: 'The heaviest cruiser Earth can build. Carries the Lancer\'s Stasis Lance on a hull twice as tough.' },
-  k_zhakar: { key: 'k_zhakar', species: 'kharr', name: 'Zhakar stalker', short: 'Zhakar', role: 'warship', sprite: 'k_zhakar', icon: 'icon_k_zhakar', cost: { alloy: 980, lumen: 240, crew: 120 }, cmd: 4, build: 39,
+  k_zhakar: { key: 'k_zhakar', species: 'kharr', name: 'Zhakar stalker', short: 'Zhakar', role: 'warship', sprite: 'k_zhakar', icon: 'icon_k_zhakar', cost: { alloy: 920, lumen: 215, crew: 120 }, cmd: 4, build: 36,
     hull: 560, shield: 270, crew: 120, speed: 60, turn: 2.2, radius: 16, sensor: 250, weapons: [W('bolt', 15, 1.3, 145, 5), W('torp', 43, 5.0, 200)], energy: 190, eRegen: 2.2, torps: 8, special: 'bloodoath',
     blurb: 'A fast hunter with two blade arms. Blood Oath: hits harder as its hull drops.' },
-  k_morvhan: { key: 'k_morvhan', species: 'kharr', name: 'Morvhan warhorn', short: 'Morvhan', role: 'warship', sprite: 'k_morvhan', icon: 'icon_k_morvhan', cost: { alloy: 1400, lumen: 380, crew: 170 }, cmd: 5, build: 56,
+  k_morvhan: { key: 'k_morvhan', species: 'kharr', name: 'Morvhan warhorn', short: 'Morvhan', role: 'warship', sprite: 'k_morvhan', icon: 'icon_k_morvhan', cost: { alloy: 1300, lumen: 340, crew: 170 }, cmd: 5, build: 51,
     hull: 840, shield: 400, crew: 170, speed: 40, turn: 1.4, radius: 20, sensor: 250, weapons: [W('bolt', 22, 1.5, 155, 7.5), W('torp', 58, 4.8, 205)], energy: 260, eRegen: 2.6, torps: 8, special: 'bloodoath',
     blurb: 'Two great horns round an open furnace. Blood Oath: hits harder as its hull drops.' },
   m_arsia: { key: 'm_arsia', species: 'mars', name: 'Arsia-class twin railcruiser', short: 'Arsia', role: 'warship', sprite: 'm_arsia', icon: 'icon_m_arsia', cost: { alloy: 890, lumen: 210, crew: 110 }, cmd: 4, build: 33,
@@ -260,7 +260,7 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 600, shield: 240, crew: 60, speed: 36, turn: 1.8, radius: 12, sensor: 180, weapons: [], tint: '#f0e8ff',
     blurb: 'An unarmed UESC diplomatic ship.' },
   // the Solancy's own ship line (chapter 2 on): bone-white hulls, violet keels, cyan shard-light
-  s_choir: { key: 's_choir', species: 'solace', name: 'Choir drone', short: 'Choir', role: 'warship', sprite: 's_choir', icon: 'icon_s_choir', cost: { alloy: 235, lumen: 20, crew: 0 }, cmd: 1, build: 10,
+  s_choir: { key: 's_choir', species: 'solace', name: 'Choir drone', short: 'Choir', role: 'warship', sprite: 's_choir', icon: 'icon_s_choir', cost: { alloy: 200, lumen: 0, crew: 0 }, cmd: 1, build: 9,
     hull: 150, shield: 70, crew: 1, speed: 74, turn: 3.3, radius: 8, sensor: 170, weapons: [W('beam', 6, 1.1, 115, 2)], energy: 90, eRegen: 2, crewless: true,
     blurb: 'A crewless Solancy drone. They sing to each other on frequencies nobody else uses.' },
   s_psalm: { key: 's_psalm', species: 'solace', name: 'Psalm-class frigate', short: 'Psalm', role: 'warship', sprite: 's_psalm', icon: 'icon_s_psalm', cost: { alloy: 380, lumen: 60, crew: 30 }, cmd: 2, build: 15,
@@ -269,7 +269,7 @@ export const DEFS: Record<string, UnitDef> = {
   s_hulk: { key: 's_hulk', species: 'solace', name: 'Grapple hulk', short: 'Hulk', role: 'warship', sprite: 's_hulk', icon: 'icon_s_hulk', cost: FREE, cmd: 0, build: 0,
     hull: 330, shield: 120, crew: 60, speed: 44, turn: 2, radius: 11, sensor: 200, weapons: [W('beam', 8, 1.3, 130, 3)], energy: 120, eRegen: 2,
     blurb: 'An old prison hull from K-7, refitted with grappling arms and shard-light. Solancy cultists crew it.' },
-  s_litany: { key: 's_litany', species: 'solace', name: 'Litany-class cruiser', short: 'Litany', role: 'warship', sprite: 's_litany', icon: 'icon_s_litany', cost: { alloy: 760, lumen: 170, crew: 80 }, cmd: 3, build: 28,
+  s_litany: { key: 's_litany', species: 'solace', name: 'Litany-class cruiser', short: 'Litany', role: 'warship', sprite: 's_litany', icon: 'icon_s_litany', cost: { alloy: 685, lumen: 140, crew: 80 }, cmd: 3, build: 26,
     hull: 560, shield: 300, crew: 120, speed: 52, turn: 2, radius: 14, sensor: 240, weapons: [W('beam', 12, 1.2, 150, 4), W('torp', 34, 5.5, 200)], energy: 170, eRegen: 2.2, torps: 6,
     blurb: 'A long Solancy spire-cruiser, its keel lit with shard-light from end to end.' },
   s_requiem: { key: 's_requiem', species: 'solace', name: 'Requiem-class dreadnought', short: 'Requiem', role: 'warship', sprite: 's_requiem', icon: 'icon_s_requiem', cost: { alloy: 1650, lumen: 520, crew: 220 }, cmd: 7, build: 58,
@@ -282,7 +282,7 @@ export const DEFS: Record<string, UnitDef> = {
   s_echo: { key: 's_echo', species: 'solace', name: 'Echo mirror ship', short: 'Echo', role: 'warship', sprite: 's_echo', icon: 'icon_s_echo', cost: { alloy: 460, lumen: 140, crew: 0 }, cmd: 2, build: 20,
     hull: 450, shield: 250, crew: 1, speed: 62, turn: 2.6, radius: 13, sensor: 200, weapons: [W('beam', 16, 1.1, 135, 3)], energy: 120, eRegen: 2.2, crewless: true,
     blurb: 'A mirror with a ship behind it. She answers with whatever last hit her.' },
-  s_siren: { key: 's_siren', species: 'solace', name: 'Siren caller', short: 'Siren', role: 'warship', sprite: 's_siren', icon: 'icon_s_siren', cost: { alloy: 900, lumen: 320, crew: 0 }, cmd: 4, build: 40,
+  s_siren: { key: 's_siren', species: 'solace', name: 'Siren caller', short: 'Siren', role: 'warship', sprite: 's_siren', icon: 'icon_s_siren', cost: { alloy: 980, lumen: 350, crew: 0 }, cmd: 4, build: 43,
     hull: 800, shield: 440, crew: 1, speed: 40, turn: 1.8, radius: 16, sensor: 260, weapons: [W('beam', 18, 1.4, 170, 3)], energy: 160, eRegen: 2.4, crewless: true,
     blurb: 'She sings to one crew at a time. For fifteen seconds they believe her.' },
   s_triptych: { key: 's_triptych', species: 'solace', name: 'Triptych shardship', short: 'Triptych', role: 'warship', sprite: 's_triptych', icon: 'icon_s_triptych', cost: { alloy: 1150, lumen: 380, crew: 0 }, cmd: 5, build: 48,
@@ -331,13 +331,13 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 170, shield: 60, crew: 30, speed: 82, turn: 3.4, radius: 9, sensor: 200, weapons: [W('rail', 6, 1.2, 120, 2)], energy: 90, eRegen: 1.4,
     blurb: 'A stolen UESC interceptor in Black Fang paint, with a Mars engine bolted on where a pod was shot off.' },
   // chapter 5 (v1.04)
-  f_picker: { key: 'f_picker', species: 'fang', name: 'Picker gunboat', short: 'Picker', role: 'warship', sprite: 'f_picker', icon: 'icon_f_picker', cost: { alloy: 200, lumen: 0, crew: 30 }, cmd: 1, build: 8,
+  f_picker: { key: 'f_picker', species: 'fang', name: 'Picker gunboat', short: 'Picker', role: 'warship', sprite: 'f_picker', icon: 'icon_f_picker', cost: { alloy: 205, lumen: 0, crew: 30 }, cmd: 1, build: 8,
     hull: 165, shield: 45, crew: 30, speed: 76, turn: 3.2, radius: 10, sensor: 200, weapons: [W('rail', 7.5, 1.2, 115, 2.5)], energy: 90, eRegen: 1.4,
     blurb: 'An ore tug with a railgun where the drill was. Cheap, stubborn, and flown by people with nothing left to lose.' },
-  f_turncoat: { key: 'f_turncoat', species: 'fang', name: 'Turncoat interceptor', short: 'Turncoat', role: 'warship', sprite: 'f_turncoat', icon: 'icon_f_turncoat', cost: { alloy: 200, lumen: 0, crew: 40 }, cmd: 1, build: 8,
+  f_turncoat: { key: 'f_turncoat', species: 'fang', name: 'Turncoat interceptor', short: 'Turncoat', role: 'warship', sprite: 'f_turncoat', icon: 'icon_f_turncoat', cost: { alloy: 210, lumen: 0, crew: 40 }, cmd: 1, build: 8,
     hull: 150, shield: 80, crew: 40, speed: 82, turn: 3.2, radius: 9, sensor: 210, weapons: [W('beam', 5.5, 1.0, 115, 2.5), W('rail', 2.5, 1.4, 110, 1)], energy: 90, eRegen: 1.4,
     blurb: 'A stolen UESC interceptor in black paint, with a Mars engine where one pod used to be.' },
-  f_snapjaw: { key: 'f_snapjaw', species: 'fang', name: 'Snapjaw raider', short: 'Snapjaw', role: 'warship', sprite: 'f_snapjaw', icon: 'icon_f_snapjaw', cost: { alloy: 200, lumen: 0, crew: 40 }, cmd: 1, build: 8,
+  f_snapjaw: { key: 'f_snapjaw', species: 'fang', name: 'Snapjaw raider', short: 'Snapjaw', role: 'warship', sprite: 'f_snapjaw', icon: 'icon_f_snapjaw', cost: { alloy: 225, lumen: 0, crew: 40 }, cmd: 1, build: 9,
     hull: 155, shield: 60, crew: 40, speed: 90, turn: 3.8, radius: 10, sensor: 200, weapons: [W('bolt', 9.5, 1.0, 85, 3)], energy: 90, eRegen: 1.6,
     blurb: 'Open jaws with a gun in the throat. Very fast, hits hard, and has to get close.' },
   f_limpet: { key: 'f_limpet', species: 'fang', name: 'Limpet boarder', short: 'Limpet', role: 'warship', sprite: 'f_limpet', icon: 'icon_f_limpet', cost: { alloy: 330, lumen: 40, crew: 60 }, cmd: 2, build: 16,
@@ -346,10 +346,10 @@ export const DEFS: Record<string, UnitDef> = {
   f_moray: { key: 'f_moray', species: 'fang', name: 'Moray runner', short: 'Moray', role: 'warship', sprite: 'f_moray', icon: 'icon_f_moray', cost: { alloy: 300, lumen: 60, crew: 30 }, cmd: 1, build: 14,
     hull: 130, shield: 90, crew: 30, speed: 94, turn: 3.6, radius: 10, sensor: 280, weapons: [W('rail', 6, 1.2, 120, 2)], energy: 90, eRegen: 1.4,
     blurb: 'Long, low and lopsided. The fastest smuggler in the Belt, with eyes to match.' },
-  f_onetusk: { key: 'f_onetusk', species: 'fang', name: 'One-Tusk cruiser', short: 'One-Tusk', role: 'warship', sprite: 'f_onetusk', icon: 'icon_f_onetusk', cost: { alloy: 500, lumen: 80, crew: 110 }, cmd: 3, build: 17,
+  f_onetusk: { key: 'f_onetusk', species: 'fang', name: 'One-Tusk cruiser', short: 'One-Tusk', role: 'warship', sprite: 'f_onetusk', icon: 'icon_f_onetusk', cost: { alloy: 510, lumen: 80, crew: 110 }, cmd: 3, build: 17,
     hull: 430, shield: 180, crew: 110, speed: 45, turn: 1.8, radius: 14, sensor: 230, weapons: [W('beam', 8, 1.4, 145, 3), W('rail', 12, 1.9, 165, 4), W('torp', 40, 5.4, 195)], energy: 160, eRegen: 1.8, torps: 4,
     blurb: 'A Lancer that lost a prong and gained a Mars railgun.' },
-  f_carrion: { key: 'f_carrion', species: 'fang', name: 'Carrion cruiser', short: 'Carrion', role: 'warship', sprite: 'f_carrion', icon: 'icon_f_carrion', cost: { alloy: 500, lumen: 80, crew: 100 }, cmd: 3, build: 17,
+  f_carrion: { key: 'f_carrion', species: 'fang', name: 'Carrion cruiser', short: 'Carrion', role: 'warship', sprite: 'f_carrion', icon: 'icon_f_carrion', cost: { alloy: 510, lumen: 80, crew: 100 }, cmd: 3, build: 17,
     hull: 390, shield: 175, crew: 100, speed: 53, turn: 1.9, radius: 15, sensor: 220, weapons: [W('bolt', 13, 1.4, 135, 5), W('rail', 5, 1.6, 130, 1.5), W('torp', 40, 5.4, 190)], energy: 160, eRegen: 1.8, torps: 4, special: 'bloodoath',
     blurb: 'A dead Kharr Vashti flying again on one good side. The worse she is hurt, the harder she hits.' },
   f_honest: { key: 'f_honest', species: 'fang', name: 'Honest Face decoy', short: 'Honest Face', role: 'warship', sprite: 'f_honest', icon: 'icon_f_honest', cost: { alloy: 380, lumen: 40, crew: 40 }, cmd: 2, build: 17,
@@ -453,7 +453,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   mars: {
     id: 'mars', name: 'Ochrai-Martian Union', short: 'Mars', adj: 'Martian', playable: true, lockNote: '',
     colour: '#ff9e5e', weapon: { outer: '#ffb070', core: '#fff0dc', torp: '#ffcf8a' }, shield: '#ffc89a',
-    badge: 'badge_mars', tagline: 'Ochrai and human: tough, cheap, quick to build', traits: ['Miners at heart: 15% more from every load', 'Railguns punch through shields', 'Emergency Repairs on cruisers', 'Ares siege frigate'],
+    badge: 'badge_mars', tagline: 'Ochrai and human: tough, cheap, quick to build', traits: ['Miners at heart: 8% more from every load', 'Railguns punch through shields', 'Emergency Repairs on cruisers', 'Ares siege frigate'],
     station: 'Tharsis Dock', prefix: 'OMU ',
     names: ['Tharsis', 'Hellas', 'Arsia', 'Pavonis', 'Elysium', 'Utopia', 'Argyre', 'Noctis', 'Syrtis', 'Acidalia', 'Chryse', 'Isidis'],
     buildable: ['m_freighter', 'm_escort', 'm_cruiser', 'm_arsia', 'm_pavonis', 'm_frigate', 'm_carrier', 'm_hospital', 'm_colony'],
@@ -549,7 +549,7 @@ export const STATION = { shieldRegen: 0.015, shieldDelay: 8, hullRegen: 0.001, h
 export const SHOCK = { speed: 105, reach: (r: number) => 20 + r * 2.6, dmg: (r: number) => 8 + r * 2.2, blastSplash: 36 };
 
 /** What each fleet is good at (v1.05): Mars crews bring home more from every load, and Kharr ships hit harder. */
-export const FLEET_TRAIT = { marsLoad: 1.15, kharrDamage: 1.1, plunder: 0.1, gleaner: 1.4, marsCrystal: 1.2 };
+export const FLEET_TRAIT = { marsLoad: 1.08, kharrDamage: 1.1, plunder: 0.1, gleaner: 1.4, marsCrystal: 1.2 };
 export const SPECIALS = {
   stasis: { range: 170, dur: 3, cd: 15 },
   snare: { radius: 70, dur: 6, cd: 90, firstCd: 45 },
@@ -610,4 +610,4 @@ export interface SetupPlayer { species: SpeciesId; colour: string; team: number;
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export type Vision = 'full' | 'fog' | 'open';
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
-export const VERSION = 'v1.06';
+export const VERSION = 'v1.07';

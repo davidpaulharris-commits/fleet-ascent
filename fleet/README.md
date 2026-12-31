@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v1.06)
+# Fleet Ascent: The Lumen Wars (v1.07)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Gunmetal" style: steel panels, brass trim, square corners.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -211,6 +211,9 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   - Trinity Expanse is an even three-way map. Its starts, planets, nodes and storms are the same picture turned by a third for each fleet (centre 1000,863), and its art is repainted (`tools/campaign_maps.py trinity`; merge only that map's entry into art.json's meta).
   Bots choose by chance between two enemies that are about equally near, once per wave (`enemyBase` in ai.ts; also Far Reach), and defend against the nearest threat, not the first in the list. Before this, the top fleet lost nearly every battle.
   To test it, always fill all three seats: a two-fleet battle on a three-way map gives false results. With no human seat, set `w.humans` to all three seats, or the game ends when seat 0 falls.
+- v1.07 (package 1.0.7): all five fleets balanced together. Only prices, build times and one mining bonus changed (no ship's strength), so campaign battles are fought as before.
+  Cheaper: Blade 230, Lancer 585/105, Vashti 620/105, Zhakar 920/215, Morvhan 1300/340, Vorkhan 1400/320, Choir 200/0, Litany 685/140. Dearer: Tharsis 610/110, Snapjaw 225, Turncoat 210, Picker 205, One-Tusk and Carrion 510/80, Siren 980/350. OMU mining bonus 15% -> 8% (`FLEET_TRAIT.marsLoad`): it decided long three-way wars.
+  Test: tools/sim/roundrobin.py (every pairing on six maps from both seats, and every three-way mix on Trinity). Results are touchy: 5% on the price of a fleet's main ships moves its win rate by 10 to 20 points, and one full run is only good to about 5 points either way.
 - v1.0.0: **Operation Resolute, the release version** (Dave, 2026-12-27). The game is no longer labelled beta.
   - Ships: every UESC and Kharr ship redrawn. The Resolute is a Lancer-class cruiser (was Vigil class) with a long split prow round her Stasis Lance; the rest of the UESC fleet has the stocky, armoured Ironclad look; the Kharr are bronze Scarabs with green lights; the UESC Wildfire is new too. Logo crest, icons, titles, story scenes, history film and main menu all show the new ships. Art scripts: tools/resolute_art/ (tools/gen_assets.py still holds the old designs, so don't run it over these ships).
   - Look: the Gunmetal skin everywhere (src/gunmetal.css, loaded after style.css and campaign.css; colours in `:root` of style.css; Captain's Chair has its own copy in crew.html).
