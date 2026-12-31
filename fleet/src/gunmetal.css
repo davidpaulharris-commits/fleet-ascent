@@ -331,6 +331,8 @@ body:is(.menu-kharr, .menu-mars) .bcnav:has(.mpsub.open) #mmCrew::before { top: 
 #end { --ec: #e8b84a; --el: #9db6ff; --ep: rgba(11, 17, 28, .96); }
 #end[data-sp="kharr"] { --ec: #9ede72; --el: #c8d8a8; --ep: rgba(8, 13, 8, .97); }
 #end[data-sp="mars"] { --ec: #ffb070; --el: #f0c8a0; --ep: rgba(24, 11, 6, .97); }
+#end[data-sp="fang"] { --ec: #ff6a5e; --el: #f3d8c0; --ep: rgba(18, 9, 8, .97); }
+#end[data-sp="solace"] { --ec: #c99cf2; --el: #e0d0f4; --ep: rgba(14, 9, 26, .97); }
 #end .panel { background: var(--ep) !important; box-shadow: inset 0 0 0 3px var(--ec), 0 0 0 4px #000, 0 0 0 7px color-mix(in srgb, var(--ec) 45%, #000); width: min(860px, 94vw); }
 #end .endship { display: block; width: 100%; height: 170px; object-fit: contain; image-rendering: pixelated; background: linear-gradient(#02030a, color-mix(in srgb, var(--ec) 16%, #02030a)); border-bottom: 3px solid var(--ec); }
 #end .endh img { width: 104px; height: 104px; }
@@ -502,3 +504,11 @@ body.menu-mars .screen.menu .bctitle .el.back,body.menu-mars.menu-mars #archives
 #reader .rvoice .rnote{font-size:16px;color:#9fb2cc}
 #reader article [data-p].say{background:#281f11;box-shadow:-10px 0 0 #281f11,10px 0 0 #281f11,-14px 0 0 #e0a63c}
 #reader.voiced article [data-p]{cursor:pointer}
+#skirmish .sklock { display: flex; align-items: center; gap: 10px; margin: 0; padding: 4px 12px; color: var(--dim); font-size: 15px; }
+#skirmish .sklock img { width: 28px; height: 28px; image-rendering: pixelated; filter: brightness(0) invert(.4); }
+#skirmish .spb.locked img, #lobby .spb.locked img { filter: brightness(0) invert(.4); opacity: 1; }
+#skirmish.three .sklock { padding: 0 12px; font-size: 13px; line-height: 1; }
+#skirmish.three .sklock img { width: 18px; height: 18px; }
+#skirmish.three .cmdr { padding: 5px 12px; margin-bottom: 5px; }
+#skirmish.three .cmdr .who small.rec { top: 8px; right: 130px; }
+#mmMultiSub .el.locked { opacity: .75; }

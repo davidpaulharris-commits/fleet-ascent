@@ -380,6 +380,10 @@ const SOUNDS: Record<string, { vol: number; gap: number; dur: number; make: Make
   capture: { vol: 0.3, gap: 0.3, dur: 0.9, make: (a, d) => { a._s(d, 'square', [392, 523, 659, 784], 0.1, 0.2, 0.25); } },
   buoys: { vol: 0.2, gap: 0.3, dur: 0.4, make: (a, d) => { a._s(d, 'square', [1200, 1600, 1200], 0.08, 0.06, 0.35); } },
   snare: { vol: 0.45, gap: 1, dur: 1.8, make: (a, d) => { a._t(d, 'sine', 2400, 200, 0, 1.5, 0.6, 0.02); a._t(d, 'triangle', 1200, 100, 0.1, 1.4, 0.4); a._n(d, 'bandpass', 4000, 300, 0, 1.2, 0.2, 4); } },
+  // Black Fang and Solancy powers (v1.06): three rough horn calls, then the raiders dropping in; a phrase sung backwards, then whole
+  bands: { vol: 0.42, gap: 1, dur: 2, make: (a, d) => { for (const [f, t] of [[147, 0], [147, 0.3], [196, 0.6]]) { a._t(d, 'sawtooth', f, f * 1.03, t, f > 150 ? 1.1 : 0.24, 0.5, 0.03); a._t(d, 'square', f * 1.5, f * 1.52, t, f > 150 ? 1.0 : 0.22, 0.16, 0.03); } a._n(d, 'bandpass', 700, 1800, 0.6, 1.0, 0.25, 1.5, 0.1); } },
+  bandsin: { vol: 0.42, gap: 0.5, dur: 1.2, make: (a, d) => { for (let i = 0; i < 4; i++) { a._t(d, 'sawtooth', 900 - i * 90, 70, i * 0.1, 0.4, 0.35, 0.01); a._n(d, 'lowpass', 1600, 90, i * 0.1 + 0.05, 0.4, 0.4); } } },
+  reprise: { vol: 0.32, gap: 0.6, dur: 2.6, make: (a, d) => { a._s(d, 'sine', [880, 659, 554, 440], 0.16, 0.5, 0.35); a._t(d, 'sine', 220, 440, 0.6, 1.8, 0.45, 0.6); a._t(d, 'triangle', 554, 659, 0.8, 1.6, 0.3, 0.5); a._t(d, 'sine', 880, 1318, 1.0, 1.4, 0.2, 0.4); } },
   warcry: { vol: 0.5, gap: 1, dur: 1.4, make: (a, d) => { a._t(d, 'sawtooth', 90, 180, 0, 1.0, 0.6, 0.08); a._t(d, 'sawtooth', 135, 270, 0.05, 0.95, 0.4, 0.08); a._n(d, 'bandpass', 400, 1200, 0, 1.0, 0.4, 1.5, 0.1); } },
   barrage: { vol: 0.35, gap: 1, dur: 2.4, make: (a, d) => { a._t(d, 'sine', 2200, 500, 0, 2.1, 0.4, 0.2); a._n(d, 'bandpass', 3000, 800, 0, 2.1, 0.15, 6, 0.2); } },
   barrageboom: { vol: 0.75, gap: 0.5, dur: 2, make: (a, d) => { for (let i = 0; i < 5; i++) boom(0.7, 70 + i * 15)(a, d); a._n(d, 'lowpass', 1500, 60, 0.15, 1.6, 0.6); } },

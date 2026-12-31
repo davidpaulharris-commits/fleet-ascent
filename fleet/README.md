@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v1.05)
+# Fleet Ascent: The Lumen Wars (v1.06)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Gunmetal" style: steel panels, brass trim, square corners.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -200,9 +200,17 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   - Fleet codex: a Solancy section. The older ships unlock after 2.03 and 3.03, the new ones after 5.05, and the Vessel, Requiem and Mote after 6.01 (not built yet).
   - Balance: one freighter in three mines Helite (all fleets); OMU loads +15% and Kharr ship weapons +10% (`FLEET_TRAIT`); Ghor'ak range 115; War Cry +50%; Tharsis 600/110; Dart 250; the main Black Fang warships cost and take 30% less than the nearest UESC ship.
   - itch.io: invite links and the phone notice point to fleetascent.co.uk, and Copy buttons have a fallback.
-- v1.06 (package 1.0.6): Trinity Expanse is an even three-way map. Its starts, planets, nodes and storms are the same picture turned by a third for each fleet (centre 1000,863), and its art is repainted (`tools/campaign_maps.py trinity`; merge only that map's entry into art.json's meta).
+- v1.06 (package 1.0.6): the Black Fang and the Solancy are playable fleets (designs approved by Dave 2026-12-31).
+  - Who is open: UESC, Kharr, OMU and Black Fang in Skirmish (which still opens after the Academy or 1.01). The Solancy are a silhouette there until every mission of Chapter 8 is finished (`solancyUnlocked` in galaxy.ts; Chapter 8 isn't built yet). Online is open to everyone from first launch, with all five fleets.
+  - Black Fang: Hollowtooth (f_starbase), Jackdaw, Squatter ark, power Call the Bands (four raiders for 30 s; first ready at 230 s, because a call in the first fleet battle decided the war), plunder 10% of each kill's cost (only while they hold a starbase, so story missions are unchanged). Small ships 200 Alloy, cruisers 500/80.
+  - Solancy: the Cradle (s_starbase), Gleaner (+40% Helite), Seed ship, power Reprise (ships lost in the last 40 s return at 40% hull, up to 10 Command), research The Calling for Sirens. OMU railguns do 20% more to Solancy ships (`FLEET_TRAIT.marsCrystal`).
+  - Online: net/sync.ts now carries the Solancy powers, hired raiders and arrivals. A ship that changes def keeps its Unit on the client (a Triptych splitting used to duplicate).
+  - Fleet codex: starbases for every fleet, and the new miners and settlers. Sounds bands, bandsin, reprise.
+  - Travel screen: the Resolute is half the size until the zoom, so the zoom has more punch.
+  - Tests: tools/sim/match.ts (two bots, both seat orders) and tools/sim/online.ts (host and client worlds joined only by snapshots); bundle them with esbuild like duel.ts.
+  - Trinity Expanse is an even three-way map. Its starts, planets, nodes and storms are the same picture turned by a third for each fleet (centre 1000,863), and its art is repainted (`tools/campaign_maps.py trinity`; merge only that map's entry into art.json's meta).
   Bots choose by chance between two enemies that are about equally near, once per wave (`enemyBase` in ai.ts; also Far Reach), and defend against the nearest threat, not the first in the list. Before this, the top fleet lost nearly every battle.
-  To test it, always fill all three seats: a two-fleet battle on a three-way map gives false results. Known: the third seat still wins less often than the other two (about one battle in six), whichever starting spot it has; cause not found. It isn't target choice, think timers, ship order or the map.
+  To test it, always fill all three seats: a two-fleet battle on a three-way map gives false results. With no human seat, set `w.humans` to all three seats, or the game ends when seat 0 falls.
 - v1.0.0: **Operation Resolute, the release version** (Dave, 2026-12-27). The game is no longer labelled beta.
   - Ships: every UESC and Kharr ship redrawn. The Resolute is a Lancer-class cruiser (was Vigil class) with a long split prow round her Stasis Lance; the rest of the UESC fleet has the stocky, armoured Ironclad look; the Kharr are bronze Scarabs with green lights; the UESC Wildfire is new too. Logo crest, icons, titles, story scenes, history film and main menu all show the new ships. Art scripts: tools/resolute_art/ (tools/gen_assets.py still holds the old designs, so don't run it over these ships).
   - Look: the Gunmetal skin everywhere (src/gunmetal.css, loaded after style.css and campaign.css; colours in `:root` of style.css; Captain's Chair has its own copy in crew.html).

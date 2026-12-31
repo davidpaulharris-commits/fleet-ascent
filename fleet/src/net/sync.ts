@@ -2,6 +2,7 @@
 // (its team's ships in full; enemies only while its sensors see them), and the client copies it into its own
 // World, which it never simulates: it just smooths movement between snapshots and works out its own fog of war.
 import { World, Unit, type Order, type Projectile, type Shock, type LogEntry, type Condition } from '../game/World';
+import { solState } from '../game/solancy';
 import { DEFS, SHOCK, NEUTRAL, type Side, type PowerMode, type Stance, type PatrolShape, type Formation } from '../game/data';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -12,7 +13,7 @@ type URec = {
   fz?: number; cap?: [Side, number]; tg?: number;
   // own team only
   e?: number; tp?: number; bu?: number; mi?: number; tu?: number; o?: string; ps?: PatrolShape; cg?: [string, number];
-  st?: Stance; pw?: PowerMode; scd?: number; au?: 0 | 1; tcd?: number; mk?: string; rp?: number; pa?: number; cz?: number; kl?: number; fm?: Formation;
+  st?: Stance; pw?: PowerMode; scd?: number; au?: 0 | 1; tcd?: number; mk?: string; rp?: number; pa?: number; cz?: number; kl?: number; fm?: Formation; lv?: number;
 };
 type PRec = { a: number; l: number; c: number; q: [string, number][]; r: string[]; rq: [string, number] | null; sc: number; wc: number;
   st: { built: number; lost: number; destroyed: number; mined: number }; ra: { x: number; y: number; attack: boolean } | null; em: 0 | 1 };
@@ -26,6 +27,8 @@ export interface Snap {
   sh: [number, number, number, number, number, string, Side, number][];
   sk: [number, number, number, Side, number][];
   fx: { b: unknown[]; sh: unknown[]; bo: unknown[]; sp: unknown[]; m: unknown[]; f: unknown[]; tr: unknown[]; bl: unknown[] };
+  so?: { c: [number, number, number][]; t: [number, number, number][]; s: [number, number[], number, 0 | 1, 0 | 1][]; r: [number, number, number][] };   // Solancy powers under way
+  ar?: [number, number, number, Side][];   // raiders about to jump in
   sfx: [string, number, number, Side][];
   log: LogEntry[];
 }
@@ -54,6 +57,7 @@ export class SnapWriter {
       if (team(x.side)) {
         Object.assign(rec, { e: r0(x.energy), tp: x.torps, bu: x.buoys, mi: x.mines, tu: x.turrets, o: x.order.t, st: x.stance, pw: x.power, scd: r1(x.specialCd),
           au: x.autoSpecial ? 1 : 0, tcd: r1(x.transferCd), mk: x.mineKind, pa: x.parent, cz: r1(x.colonizeTimer), kl: x.kills });
+        if (x.leaves > 0) rec.lv = r1(x.leaves - w.time);
         if (x.formation !== 'none') rec.fm = x.formation;
         if (x.order.t === 'patrol') rec.ps = x.order.shape;
         if (x.cargo) rec.cg = [x.cargo.kind, r0(x.cargo.amt)];
@@ -84,6 +88,11 @@ export class SnapWriter {
       sfx: sfx.filter(([, x, y, s]) => x < 0 ? s === V : (team(s) || live(x, y))),
       log: vw.outbox.splice(0),
     };
+    const S = solState(w), see = (id: number) => { const q = w.get(id); return !!q && w.visibleTo(V, q); };
+    if (S.calls.length || S.turned.length || S.splits.length || S.remakes.length) out.so = {
+      c: S.calls.filter(c => see(c.from) || see(c.to)).map(c => [c.from, c.to, r1(c.t)]), t: S.turned.filter(q => see(q.id)).map(q => [q.id, q.by, r1(q.until)]),
+      s: S.splits.filter(q => see(q.heart) || see(q.target)).map(q => [q.heart, q.shards, q.target, q.caged ? 1 : 0, q.back ? 1 : 0]), r: S.remakes.filter(q => see(q.from)).map(q => [q.from, q.to, r1(q.t)]) };
+    const ar = w.arrivals.filter(a => team(a.side) || live(a.x, a.y)); if (ar.length) out.ar = ar.map(a => [r0(a.x), r0(a.y), a.at, a.side]);
     return out;
   }
 }
@@ -114,8 +123,8 @@ export class SnapReader {
     for (const r of sn.u) {
       seen.add(r.i);
       let u = w.byId.get(r.i);
-      if (!u || u.dead || u.def.key !== r.k) {
-        if (u) { u.dead = true; }
+      if (u && !u.dead && u.def.key !== r.k) u.def = DEFS[r.k];   // a Triptych breaking apart, or whole again: same ship, new shape
+      if (!u || u.dead) {
         u = new Unit(r.i, DEFS[r.k], r.s, r.x, r.y, r.a, r.n ?? DEFS[r.k].name);
         w.adopt(u);
       }
@@ -131,6 +140,7 @@ export class SnapReader {
         u.colonizeTimer = r.cz!; u.kills = r.kl!; u.formation = r.fm ?? 'none';
         u.order = (r.o === 'patrol' ? { t: 'patrol', pts: [], i: 0, shape: r.ps ?? 'circle' } : { t: r.o ?? 'idle' }) as Order;
         u.cargo = r.cg ? { kind: r.cg[0] as 'alloy' | 'lumen', amt: r.cg[1] } : null;
+        u.leaves = r.lv ? sn.t + r.lv : -1;
         u.repairUntil = r.rp ? sn.t + r.rp : -1;
       }
       const first = !this.aim.has(r.i);
@@ -142,6 +152,12 @@ export class SnapReader {
     w.projectiles = sn.pr.map(([kind, side, x, y, target, speed, life]) => ({ kind, side, x, y, target, speed, life, dmg: 0, from: -1, pierce: 0, ang: 0 } as Projectile));
     w.shocks = sn.sh.map(([x, y, r, max, t, kind, side, size]) => ({ x, y, r, max, t, kind, side, size, dmg: 0, hit: new Set<number>() } as Shock));
     w.strikes = sn.sk.map(([x, y, at, side, r]) => ({ x, y, at, side, r }));
+    const S = solState(w), so = sn.so;
+    S.calls = so ? so.c.map(([from, to, t]) => ({ from, to, t })) : [];
+    S.turned = so ? so.t.map(([id, by, until]) => ({ id, by, until, home: -1, stance: 'defensive' as Stance, quiet: false })) : [];
+    S.splits = so ? so.s.map(([heart, shards, target, cg, bk]) => ({ heart, shards, target, caged: !!cg, back: !!bk, until: 0, a: 0, n: 3, share: 0, hx: 0, hy: 0 })) : [];
+    S.remakes = so ? so.r.map(([from, to, t]) => ({ from, to, t })) : [];
+    w.arrivals = (sn.ar ?? []).map(([x, y, at, side]) => ({ x, y, at, side }));
     const f = w.fx as any;
     f.beams.push(...sn.fx.b); f.shieldHits.push(...sn.fx.sh); f.booms.push(...sn.fx.bo); f.sparks.push(...sn.fx.sp);
     f.markers.push(...sn.fx.m); f.floaters.push(...sn.fx.f); f.transfers.push(...sn.fx.tr); f.buoyLaunch.push(...sn.fx.bl);

@@ -152,6 +152,7 @@ export const FLEETS: { id: string; name: string; badge: string; col: string; not
     { key: 'c_hospital', name: 'Mercy class', type: 'Hospital ship', text: 'Restores crews and patches hulls. Carries no weapons.' },
     { key: 'c_colony', name: 'Hearth class', type: 'Colony ship', text: 'Everything a hundred settlers need to start a new world, under six glass domes.' },
     { key: 'c_freighter', name: 'Hauler class', type: 'Freighter', text: 'Mines and carries Alloy and Helite. The fleet would stop without them.' },
+    { key: 'c_starbase', name: 'Olympus Station', type: 'Starbase', text: 'Headquarters, shipyard and home port, in orbit of Earth.' },
     { key: 'c_fighter', name: 'Wasp', type: 'Fighter', text: 'A two-seat fighter, launched from Olympus-class carriers.' }] },
   { id: 'kharr', name: 'Kharr Dominion', badge: 'badge_kharr', col: '#e8c060', note: 'Living-looking shells of overlapping bronze plate. The Kharr forge their ships; they do not build them.', ships: [
     { key: 'k_dread', name: 'Vorkhan class', type: 'Dreadnought', text: 'The biggest warship anyone has met. Painfully slow, with a spinal cannon that wrecks everything near the impact.', ships: [{ id: 'oath', name: 'Ancestor\'s Oath', line: 'Flagship of the Thane', page: OATH }] },
@@ -162,6 +163,7 @@ export const FLEETS: { id: string; name: string; badge: string; col: string; not
     { key: 'k_raider', name: 'Ghor\'ak', type: 'Raider', text: 'Fast, and full of boarders. Strikes once the shields are down.' },
     { key: 'k_colony', name: 'Settler', type: 'Colony ship', text: 'Carries settlers to a free planet.' },
     { key: 'k_freighter', name: 'Hauler', type: 'Freighter', text: 'Mines and carries Alloy and Helite.' },
+    { key: 'k_starbase', name: 'Kharr fortress', type: 'Starbase', text: 'Part shipyard, part throne room, and armoured like a warship.' },
     { key: 'k_fighter', name: 'Talon', type: 'Fighter', text: 'Launched by Dreadwings, always in numbers.' }] },
   { id: 'mars', name: 'Ochrai-Martian Union', badge: 'badge_mars', col: '#ff7a4a', note: 'Mining hulls turned into a navy. Heavy armour, railguns, and nothing wasted.', ships: [
     { key: 'm_cruiser', name: 'Tharsis class', type: 'Railcruiser', text: 'The line ship of the Union. Her crew can patch her hull in the middle of a fight.', ships: [{ id: 'valles', name: 'OMU Valles', line: 'Commodore Vantor\'s ship', after: '4.01', page: VALLES }] },
@@ -173,6 +175,7 @@ export const FLEETS: { id: string; name: string; badge: string; col: string; not
     { key: 'm_hospital', name: 'Aid tender', type: 'Hospital ship', text: 'Restores crews and patches hulls.' },
     { key: 'm_colony', name: 'Homestead', type: 'Colony ship', text: 'Carries settlers to a free planet.' },
     { key: 'm_freighter', name: 'Ore-hauler', type: 'Freighter', text: 'Mines and carries Alloy and Helite.' },
+    { key: 'm_starbase', name: 'Tharsis Dock', type: 'Starbase', text: 'A working ore dock that learned to build warships.' },
     { key: 'm_fighter', name: 'Gnat', type: 'Fighter', text: 'Launched by Hellas carriers.' }] },
   { id: 'fang', name: 'Black Fang', badge: 'badge_fang', col: '#ff6a5e', note: 'Not a fleet but a flag. Stolen ships, rebuilt wrecks and home-made raiders, and no two of them match.', ships: [
     { key: 'f_blade', name: 'Marauder\'s Blade', type: 'Stealth interceptor', text: 'One of a kind. A stolen UE-Space prototype under thirty years of patches, with three engines where she used to have one.', ships: [{ id: 'marauder', name: 'Marauder\'s Blade', line: 'Kade Renn\'s ship', page: MARAUDER }] },
@@ -186,6 +189,9 @@ export const FLEETS: { id: string; name: string; badge: string; col: string; not
     { key: 'f_carrion', name: 'Carrion', type: 'Cruiser', text: 'A dead Kharr Vashti, flying again on her good side. The rest is ribs. She still hits harder when she is hurt.' },
     { key: 'f_corsair', name: 'Marauder corsair', type: 'Heavy warship', text: 'The only big warship the Black Fang ever built. Five guns, none of them matching, and all of them down one side.' },
     { key: 'f_queen', name: 'Patchwork Queen', type: 'Flagship and carrier', text: 'A Mars stern, the bow of a UESC carrier and the horns of a Kharr one, welded together. Launches Fleas and rearms the ships beside her.' },
+    { key: 'f_starbase', name: 'Hollowtooth', type: 'Starbase', text: 'A mined-out rock with a mouthful of teeth and four stolen docks. Home, for anyone nobody else will have.' },
+    { key: 'f_colony', name: 'Squatter ark', type: 'Colony ship', text: 'Settles a free planet before anyone can ask to see the paperwork.' },
+    { key: 'f_freighter', name: 'Jackdaw', type: 'Scrapper', text: 'Mines Alloy and Helite, and picks up anything shiny on the way home.' },
     { key: 'f_flea', name: 'Flea', type: 'Fighter', text: 'A seat, a gun and one stolen engine.' },
     { key: 'l_larkspur', name: 'Larkspur', type: 'Scout cruiser · not Black Fang', after: '4.05', text: 'Lyra Voss\'s ship. Small, quiet, and quicker to turn than anything that has ever chased her.', ships: [{ id: 'larkspur', name: 'Larkspur', line: 'Flies beside them, not for them', page: LARKSPUR }] }] },
   { id: 'solace', name: 'The Solancy', badge: 'badge_solancy', col: '#c99cf2', note: 'Bone-white hulls overgrown with Lumen crystal. Many ships, and one mind behind them.', ships: [
@@ -202,6 +208,9 @@ export const FLEETS: { id: string; name: string; badge: string; col: string; not
     { key: 's_psalm', name: 'Psalm class', type: 'Frigate', after: '2.03', text: 'Fast and slender, with a shard of Lumen held between twin prongs.' },
     { key: 's_hulk', name: 'Grapple hulk', type: 'Refitted prison ship', after: '2.03', text: 'An old prison hull with grappling arms. Cultists crew it.' },
     { key: 's_choir', name: 'Choir', type: 'Drone', after: '2.03', text: 'A crewless drone. They sing to each other on frequencies that nobody else uses.' },
+    { key: 's_starbase', name: 'The Cradle', type: 'Starbase', after: '5.05', text: 'A great bone shell with a crystal garden in its mouth. The Solancy do not build ships here. They grow them.' },
+    { key: 's_colony', name: 'Seed ship', type: 'Colony ship', after: '5.05', text: 'Settles a free planet. It opens, and the planet begins to hum.' },
+    { key: 's_freighter', name: 'Gleaner', type: 'Harvester', after: '5.05', text: 'Sweeps up Alloy and Helite. It brings home more Helite than any other miner.' },
     { key: 's_mote', name: 'Mote', type: 'Fighter', after: '6.01', text: 'A splinter of Solace. The Vessel sends them out in swarms.' }] },
 ];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -209,8 +218,8 @@ const ABBR: Record<string, string> = { uesc: 'UESC', mars: 'OMU' };
 /** What a fleet is good at and its starbase special, shown above its ships. Fleets nobody can command yet show why. */
 const fleetHead = (id: string, note: string, col: string, known = true) => {
   const sp = SPECIES[id as keyof typeof SPECIES];
-  return `<div class="fsum" style="--pc:${col}"><img src="${ASSETS[sp.badge]}" alt=""><div><h2>${esc(sp.name)}${ABBR[id] ? ` (${ABBR[id]})` : ''}</h2><p class="tg">${esc(sp.tagline)}</p><p>${esc(note)}</p></div>
-    <div class="fspec">${sp.playable || id === 'fang' || (id === 'solace' && known) ? `<b>Strengths</b><p>${sp.traits.map(esc).join('<br>')}</p>${sp.superName ? `<b>${esc(sp.superName)}</b><p>${esc(sp.superBlurb)}</p>` : ''}` : `<b>Locked</b><p>${esc(sp.lockNote)}.</p>`}</div></div>`;
+  return `<div class="fsum" style="--pc:${col}"><img src="${ASSETS[sp.badge]}" alt=""><div><h2>${esc(sp.name)}${ABBR[id] ? ` (${ABBR[id]})` : ''}</h2>${known ? `<p class="tg">${esc(sp.tagline)}</p>` : ''}<p>${esc(note)}</p></div>
+    <div class="fspec">${sp.playable && known ? `<b>Strengths</b><p>${sp.traits.map(esc).join('<br>')}</p>${sp.superName ? `<b>${esc(sp.superName)}</b><p>${esc(sp.superBlurb)}</p>` : ''}` : `<b>Locked</b><p>${esc(sp.lockNote)}.</p>`}</div></div>`;
 };
 export function fleetsHtml(p: Progress, fleet: number, ship: string | null): string {
   const open = (id?: string) => !id || (p.stars[id] ?? 0) > 0;
@@ -226,7 +235,7 @@ export function fleetsHtml(p: Progress, fleet: number, ship: string | null): str
       <div class="fhist"><h3 class="ah">History</h3>${g.about.map(t => `<p>${esc(t)}</p>`).join('')}<h3 class="ah">Notable events</h3>
       <div class="atime">${g.events.filter(e => open(e[2])).map(([y, t]) => `<div><b>${y}</b><span>${esc(t)}</span></div>`).join('')}</div>${hid ? `<p class="anote">${hid} more to come. Her record grows as you play the campaign.</p>` : ''}</div></div></div>`;
   }
-  const pic = (k: string) => { const m = META.ships[k], z = Math.max(1, Math.min(4, Math.floor(150 / m.frame * 2) / 2)); return `<span class="fpic"><i style="width:${m.frame}px;height:${m.frame}px;background-image:url(${ASSETS[k]});transform:translate(-50%,-50%) scale(${z})"></i></span>`; };
+  const pic = (k: string) => { const m = META.ships[k] ?? { frame: META.static[k].size }, z = Math.max(1, Math.min(4, Math.floor(150 / m.frame * 2) / 2)); return `<span class="fpic"><i style="width:${m.frame}px;height:${m.frame}px;background-image:url(${ASSETS[k]});transform:translate(-50%,-50%) scale(${z})"></i></span>`; };
   return `${tabs}${fleetHead(id, F.note, F.col, id !== 'solace' || open('5.05'))}
     <div class="fgrid">${F.ships.map(d => !open(d.after) ? `<div class="fcard locked"><span class="fpic"><b>?</b></span><div><h3>Classified</h3><p class="tg">Locked</p><p>Keep playing the campaign to unlock this ship.</p></div></div>` : `<div class="fcard ${d.ships ? 'big' : ''}">${pic(d.key)}<div><h3>${esc(d.name)}</h3><p class="tg">${esc(d.type)} · ${DEFS[d.key]?.crewless ? 'no crew' : `crew ${DEFS[d.key]?.crew ?? d.crew}`}</p><p>${esc(d.text)}</p>
       ${d.ships ? `<div class="fnote">${d.ships.filter(s => open(s.after)).map(s => `<button class="pill" data-fship="${s.id}" ${s.page ? '' : 'disabled'}><b>${esc(s.name)}</b><small>${esc(s.line)}</small></button>`).join('')}</div>` : ''}</div></div>`).join('')}</div>`;

@@ -34,7 +34,8 @@ export type Command =
   | { c: 'repair' | 'buoy' | 'mine' | 'turret' | 'rearm' | 'stop' | 'recover'; ids: number[] }
   | { c: 'haul'; ids: number[]; kind: 'alloy' | 'lumen' };
 
-const FANG_NAMES = ['Light Fingers', 'Thin Ice', 'Borrowed Time', 'Last Orders', 'Bent Copper', 'No Refunds', 'Odd Sock', 'Petty Cash', 'Fair Cop', 'Short Straw', 'Rusty Nail', 'Cold Supper'];
+const FANG_NAMES = ['Light Fingers', 'Thin Ice', 'Borrowed Time', 'Last Orders', 'Bent Copper', 'No Refunds', 'Odd Sock', 'Petty Cash', 'Fair Cop', 'Short Straw', 'Rusty Nail', 'Cold Supper',
+  'Loose Change', 'Wrong Turn', 'Hard Bargain', 'Empty Promise', 'Second Hand', 'Dead Letter', 'Bad Penny', 'Long Odds', 'Small Mercy', 'Last Laugh', 'Sharp Practice', 'Finders Keepers'];
 export class Unit {
   id: number;
   def: UnitDef;
@@ -78,6 +79,8 @@ export class Unit {
   buoyCd = 0;            // stations: laser-buoy screen reload
   wasDerelict = false;
   immortal = false;      // campaign: can be beaten down but never destroyed
+  leaves = -1;           // a hired raider: jumps out at this time, and uses no Command
+  hired = -1;            // ...and who hired it
   noTarget = false;      // campaign: guns never pick it by themselves (3.01's fleeing miners)
   hitBy = -1;            // side that last hit it
   killedBy = -1;         // side that destroyed it
@@ -104,6 +107,7 @@ export interface Player {
   research: Set<string>;
   rq: { key: string; prog: number } | null;
   superCd: number; warcryUntil: number;
+  fallen?: { key: string; x: number; y: number; a: number; t: number; name: string }[];   // Solancy: ships lost lately, for Reprise
   stats: { built: number; lost: number; destroyed: number; mined: number; lumen: number };
   incomeMult: number;
   rally: { x: number; y: number; attack: boolean } | null;
@@ -251,6 +255,7 @@ export class World {
       for (const u of fr) u.order = { t: 'mine' };
       if (fr[1]) fr[1].mineKind = 'lumen';
       if (p.sp.superweapon === 'warcry') p.superCd = 60;
+      if (p.sp.superweapon === 'bands' || p.sp.superweapon === 'reprise') p.superCd = SPECIALS[p.sp.superweapon].firstCd;
     });
     for (const post of this.map.posts) { const u = this.spawn('n_post', NEUTRAL, post.x, post.y, 0); u.name = post.name; }
     for (const V of this.humans) {
@@ -290,7 +295,7 @@ export class World {
   get(id: number) { const u = this.byId.get(id); return u && !u.dead ? u : undefined; }
   cmdUsed(side: Side) {
     let c = 0;
-    for (const u of this.units) if (!u.dead && u.side === side) c += u.def.cmd;
+    for (const u of this.units) if (!u.dead && u.side === side && u.leaves < 0) c += u.def.cmd;
     return c;
   }
   cmdQueued(side: Side) { return this.players[side].queue.reduce((a, q) => a + DEFS[q.key].cmd, 0); }
@@ -654,7 +659,24 @@ export class World {
   // ------------------------------------------------------------ superweapons (one per species, fired from the starbase)
   superReady(side: Side) { const p = this.players[side]; return !!p.sp.superweapon && !this.noSuper && p.superCd <= 0 && !!this.starbase(side); }
   /** Temporal Snare (UESC) and Rail Barrage (Mars) need a point; War Cry (Kharr) doesn't. */
-  superNeedsTarget(side: Side) { return this.players[side].sp.superweapon !== 'warcry'; }
+  superNeedsTarget(side: Side) { const k = this.players[side].sp.superweapon; return k !== 'warcry' && k !== 'reprise'; }
+  arrivals: { x: number; y: number; at: number; side: Side }[] = [];
+  /** Hired raiders (Call the Bands): they jump in together, and leave together when their time is up. */
+  private bandsThink() {
+    this.arrivals = this.arrivals.filter(a => {
+      if (this.time < a.at) return true;
+      SPECIALS.bands.ships.forEach((k, i, all) => {
+        const t = i / all.length * Math.PI * 2, u = this.spawn(k, a.side, a.x + Math.cos(t) * 34, a.y + Math.sin(t) * 34, t);
+        u.leaves = this.time + SPECIALS.bands.stay; u.hired = a.side; u.stance = 'aggressive';
+        this.fx.markers.push({ x: u.x, y: u.y, t: this.time, kind: 'transfer', side: NEUTRAL });
+      });
+      this.sfx('bandsin', a.x, a.y, a.side); return false;
+    });
+    for (const u of this.units) if (!u.dead && u.leaves > 0) {
+      if (u.side !== u.hired) { u.leaves = -1; continue; }   // somebody boarded her: she stays
+      if (this.time > u.leaves && !u.disabled) { u.dead = true; this.fx.floaters.push({ x: u.x, y: u.y - 14, t: this.time, text: 'GONE', color: '#ff9a9a' }); }
+    }
+  }
   castSuper(side: Side, x = 0, y = 0) {
     const p = this.players[side];
     if (!this.superReady(side)) return false;
@@ -677,6 +699,30 @@ export class World {
         const sb = this.starbase(side)!;
         this.sfx('warcry', sb.x, sb.y, side);
         for (const V of this.humans) this.tell(V, V === side ? 'War Cry! Every Kharr weapon burns hotter.' : this.allied(V, side) ? 'Our Kharr allies sound a war cry.' : 'The Kharr sound a war cry: their weapons burn hotter.', V === side ? 'good' : 'alert');
+        return true;
+      }
+      case 'bands': {
+        if (!this.isLive(x, y, side) && this.isHuman(side)) { this.tell(side, 'The bands will only jump to somewhere we can see.', 'note'); return false; }
+        const B = SPECIALS.bands; p.superCd = B.cd;
+        this.arrivals.push({ x, y, at: this.time + B.delay, side });
+        this.sfx('bands', x, y, side);
+        this.tell(side, 'The bands have heard you. Raiders inbound.', 'good');
+        for (const V of this.humans) if (V !== side && this.isLive(x, y, V)) this.tell(V, 'Black Fang raiders are jumping in!', 'alert', { x, y });
+        return true;
+      }
+      case 'reprise': {
+        const R = SPECIALS.reprise; let room = R.cmd, n = 0;
+        const list = (p.fallen ?? []).filter(f => this.time - f.t < R.back).sort((a, b) => DEFS[b.key].cmd - DEFS[a.key].cmd);
+        for (const f of list) {
+          const c = DEFS[f.key].cmd; if (c > room || this.cmdUsed(side) + c > this.cmdCap(side)) continue;
+          room -= c; n++;
+          const u = this.spawn(f.key, side, f.x, f.y, f.a); u.name = f.name; u.hull = u.def.hull * R.hull; u.shield = 0; u.stance = 'aggressive';
+          this.fx.floaters.push({ x: f.x, y: f.y - 18, t: this.time, text: 'AGAIN', color: '#d8b8ff' }); this.fx.markers.push({ x: f.x, y: f.y, t: this.time, kind: 'snare', side: NEUTRAL });
+          this.sfx('reprise', f.x, f.y, side);
+        }
+        if (!n) { this.tell(side, 'No voice is missing. Reprise brings back ships lost in the last 40 seconds.', 'note'); return false; }
+        p.fallen = []; p.superCd = R.cd;
+        for (const V of this.humans) this.tell(V, V === side ? `Reprise: ${n} ship${n > 1 ? 's' : ''} sing again.` : 'The Solancy dead are flying again!', V === side ? 'good' : 'alert');
         return true;
       }
       case 'barrage': {
@@ -729,6 +775,7 @@ export class World {
     this.economy(dt);
     for (const u of this.units) if (!u.dead) this.think(u, dt);
     solancy(this, dt);
+    this.bandsThink();
     this.keepOut();
     this.separate(dt);
     if (this.bounds) this.keepInside();
@@ -1436,7 +1483,7 @@ export class World {
         u.mineTimer += dt;
         if (u.mineTimer > ECON.mineTime) {
           u.mineTimer = 0;
-          const bonus = (p.research.has('mining') ? 1.4 : 1) * (p.species === 'mars' ? FLEET_TRAIT.marsLoad : 1);
+          const bonus = (p.research.has('mining') ? 1.4 : 1) * (p.species === 'mars' ? FLEET_TRAIT.marsLoad : p.species === 'solace' && u.mineKind === 'lumen' ? FLEET_TRAIT.gleaner : 1);
           u.cargo = { kind: u.mineKind, amt: ECON.cargo[u.mineKind] * bonus };
         }
       }
@@ -1503,7 +1550,7 @@ export class World {
       p.ang = Math.atan2(t.y - p.y, t.x - p.x);
       if (d <= step + t.def.radius * 0.5) {
         const src = this.byId.get(p.from);
-        this.damage(t, p.dmg, src, p, p.pierce);
+        this.damage(t, p.dmg * (p.kind === 'rail' && p.side !== NEUTRAL && this.players[p.side].species === 'mars' && t.def.species === 'solace' ? FLEET_TRAIT.marsCrystal : 1), src, p, p.pierce);
         if (p.kind === 'blast') {
           for (const o of this.units) {
             if (o === t || o.dead || !this.hostile(p.side, o.side) || o.def.role === 'mine') continue;
@@ -1620,6 +1667,15 @@ export class World {
     if (u.def.role === 'turret') { if (u.parent < 0) this.tell(u.side, 'A laser buoy has been destroyed.', 'bad'); return; }
     if (u.side !== NEUTRAL && u.def.role !== 'fighter') this.players[u.side].stats.lost++;
     if (src && src.side !== NEUTRAL && u.def.role !== 'fighter') { this.players[src.side].stats.destroyed++; src.kills++; }
+    if (u.ship && u.side !== NEUTRAL) {
+      const own = this.players[u.side], by = src && src.side !== NEUTRAL ? this.players[src.side] : null;
+      const key = u.def.key === 's_heart' ? 's_triptych' : u.def.key;
+      if (own.sp.superweapon === 'reprise' && own.sp.buildable.includes(key) && u.def.role === 'warship') (own.fallen = (own.fallen ?? []).filter(f => this.time - f.t < SPECIALS.reprise.back)).push({ key, x: u.x, y: u.y, a: u.angle, t: this.time, name: u.name });
+      if (by && by.species === 'fang' && this.hostile(by.side, u.side) && this.starbase(by.side)) {   // no den, no plunder: story missions are unchanged
+        const al = Math.round(u.def.cost.alloy * FLEET_TRAIT.plunder), lu = Math.round(u.def.cost.lumen * FLEET_TRAIT.plunder);
+        by.alloy += al; by.lumen += lu; if (al) this.fx.floaters.push({ x: u.x, y: u.y - 10, t: this.time, text: `+${al} PLUNDER`, color: '#ffd23f' });
+      }
+    }
     if (u.def.role !== 'fighter' && u.def.role !== 'station') {
       for (const V of this.humans) {
         if (u.side === V) this.tell(V, `${u.name} (${u.def.name}) destroyed ${this.placeName(u.x, u.y)}.`, 'bad', u);

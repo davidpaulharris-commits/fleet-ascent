@@ -8,7 +8,7 @@ import { audio } from './audio/audio';
 import { prefs } from './game/prefs';
 import { Campaign } from './campaign';
 import { missionById } from './campaign/missions';
-import { modesUnlocked, menuThemesOpen } from './campaign/galaxy';
+import { modesUnlocked, solancyUnlocked, menuThemesOpen } from './campaign/galaxy';
 import { SKIRMISH_MAPS as MAPS, type Difficulty, type GameSetup, type SpeciesId } from './game/data';
 
 let game: Phaser.Game | null = null;
@@ -24,6 +24,7 @@ hud.onArchives = () => campaign.openArchives();
 hud.onHistory = () => { void campaign.watchHistory(); };
 hud.campInfo = (n) => campaign.info(n);
 hud.modesOpen = () => modesUnlocked();
+hud.solancyOpen = () => solancyUnlocked();
 hud.menuThemes = () => menuThemesOpen();
 hud.applyTheme();
 hud.onContinue = () => { void campaign.continueCampaign(); };

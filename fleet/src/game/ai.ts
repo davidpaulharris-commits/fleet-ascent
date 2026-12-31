@@ -18,7 +18,10 @@ export class BotAI {
     this.timer = 0.5 + side * 0.37;
   }
 
-  private q(w: World, key: string) { if (key && !w.canQueue(this.side, key)) w.queueBuild(this.side, key); }
+  private q(w: World, key: string) {
+    const sp = w.players[this.side].sp, mix = key === sp.keys.light ? sp.lights : key === sp.keys.line ? sp.lines : undefined;
+    if (mix) { const m = mix.filter(k => w.unlocked(this.side, k)); key = m[Math.floor(Math.random() * m.length)] ?? key; }
+    if (key && !w.canQueue(this.side, key)) w.queueBuild(this.side, key); }
 
   /** The enemy we fight next: the nearest live hostile starbase. When two are about as near as each other (three-way maps),
    *  pick one by chance for each wave, so that the other fleets don't always pile on to the same one. */
@@ -60,7 +63,7 @@ export class BotAI {
       if (best) w.issue([c.id], { t: 'colonize', planet: best.i }, false);
     }
     if (!p.rq) {
-      const order = ['colony', 'weapons', 'medical', 'carrier', 'rail', 'shields', 'mining', 'dread', 'proto', 'academy1', 'academy2', 'heavy', 'academy3'];
+      const order = ['colony', 'weapons', 'medical', 'carrier', 'rail', 'calling', 'shields', 'mining', 'dread', 'proto', 'academy1', 'academy2', 'heavy', 'academy3'];
       const avail = w.researchFor(side);
       const r = order.map(k => avail.find(x => x.key === k)).find(r => r && !p.research.has(r.key) && !missing(r, p.research));
       if (r && p.lumen > r.lumen + 150 && (r.alloy === 0 ? p.alloy >= 0 : p.alloy > r.alloy + 300)) w.startResearch(side, r.key);
@@ -71,7 +74,7 @@ export class BotAI {
     // ---------------- production
     const militaryQueued = p.queue.filter(q => DEFS[q.key].role === 'warship').length;
     if (militaryQueued < 2) {
-      const lights = count(K.light), [line2, line3] = ['proto', 'heavy'].map(k => w.unlockOf(side, k)), lines = count(K.line) + (line2 ? count(line2) : 0) + (line3 ? count(line3) : 0), carriers = count(K.carrier);
+      const many = (ks: string[]) => ks.reduce((a, k) => a + count(k), 0), lights = many(p.sp.lights ?? [K.light]), [line2, line3] = ['proto', 'heavy'].map(k => w.unlockOf(side, k)), lines = many(p.sp.lines ?? [K.line]) + (line2 ? count(line2) : 0) + (line3 ? count(line3) : 0), carriers = count(K.carrier);
       let pick: string = K.light;
       const heavies = K.heavy ? count(K.heavy) : 9;
       if (K.heavy && w.unlocked(side, K.heavy) && w.time > 300 && heavies < 1 + Math.floor(w.time / 800) && lines >= 2 && p.alloy > 500 && p.lumen > 150) pick = K.heavy;
@@ -112,7 +115,8 @@ export class BotAI {
     // ---------------- superweapon
     if (w.superReady(side)) {
       if (!w.superNeedsTarget(side)) {
-        if (healthy.filter(u => u.target >= 0).length >= 4) w.castSuper(side);
+        if (p.sp.superweapon === 'reprise') { if ((p.fallen ?? []).filter(f => w.time - f.t < SPECIALS.reprise.back).reduce((a, f) => a + DEFS[f.key].cmd, 0) >= 6) w.castSuper(side); }
+        else if (healthy.filter(u => u.target >= 0).length >= 4) w.castSuper(side);
       } else {
         // the densest visible clump of enemy warships, ideally near our assets or our fleet
         let best: Unit | undefined, bestN = 0;
@@ -147,7 +151,7 @@ export class BotAI {
       this.squad = new Set([...this.squad].filter(id => w.get(id) && !w.get(id)!.disabled));
       const want = post.side === NEUTRAL ? 2 : 4;
       if (this.squad.size < want && (!this.mission || this.mission.kind !== 'attack')) {
-        const pool = healthy.filter(u => !this.squad.has(u.id) && (u.def.key === K.light || this.squad.size >= 2) && (!this.mission || !this.mission.ids.has(u.id)));
+        const pool = healthy.filter(u => !this.squad.has(u.id) && ((p.sp.lights ?? [K.light]).includes(u.def.key) || this.squad.size >= 2) && (!this.mission || !this.mission.ids.has(u.id)));
         for (const u of pool.slice(0, want - this.squad.size)) this.squad.add(u.id);
       }
       const idle = [...this.squad].filter(id => { const u = w.get(id)!; return !(u.order.t === 'seize' && u.order.id === post.id); });

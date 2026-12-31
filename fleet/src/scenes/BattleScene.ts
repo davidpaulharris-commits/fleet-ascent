@@ -609,8 +609,8 @@ export class BattleScene extends Phaser.Scene {
     if (s.mode.startsWith('patrol-')) { g.lineStyle(1, COL.select, 0.8); g.strokeCircle(this.hover.x, this.hover.y, 4); }
     // mode previews
     if (s.mode === 'super') {
-      const bar = w.players[this.me].sp.superweapon === 'barrage';
-      g.lineStyle(1, bar ? 0xffb070 : COL.stasis, 0.9); dashedCircle(g, this.hover.x, this.hover.y, bar ? SPECIALS.barrage.radius : SPECIALS.snare.radius, 28, t * 0.3);
+      const bar = w.players[this.me].sp.superweapon === 'barrage', bands = w.players[this.me].sp.superweapon === 'bands';
+      g.lineStyle(1, bar ? 0xffb070 : bands ? 0xff5a5a : COL.stasis, 0.9); dashedCircle(g, this.hover.x, this.hover.y, bar ? SPECIALS.barrage.radius : SPECIALS.snare.radius, 28, t * 0.3);
     }
     if (s.mode === 'transfer') for (const u of s.ownSelected()) if (u.ship) { g.lineStyle(1, 0x9dffb0, 0.5); dashedCircle(g, u.x, u.y, SPECIALS.transfer.range, 36, t * 0.2); }
     if (s.mode === 'rally') this.flag(g, this.hover.x, this.hover.y, 0.6);
@@ -620,6 +620,17 @@ export class BattleScene extends Phaser.Scene {
       const showLine = s.selected.has(sb.id) || s.mode === 'rally';
       if (showLine) { g.lineStyle(1, rp.attack ? 0xe8636a : COL.select, 0.6); dashLine(g, sb.x, sb.y, rp.x, rp.y); }
       this.flag(g, rp.x, rp.y, showLine ? 1 : 0.45, rp.attack);
+    }
+    // raiders about to jump in (Call the Bands): five red streaks closing on the spot
+    for (const a of w.arrivals) {
+      if (!this.visPoint(a.x, a.y) && a.side !== this.me) continue;
+      const k = Math.max(0, Math.min(1, (a.at - t) / SPECIALS.bands.delay)), n = SPECIALS.bands.ships.length;
+      g.lineStyle(1, 0xff5a5a, 0.35 + 0.4 * (1 - k)); dashedCircle(g, a.x, a.y, 44, 24, t * 0.8);
+      for (let i = 0; i < n; i++) {
+        const q = i / n * Math.PI * 2, r = 34 + k * 210, c = Math.cos(q), sn = Math.sin(q), len = 14 + k * 46;
+        g.lineStyle(2, 0xff5a5a, 0.9); g.lineBetween(a.x + c * r, a.y + sn * r, a.x + c * (r + len), a.y + sn * (r + len));
+        g.lineStyle(1, 0xffe0d0, 1); g.lineBetween(a.x + c * r, a.y + sn * r, a.x + c * (r + len * 0.4), a.y + sn * (r + len * 0.4));
+      }
     }
     // incoming rail barrages
     for (const st of w.strikes) {

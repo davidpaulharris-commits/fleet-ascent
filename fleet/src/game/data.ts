@@ -260,26 +260,26 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 600, shield: 240, crew: 60, speed: 36, turn: 1.8, radius: 12, sensor: 180, weapons: [], tint: '#f0e8ff',
     blurb: 'An unarmed UESC diplomatic ship.' },
   // the Solancy's own ship line (chapter 2 on): bone-white hulls, violet keels, cyan shard-light
-  s_choir: { key: 's_choir', species: 'solace', name: 'Choir drone', short: 'Choir', role: 'warship', sprite: 's_choir', icon: 'icon_s_choir', cost: FREE, cmd: 0, build: 0,
+  s_choir: { key: 's_choir', species: 'solace', name: 'Choir drone', short: 'Choir', role: 'warship', sprite: 's_choir', icon: 'icon_s_choir', cost: { alloy: 235, lumen: 20, crew: 0 }, cmd: 1, build: 10,
     hull: 150, shield: 70, crew: 1, speed: 74, turn: 3.3, radius: 8, sensor: 170, weapons: [W('beam', 6, 1.1, 115, 2)], energy: 90, eRegen: 2, crewless: true,
     blurb: 'A crewless Solancy drone. They sing to each other on frequencies nobody else uses.' },
-  s_psalm: { key: 's_psalm', species: 'solace', name: 'Psalm-class frigate', short: 'Psalm', role: 'warship', sprite: 's_psalm', icon: 'icon_s_psalm', cost: FREE, cmd: 0, build: 0,
+  s_psalm: { key: 's_psalm', species: 'solace', name: 'Psalm-class frigate', short: 'Psalm', role: 'warship', sprite: 's_psalm', icon: 'icon_s_psalm', cost: { alloy: 380, lumen: 60, crew: 30 }, cmd: 2, build: 15,
     hull: 260, shield: 110, crew: 40, speed: 66, turn: 2.8, radius: 10, sensor: 200, weapons: [W('beam', 8, 1.0, 125, 3)], energy: 110, eRegen: 2,
     blurb: 'A fast Solancy frigate, a shard of Lumen held between its twin prongs.' },
   s_hulk: { key: 's_hulk', species: 'solace', name: 'Grapple hulk', short: 'Hulk', role: 'warship', sprite: 's_hulk', icon: 'icon_s_hulk', cost: FREE, cmd: 0, build: 0,
     hull: 330, shield: 120, crew: 60, speed: 44, turn: 2, radius: 11, sensor: 200, weapons: [W('beam', 8, 1.3, 130, 3)], energy: 120, eRegen: 2,
     blurb: 'An old prison hull from K-7, refitted with grappling arms and shard-light. Solancy cultists crew it.' },
-  s_litany: { key: 's_litany', species: 'solace', name: 'Litany-class cruiser', short: 'Litany', role: 'warship', sprite: 's_litany', icon: 'icon_s_litany', cost: FREE, cmd: 0, build: 0,
+  s_litany: { key: 's_litany', species: 'solace', name: 'Litany-class cruiser', short: 'Litany', role: 'warship', sprite: 's_litany', icon: 'icon_s_litany', cost: { alloy: 760, lumen: 170, crew: 80 }, cmd: 3, build: 28,
     hull: 560, shield: 300, crew: 120, speed: 52, turn: 2, radius: 14, sensor: 240, weapons: [W('beam', 12, 1.2, 150, 4), W('torp', 34, 5.5, 200)], energy: 170, eRegen: 2.2, torps: 6,
     blurb: 'A long Solancy spire-cruiser, its keel lit with shard-light from end to end.' },
-  s_requiem: { key: 's_requiem', species: 'solace', name: 'Requiem-class dreadnought', short: 'Requiem', role: 'warship', sprite: 's_requiem', icon: 'icon_s_requiem', cost: FREE, cmd: 0, build: 0,
+  s_requiem: { key: 's_requiem', species: 'solace', name: 'Requiem-class dreadnought', short: 'Requiem', role: 'warship', sprite: 's_requiem', icon: 'icon_s_requiem', cost: { alloy: 1650, lumen: 520, crew: 220 }, cmd: 7, build: 58,
     hull: 1500, shield: 700, crew: 300, speed: 34, turn: 1.1, radius: 22, sensor: 280, weapons: [W('beam', 18, 1.0, 170, 5), W('torp', 50, 4.5, 230)], energy: 260, eRegen: 3, torps: 10,
     blurb: 'A flying cathedral: buttressed wings, side spires, and a Lumen heart in the nave.' },
   // the ships Solace grows for himself (v1.05); what they can do is in solancy.ts
   s_mote: { key: 's_mote', species: 'solace', name: 'Mote', short: 'Mote', role: 'fighter', sprite: 's_mote', icon: 'icon_s_mote', cost: FREE, cmd: 0, build: 0,
     hull: 16, shield: 0, crew: 1, speed: 130, turn: 7, radius: 4, sensor: 120, weapons: [W('beam', 2.4, 0.8, 50, 2)], energy: 24, eRegen: 0, crewless: true,
     blurb: 'A splinter of Solace. It does not have a pilot. It has an opinion.' },
-  s_echo: { key: 's_echo', species: 'solace', name: 'Echo mirror ship', short: 'Echo', role: 'warship', sprite: 's_echo', icon: 'icon_s_echo', cost: { alloy: 440, lumen: 140, crew: 0 }, cmd: 2, build: 20,
+  s_echo: { key: 's_echo', species: 'solace', name: 'Echo mirror ship', short: 'Echo', role: 'warship', sprite: 's_echo', icon: 'icon_s_echo', cost: { alloy: 460, lumen: 140, crew: 0 }, cmd: 2, build: 20,
     hull: 450, shield: 250, crew: 1, speed: 62, turn: 2.6, radius: 13, sensor: 200, weapons: [W('beam', 16, 1.1, 135, 3)], energy: 120, eRegen: 2.2, crewless: true,
     blurb: 'A mirror with a ship behind it. She answers with whatever last hit her.' },
   s_siren: { key: 's_siren', species: 'solace', name: 'Siren caller', short: 'Siren', role: 'warship', sprite: 's_siren', icon: 'icon_s_siren', cost: { alloy: 900, lumen: 320, crew: 0 }, cmd: 4, build: 40,
@@ -295,7 +295,7 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 285, shield: 120, crew: 1, speed: 20, turn: 2, radius: 8, sensor: 200, weapons: [], energy: 0, eRegen: 0, crewless: true,
     blurb: 'The Lumen core of a Triptych, left on its own while the shards hunt. Break it and they all go dark.' },
   s_reliquary: { key: 's_reliquary', species: 'solace', name: 'Reliquary', short: 'Reliquary', role: 'warship', sprite: 's_reliquary', icon: 'icon_s_reliquary', cost: { alloy: 1300, lumen: 300, crew: 0 }, cmd: 6, build: 50,
-    hull: 1700, shield: 620, crew: 1, speed: 26, turn: 0.9, radius: 24, sensor: 250, weapons: [W('beam', 19, 1.4, 150, 4), W('beam', 19, 1.4, 150, 4)], energy: 240, eRegen: 3, crewless: true,
+    hull: 1700, shield: 620, crew: 1, speed: 26, turn: 0.9, radius: 24, sensor: 250, weapons: [W('beam', 19, 1.4, 150, 4), W('beam', 19, 1.4, 150, 4)], energy: 240, eRegen: 3, crewless: true, fighters: { key: 's_mote', max: 5, every: 6 },
     blurb: 'Two hands of bone. They close round a dead ship, and she comes out singing.' },
   s_vessel: { key: 's_vessel', species: 'solace', name: 'The Vessel', short: 'Vessel', role: 'warship', sprite: 's_vessel', icon: 'icon_s_vessel', cost: FREE, cmd: 0, build: 0,
     hull: 4200, shield: 1600, crew: 1, speed: 20, turn: 0.6, radius: 34, sensor: 340, weapons: [W('beam', 24, 0.9, 190, 5), W('beam', 24, 0.9, 190, 5), W('torp', 60, 4.5, 240)], energy: 400, eRegen: 5, torps: 20, crewless: true, fighters: { key: 's_mote', max: 10, every: 3 },
@@ -331,13 +331,13 @@ export const DEFS: Record<string, UnitDef> = {
     hull: 170, shield: 60, crew: 30, speed: 82, turn: 3.4, radius: 9, sensor: 200, weapons: [W('rail', 6, 1.2, 120, 2)], energy: 90, eRegen: 1.4,
     blurb: 'A stolen UESC interceptor in Black Fang paint, with a Mars engine bolted on where a pod was shot off.' },
   // chapter 5 (v1.04)
-  f_picker: { key: 'f_picker', species: 'fang', name: 'Picker gunboat', short: 'Picker', role: 'warship', sprite: 'f_picker', icon: 'icon_f_picker', cost: { alloy: 180, lumen: 0, crew: 30 }, cmd: 1, build: 8,
+  f_picker: { key: 'f_picker', species: 'fang', name: 'Picker gunboat', short: 'Picker', role: 'warship', sprite: 'f_picker', icon: 'icon_f_picker', cost: { alloy: 200, lumen: 0, crew: 30 }, cmd: 1, build: 8,
     hull: 165, shield: 45, crew: 30, speed: 76, turn: 3.2, radius: 10, sensor: 200, weapons: [W('rail', 7.5, 1.2, 115, 2.5)], energy: 90, eRegen: 1.4,
     blurb: 'An ore tug with a railgun where the drill was. Cheap, stubborn, and flown by people with nothing left to lose.' },
-  f_turncoat: { key: 'f_turncoat', species: 'fang', name: 'Turncoat interceptor', short: 'Turncoat', role: 'warship', sprite: 'f_turncoat', icon: 'icon_f_turncoat', cost: { alloy: 180, lumen: 0, crew: 40 }, cmd: 1, build: 8,
+  f_turncoat: { key: 'f_turncoat', species: 'fang', name: 'Turncoat interceptor', short: 'Turncoat', role: 'warship', sprite: 'f_turncoat', icon: 'icon_f_turncoat', cost: { alloy: 200, lumen: 0, crew: 40 }, cmd: 1, build: 8,
     hull: 150, shield: 80, crew: 40, speed: 82, turn: 3.2, radius: 9, sensor: 210, weapons: [W('beam', 5.5, 1.0, 115, 2.5), W('rail', 2.5, 1.4, 110, 1)], energy: 90, eRegen: 1.4,
     blurb: 'A stolen UESC interceptor in black paint, with a Mars engine where one pod used to be.' },
-  f_snapjaw: { key: 'f_snapjaw', species: 'fang', name: 'Snapjaw raider', short: 'Snapjaw', role: 'warship', sprite: 'f_snapjaw', icon: 'icon_f_snapjaw', cost: { alloy: 180, lumen: 0, crew: 40 }, cmd: 1, build: 8,
+  f_snapjaw: { key: 'f_snapjaw', species: 'fang', name: 'Snapjaw raider', short: 'Snapjaw', role: 'warship', sprite: 'f_snapjaw', icon: 'icon_f_snapjaw', cost: { alloy: 200, lumen: 0, crew: 40 }, cmd: 1, build: 8,
     hull: 155, shield: 60, crew: 40, speed: 90, turn: 3.8, radius: 10, sensor: 200, weapons: [W('bolt', 9.5, 1.0, 85, 3)], energy: 90, eRegen: 1.6,
     blurb: 'Open jaws with a gun in the throat. Very fast, hits hard, and has to get close.' },
   f_limpet: { key: 'f_limpet', species: 'fang', name: 'Limpet boarder', short: 'Limpet', role: 'warship', sprite: 'f_limpet', icon: 'icon_f_limpet', cost: { alloy: 330, lumen: 40, crew: 60 }, cmd: 2, build: 16,
@@ -346,10 +346,10 @@ export const DEFS: Record<string, UnitDef> = {
   f_moray: { key: 'f_moray', species: 'fang', name: 'Moray runner', short: 'Moray', role: 'warship', sprite: 'f_moray', icon: 'icon_f_moray', cost: { alloy: 300, lumen: 60, crew: 30 }, cmd: 1, build: 14,
     hull: 130, shield: 90, crew: 30, speed: 94, turn: 3.6, radius: 10, sensor: 280, weapons: [W('rail', 6, 1.2, 120, 2)], energy: 90, eRegen: 1.4,
     blurb: 'Long, low and lopsided. The fastest smuggler in the Belt, with eyes to match.' },
-  f_onetusk: { key: 'f_onetusk', species: 'fang', name: 'One-Tusk cruiser', short: 'One-Tusk', role: 'warship', sprite: 'f_onetusk', icon: 'icon_f_onetusk', cost: { alloy: 420, lumen: 80, crew: 110 }, cmd: 3, build: 17,
+  f_onetusk: { key: 'f_onetusk', species: 'fang', name: 'One-Tusk cruiser', short: 'One-Tusk', role: 'warship', sprite: 'f_onetusk', icon: 'icon_f_onetusk', cost: { alloy: 500, lumen: 80, crew: 110 }, cmd: 3, build: 17,
     hull: 430, shield: 180, crew: 110, speed: 45, turn: 1.8, radius: 14, sensor: 230, weapons: [W('beam', 8, 1.4, 145, 3), W('rail', 12, 1.9, 165, 4), W('torp', 40, 5.4, 195)], energy: 160, eRegen: 1.8, torps: 4,
     blurb: 'A Lancer that lost a prong and gained a Mars railgun.' },
-  f_carrion: { key: 'f_carrion', species: 'fang', name: 'Carrion cruiser', short: 'Carrion', role: 'warship', sprite: 'f_carrion', icon: 'icon_f_carrion', cost: { alloy: 420, lumen: 80, crew: 100 }, cmd: 3, build: 17,
+  f_carrion: { key: 'f_carrion', species: 'fang', name: 'Carrion cruiser', short: 'Carrion', role: 'warship', sprite: 'f_carrion', icon: 'icon_f_carrion', cost: { alloy: 500, lumen: 80, crew: 100 }, cmd: 3, build: 17,
     hull: 390, shield: 175, crew: 100, speed: 53, turn: 1.9, radius: 15, sensor: 220, weapons: [W('bolt', 13, 1.4, 135, 5), W('rail', 5, 1.6, 130, 1.5), W('torp', 40, 5.4, 190)], energy: 160, eRegen: 1.8, torps: 4, special: 'bloodoath',
     blurb: 'A dead Kharr Vashti flying again on one good side. The worse she is hurt, the harder she hits.' },
   f_honest: { key: 'f_honest', species: 'fang', name: 'Honest Face decoy', short: 'Honest Face', role: 'warship', sprite: 'f_honest', icon: 'icon_f_honest', cost: { alloy: 380, lumen: 40, crew: 40 }, cmd: 2, build: 17,
@@ -391,6 +391,21 @@ export const DEFS: Record<string, UnitDef> = {
   c_silo: { key: 'c_silo', species: 'uesc', name: 'Lumen silo', role: 'station', sprite: 'c_silo', icon: 'icon_freighter', cost: FREE, cmd: 0, build: 0,
     hull: 900, shield: 200, crew: 20, speed: 0, turn: 0, radius: 12, sensor: 140, weapons: [],
     blurb: 'Refined Lumen, waiting for the convoys.' },
+  // Black Fang and Solancy bases, miners and settlers (v1.06)
+  f_starbase: { key: 'f_starbase', species: 'fang', name: 'Hollowtooth', role: 'station', sprite: 'f_starbase', icon: 'icon_f_starbase', cost: FREE, cmd: 0, build: 0,
+    hull: 5400, shield: 1500, crew: 600, speed: 0, turn: 0, radius: 30, sensor: 300, weapons: [W('rail', 9, 1.6, 205), W('beam', 6, 1.4, 195), W('torp', 28, 4.5, 230)],
+    blurb: 'A mined-out rock with a mouthful of teeth and four stolen docks. Home, for anyone nobody else will have.' },
+  f_freighter: { key: 'f_freighter', species: 'fang', name: 'Jackdaw scrapper', short: 'Jackdaw', role: 'support', sprite: 'f_freighter', icon: 'icon_f_freighter', cost: { alloy: 180, lumen: 0, crew: 15 }, cmd: 0, build: 8,
+    hull: 100, shield: 30, crew: 15, speed: 54, turn: 2.8, radius: 9, sensor: 170, weapons: [], cargo: true, blurb: 'Mines Alloy and Helite automatically, and is not fussy about whose. Uses no Command.' },
+  f_colony: { key: 'f_colony', species: 'fang', name: 'Squatter ark', short: 'Squatter', role: 'support', sprite: 'f_colony', icon: 'icon_f_colony', cost: { alloy: 420, lumen: 80, crew: 80 }, cmd: 1, build: 15,
+    hull: 170, shield: 40, crew: 80, speed: 42, turn: 2, radius: 12, sensor: 170, weapons: [], colonist: true, blurb: 'Settles a free planet: +Alloy, +Helite, +Crew. Nobody signed anything.' },
+  s_starbase: { key: 's_starbase', species: 'solace', name: 'The Cradle', role: 'station', sprite: 's_starbase', icon: 'icon_s_starbase', cost: FREE, cmd: 0, build: 0,
+    hull: 5600, shield: 2400, crew: 600, speed: 0, turn: 0, radius: 30, sensor: 300, weapons: [W('beam', 14, 1.7, 200), W('torp', 28, 4.5, 230)],
+    blurb: 'A great bone shell with a crystal garden in its mouth. The Solancy do not build ships here. They grow them.' },
+  s_freighter: { key: 's_freighter', species: 'solace', name: 'Gleaner', short: 'Gleaner', role: 'support', sprite: 's_freighter', icon: 'icon_s_freighter', cost: { alloy: 210, lumen: 0, crew: 0 }, cmd: 0, build: 10,
+    hull: 110, shield: 50, crew: 1, speed: 54, turn: 2.8, radius: 9, sensor: 170, weapons: [], cargo: true, crewless: true, blurb: 'Sweeps up Alloy and Helite automatically. Uses no Command, and no crew.' },
+  s_colony: { key: 's_colony', species: 'solace', name: 'Seed ship', short: 'Seed', role: 'support', sprite: 's_colony', icon: 'icon_s_colony', cost: { alloy: 480, lumen: 140, crew: 0 }, cmd: 1, build: 20,
+    hull: 150, shield: 90, crew: 1, speed: 40, turn: 2, radius: 12, sensor: 170, weapons: [], colonist: true, crewless: true, blurb: 'Settles a free planet. It opens, and the planet begins to hum.' },
   // ---------------- neutral (Belt Trade Alliance)
   n_post: { key: 'n_post', species: 'neutral', name: 'Helix Station', role: 'station', sprite: 'n_post', icon: 'icon_post', cost: FREE, cmd: 0, build: 0,
     hull: 1200, shield: 600, crew: 100, speed: 0, turn: 0, radius: 18, sensor: 220, weapons: [W('beam', 12, 1.2, 150)],
@@ -407,7 +422,8 @@ export interface SpeciesDef {
   station: string; prefix: string; names: string[];
   buildable: string[]; starter: string[];
   keys: { light: string; line: string; carrier: string; colony: string; freighter: string; support: string; heavy: string; starbase: string };
-  superweapon: 'snare' | 'warcry' | 'barrage' | null; superName: string; superBlurb: string;
+  lights?: string[]; lines?: string[];   // what the bot mixes its light and line ships from
+  superweapon: 'snare' | 'warcry' | 'barrage' | 'bands' | 'reprise' | null; superName: string; superBlurb: string;
   dome: string;
 }
 
@@ -446,19 +462,27 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
     superweapon: 'barrage', superName: 'Rail Barrage', superBlurb: 'The dock shells an area: heavy damage to everything there after 2 seconds.', dome: 'dome_c',
   },
   fang: {
-    id: 'fang', name: 'Black Fang', short: 'Black Fang', adj: 'Black Fang', playable: false, lockNote: 'Unlocked by encountering them in the campaign',
+    id: 'fang', name: 'Black Fang', short: 'Black Fang', adj: 'Black Fang', playable: true, lockNote: '',
     colour: '#ff6a6a', weapon: { outer: '#ff4a4a', core: '#ffd0d0', torp: '#ff8a8a' }, shield: '#ff9a9a',
-    badge: 'badge_fang', tagline: 'Pirates and marauders', traits: ['Cheap ships, quickly built, in numbers', 'Boarding and cargo theft', 'Marauder corsair'],
-    station: 'the Black Fang den', prefix: 'BF ', names: [], buildable: [], starter: [],
-    keys: { light: '', line: '', carrier: '', colony: '', freighter: '', support: '', heavy: '', starbase: '' }, superweapon: null, superName: '', superBlurb: '', dome: 'dome_k',
+    badge: 'badge_fang', tagline: 'Pirates: cheap, quick, and paid in other people\'s ships', traits: ['Plunder: every ship they destroy pays them Alloy and Helite', 'Cheap ships, quickly built, in numbers', 'Limpets board, Honest Faces lie', 'Marauder corsair'],
+    station: 'Hollowtooth', prefix: '', names: [],
+    buildable: ['f_freighter', 'f_picker', 'f_turncoat', 'f_snapjaw', 'f_moray', 'f_limpet', 'f_honest', 'f_onetusk', 'f_carrion', 'f_corsair', 'f_queen', 'f_colony'],
+    starter: ['f_freighter', 'f_picker', 'f_onetusk'],
+    keys: { light: 'f_picker', line: 'f_onetusk', carrier: 'f_queen', colony: 'f_colony', freighter: 'f_freighter', support: '', heavy: '', starbase: 'f_starbase' },
+    lights: ['f_picker', 'f_turncoat', 'f_snapjaw'], lines: ['f_onetusk', 'f_carrion'],
+    superweapon: 'bands', superName: 'Call the Bands', superBlurb: 'Four raiders from the other bands jump in where you point, fight for 30 seconds, and leave.', dome: 'dome_k',
   },
   // The Solancy: the cult that serves Solace (Solace Armada merged in, v0.14). Internal id stays 'solace' (its ships, alien weapon sounds).
   solace: {
-    id: 'solace', name: 'The Solancy', short: 'Solancy', adj: 'Solancy', playable: false, lockNote: 'Unlocked by encountering them in the campaign',
+    id: 'solace', name: 'The Solancy', short: 'Solancy', adj: 'Solancy', playable: true, lockNote: 'Finish Chapter 8 of the campaign to unlock the Solancy in Skirmish',
     colour: '#c99cf2', weapon: { outer: '#b46aff', core: '#f0dcff', torp: '#d8b8ff' }, shield: '#e0c8ff',
-    badge: 'badge_solancy', tagline: 'Lumen cult that serves Solace', traits: ['Sirens turn your own ships on you, for a while', 'Reliquaries remake ships with no crew left', 'Crewless ships that no one can board', 'Requiem dreadnought and the Temple'],
-    station: 'the Temple', prefix: '', names: [], buildable: [], starter: [],
-    keys: { light: '', line: '', carrier: '', colony: '', freighter: '', support: '', heavy: '', starbase: '' }, superweapon: null, superName: '', superBlurb: '', dome: 'dome_c',
+    badge: 'badge_solancy', tagline: 'One mind, few ships, and none of them stay dead', traits: ['Gleaners bring home 40% more Helite', 'Sirens turn your own ships on you, for a while', 'Reliquaries remake ships with no crew left', 'Most ships need no crew, so no one can board them', 'Weakness: OMU railguns crack their crystal'],
+    station: 'the Cradle', prefix: '', names: ['Lament', 'Vigil', 'Canticle', 'Antiphon', 'Evensong', 'Compline', 'Benediction', 'Kyrie', 'Plainsong', 'Matins', 'Vesper', 'Threnody'],
+    buildable: ['s_freighter', 's_choir', 's_psalm', 's_echo', 's_litany', 's_triptych', 's_siren', 's_reliquary', 's_requiem', 's_colony'],
+    starter: ['s_freighter', 's_choir', 's_litany'],
+    keys: { light: 's_choir', line: 's_litany', carrier: 's_reliquary', colony: 's_colony', freighter: 's_freighter', support: '', heavy: 's_siren', starbase: 's_starbase' },
+    lights: ['s_choir', 's_psalm'], lines: ['s_litany', 's_echo'],
+    superweapon: 'reprise', superName: 'Reprise', superBlurb: 'Solancy ships lost in the last 40 seconds re-form where they fell, badly hurt, for good.', dome: 'dome_c',
   },
 };
 /** Names that turn up at random on small UESC ships. */
@@ -479,15 +503,16 @@ export const missing = (r: ResearchDef, done: { has(k: string): boolean }): stri
 /** Sensor upgrade research: range bonus per level. */
 export const SENSOR_STEP = 0.15;
 export const RESEARCH: ResearchDef[] = [
-  { key: 'colony', name: 'Colonial charter', alloy: 150, lumen: 80, time: 20, unlocks: { uesc: 'c_colony', kharr: 'k_colony', mars: 'm_colony' }, blurb: 'Unlocks colony ships to settle free planets.' },
+  { key: 'colony', name: 'Colonial charter', alloy: 150, lumen: 80, time: 20, unlocks: { uesc: 'c_colony', kharr: 'k_colony', mars: 'm_colony', fang: 'f_colony', solace: 's_colony' }, blurb: 'Unlocks colony ships to settle free planets.' },
   { key: 'medical', name: 'Field medicine', alloy: 120, lumen: 90, time: 20, unlocks: { uesc: 'c_hospital', mars: 'm_hospital' }, blurb: 'Unlocks hospital ships that restore crew and patch hulls.' },
   { key: 'sensors', name: 'Deep-space sensors', alloy: 100, lumen: 100, time: 20, unlocks: { uesc: 'c_science' }, blurb: 'Unlocks Veilcutter scouts and their sensor buoys.' },
   { key: 'mines', name: 'Mine warfare', alloy: 200, lumen: 140, time: 30, unlocks: { uesc: 'c_minelayer' }, blurb: 'UESC only. Unlocks Warden minelayers: proximity mines and laser buoys.' },
   { key: 'rail', name: 'Siege railguns', alloy: 300, lumen: 200, time: 40, unlocks: { mars: 'm_frigate' }, blurb: 'Mars only. Unlocks the Ares siege frigate.' },
-  { key: 'carrier', name: 'Carrier command', alloy: 300, lumen: 220, time: 45, unlocks: { uesc: 'c_carrier', kharr: 'k_carrier', mars: 'm_carrier' }, blurb: 'Unlocks motherships that launch fighters and rearm the fleet.' },
+  { key: 'carrier', name: 'Carrier command', alloy: 300, lumen: 220, time: 45, unlocks: { uesc: 'c_carrier', kharr: 'k_carrier', mars: 'm_carrier', fang: 'f_queen', solace: 's_reliquary' }, blurb: 'Unlocks motherships that launch fighters and rearm the fleet.' },
   { key: 'dread', name: 'Spinal blast cannon', alloy: 400, lumen: 300, time: 55, unlocks: { kharr: 'k_dread' }, needs: 'carrier', blurb: 'Kharr only. Unlocks the Vorkhan dreadnought.' },
-  { key: 'proto', name: 'Advanced cruisers', alloy: 400, lumen: 350, time: 75, unlocks: { uesc: 'c_trident', kharr: 'k_zhakar', mars: 'm_arsia' }, needs: 'weapons', also: ['shields'], blurb: 'Unlocks your second cruiser class, faster and tougher than the first. Needs Weapon focusing and Shield harmonics.' },
-  { key: 'heavy', name: 'Heavy cruisers', alloy: 700, lumen: 600, time: 120, unlocks: { uesc: 'c_halberd', kharr: 'k_morvhan', mars: 'm_pavonis' }, needs: 'proto', also: ['academy2'], blurb: 'Unlocks your heaviest cruiser. Needs Advanced cruisers and Officer academy II.' },
+  { key: 'calling', name: 'The Calling', alloy: 250, lumen: 260, time: 45, unlocks: { solace: 's_siren' }, blurb: 'Solancy only. Grows Sirens, who sing enemy crews over to you for a while.' },
+  { key: 'proto', name: 'Advanced cruisers', alloy: 400, lumen: 350, time: 75, unlocks: { uesc: 'c_trident', kharr: 'k_zhakar', mars: 'm_arsia', fang: 'f_corsair', solace: 's_triptych' }, needs: 'weapons', also: ['shields'], blurb: 'Unlocks your second cruiser class, faster and tougher than the first. Needs Weapon focusing and Shield harmonics.' },
+  { key: 'heavy', name: 'Heavy cruisers', alloy: 700, lumen: 600, time: 120, unlocks: { uesc: 'c_halberd', kharr: 'k_morvhan', mars: 'm_pavonis', solace: 's_requiem' }, needs: 'proto', also: ['academy2'], blurb: 'Unlocks your heaviest cruiser. Needs Advanced cruisers and Officer academy II.' },
   { key: 'shields', name: 'Shield harmonics', alloy: 0, lumen: 260, time: 35, blurb: '+25% shields on all ships.' },
   { key: 'weapons', name: 'Weapon focusing', alloy: 0, lumen: 300, time: 40, blurb: '+20% weapon damage.' },
   { key: 'mining', name: 'Deep-core mining', alloy: 150, lumen: 120, time: 30, blurb: 'Freighters carry 40% more.' },
@@ -524,12 +549,14 @@ export const STATION = { shieldRegen: 0.015, shieldDelay: 8, hullRegen: 0.001, h
 export const SHOCK = { speed: 105, reach: (r: number) => 20 + r * 2.6, dmg: (r: number) => 8 + r * 2.2, blastSplash: 36 };
 
 /** What each fleet is good at (v1.05): Mars crews bring home more from every load, and Kharr ships hit harder. */
-export const FLEET_TRAIT = { marsLoad: 1.15, kharrDamage: 1.1 };
+export const FLEET_TRAIT = { marsLoad: 1.15, kharrDamage: 1.1, plunder: 0.1, gleaner: 1.4, marsCrystal: 1.2 };
 export const SPECIALS = {
   stasis: { range: 170, dur: 3, cd: 15 },
   snare: { radius: 70, dur: 6, cd: 90, firstCd: 45 },
   warcry: { dur: 8, cd: 90, mult: 1.5 },
   barrage: { radius: 70, dmg: 140, delay: 2.2, cd: 80, firstCd: 45, range: 900 },
+  bands: { ships: ['f_snapjaw', 'f_picker', 'f_turncoat', 'f_snapjaw'], stay: 30, delay: 2, radius: 70, cd: 110, firstCd: 230 },
+  reprise: { back: 40, cmd: 10, hull: 0.4, cd: 110, firstCd: 60 },
   boarding: { range: 45, crewDmg: 26, cd: 8 },
   repair: { below: 0.45, amount: 0.3, dur: 6, cd: 40 },
   transfer: { range: 120, crew: 20, cd: 18, keep: 10 },
@@ -583,4 +610,4 @@ export interface SetupPlayer { species: SpeciesId; colour: string; team: number;
 /** mission: a campaign mission id (1.01...). The mission script spawns every ship and decides who wins. */
 export type Vision = 'full' | 'fog' | 'open';
 export interface GameSetup { map: string; difficulty: Difficulty; players: SetupPlayer[]; mission?: string; vision?: Vision }
-export const VERSION = 'v1.05';
+export const VERSION = 'v1.06';

@@ -20,7 +20,7 @@ export interface SolState { calls: Call[]; turned: Turned[]; splits: Split[]; re
 const S = new WeakMap<World, SolState>();
 export const solState = (w: World) => { let s = S.get(w); if (!s) S.set(w, s = { calls: [], turned: [], splits: [], remakes: [], cd: new Map(), echo: new Map() }); return s; };
 /** The cruiser a dead ship comes back as. Ships smaller than a cruiser are left alone. */
-const REMADE: Record<string, string> = { uesc: 's_rlancer', kharr: 's_rvashti', mars: 's_rtharsis' };
+const REMADE: Record<string, string> = { uesc: 's_rlancer', kharr: 's_rvashti', mars: 's_rtharsis', fang: 's_rlancer' };
 const say = (w: World, u: { x: number; y: number }, text: string, color: string, dy = 18) => w.fx.floaters.push({ x: u.x, y: u.y - dy, t: w.time, text, color });
 const foes = (w: World, u: Unit, r: number) => w.units.filter(e => !e.dead && w.hostile(u.side, e.side) && e.def.role === 'warship' && !e.disabled && D(u, e) < r).sort((a, b) => D(u, a) - D(u, b));
 const setSide = (w: World, u: Unit, side: number) => { u.side = side; u.order = { t: 'idle' }; u.target = -1; u.capture = null; u.anchorX = u.x; u.anchorY = u.y; for (const o of w.units) { if (o.target === u.id) o.target = -1; if (o.parent === u.id && o.def.role === 'fighter') o.side = side; } };

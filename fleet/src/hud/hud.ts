@@ -108,8 +108,11 @@ export class Hud {
   campInfo: (slot?: number) => CampInfo | null = () => null;
   onContinue: () => void = () => {};
   onSkipAcademy: () => void = () => {};
-  /** Skirmish and Online stay locked until Chapter 1 of the campaign is done. */
+  /** Skirmish and the Captain's Chair stay locked until the Academy or 1.01 is done. Online is open to everyone from the start (Dave, 2026-12-31). */
   modesOpen: () => boolean = () => true;
+  /** The Solancy are the reward for finishing Chapter 8, in Skirmish only. Online, every fleet is open to everyone. */
+  solancyOpen: () => boolean = () => true;
+  private fleetOpen(id: SpeciesId) { return SPECIES[id].playable && (id !== 'solace' || this.hosting || this.solancyOpen()); }
   /** The Feedback pop-up. It writes an email in the player's own mail app, so nothing is sent unless they send it. */
   private wireFeedback() {
     const wrap = $('#fbWrap'), box = $('#fbText') as HTMLTextAreaElement, note = $('#fbNote');
@@ -159,10 +162,9 @@ export class Hud {
   }
   private renderLocks() {
     const open = this.modesOpen();
-    for (const id of ['#mmMulti', '#mmCrew']) {
+    for (const id of ['#mmSkirmish', '#mmCrew']) {
       const b = $(id); b.classList.toggle('locked', !open);
       b.title = open ? '' : 'Locked: finish the Fleet Academy (or Mission 1.01) to unlock';
-      if (!open) { $('#mmMultiSub').classList.remove('open'); $('#mmMulti .caret').textContent = '▶'; }
       b.querySelector('i.lk')?.remove();
       if (!open) b.insertAdjacentHTML('beforeend', '<i class="lk">LOCKED</i>');
     }
@@ -176,7 +178,7 @@ export class Hud {
   private lockedNote() {
     audio.play('click');
     const el = $('#mmCamp'); const n = document.createElement('div'); n.className = 'locknote';
-    n.textContent = 'Skirmish and Online unlock when you finish the Fleet Academy (or Mission 1.01) in the campaign.';
+    n.textContent = 'This unlocks when you finish the Fleet Academy (or Mission 1.01) in the campaign. Online is open now.';
     el.querySelector('.locknote')?.remove(); el.prepend(n); setTimeout(() => { n.remove(); if (!el.textContent?.trim()) el.innerHTML = ''; }, 4000);
   }
   onSlot: (n: number, act: 'play' | 'restart' | 'delete' | 'new') => void = () => {};
@@ -309,7 +311,7 @@ export class Hud {
       audio.unlock(); audio.play('start');
       // opened from a friend's invite link: straight to joining their game
       const code = new URLSearchParams(location.search).get('join');
-      if (code && !this.usedJoinLink) { this.usedJoinLink = true; if (this.modesOpen()) { this.showOnline(code); return; } this.show('mainMenu'); this.lockedNote(); return; }
+      if (code && !this.usedJoinLink) { this.usedJoinLink = true; this.showOnline(code); return; }
       this.show('mainMenu');
     };
     const skipIntro = () => { if (!this.intro?.playing) return false; this.intro.skip(); this.soundWasOff = false; return true; };
@@ -340,9 +342,9 @@ export class Hud {
     });
     $('#mmCampaign').onclick = () => { audio.unlock(); this.setMenuPane('camp'); };
     $('#mmSkirmish').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); this.hosting = false; this.renderSkirmish(); this.show('skirmish'); };
-    $('#mmOnline').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); this.showOnline(); };
+    $('#mmOnline').onclick = () => this.showOnline();
     // Multiplayer folds Skirmish and Online under one main-menu entry
-    $('#mmMulti').onclick = () => { if (!this.modesOpen()) return this.lockedNote(); const open = !$('#mmMultiSub').classList.contains('open'); this.menuPane = ''; this.foldMulti(open); this.renderCampPanel(); audio.play('click'); };
+    $('#mmMulti').onclick = () => { const open = !$('#mmMultiSub').classList.contains('open'); this.menuPane = ''; this.foldMulti(open); this.renderCampPanel(); audio.play('click'); };
     $('#mmCrew').onclick = () => { audio.unlock(); this.setMenuPane('crew'); };
     $('#olHost').onclick = () => { this.saveName(); this.hosting = true; this.renderSkirmish(); this.show('skirmish'); };
     $('#olJoin').onclick = () => this.join();
@@ -467,6 +469,8 @@ export class Hud {
     const st = this.setup, map = this.skMaps().find(m => m.id === st.map) ?? SKIRMISH_MAPS[0];
     st.map = map.id;
     const n = map.players;
+    // a fleet picked for an online battle may still be locked in Skirmish
+    for (const p of st.players) if (!this.fleetOpen(p.species)) { const id = SPECIES_ORDER.find(k => this.fleetOpen(k) && !st.players.some(q => q.species === k)) ?? 'uesc'; p.species = id; if (!st.players.some(q => q.colour === SPECIES[id].colour)) p.colour = SPECIES[id].colour; }
     const teams = n === 3 ? TEAMS[st.ally] : [0, 1];
     // map cards
     // every preview sits in the same-shaped frame (so the card text lines up), with the map letterboxed inside it
@@ -483,9 +487,9 @@ export class Hud {
     for (let i = 0; i < n; i++) {
       const p = st.players[i];
       const species = SPECIES_ORDER.map(id => {
-        const sp = SPECIES[id];
-        return `<button class="spb ${p.species === id ? 'on' : ''} ${sp.playable ? '' : 'locked'}" data-pl="${i}" data-sp="${id}" ${sp.playable ? '' : 'disabled'}
-          title="${sp.name}${sp.playable ? ' · ' + sp.tagline : ': locked. ' + sp.lockNote}" aria-label="${sp.name}${sp.playable ? '' : ' (locked)'}">${sp.playable ? `<img src="${ASSETS[sp.badge]}" alt="">` : '<b>?</b>'}</button>`;
+        const sp = SPECIES[id], open = this.fleetOpen(id);
+        return `<button class="spb ${p.species === id ? 'on' : ''} ${open ? '' : 'locked'}" data-pl="${i}" data-sp="${id}" ${open ? '' : 'disabled'}
+          title="${open ? `${sp.name} · ${sp.tagline}` : `Locked. ${sp.lockNote}`}" aria-label="${sp.name}${open ? '' : ' (locked)'}"><img src="${ASSETS[sp.badge]}" alt=""></button>`;
       }).join('');
       const cols = PLAYER_COLOURS.map(c => `<button class="sw ${p.colour === c ? 'on' : ''}" data-pl="${i}" data-col="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
       const sp = SPECIES[p.species];
@@ -494,7 +498,7 @@ export class Hud {
         <div class="pick">${this.hosting && i > 0 ? `<div class="fb"><button class="pill ${this.friends[i] ? 'on' : 'ghost'}" data-fb="${i}" data-v="1">Friend</button><button class="pill ${this.friends[i] ? 'ghost' : 'on'}" data-fb="${i}" data-v="0">Bot</button>${this.friends[i] ? '<span class="trait">Your friend picks their own species and colour in the lobby.</span>' : ''}</div>` : ''}
         ${this.hosting && i > 0 && this.friends[i] ? '' : `<div class="sps">${species}</div><div class="sws">${cols}</div><div class="trait">${sp.tagline}</div>`}</div>${this.hosting && i > 0 && this.friends[i] ? "" : `<img class="flag" src="${ASSETS[SHIPPIC[p.species] ?? "icon_cruiser"]}" alt="">`}</div>`);
     }
-    $('#skPlayers').innerHTML = rows.join('');
+    $('#skPlayers').innerHTML = rows.join('') + (this.fleetOpen('solace') ? '' : `<p class="sklock"><img src="${ASSETS[SPECIES.solace.badge]}" alt=""><span>${SPECIES.solace.lockNote}.</span></p>`);
     const allyOpts: [number, string][] = [[0, 'Free for all'], [1, `You + ${this.seatLabel(1)}`], [2, `You + ${this.seatLabel(2)}`], [3, `${this.seatLabel(1)} + ${this.seatLabel(2)}`]];
     $('#skTitle').textContent = this.hosting ? 'HOST AN ONLINE BATTLE' : 'SKIRMISH SETUP';
     $('#skLaunch').textContent = this.hosting ? 'OPEN LOBBY' : 'LAUNCH';
@@ -733,7 +737,7 @@ export class Hud {
     this.dressEnd();
     if (count) addRecord(p.species, !!this.s!.online, win);
     this.endButtons();
-    $('#endSub').innerHTML = win ? `The ${foeNames} ${foes.length > 1 ? 'are' : 'is'} broken. ${esc(w.map.name)} belongs to the ${esc(p.sp.name)}.` : `${esc(p.sp.station)} is lost. The ${foeNames} hold${foes.length > 1 ? '' : 's'} ${esc(w.map.name)}.`;
+    $('#endSub').innerHTML = win ? `The ${foeNames} ${foes.length > 1 ? 'are' : 'is'} broken. ${esc(w.map.name)} belongs to the ${esc(p.sp.name)}.` : `${esc(p.sp.station[0].toUpperCase() + p.sp.station.slice(1))} is lost. The ${foeNames} hold${foes.length > 1 ? '' : 's'} ${esc(w.map.name)}.`;
     const mins = Math.floor(w.time / 60), secs = Math.floor(w.time % 60);
     $('#endStats').innerHTML = `<div><span>Battle time</span> ${mins}m ${secs.toString().padStart(2, '0')}s</div><div><span>Solar date</span> ${w.starcycle()}</div>
       <div><span>Ships built</span> ${p.stats.built}</div><div><span>Ships lost</span> ${p.stats.lost}</div>
@@ -1319,7 +1323,7 @@ function orderText(u: Unit) {
 const STRIP = `<div class="strip"><span class="sl"></span><span class="sm">© 2027 Harvak Systems</span><span class="sm dim">Created by David Novak</span><span class="sm ver">${VERSION}</span><span class="sr"></span></div>`;
 
 /** The flagship shown on the end screen. */
-const ENDSHIP: Partial<Record<SpeciesId, string>> = { uesc: 'fl_res_side', kharr: 'fl_oath_side', mars: 'fl_val_side' };
+const ENDSHIP: Partial<Record<SpeciesId, string>> = { uesc: 'fl_res_side', kharr: 'fl_oath_side', mars: 'fl_val_side', fang: 'fl_queen_side', solace: 'fl_rel_side' };
 /** Battles won and lost with each fleet, kept in this browser: { uesc: { s: [won, lost], o: [won, lost] } }, s = skirmish, o = online. */
 type Records = Partial<Record<SpeciesId, { s: [number, number]; o: [number, number] }>>;
 /** Copies text, with the older method as a fallback: inside another site's frame (itch.io) the browser can refuse the clipboard. */
@@ -1338,7 +1342,7 @@ function addRecord(sp: SpeciesId, online: boolean, win: boolean) {
   try { localStorage.setItem('fa-record', JSON.stringify(all)); } catch { /* storage may be unavailable */ }
 }
 function recordLine(sp: SpeciesId, online: boolean) { const [w, l] = readRecords()[sp]?.[online ? 'o' : 's'] ?? [0, 0]; return w + l ? `${w} won, ${l} lost` : 'no battles yet'; }
-const SHIPPIC: Partial<Record<SpeciesId, string>> = { uesc: 'sk_uesc', kharr: 'sk_kharr', mars: 'sk_mars' };
+const SHIPPIC: Partial<Record<SpeciesId, string>> = { uesc: 'sk_uesc', kharr: 'sk_kharr', mars: 'sk_mars', fang: 'sk_fang', solace: 'sk_solace' };
 const FEEDBACK_MAIL = 'harvaksystems@gmail.com';
 
 export interface CampInfo { lead?: string; nick?: string; suggestHistory?: boolean; historyMins?: number; academy?: boolean; canSkip?: boolean; label?: string;
@@ -1391,7 +1395,7 @@ const HELP: { name: string; title: string; col: string; lead: string; tips: [str
   ] },
   { name: 'SPECIALS', title: 'Specials', col: '#c99cf2', lead: 'Each species fights its own way.', tips: [
     ['Ship specials', 'Fire on their own. Switch Auto off on the ship card to fire them yourself'],
-    ['Superweapon (T)', 'UESC Temporal Snare, Kharr War Cry, Mars Rail Barrage. Only while you hold a starbase'],
+    ['Superweapon (T)', 'UESC Temporal Snare, Kharr War Cry, OMU Rail Barrage, Black Fang Call the Bands, and one the Solancy keep to themselves. Only while you hold a starbase'],
     ['The Kharr', 'Hit harder as they\'re damaged. Finish them!'],
     ['Deployables', 'B drops a sensor buoy, K a laser buoy, M a mine. L fires the Stasis Lance'],
   ] },
@@ -1410,6 +1414,7 @@ const HELP: { name: string; title: string; col: string; lead: string; tips: [str
     ['In the campaign', 'Some missions stop the battle for an on-foot part, like the walk to the Relay Room in 1.01. Esc there lets you skip it'],
   ] },
   { name: 'ONLINE', title: 'Playing online', col: '#9db6ff', lead: 'Main menu, Multiplayer, then Online. Play with friends, bots or both.', tips: [
+    ['Every fleet', 'All five fleets are open online, whatever you have finished in the campaign'],
     ['Hosting', 'One player hosts and picks the map. Empty seats can be friends or bots'],
     ['Joining', 'Friends join with the 4-letter room code, the invite link or the QR code, then pick their species and colour'],
     ['Keep it open', 'The host\'s computer runs the battle, so the host should keep the game open on screen'],

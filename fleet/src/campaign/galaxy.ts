@@ -241,10 +241,18 @@ export function readSlot(n: number): Progress | null {
   try { const p = JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); if (p && p.stars) return p; } catch { /* no storage */ }
   return null;
 }
-/** Skirmish and Online open once any save has finished the Fleet Academy or Mission 1.01 (review 2026-12-14; was all of Chapter 1). */
+/** Skirmish opens once any save has finished the Fleet Academy or Mission 1.01 (review 2026-12-14; was all of Chapter 1). */
 export function modesUnlocked(): boolean {
   for (let n = 1; n <= SLOTS; n++) { const p = readSlot(n); if (p && ((p.stars['A.3'] ?? 0) > 0 || (p.stars['1.01'] ?? 0) > 0)) return true; }
   try { if (localStorage.getItem('fa-unlock-all') === '1') return true; } catch { /* no storage */ }
+  return false;
+}
+/** The Solancy can be commanded in Skirmish once any save has finished every mission of Chapter 8 (Dave, 2026-12-31). Until Chapter 8 is built nobody can.
+ *  If Chapter 8 ever ships in parts, hold this back until the last part is in. */
+export function solancyUnlocked(): boolean {
+  try { if (localStorage.getItem('fa-unlock-all') === '1') return true; } catch { /* no storage */ }
+  const ch8 = MISSIONS.filter(m => m.chapter === 8); if (!ch8.length) return false;
+  for (let n = 1; n <= SLOTS; n++) { const p = readSlot(n); if (p && ch8.every(m => (p.stars[m.id] ?? 0) > 0)) return true; }
   return false;
 }
 /** The other main menus are rewards: the Kharr one for reaching Chapter 3 (2.05 finished in any save), the Ochrai-Martian one for Chapter 4 (3.05). */
