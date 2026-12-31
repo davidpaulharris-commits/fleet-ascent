@@ -1,4 +1,4 @@
-# Fleet Ascent: The Lumen Wars (v1.04)
+# Fleet Ascent: The Lumen Wars (v1.05)
 
 A slow-paced, top-down 16-bit space strategy game for laptops and desktops (mouse and keyboard; no phone support) in the "Gunmetal" style: steel panels, brass trim, square corners.
 Built with **Phaser 3.90 + TypeScript + Vite**.
@@ -194,6 +194,12 @@ Netlify: base directory `fleet`, build command `npm run build`, publish director
   Black Fang fleet: twelve mismatched ships (f_* in data.ts) and their fleet codex pages, now used by the raiders in 1.01, 2.01, 2.04 and 4.03 with the old strengths; raiders have their own ship names. Lyra's Larkspur has her own ship.
   The history film shows the Marauder's Blade as she was in 2210; Kade's Archives page is corrected.
   Tests: tools/ch5test.cjs 5.01 5.02 5.03 5.05 and tools/taptest.cjs (5.04), both after npm run build:single.
+- v1.05 (package 1.0.5): the Solancy fleet, the fleet balance and the itch.io fix.
+  - Solancy ships (approved by Dave 2026-12-31): Siren, Triptych (with shard and heart), Echo, Reliquary, the Vessel, Mote and three Remade cruisers (s_* in data.ts; powers in `src/game/solancy.ts`; drawn by `solancyFx` in BattleScene; sounds calling, turned, triptych, remade). They are for Chapter 6: no mission uses them yet, and the Solancy can't be picked in Skirmish. Their state is not in net/sync.ts, so add it before they go online.
+    Siren: calls a ship whose shields are under 65%; 3 s warning, 15 s turned; broken by range (215), freezing or killing her. Reliquary: takes crewless ships of cruiser size only, never story (immortal) ships. Test duels: `npx esbuild tools/sim/duel.ts --bundle --format=esm --platform=node --outfile=/tmp/duel.mjs && R=16 node /tmp/duel.mjs s_triptych c_cruiser+c_cruiser 1`.
+  - Fleet codex: a Solancy section. The older ships unlock after 2.03 and 3.03, the new ones after 5.05, and the Vessel, Requiem and Mote after 6.01 (not built yet).
+  - Balance: one freighter in three mines Helite (all fleets); OMU loads +15% and Kharr ship weapons +10% (`FLEET_TRAIT`); Ghor'ak range 115; War Cry +50%; Tharsis 600/110; Dart 250; the main Black Fang warships cost and take 30% less than the nearest UESC ship.
+  - itch.io: invite links and the phone notice point to fleetascent.co.uk, and Copy buttons have a fallback.
 - v1.0.0: **Operation Resolute, the release version** (Dave, 2026-12-27). The game is no longer labelled beta.
   - Ships: every UESC and Kharr ship redrawn. The Resolute is a Lancer-class cruiser (was Vigil class) with a long split prow round her Stasis Lance; the rest of the UESC fleet has the stocky, armoured Ironclad look; the Kharr are bronze Scarabs with green lights; the UESC Wildfire is new too. Logo crest, icons, titles, story scenes, history film and main menu all show the new ships. Art scripts: tools/resolute_art/ (tools/gen_assets.py still holds the old designs, so don't run it over these ships).
   - Look: the Gunmetal skin everywhere (src/gunmetal.css, loaded after style.css and campaign.css; colours in `:root` of style.css; Captain's Chair has its own copy in crew.html).

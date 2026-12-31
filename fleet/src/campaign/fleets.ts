@@ -188,14 +188,29 @@ export const FLEETS: { id: string; name: string; badge: string; col: string; not
     { key: 'f_queen', name: 'Patchwork Queen', type: 'Flagship and carrier', text: 'A Mars stern, the bow of a UESC carrier and the horns of a Kharr one, welded together. Launches Fleas and rearms the ships beside her.' },
     { key: 'f_flea', name: 'Flea', type: 'Fighter', text: 'A seat, a gun and one stolen engine.' },
     { key: 'l_larkspur', name: 'Larkspur', type: 'Scout cruiser · not Black Fang', after: '4.05', text: 'Lyra Voss\'s ship. Small, quiet, and quicker to turn than anything that has ever chased her.', ships: [{ id: 'larkspur', name: 'Larkspur', line: 'Flies beside them, not for them', page: LARKSPUR }] }] },
+  { id: 'solace', name: 'The Solancy', badge: 'badge_solancy', col: '#c99cf2', note: 'Bone-white hulls overgrown with Lumen crystal. Many ships, and one mind behind them.', ships: [
+    { key: 's_vessel', name: 'The Vessel', type: 'The body of Solace', after: '6.01', text: 'The body the Solancy have been growing for Solace. It calls three ships at once, mends the fleet around it and launches swarms of Motes.' },
+    { key: 's_siren', name: 'Siren', type: 'Caller', after: '5.05', text: 'Turns one ship against its own fleet for fifteen seconds. There are three seconds of warning: get out of her reach, freeze her, or destroy her.' },
+    { key: 's_triptych', name: 'Triptych', type: 'Shardship', after: '5.05', text: 'Breaks into three shards that cage one ship, slow it down and drain its shields. Her heart stays behind. Destroy it and the shards go dark.' },
+    { key: 's_reliquary', name: 'Reliquary', type: 'Remaker', after: '5.05', text: 'Two great hands of bone. They close round a cruiser with no crew left, and she comes out as one of theirs.' },
+    { key: 's_echo', name: 'Echo', type: 'Mirror ship', after: '5.05', text: 'Fires back whatever kind of weapon last hit her.' },
+    { key: 's_rlancer', name: 'Remade Lancer', type: 'Remade ship', after: '5.05', text: 'A UESC cruiser after the Reliquary has finished with her. The Remade have no crew, so nobody can board them.' },
+    { key: 's_rvashti', name: 'Remade Vashti', type: 'Remade ship', after: '5.05', text: 'A Kharr reaver, taken after her crew were gone. The Kharr honour them as dead.' },
+    { key: 's_rtharsis', name: 'Remade Tharsis', type: 'Remade ship', after: '5.05', text: 'A railcruiser of the Union. The rivets are still hers. The rest is crystal.' },
+    { key: 's_requiem', name: 'Requiem class', type: 'Dreadnought', after: '6.01', text: 'A flying cathedral, with buttressed wings and a Lumen heart in the nave.' },
+    { key: 's_litany', name: 'Litany class', type: 'Cruiser', after: '3.03', text: 'A long spire of a ship, her keel lit with shard-light from end to end.' },
+    { key: 's_psalm', name: 'Psalm class', type: 'Frigate', after: '2.03', text: 'Fast and slender, with a shard of Lumen held between twin prongs.' },
+    { key: 's_hulk', name: 'Grapple hulk', type: 'Refitted prison ship', after: '2.03', text: 'An old prison hull with grappling arms. Cultists crew it.' },
+    { key: 's_choir', name: 'Choir', type: 'Drone', after: '2.03', text: 'A crewless drone. They sing to each other on frequencies that nobody else uses.' },
+    { key: 's_mote', name: 'Mote', type: 'Fighter', after: '6.01', text: 'A splinter of Solace. The Vessel sends them out in swarms.' }] },
 ];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const ABBR: Record<string, string> = { uesc: 'UESC', mars: 'OMU' };
 /** What a fleet is good at and its starbase special, shown above its ships. Fleets nobody can command yet show why. */
-const fleetHead = (id: string, note: string, col: string) => {
+const fleetHead = (id: string, note: string, col: string, known = true) => {
   const sp = SPECIES[id as keyof typeof SPECIES];
   return `<div class="fsum" style="--pc:${col}"><img src="${ASSETS[sp.badge]}" alt=""><div><h2>${esc(sp.name)}${ABBR[id] ? ` (${ABBR[id]})` : ''}</h2><p class="tg">${esc(sp.tagline)}</p><p>${esc(note)}</p></div>
-    <div class="fspec">${sp.playable || id === 'fang' ? `<b>Strengths</b><p>${sp.traits.map(esc).join('<br>')}</p>${sp.superName ? `<b>${esc(sp.superName)}</b><p>${esc(sp.superBlurb)}</p>` : ''}` : `<b>Locked</b><p>${esc(sp.lockNote)}.</p>`}</div></div>`;
+    <div class="fspec">${sp.playable || id === 'fang' || (id === 'solace' && known) ? `<b>Strengths</b><p>${sp.traits.map(esc).join('<br>')}</p>${sp.superName ? `<b>${esc(sp.superName)}</b><p>${esc(sp.superBlurb)}</p>` : ''}` : `<b>Locked</b><p>${esc(sp.lockNote)}.</p>`}</div></div>`;
 };
 export function fleetsHtml(p: Progress, fleet: number, ship: string | null): string {
   const open = (id?: string) => !id || (p.stars[id] ?? 0) > 0;
@@ -212,7 +227,7 @@ export function fleetsHtml(p: Progress, fleet: number, ship: string | null): str
       <div class="atime">${g.events.filter(e => open(e[2])).map(([y, t]) => `<div><b>${y}</b><span>${esc(t)}</span></div>`).join('')}</div>${hid ? `<p class="anote">${hid} more to come. Her record grows as you play the campaign.</p>` : ''}</div></div></div>`;
   }
   const pic = (k: string) => { const m = META.ships[k], z = Math.max(1, Math.min(4, Math.floor(150 / m.frame * 2) / 2)); return `<span class="fpic"><i style="width:${m.frame}px;height:${m.frame}px;background-image:url(${ASSETS[k]});transform:translate(-50%,-50%) scale(${z})"></i></span>`; };
-  return `${tabs}${fleetHead(id, F.note, F.col)}
-    <div class="fgrid">${F.ships.map(d => !open(d.after) ? `<div class="fcard locked"><span class="fpic"><b>?</b></span><div><h3>Classified</h3><p class="tg">Locked</p><p>Keep playing the campaign to unlock this ship.</p></div></div>` : `<div class="fcard ${d.ships ? 'big' : ''}">${pic(d.key)}<div><h3>${esc(d.name)}</h3><p class="tg">${esc(d.type)} · crew ${DEFS[d.key]?.crew ?? d.crew}</p><p>${esc(d.text)}</p>
+  return `${tabs}${fleetHead(id, F.note, F.col, id !== 'solace' || open('5.05'))}
+    <div class="fgrid">${F.ships.map(d => !open(d.after) ? `<div class="fcard locked"><span class="fpic"><b>?</b></span><div><h3>Classified</h3><p class="tg">Locked</p><p>Keep playing the campaign to unlock this ship.</p></div></div>` : `<div class="fcard ${d.ships ? 'big' : ''}">${pic(d.key)}<div><h3>${esc(d.name)}</h3><p class="tg">${esc(d.type)} · ${DEFS[d.key]?.crewless ? 'no crew' : `crew ${DEFS[d.key]?.crew ?? d.crew}`}</p><p>${esc(d.text)}</p>
       ${d.ships ? `<div class="fnote">${d.ships.filter(s => open(s.after)).map(s => `<button class="pill" data-fship="${s.id}" ${s.page ? '' : 'disabled'}><b>${esc(s.name)}</b><small>${esc(s.line)}</small></button>`).join('')}</div>` : ''}</div></div>`).join('')}</div>`;
 }

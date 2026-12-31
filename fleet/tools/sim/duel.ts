@@ -1,10 +1,10 @@
-// Ship duels: N of class A vs N of class B in open space, 40 runs. Prints win rates and average time.
+// Ship duels: N of class A vs N of class B in open space, 40 runs (R=16 for fewer). Prints win rates and average time.
 import { World } from '../../src/game/World';
 import { DEFS, type SpeciesId } from '../../src/game/data';
 const [a = 'c_cruiser', b = 'k_warbird', n = '1', extra = ''] = process.argv.slice(2);
-const sp = (k: string) => DEFS[k.split('+')[0]].species as SpeciesId;
+const sp = (k: string) => (DEFS[k.split('+')[0]].species === 'solace' ? 'mars' : DEFS[k.split('+')[0]].species) as SpeciesId;   // the Solancy have no home side to build
 let wa = 0, wb = 0, tt = 0;
-const R = 40;
+const R = +(process.env.R ?? 40);
 for (let g = 0; g < R; g++) {
   const w = new World({ map: 'jovian', difficulty: 'captain', players: [{ species: sp(a), colour: '#fff', team: 0, human: false }, { species: sp(b), colour: '#fff', team: 1, human: false }] });
   for (const u of w.units) u.dead = true;

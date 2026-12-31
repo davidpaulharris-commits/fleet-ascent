@@ -4,6 +4,7 @@ import type { Unit, Order } from '../game/World';
 import { WORLD, SPECIALS, FOG, NEUTRAL, NEUTRAL_COLOUR, SPECIES, STATION, MAPS, ION_PALETTES, RES, LUMEN_MAPS, type Side, type SpeciesId } from '../game/data';
 import { ASSETS, META } from '../assets';
 import { audio } from '../audio/audio';
+import { solState, turned, SOL } from '../game/solancy';
 import { SHRINE, TIPS, clearOldRocks, drawRocks, drawRocksGrid, paintShrine, paintShrineGrid } from './shrine';
 
 const hex = (s: string) => parseInt(s.slice(1), 16);
@@ -694,6 +695,7 @@ export class BattleScene extends Phaser.Scene {
       const hpf = u.hull / u.def.hull;
       const big = u.def.role === 'warship' || u.def.role === 'support' || u.def.role === 'station';
       if (frozen) spr.setTint(Math.floor(t * 8) % 2 ? 0x9db6ff : 0xc8d8ff);
+      else if (turned(w, u.id)) spr.setTint(Math.floor(t * 3) % 2 ? 0xe0a8ff : 0xc88cff);
       else if (u.disabled) spr.setTint(0x6a6a6a);
       else if (big && hpf < 0.2 && Math.sin(t * (6 + (0.2 - hpf) * 60)) > 0.25) spr.setTint(0xff7a5a);
       else if (u.def.tint && !SHADE.has(u.def.key)) spr.setTint(hex(u.def.tint));
@@ -746,6 +748,7 @@ export class BattleScene extends Phaser.Scene {
     s.painter?.(this, g, f, t);
     this.drawNav();
 
+    this.solancyFx(f, t);
     // beams
     for (const b of w.fx.beams) {
       const v1 = this.visPoint(b.x1, b.y1), v2 = this.visPoint(b.x2, b.y2);
@@ -1343,6 +1346,41 @@ export class BattleScene extends Phaser.Scene {
       } else {
         eg.fillStyle(p.c!, 1 - a * a); eg.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
       }
+    }
+  }
+
+  /** The Solancy's three powers: the Calling, the cage of shards and the Reliquary's threads. */
+  private solancyFx(f: Phaser.GameObjects.Graphics, t: number) {
+    const w = this.s.world, S = solState(w), TAU = Math.PI * 2;
+    const see = (...us: (Unit | undefined)[]) => us.some(u => u && w.visibleTo(this.me, u));   // nothing here gives away a ship our sensors can't see
+    const thread = (a: Unit, b: Unit, col: number, al: number, amp: number) => {
+      const n = 22, dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1; f.lineStyle(1, col, al); f.beginPath();
+      for (let i = 0; i <= n; i++) { const k = i / n, o = Math.sin(k * 14 - t * 9) * amp * Math.sin(k * Math.PI); const x = a.x + dx * k - dy / L * o, y = a.y + dy * k + dx / L * o; i ? f.lineTo(x, y) : f.moveTo(x, y); }
+      f.strokePath();
+    };
+    for (const c of S.calls) {
+      const a = w.get(c.from), b = w.get(c.to); if (!a || !b || !see(b)) continue;
+      const k = c.t / SOL.call.warn, R = b.def.radius + 9, ang = Math.atan2(b.y - a.y, b.x - a.x), d = Math.hypot(b.x - a.x, b.y - a.y);
+      for (let i = 0; i < 5; i++) { const q = ((t * 0.7 + i / 5) % 1), r = 14 + q * (d - 14); f.lineStyle(q > 0.6 ? 2 : 1, 0xff82dc, 0.75 * (1 - q * 0.5)); f.beginPath(); f.arc(a.x, a.y, r, ang - 0.3, ang + 0.3); f.strokePath(); }
+      f.lineStyle(1, 0xff82dc, 0.35); f.strokeCircle(b.x, b.y, R); f.lineStyle(3, Math.floor(t * 8) % 2 ? 0xffc8f0 : 0xff82dc, 1); f.beginPath(); f.arc(b.x, b.y, R, -Math.PI / 2, -Math.PI / 2 + TAU * k); f.strokePath();
+    }
+    for (const q of S.turned) {
+      const b = w.get(q.id), a = w.get(q.by); if (!b || !see(b)) continue; const R = b.def.radius + 7, k = Math.max(0, (q.until - t) / SOL.call.dur);
+      if (a && see(a)) thread(a, b, 0xc88cff, 0.55, 5);
+      f.fillStyle(0xb46aff, 0.13 + 0.05 * Math.sin(t * 6)); f.fillCircle(b.x, b.y, R); f.lineStyle(2, 0xc88cff, 0.95); f.beginPath(); f.arc(b.x, b.y, R, -Math.PI / 2, -Math.PI / 2 + TAU * k); f.strokePath();
+    }
+    for (const p of S.splits) {
+      const h = w.get(p.heart), L = p.shards.map(i => w.get(i)).filter((u): u is Unit => !!u), e = w.get(p.target); if (!h || !see(h, ...L)) continue;
+      if (see(h)) for (const c of L) { f.lineStyle(1, 0x82f4ff, 0.16); f.lineBetween(h.x, h.y, c.x, c.y); }
+      if (see(h)) { f.lineStyle(1, 0x82f4ff, 0.4 + 0.3 * Math.sin(t * 5)); f.strokeCircle(h.x, h.y, 11); }
+      if (p.back || !e || L.length < 2) continue;
+      if (p.caged) { f.fillStyle(0xb46aff, 0.13 + 0.04 * Math.sin(t * 7)); f.fillTriangle(L[0].x, L[0].y, L[1].x, L[1].y, L[2].x, L[2].y); }
+      for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length]; f.lineStyle(p.caged ? 3 : 1, 0xb46aff, p.caged ? 0.45 : 0.25); f.lineBetween(a.x, a.y, b.x, b.y); if (p.caged) { f.lineStyle(1, 0xf0dcff, 0.95); f.lineBetween(a.x, a.y, b.x, b.y); } }
+    }
+    for (const r of S.remakes) {
+      const a = w.get(r.from), b = w.get(r.to); if (!a || !b || !see(a, b)) continue; const k = r.t / SOL.remake.time;
+      for (const o of [-1, 0, 1]) { const m = { x: a.x + Math.sin(a.angle) * -o * 14, y: a.y + Math.cos(a.angle) * o * 14 } as Unit; thread(m, b, o ? 0xc88cff : 0x82f4ff, 0.7, 3); }
+      f.fillStyle(0xb46aff, 0.1 + 0.35 * k); f.fillCircle(b.x, b.y, b.def.radius * (0.5 + 0.7 * k)); f.lineStyle(2, 0x82f4ff, 0.9); f.beginPath(); f.arc(b.x, b.y, b.def.radius + 5, -Math.PI / 2, -Math.PI / 2 + TAU * k); f.strokePath();
     }
   }
 

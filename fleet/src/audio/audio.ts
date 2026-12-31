@@ -367,6 +367,11 @@ const SOUNDS: Record<string, { vol: number; gap: number; dur: number; make: Make
   mine: { vol: 0.4, gap: 0.15, dur: 0.6, make: (a, d) => { a._t(d, 'square', 1800, 1800, 0, 0.03, 0.4); boom(0.5, 140)(a, d); } },
   // specials
   stasis: { vol: 0.25, gap: 0.2, dur: 0.8, make: (a, d) => { a._t(d, 'sine', 1600, 300, 0, 0.7, 0.6); a._t(d, 'triangle', 800, 150, 0.05, 0.65, 0.3); } },
+  // the Solancy (v1.05)
+  calling: { vol: 0.3, gap: 1, dur: 3, make: (a, d) => { a._t(d, 'sine', 440, 660, 0, 1.4, 0.5, 0.3); a._t(d, 'sine', 554, 880, 0.5, 1.6, 0.4, 0.4); a._t(d, 'triangle', 659, 1320, 1.1, 1.8, 0.35, 0.5); } },
+  turned: { vol: 0.34, gap: 0.5, dur: 1.4, make: (a, d) => { a._t(d, 'sine', 1320, 220, 0, 0.9, 0.6, 0.02); a._t(d, 'sawtooth', 110, 104, 0.1, 1.2, 0.25, 0.2); } },
+  triptych: { vol: 0.3, gap: 0.5, dur: 0.9, make: (a, d) => { a._s(d, 'triangle', [1568, 1175, 784], 0.07, 0.4, 0.5); a._n(d, 'highpass', 6000, 2500, 0, 0.25, 0.4); } },
+  remade: { vol: 0.34, gap: 0.5, dur: 1.8, make: (a, d) => { a._t(d, 'sine', 110, 220, 0, 1.6, 0.6, 0.4); a._t(d, 'triangle', 330, 659, 0.3, 1.4, 0.4, 0.3); } },
   repair: { vol: 0.2, gap: 0.3, dur: 0.7, make: (a, d) => { a._s(d, 'triangle', [330, 440, 554, 660], 0.09, 0.14, 0.5); a._n(d, 'highpass', 3000, 6000, 0, 0.4, 0.15); } },
   board: { vol: 0.3, gap: 0.3, dur: 0.9, make: (a, d) => { a._s(d, 'square', [392, 523, 659, 784], 0.1, 0.2, 0.25); } },
   transfer_soft: { vol: 0.09, gap: 0.4, dur: 1.0, make: (a, d) => SOUNDS.transfer.make(a, d) },

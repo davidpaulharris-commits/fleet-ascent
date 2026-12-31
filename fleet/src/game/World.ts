@@ -1,10 +1,11 @@
 // The simulation. Pure TypeScript, no Phaser: the scene only draws what's here.
 // Side 0 is always the human player; sides 1.. are bots. NEUTRAL owns trading posts and unsettled planets.
 import {
-  DEFS, RESEARCH, CMD, ECON, EMERGENCY, FLEE, SPECIALS, SHOCK, POWER_MODES, DIFFICULTY, WORLD, FOG, STATION, SPECIES, MAPS, NEUTRAL, setMap,
+  DEFS, RESEARCH, CMD, ECON, EMERGENCY, FLEE, SPECIALS, SHOCK, POWER_MODES, FLEET_TRAIT, DIFFICULTY, WORLD, FOG, STATION, SPECIES, MAPS, NEUTRAL, setMap,
   STANCES, SENSOR_STEP, LITTLE_NAMES, LITTLE_SHIPS, type Side, type UnitDef, type PowerMode, type Difficulty, type Stance, type PatrolShape, type Formation, type SpeciesId, type SpeciesDef,
   type GameSetup, type MapDef, RES, missing,
 } from './data';
+import { solancy, echoHit, caged, SOL } from './solancy';
 
 export type Order =
   | { t: 'idle' }
@@ -184,7 +185,7 @@ export class World {
   onSfx?: (name: string, x: number, y: number, side: Side) => void;
   /** online host: sound events are also collected for the other players' screens */
   sfxOut: [string, number, number, Side][] | null = null;
-  private sfx(name: string, x: number, y: number, side: Side) { this.onSfx?.(name, x, y, side); this.sfxOut?.push([name, Math.round(x), Math.round(y), side]); }
+  sfx(name: string, x: number, y: number, side: Side) { this.onSfx?.(name, x, y, side); this.sfxOut?.push([name, Math.round(x), Math.round(y), side]); }
   /** online client: a unit copied from the host's snapshot */
   adopt(u: Unit) { this.units.push(u); this.byId.set(u.id, u); }
   /** Alert condition changes for one viewer. */
@@ -727,6 +728,7 @@ export class World {
     if (this.visTimer <= 0) { this.visTimer = 0.25; this.computeVis(); }
     this.economy(dt);
     for (const u of this.units) if (!u.dead) this.think(u, dt);
+    solancy(this, dt);
     this.keepOut();
     this.separate(dt);
     if (this.bounds) this.keepInside();
@@ -932,6 +934,7 @@ export class World {
     const p = this.players[u.side];
     if (p.research.has('weapons')) m *= 1.2;
     if (u.def.special === 'bloodoath') m *= 1 + 0.6 * (1 - u.hull / u.def.hull);
+    if (u.def.species === 'kharr' && u.ship) m *= FLEET_TRAIT.kharrDamage;
     if (p.warcryUntil > this.time) m *= SPECIALS.warcry.mult;
     return m;
   }
@@ -987,7 +990,7 @@ export class World {
     const diff = angDiff(u.angle, want);
     const turn = u.def.turn * dt;
     u.angle += Math.max(-turn, Math.min(turn, diff));
-    let spd = u.def.speed * POWER_MODES[u.power].spd;
+    let spd = u.def.speed * POWER_MODES[u.power].spd * (caged(this, u.id) ? SOL.split.slow : 1);
     if (u.fSpd > 0 && u.fOrder === u.order) {
       // in formation: ships ahead of the group ease to the slowest ship's speed, so the shape holds
       const left = (m: Unit) => m.order === m.fOrder && !m.dead && (m.order.t === 'move' || m.order.t === 'amove') ? dist(m.x, m.y, m.order.x, m.order.y) : 0;
@@ -1433,7 +1436,7 @@ export class World {
         u.mineTimer += dt;
         if (u.mineTimer > ECON.mineTime) {
           u.mineTimer = 0;
-          const bonus = p.research.has('mining') ? 1.4 : 1;
+          const bonus = (p.research.has('mining') ? 1.4 : 1) * (p.species === 'mars' ? FLEET_TRAIT.marsLoad : 1);
           u.cargo = { kind: u.mineKind, amt: ECON.cargo[u.mineKind] * bonus };
         }
       }
@@ -1448,7 +1451,8 @@ export class World {
         // rebalance: keep roughly 1 lumen hauler for every 2 alloy haulers
         const mine = this.units.filter(x => !x.dead && x.side === u.side && x.def.cargo);
         const nl = mine.filter(x => x.mineKind === 'lumen').length;
-        u.mineKind = nl < Math.max(1, Math.round(mine.length / 3)) ? 'lumen' : (nl > Math.ceil(mine.length / 2) ? 'alloy' : u.mineKind);
+        const want = Math.max(1, Math.round(mine.length / 3));
+        u.mineKind = nl < want ? 'lumen' : nl > want ? 'alloy' : u.mineKind;
       }
     }
   }
@@ -1543,6 +1547,7 @@ export class World {
     if (this.hurtMult !== 1 && src && this.isHuman(t.side) && !this.isHuman(src.side)) amt *= this.hurtMult;
     t.lastHit = this.time;
     if (src) t.hitBy = src.side;
+    if (src && t.def.key === 's_echo') echoHit(this, t, src);
     const o = from ?? src;
     const ang = o ? Math.atan2(o.y - t.y, o.x - t.x) : Math.random() * Math.PI * 2;
     const hullWas = t.hull;
