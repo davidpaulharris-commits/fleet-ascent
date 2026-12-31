@@ -11,6 +11,7 @@ export class BotAI {
   waves = 0;
   mission: { kind: 'attack' | 'defend'; x: number; y: number; ids: Set<number>; enemy: Side; siegeFrom?: number; ehp0?: number } | null = null;
   nextWave = 0;
+  private pick = { wave: -1, side: -1 as Side }; // who this wave is for, when two enemies are equally near
   squad: Set<number> = new Set(); // trading-post squad
   constructor(side: Side, difficulty: Difficulty) {
     this.side = side; this.diff = DIFFICULTY[difficulty];
@@ -19,15 +20,14 @@ export class BotAI {
 
   private q(w: World, key: string) { if (key && !w.canQueue(this.side, key)) w.queueBuild(this.side, key); }
 
-  /** The enemy we fight next: the nearest live hostile starbase. */
+  /** The enemy we fight next: the nearest live hostile starbase. When two are about as near as each other (three-way maps),
+   *  pick one by chance for each wave, so that the other fleets don't always pile on to the same one. */
   private enemyBase(w: World, home: Unit) {
-    let best: Unit | undefined;
-    for (const p of w.players) {
-      if (p.defeated || !w.hostile(this.side, p.side)) continue;
-      const b = w.starbase(p.side);
-      if (b && (!best || dist(b, home) < dist(best, home))) best = b;
-    }
-    return best;
+    const near = w.players.filter(p => !p.defeated && w.hostile(this.side, p.side)).map(p => w.starbase(p.side)).filter((b): b is Unit => !!b).sort((a, b) => dist(a, home) - dist(b, home));
+    const even = near.filter(b => dist(b, home) < dist(near[0], home) * 1.4);
+    if (even.length < 2) return near[0];
+    if (this.pick.wave !== this.waves || !even.some(b => b.side === this.pick.side)) this.pick = { wave: this.waves, side: even[Math.floor(Math.random() * even.length)].side };
+    return even.find(b => b.side === this.pick.side);
   }
 
   think(w: World, dt: number) {
@@ -95,10 +95,10 @@ export class BotAI {
     const healthy = war.filter(u => !u.retreating);
     // threats to our assets
     const assets: { x: number; y: number }[] = [home, ...w.planets.filter(pl => pl.owner === side), ...mine.filter(u => u.def.key === 'n_post')];
-    let threat: Unit | undefined;
+    let threat: Unit | undefined, td = 300;   // the one closest to something of ours, not just the first in the list
     for (const e of w.units) {
       if (!w.hostile(side, e.side) || e.def.role !== 'warship' || e.disabled || !w.visibleTo(side, e)) continue;
-      if (assets.some(a => dist(a, e) < 300)) { threat = e; break; }
+      for (const a of assets) { const d = dist(a, e); if (d < td) { td = d; threat = e; } }
     }
     if (threat && (!this.mission || this.mission.kind !== 'defend')) {
       const near = healthy.filter(u => dist(u, threat!) < 700);
